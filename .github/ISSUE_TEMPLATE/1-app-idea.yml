@@ -1,0 +1,49 @@
+name: App idea
+description: Pitch an app or feature for Santa's computer. Anyone can file this.
+title: "[idea] "
+labels: ["idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Pitch it like it has to win the competition on its own. The Architect picks ideas, turns them into
+        an **App spec**, and assigns a builder.
+  - type: input
+    id: name
+    attributes:
+      label: Working name
+      placeholder: Sleigh Sim
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is it?
+      description: One or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: wow
+    attributes:
+      label: The five-second wow
+      description: The single moment that makes someone go "wait, a student built this?"
+    validations:
+      required: true
+  - type: textarea
+    id: connects
+    attributes:
+      label: How it connects to the rest of the desk
+      description: Does it react to the weather, send notifications, change another app, use the audience's phones?
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Does it work on a phone?
+      options:
+        - "Yes: it's great with touch"
+        - "No: it needs a laptop (keyboard, mouse or big screen)"
+        - Not sure
+  - type: input
+    id: builder
+    attributes:
+      label: Who wants to build it?
+      placeholder: me / anyone

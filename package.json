@@ -1,0 +1,12 @@
+{
+  "name": "santa-workplace",
+  "private": true,
+  "description": "Santa's computer: a desk full of apps under the northern lights.",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "pack": "node tools/pack.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

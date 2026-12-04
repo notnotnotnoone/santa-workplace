@@ -1,0 +1,26 @@
+name: Contract request
+description: Ask the Architect for a new shared state key or event in core/contract.js.
+title: "[contract] "
+labels: ["contract"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Key or event name
+      placeholder: "audio.level  /  sleigh:crash"
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Shape and owner
+      description: Value type or payload shape, who owns/emits it, and who reads it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Which interaction across apps this enables.
+    validations:
+      required: true

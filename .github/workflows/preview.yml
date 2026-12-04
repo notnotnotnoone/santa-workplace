@@ -1,0 +1,25 @@
+name: preview
+
+# Every PR gets a live preview at <pages-url>/pr-preview/pr-<N>/, linked in a PR comment, removed on close.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: preview-${{ github.ref }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/pack.mjs
+      - uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: dist

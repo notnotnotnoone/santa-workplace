@@ -1,0 +1,98 @@
+# AGENTS.md
+
+You are working in **Santa's Workplace**: a virtual Santa's computer (a desk full of apps under the northern
+lights), built as a plain HTML/CSS/JS folder for a school competition. **Read [constitution.md](constitution.md)
+before anything else.** It is the law; this file is the operating manual. Humans new to GitHub: read
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Who owns what
+
+| Path | Owner | You may edit it? |
+| --- | --- | --- |
+| `apps/<id>/` | the person assigned in the issue | **Yes, only your own app's folder** |
+| `index.html`, `core/**`, `tools/**`, `.github/**`, `vendor/**` | Architect | No. Ask in your pull request |
+| `constitution.md`, `AGENTS.md`, `CLAUDE.md` | Architect | No |
+
+## Working an app issue
+
+1. `gh issue view <N>`: the issue is the spec. Don't rely on someone's paraphrase of it.
+2. Check that the slot exists in `core/manifest.js`. If it doesn't, stop and ask the Architect.
+3. `git switch -c app/<id>` from an up-to-date `main`.
+4. Build in `apps/<id>/app.js` + `apps/<id>/app.css`. Nowhere else.
+5. Open `index.html` directly from disk (double-click / `file://`) and use the app like a judge would.
+6. `npm install` once, then `npm run check -- --app <id>` until it passes. Look at the screenshots in `.check/`.
+7. Open a pull request with `Closes #<N>`. Review comments are the spec for the next round: read them with
+   `gh pr view --comments` and fix every one.
+
+## The app contract
+
+```js
+// apps/<id>/app.js  (classic script, no import/export)
+NOEL.registerApp({
+  id: '<id>',                       // must match the folder and the manifest slot
+  mount(root, ctx) {                // root = your window's content element (has class .app-<id>)
+    root.innerHTML = '<canvas></canvas>';
+
+    // Shared state: read anything declared, set only keys you own, watch for changes
+    const weather = ctx.state.get('world.weather');
+    ctx.state.watch('world.weather', (now, before) => { /* react */ });
+
+    // Events: emit and listen to declared events only
+    ctx.events.emit('desk:notify', { title: 'Hello from <id>' });
+    ctx.events.on('app:opened', ({ id }) => { /* ... */ });
+
+    // Everything below is cleaned up automatically when the window closes
+    ctx.on(window, 'keydown', e => { /* ... */ });
+    ctx.frame((dt, t) => { /* animation loop, dt in seconds */ });
+    ctx.onResize(({ width, height }) => { /* size your canvas */ });
+    ctx.interval(() => {}, 1000);
+    ctx.timeout(() => {}, 500);
+    ctx.cleanup(() => { /* anything else, e.g. close an AudioContext */ });
+
+    // Per-app persistence (localStorage, namespaced)
+    const best = ctx.store.get('best', 0);
+    ctx.store.set('best', best + 1);
+
+    // Colours for canvas/WebGL: read tokens, never hard-code
+    const accent = ctx.token('--accent');
+
+    ctx.window.setTitle('Sleigh Sim: Level 2');
+
+    // Environment snapshot: ctx.env.phone, ctx.env.touch, ctx.env.reducedMotion
+    if (ctx.env.reducedMotion) { /* calm the motion down */ }
+  }
+});
+```
+
+- The shared state keys and events are listed in `core/contract.js`. Anything not declared there logs a
+  `[NOEL]` error and fails the check. Need a new one? Say so in the pull request; the Architect adds it on `main`.
+- Never use raw `addEventListener` on `window`/`document`, `requestAnimationFrame` loops, or timers
+  outside `ctx`: they leak when the window closes, and the check catches that.
+- Never touch another app's DOM, globals or storage, or the desk chrome.
+- **Phones:** your app only runs on a phone if its slot says `mobile: true`; otherwise phones show a
+  "best on a laptop" card. If yours is mobile, it opens as a full-screen sheet: design for touch
+  (`ctx.env.touch`), and never make the laptop version worse to fit the phone.
+- Your app is reachable directly at `index.html#app=<id>`.
+
+## Hard rules (from the constitution)
+
+- **Must run from a double-clicked `index.html`:** no `import`/`export`, no `fetch`/XHR, no CDNs, no
+  network, no web fonts from the internet. Libraries go in `vendor/` (ask the Architect). Data lives in `.js` files.
+  Workers, AudioWorklets and WASM come from inline source via Blob URLs.
+- **Style:** use only the variables in `core/tokens.css`. No raw colours (`#hex`, `rgb()`, `hsl()`...) in
+  app CSS. Every selector starts with `.app-<id>`. No emoji in the UI; use inline SVG.
+- **The look:** northern lights, a vast polar night, awe first, quiet nostalgic warmth (lamplight `--gold`).
+  Not a SaaS dashboard: no generic cards-and-badges layout, no purple gradients, no red/green Christmas
+  clichés.
+- **Quality bar:** it would win the competition on its own. Something moves and invites a click within
+  the first five seconds. 60fps on an old laptop.
+
+## Commands
+
+```sh
+npm install                       # once (installs Playwright for the check)
+npx playwright install chromium   # once, if the browser is missing
+npm run check                     # whole OS
+npm run check -- --app <id>       # just your app
+npm run pack                      # builds dist/, the folder that gets submitted and deployed
+```

@@ -1,0 +1,27 @@
+name: deploy
+
+# main -> GitHub Pages (served from the gh-pages branch, root). PR previews live in gh-pages/pr-preview/.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: deploy-main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/pack.mjs
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          clean-exclude: pr-preview/
+          force: false
