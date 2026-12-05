@@ -8,6 +8,8 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180;
   const scripts = new Map();
+  let cachedPlate;
+  let globeSurface;
 
   function loadScript(file) {
     if (!scripts.has(file)) {
@@ -93,6 +95,80 @@
       + Math.cos(lat) * Math.cos(sun.decl) * Math.cos((place.lon - sun.lon) * radians) < 0;
   }
 
+  function sphereVector(lat, lon) {
+    const a = lat * radians;
+    const b = lon * radians;
+    return [Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)];
+  }
+
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+  function globeAxes(lat, lon) {
+    const angle = lon * radians;
+    const lift = lat * radians;
+    return {
+      front: sphereVector(lat, lon),
+      east: [Math.cos(angle), 0, -Math.sin(angle)],
+      north: [-Math.sin(lift) * Math.sin(angle), Math.cos(lift), -Math.sin(lift) * Math.cos(angle)]
+    };
+  }
+
+  function getGlobe(plate, ink) {
+    if (globeSurface !== undefined) return globeSurface;
+    const surface = document.createElement('canvas');
+    surface.className = 'atlas-world';
+    surface.setAttribute('aria-hidden', 'true');
+    const gl = surface.getContext('webgl2', { antialias: true });
+    if (!gl || typeof THREE === 'undefined') return (globeSurface = null);
+    const renderer = new THREE.WebGLRenderer({ canvas: surface, context: gl, antialias: true });
+    renderer.setClearColor(ink.night);
+    const texture = new THREE.CanvasTexture(plate);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const uniforms = {
+      atlas: { value: texture },
+      sunlight: { value: new THREE.Vector3() },
+      facing: { value: new THREE.Vector3() },
+      midnight: { value: new THREE.Color(ink.night) },
+      atmosphere: { value: new THREE.Color(ink.coast) }
+    };
+    const material = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: `
+        varying vec3 positionOnGlobe;
+        void main() {
+          positionOnGlobe = position;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform sampler2D atlas;
+        uniform vec3 sunlight;
+        uniform vec3 facing;
+        uniform vec3 midnight;
+        uniform vec3 atmosphere;
+        varying vec3 positionOnGlobe;
+        void main() {
+          vec3 normal = normalize(positionOnGlobe);
+          vec2 location = vec2(0.5 + atan(normal.x, normal.z) / 6.2831853,
+                               0.5 + asin(normal.y) / 3.14159265);
+          vec3 surface = texture2D(atlas, location).rgb;
+          float day = smoothstep(-0.12, 0.14, dot(normal, sunlight));
+          float side = 1.0 - max(0.0, dot(normal, facing));
+          vec3 night = mix(surface * 0.51, midnight, 0.48);
+          vec3 color = mix(night, surface, day) * (1.0 - side * 0.39);
+          color += atmosphere * pow(side, 3.0) * (0.24 + day * 0.18);
+          gl_FragColor = vec4(color, 1.0);
+          #include <colorspace_fragment>
+        }`
+    });
+    const scene = new THREE.Scene();
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), material));
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+    globeSurface = { surface, renderer, camera, scene, uniforms, last: null, lost: false };
+    // Reuse the one context and its fixed geometry across Desk opens.
+    return globeSurface;
+  }
+
   function chartPlate(geometry, ink) {
     const plate = document.createElement('canvas');
     plate.width = 3600;
@@ -148,11 +224,6 @@
   function mountAtlas(root, ctx, { geometry, route }) {
     root.innerHTML = `
       <canvas class="atlas-map" tabindex="0" role="img" aria-label="Animated world flight map" aria-describedby="atlas-control-hint"></canvas>
-      <div class="atlas-masthead">
-        <p class="atlas-date" data-date></p>
-        <h1>Santa Tracker</h1>
-        <p class="atlas-deck">Live flight atlas</p>
-      </div>
       <div class="atlas-legend" aria-hidden="true"><span></span> Nightfall <span></span> Flight route</div>
       <div class="atlas-map-tools" aria-label="Map controls">
         <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
@@ -166,7 +237,7 @@
         <section class="atlas-flight" aria-label="Flight controls">
           <div class="atlas-readouts">
             <div><p>Current leg</p><strong data-leg></strong></div>
-            <div><p>Atlas time</p><strong data-utc></strong></div>
+            <div><p data-date>Atlas time</p><strong data-utc></strong></div>
             <div><p>Local time</p><strong data-local></strong></div>
           </div>
           <div class="atlas-choices">
@@ -174,7 +245,7 @@
             <button type="button" data-follow aria-pressed="true">Follow Santa</button>
           </div>
           <div class="atlas-history">
-            <button type="button" data-now aria-pressed="true">Go Live</button>
+            <button type="button" data-now aria-pressed="true" hidden>Go Live</button>
             <input type="range" min="0" max="0" step="1" aria-label="Flight history">
             <span class="atlas-clock-mode" data-mode>Live</span>
           </div>
@@ -183,7 +254,6 @@
       <span class="atlas-sr" id="atlas-control-hint">Drag or use arrows to pan. Scroll or use plus and minus to zoom.</span>`;
 
     const canvas = root.querySelector('canvas');
-    const paint = canvas.getContext('2d', { alpha: false });
     const controls = root.querySelector('.atlas-panel');
     const slider = controls.querySelector('input');
     const goLive = controls.querySelector('[data-now]');
@@ -202,7 +272,13 @@
     const ink = Object.fromEntries(['ocean', 'land', 'border', 'coast', 'graticule', 'night', 'gold', 'text', 'shade', 'crimson']
       .map(name => [name, ctx.token(`--atlas-${name}`)]));
     const serif = ctx.token('--font-display');
-    const plate = chartPlate(geometry, ink);
+    const plate = cachedPlate ??= chartPlate(geometry, ink);
+    const globe = getGlobe(plate, ink);
+    if (globe) {
+      globe.lost = globe.renderer.getContext().isContextLost();
+      root.prepend(globe.surface);
+    }
+    const paint = canvas.getContext('2d', { alpha: Boolean(globe) });
     const cities = route.map(([name, lat, lon, zone, note], id) => {
       const format = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
       return { name, lat, lon, note, format, id };
@@ -211,9 +287,11 @@
       select.add(new Option(city.name, String(city.id)));
     }
     const dateFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+    const dateLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
     const seen = new Set();
     const reduced = ctx.env.reducedMotion;
-    const view = { width: 0, height: 0, ratio: 1, lon: 151, lat: -6, zoom: 1.32 };
+    const view = { width: 0, height: 0, ratio: 1, lon: 151, lat: -6, zoom: globe ? 0.99 : 1.32 };
+    let axes;
     let cycle = null;
     let cycleStart = 0;
     let flight;
@@ -236,8 +314,20 @@
     let labelOrder = [];
 
     const scale = () => Math.min(view.width / 320, view.height / 144) * view.zoom;
-    const project = point => ({ x: view.width / 2 + wrap(point.lon - view.lon) * scale(), y: view.height / 2 - (point.lat - view.lat) * scale() });
-    const visible = ({ x, y }, pad = 0) => x > -pad && x < view.width + pad && y > -pad && y < view.height + pad;
+    const radius = () => Math.min(view.width, view.height) * 0.485 * view.zoom;
+    const hasGlobe = () => globe && !globe.lost;
+    function project(point, altitude = 1) {
+      if (!hasGlobe()) {
+        return { x: view.width / 2 + wrap(point.lon - view.lon) * scale(), y: view.height / 2 - (point.lat - view.lat) * scale() };
+      }
+      const world = point.vector ??= sphereVector(point.lat, point.lon);
+      return {
+        x: view.width / 2 + dot(axes.east, world) * radius() * altitude,
+        y: view.height / 2 - dot(axes.north, world) * radius() * altitude,
+        hidden: dot(axes.front, world) < 0
+      };
+    }
+    const visible = ({ x, y, hidden }, pad = 0) => !hidden && x > -pad && x < view.width + pad && y > -pad && y < view.height + pad;
 
     function legAt(time) {
       const next = flight.stops.findIndex(stop => stop.minute > time);
@@ -248,7 +338,10 @@
       const { stops, legs } = flight;
       const index = legAt(time);
       if (!legs[index]) return { point: stops[index], index };
-      const fraction = (time - stops[index].minute) / (stops[index + 1].minute - stops[index].minute);
+      const elapsed = time - stops[index].minute;
+      const legMinutes = stops[index + 1].minute - stops[index].minute;
+      const dwell = Math.min(2, legMinutes * 0.1);
+      const fraction = (elapsed - dwell) / (legMinutes - dwell);
       return { point: legs[index].pointAt(clamp(fraction, 0, 1)), index };
     }
 
@@ -264,13 +357,14 @@
         if (legIndex !== lastLeg) {
           const next = stops[legIndex + 1];
           leg.textContent = next ? `${stops[legIndex].name} → ${next.name}` : stops[legIndex].name;
+          leg.title = leg.textContent;
           lastLeg = legIndex;
         }
         local.textContent = stops[legIndex].format.format(date);
         if (rounded !== lastMinute) {
           lastMinute = rounded;
           utc.textContent = `${date.toISOString().slice(11, 16)} UTC`;
-          flightDate.textContent = dateFormat.format(date).toUpperCase();
+          flightDate.textContent = dateLabel.format(date).toUpperCase();
           slider.setAttribute('aria-valuetext', `${dateFormat.format(date)}, ${utc.textContent}`);
         }
       }
@@ -283,6 +377,8 @@
 
     function showLive(value) {
       viewingLive = value;
+      if (value && document.activeElement === goLive) slider.focus();
+      goLive.hidden = value;
       goLive.setAttribute('aria-pressed', String(value));
       mode.textContent = value ? 'Live' : 'History';
       mode.dataset.live = String(value);
@@ -332,15 +428,71 @@
     }
 
     function zoomAt(direction, x, y) {
-      const oldScale = scale();
-      view.zoom = clamp(view.zoom * (direction > 0 ? 1.18 : 1 / 1.18), 0.85, 4.5);
-      if (!following) {
+      if (!view.width || !view.height) return;
+      const round = hasGlobe();
+      const oldScale = round ? radius() : scale();
+      const dx = x - view.width / 2;
+      const dy = view.height / 2 - y;
+      view.zoom = clamp(view.zoom * (direction > 0 ? 1.18 : 1 / 1.18), round ? 0.74 : 0.85, round ? 3.8 : 4.5);
+      if (!following && round) {
+        const u = dx / oldScale;
+        const v = dy / oldScale;
+        const newU = dx / radius();
+        const newV = dy / radius();
+        if (u * u + v * v < 1 && newU * newU + newV * newV < 1) {
+          const { east, north, front } = globeAxes(view.lat, view.lon);
+          const depth = Math.sqrt(1 - u * u - v * v);
+          const world = front.map((point, i) => point * depth + east[i] * u + north[i] * v);
+          aimAtZoomPoint(world, newU, newV);
+        }
+      } else if (!following) {
         const delta = 1 / oldScale - 1 / scale();
-        view.lon = wrap(view.lon + (x - view.width / 2) * delta);
-        view.lat = clamp(view.lat - (y - view.height / 2) * delta, -75, 75);
+        view.lon = wrap(view.lon + dx * delta);
+        view.lat = clamp(view.lat + dy * delta, -75, 75);
       }
       snapCamera = following;
       needsPaint = true;
+    }
+
+    function aimAtZoomPoint(world, u, v) {
+      const lon = Math.atan2(world[0], world[2]) * degrees;
+      const horizontal = Math.max(1e-8, Math.hypot(world[0], world[2]));
+      const delta = Math.asin(clamp(u / horizontal, -1, 1)) * degrees;
+      const primary = wrap(lon - delta);
+      const alternate = wrap(lon - (180 - delta));
+      view.lon = Math.abs(wrap(primary - view.lon)) <= Math.abs(wrap(alternate - view.lon)) ? primary : alternate;
+      const along = horizontal * Math.cos((lon - view.lon) * radians);
+      const vertical = Math.max(1e-8, Math.hypot(world[1], along));
+      const elevation = Math.atan2(world[1], along) - Math.asin(clamp(v / vertical, -1, 1));
+      view.lat = clamp(elevation * degrees, -82, 82);
+    }
+
+    function resizeGlobe() {
+      if (!hasGlobe()) return;
+      globe.renderer.setPixelRatio(view.ratio);
+      globe.renderer.setSize(Math.max(1, view.width), Math.max(1, view.height), false);
+      globe.last = null;
+    }
+
+    function drawGlobe(sun) {
+      axes = globeAxes(view.lat, view.lon);
+      paint.clearRect(0, 0, view.width, view.height);
+      const previous = globe.last;
+      if (previous && Math.abs(wrap(previous.lon - view.lon)) < 0.025 && Math.abs(previous.lat - view.lat) < 0.025
+        && previous.zoom === view.zoom && Math.abs(wrap(previous.sun - sun.lon)) < 0.05) return;
+      const { renderer, camera, scene, uniforms } = globe;
+      const r = radius();
+      camera.left = -view.width / (2 * r);
+      camera.right = -camera.left;
+      camera.top = view.height / (2 * r);
+      camera.bottom = -camera.top;
+      camera.position.set(...axes.front).multiplyScalar(3);
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+      uniforms.facing.value.set(...axes.front);
+      uniforms.sunlight.value.set(...sphereVector(sun.decl * degrees, sun.lon));
+      renderer.render(scene, camera);
+      globe.last = { lon: view.lon, lat: view.lat, zoom: view.zoom, sun: sun.lon };
     }
 
     function drawBase() {
@@ -385,7 +537,8 @@
       let previous;
       for (const point of points) {
         const here = project(point);
-        if (!previous || Math.abs(here.x - previous.x) > 180 * scale()) paint.moveTo(here.x, here.y);
+        if (here.hidden) { previous = null; continue; }
+        if (!previous || (!hasGlobe() && Math.abs(here.x - previous.x) > 180 * scale())) paint.moveTo(here.x, here.y);
         else paint.lineTo(here.x, here.y);
         previous = here;
       }
@@ -464,10 +617,14 @@
     }
 
     function drawBeacon(point, time) {
-      const marker = project(point);
+      const marker = project(point, hasGlobe() ? 1.018 : 1);
       if (!visible(marker, 24)) return;
       const ahead = flightAt(clamp(minute + 0.6, 0, duration)).point;
       const behind = flightAt(clamp(minute - 0.6, 0, duration)).point;
+      const heading = hasGlobe() ? {
+        x: project(ahead).x - project(behind).x,
+        y: project(ahead).y - project(behind).y
+      } : { x: wrap(ahead.lon - behind.lon), y: behind.lat - ahead.lat };
       if (!reduced) {
         for (let index = 17; index > 0; index--) {
           const older = flightAt(Math.max(0, minute - index * 0.95)).point;
@@ -477,9 +634,9 @@
       }
       paint.save();
       paint.translate(marker.x, marker.y);
-      paint.rotate(Math.atan2(behind.lat - ahead.lat, wrap(ahead.lon - behind.lon)));
+      paint.rotate(Math.atan2(heading.y, heading.x));
       paint.shadowColor = ink.gold;
-      paint.shadowBlur = reduced || !viewingLive ? 12 : 13 + 3 * Math.sin(time / 550);
+      paint.shadowBlur = reduced || !viewingLive ? 12 : 13 + 3 * Math.sin(time / 380);
       paint.beginPath();
       paint.moveTo(-11, -5);
       paint.lineTo(2, -5);
@@ -508,6 +665,7 @@
       const age = (time - pulse.time) / 1700;
       if (age >= 1) { pulse = null; return; }
       const p = project(flight.byId.get(pulse.id));
+      if (p.hidden) return;
       paint.beginPath();
       paint.arc(p.x, p.y, 6 + age * 28, 0, 2 * Math.PI);
       paint.globalAlpha = 1 - age;
@@ -520,18 +678,23 @@
     function render(time, dt) {
       if (!view.width || !view.height) return;
       const { point, index } = flightAt(minute);
+      const round = hasGlobe();
       if (following) {
         const weight = snapCamera || reduced || !viewingLive ? 1 : Math.min(1, 0.08 + dt * 4);
-        const offset = Math.min(view.height * 0.15, 100) / scale();
-        const targetLat = clamp(point.lat - offset, -85, 85);
-        view.lon = wrap(view.lon + wrap(point.lon - view.lon) * weight);
+        const offset = Math.min(view.height * 0.1, 68) / scale();
+        const targetLat = clamp(round ? point.lat * 0.82 : point.lat - offset, -85, 85);
+        const targetLon = round ? point.lon - 8 : point.lon;
+        view.lon = wrap(view.lon + wrap(targetLon - view.lon) * weight);
         view.lat += (targetLat - view.lat) * weight;
         snapCamera = false;
       }
       paint.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
       const sun = sunAt(cycleStart + minute * minuteMs);
-      drawBase();
-      drawNight(sun);
+      if (round) drawGlobe(sun);
+      else {
+        drawBase();
+        drawNight(sun);
+      }
       paint.setLineDash([3, 5]);
       drawTrack(flight.track, ink.gold, 1, 0.43);
       paint.setLineDash([]);
@@ -542,9 +705,11 @@
     }
 
     function pan(dx, dy) {
+      if (!view.width || !view.height) return;
       setFollowing(false);
-      view.lon = wrap(view.lon - dx / scale());
-      view.lat = clamp(view.lat + dy / scale(), -75, 75);
+      const unit = hasGlobe() ? radius() * radians : scale();
+      view.lon = wrap(view.lon - dx / unit);
+      view.lat = clamp(view.lat + dy / unit, -82, 82);
       needsPaint = true;
     }
 
@@ -562,12 +727,13 @@
       drag = { x: event.clientX, y: event.clientY, moved: true };
     });
     ctx.on(canvas, 'pointerup', event => {
-      if (drag && !drag.moved) {
+      if (drag && !drag.moved && (!hasGlobe() || axes)) {
         const bounds = canvas.getBoundingClientRect();
         let closest = 13;
         let index = -1;
         cities.forEach(stop => {
           const pos = project(stop);
+          if (pos.hidden) return;
           const distance = Math.hypot(event.clientX - bounds.left - pos.x, event.clientY - bounds.top - pos.y);
           if (distance < closest) { closest = distance; index = stop.id; }
         });
@@ -619,12 +785,27 @@
       chooseCity(selected);
     });
     ctx.state.watch('world.weather', now => { weather = now; needsPaint = true; });
+    if (globe) {
+      ctx.on(globe.surface, 'webglcontextlost', event => {
+        event.preventDefault();
+        globe.lost = true;
+        globe.last = null;
+        needsPaint = true;
+      });
+      ctx.on(globe.surface, 'webglcontextrestored', () => {
+        globe.lost = false;
+        resizeGlobe();
+        snapCamera = following;
+        needsPaint = true;
+      });
+    }
     ctx.onResize(({ width, height }) => {
       view.width = width;
       view.height = height;
       view.ratio = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.round(width * view.ratio));
       canvas.height = Math.max(1, Math.round(height * view.ratio));
+      resizeGlobe();
       snapCamera = following;
       needsPaint = true;
     });

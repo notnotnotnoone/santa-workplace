@@ -23,12 +23,20 @@
   font-family: var(--font-display);
 }
 
+.app-santa-tracker .atlas-world,
 .app-santa-tracker .atlas-map {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.app-santa-tracker .atlas-world {
+  pointer-events: none;
+}
+
+.app-santa-tracker .atlas-map {
   cursor: grab;
   touch-action: none;
 }
@@ -37,25 +45,6 @@
   cursor: grabbing;
 }
 
-.app-santa-tracker .atlas-masthead {
-  position: absolute;
-  inset: 0 0 auto;
-  padding: clamp(23px, 5.2cqw, 68px) clamp(15px, 3.6cqw, 54px) 23px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, var(--atlas-night), transparent);
-  text-shadow: 0 2px 9px var(--atlas-night);
-}
-
-.app-santa-tracker .atlas-masthead h1 {
-  margin: 0.13em 0 0.08em;
-  color: var(--atlas-text);
-  font-size: clamp(28px, 5.1cqw, 76px);
-  font-weight: 500;
-  line-height: 0.96;
-  letter-spacing: -0.048em;
-}
-
-.app-santa-tracker .atlas-date,
 .app-santa-tracker .atlas-legend,
 .app-santa-tracker .atlas-readouts p,
 .app-santa-tracker [data-eta] {
@@ -65,16 +54,10 @@
   letter-spacing: 0.095em;
 }
 
-.app-santa-tracker .atlas-deck {
-  margin: 5px 0 0;
-  color: var(--atlas-gold);
-  font: italic 400 clamp(13px, 1.6cqw, 23px)/1.2 var(--font-display);
-}
-
 .app-santa-tracker .atlas-legend {
   position: absolute;
-  top: clamp(15px, 3cqw, 41px);
-  right: clamp(14px, 3.6cqw, 54px);
+  top: 12px;
+  right: 14px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -99,10 +82,10 @@
 
 .app-santa-tracker .atlas-panel {
   position: absolute;
-  bottom: clamp(9px, 2cqw, 27px);
-  left: clamp(9px, 2cqw, 27px);
-  right: clamp(9px, 2cqw, 27px);
-  max-width: 890px;
+  bottom: 7px;
+  left: 8px;
+  right: 8px;
+  max-width: 1160px;
   margin-inline: auto;
 }
 
@@ -160,21 +143,25 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 9px 16px;
-  padding: 10px clamp(10px, 2cqw, 20px);
+  gap: 6px 14px;
+  padding: 6px 10px;
 }
 
 .app-santa-tracker .atlas-readouts {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 262px;
   align-items: start;
-  gap: clamp(10px, 3cqw, 32px);
+  gap: clamp(9px, 1.6cqw, 22px);
   min-width: 0;
 }
 
 .app-santa-tracker .atlas-readouts p {
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.app-santa-tracker .atlas-readouts > div:first-child {
+  min-width: 0;
 }
 
 .app-santa-tracker .atlas-readouts strong {
@@ -187,6 +174,12 @@
 
 .app-santa-tracker .atlas-readouts [data-utc],
 .app-santa-tracker .atlas-readouts [data-local] {
+  white-space: nowrap;
+}
+
+.app-santa-tracker [data-leg] {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -211,22 +204,24 @@
 }
 
 .app-santa-tracker .atlas-history {
-  display: grid;
-  flex: 1 0 100%;
+  display: flex;
+  flex: 2 1 230px;
   box-sizing: border-box;
-  grid-template-columns: auto minmax(30px, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--atlas-rule);
+  gap: 8px;
 }
 
 .app-santa-tracker .atlas-history input {
-  width: 100%;
+  flex: 1;
   min-width: 0;
   margin: 0;
   accent-color: var(--atlas-control-accent);
   cursor: pointer;
+}
+
+.app-santa-tracker [data-now] {
+  flex: none;
+  white-space: nowrap;
 }
 
 .app-santa-tracker .atlas-clock-mode {
