@@ -234,7 +234,7 @@ today's desk remains the fallback until phase 3 is done.
 | # | Phase | Done when |
 | --- | --- | --- |
 | 0 | **Groundwork** | `ctx.audio` plus the check's `AudioContext` ban; manifest fields `kind` and `spot` (the old desk ignores them); `npm run pack -- --submit`; Three.js and GSAP bundled into `vendor/`. Nothing visible changes. |
-| 1 | **The desk stands** | 3D scene, Seat, Sky through the opening, Blotter labels, layout table, placeholder boxes from the manifest. Pick up opens any registered App full screen with a plain fade; Put down works; deep links. Behind `#desk=3d`. |
+| 1 | **The desk stands** | 3D scene, Seat, Sky through the opening, Blotter labels, layout table, placeholder boxes from the manifest. Pick up opens any registered App full screen with a plain fade; Put down works; deep links. Behind `?desk=3d`. |
 | 2 | **The desk works** | Inspect plus the internal Toy/Gadget API; barometer sets the weather; clock; search; Tab/Enter/Escape; the four test Objects; the check opens Objects through the new flow. Phones get the laptop view scaled to fit. **Parity with today's desk.** |
 | 3 | **Style pass** | The real look. Daniel's App Objects and Decorations built in Blender. From here on it's good enough to submit to judges. Can start as soon as phase 1 lands. |
 | 4 | **Feel** | Hover lift and ink, the lamp opening, the roll call, float-and-turn pick-up, Inspect springs and blur. |
@@ -242,7 +242,7 @@ today's desk remains the fallback until phase 3 is done.
 | 6 | **Phones** | Sideways card with the Android full-screen tap, 75° map view, idle sway, inked labels. |
 | 7 | **The arm** | Santa's sleeve and mitten on the pick-up and put-down motion. |
 
-- During phases 1–3 the 3D desk sits behind a flag (`index.html#desk=3d`) and today's desk stays the
+- During phases 1–3 the 3D desk sits behind a flag (`index.html?desk=3d`) and today's desk stays the
   default. When phase 3 is done, the 3D desk becomes the default and the old desk code is deleted.
 - Apps work on both desks during that window, because Apps only use `ctx`.
 - **Parallel tracks.** Daniel's style pass (3) starts once phase 1 lands, alongside phase 2. Once phase 2 lands,
@@ -289,7 +289,7 @@ Each table lists the steps in order. **CP** marks a checkpoint at the end of tha
 | 1.2 Placeholder lighting, the Blotter surface, the embedded font, labels | CP: Blotter and labels (legible from the Seat and on a projector?) | Opus 5.5 · xhigh | Neon · Extra |
 | 1.3 Layout table, hand-placed Spots, placeholder boxes from the manifest | CP: the layout (lived-in, not a grid?) | Opus 5.5 · xhigh | Neon · Extra |
 | 1.4 Picking, the full-screen App host with a plain fade, the Put down control | CP: a pick-up / put-down walkthrough | Opus 5.5 · high | Neon · High |
-| 1.5 Deep links, the `#desk=3d` flag, both desks side by side, check passes | | Sonnet 5.5 · high | Hydrogen · High |
+| 1.5 Deep links, the `?desk=3d` flag, both desks side by side, check passes | | Sonnet 5.5 · high | Hydrogen · High |
 
 **Phase 2: The desk works** (4 checkpoints)
 
