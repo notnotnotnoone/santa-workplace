@@ -5,7 +5,8 @@
  * Falls back to the CSS gradient on .desk if WebGL is unavailable. Static under prefers-reduced-motion.
  * mount(canvas) returns { pause(), resume(), frame(rect) } (a no-op handle without WebGL). frame(rect) composes
  * the whole sky into one screen rectangle ({ left, top, width, height } in CSS px; null = the full screen),
- * so the 3D desk can fit the curtains and ridges into its window. The canvas itself stays full screen.
+ * so the 3D desk can fit the curtains and ridges into its window. The canvas itself stays full screen, but a framed
+ * sky shades only its rectangle (a scissor box); outside it the canvas is left black, hidden behind the scene.
  */
 (function () {
   'use strict';
@@ -93,6 +94,7 @@
   };
   var INTENSITY = { clear: 1.0, snow: 0.6, blizzard: 0.18 };
   var RENDER_SCALE = 0.6; // the sky is soft; rendering below CSS resolution keeps it cheap on old laptops
+  var SCISSOR_PAD = 2;    // canvas px added around a framed rectangle's scissor box
 
   var NO_OP = { pause: function () {}, resume: function () {}, frame: function () {} };
 
@@ -125,6 +127,7 @@
       canvas.height = Math.max(1, Math.round(innerHeight * RENDER_SCALE));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(u.uRes, canvas.width, canvas.height);
+      scissor();
     }
 
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -170,9 +173,29 @@
       if (x === view[0] && y === view[1] && w === view[2] && h === view[3]) return;
       view[0] = x; view[1] = y; view[2] = w; view[3] = h;
       gl.uniform4f(u.uFrame, x, y, w, h);
+      scissor();
       if (still) draw(performance.now());
     }
     gl.uniform4f(u.uFrame, 0, 0, 1, 1);
+
+    /*
+     * Shade only the framed rectangle (on the 3D desk that's the window, a small part of the screen). In canvas
+     * pixels, GL origin bottom-left, rounded outward by SCISSOR_PAD so no seam shows at the window's edges. The
+     * full screen (the classic desk) needs no scissor.
+     */
+    function scissor() {
+      if (view[0] <= 0 && view[1] <= 0 && view[2] >= 1 && view[3] >= 1) {
+        gl.disable(gl.SCISSOR_TEST);
+        return;
+      }
+      var cw = canvas.width, ch = canvas.height;
+      var x0 = Math.max(0, Math.floor(view[0] * cw) - SCISSOR_PAD);
+      var y0 = Math.max(0, Math.floor(view[1] * ch) - SCISSOR_PAD);
+      var x1 = Math.min(cw, Math.ceil((view[0] + view[2]) * cw) + SCISSOR_PAD);
+      var y1 = Math.min(ch, Math.ceil((view[1] + view[3]) * ch) + SCISSOR_PAD);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
+    }
 
     NOEL.state.watch('world.weather', function (w) {
       targetIntensity = INTENSITY[w];

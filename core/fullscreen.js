@@ -14,7 +14,8 @@
   var PUTDOWN = {
     compactAfter: 3000, // ms before the label shrinks to the arrow (never on touch screens)
     near: 160,          // px: the compact arrow brightens when the pointer is this close
-    fadeOut: 160        // ms: the stage fades out faster than it fades in (240 ms, in shell.css)
+    fadeOut: 160        // ms: the stage fades out faster than it fades in (240 ms, in shell.css); both are plain
+                        // opacity fades, kept under reduced motion
   };
 
   var layer = null;
@@ -24,7 +25,6 @@
   var pushAfterBack = null; // the id whose entry waits for it
   var phoneQuery = window.matchMedia('(max-width: 760px)');
   var coarseQuery = window.matchMedia('(pointer: coarse)');
-  var reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function init(el) {
     layer = el;
@@ -117,7 +117,8 @@
         history.back();
       }
       el.classList.add('is-leaving');
-      var anim = el.animate && !reduceQuery.matches ? el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      // Opacity only, so reduced motion keeps it too (a plain fade, no movement).
+      var anim = el.animate ? el.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: PUTDOWN.fadeOut,
         easing: getComputedStyle(document.documentElement).getPropertyValue('--ease-out').trim() || 'ease-out'
       }) : null;

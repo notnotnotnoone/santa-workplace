@@ -1,7 +1,8 @@
 /*
  * core/desk3d/labels.js: the handwritten labels on the Blotter, in the embedded Caveat font. Daniel-owned.
- * fontReady loads the font from vendor/caveat (a data URL, so it works from a double-clicked file). It always
- * resolves: if the font fails, the labels fall back to the browser's cursive and the desk never hangs.
+ * fontReady (a Promise, created on first read) loads the font from vendor/caveat (a data URL, so it works from a
+ * double-clicked file). It always resolves: if the font fails, the labels fall back to the browser's cursive and
+ * the desk never hangs.
  * makeLabel draws one label on a canvas and lays it flat on the Blotter as an unlit, semi-transparent plane
  * (pencil for now; inking comes in phase 4). The caller places it in x and z and adds it to the scene.
  */
@@ -18,7 +19,9 @@
     anisotropy: 16    // crisp at the Seat's grazing angle; three.js clamps it to the GPU's maximum
   };
 
-  var fontReady = (function () {
+  /* Created on first use (the 3D desk's mount), so the classic desk does no font work. */
+  var fontReady = null;
+  function loadFont() {
     try {
       var face = new FontFace('Caveat', 'url(' + NOEL_FONTS.caveat + ')', { weight: LABEL.weight });
       document.fonts.add(face);
@@ -27,7 +30,7 @@
       warnFallback();
       return Promise.resolve();
     }
-  })();
+  }
 
   function warnFallback() {
     console.warn('[NOEL] the Caveat font did not load; labels use cursive');
@@ -68,6 +71,9 @@
     return mesh;
   }
 
-  NOEL.desk3d.fontReady = fontReady;
+  Object.defineProperty(NOEL.desk3d, 'fontReady', {
+    enumerable: true,
+    get: function () { return fontReady || (fontReady = loadFont()); }
+  });
   NOEL.desk3d.makeLabel = makeLabel;
 })();

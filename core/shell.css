@@ -587,8 +587,8 @@ kbd {
 .stage:focus { outline: none; }
 .stage.is-leaving { pointer-events: none; }
 
+/* Opacity only, so reduced motion keeps it as is: the plain fade the spec asks for (no movement). */
 @keyframes stage-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .stage { animation: none; } }
 
 /* Focus comes back to the desk itself when an App is put down; it is not a control, so no ring. */
 .desk:focus { outline: none; }

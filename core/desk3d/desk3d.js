@@ -48,11 +48,20 @@
       '<canvas class="desk__sky" aria-hidden="true"></canvas>' +
       '<canvas class="desk3d__scene"></canvas>';
 
+    // Everything that can throw runs here, before any global side effect, so a failure leaves nothing half-built.
     try {
       scene = NOEL.desk3d.createScene(el.querySelector('.desk3d__scene'));
+      NOEL.desk3d.buildRoom(scene.scene);
+      NOEL.desk3d.buildDecorations(scene.scene);
+      scene.onFrame(fitSkyToWindow()); // reads `sky` only when a frame runs, after the Sky is mounted below
     } catch (e) {
-      console.warn('[NOEL] WebGL unavailable; using the classic desk');
+      if (scene) {
+        scene.stop();
+        scene.renderer.dispose();
+        scene = null;
+      }
       el.innerHTML = '';
+      console.warn('[NOEL] WebGL unavailable; using the classic desk', e && e.message);
       return false;
     }
 
@@ -61,9 +70,6 @@
     NOEL.fullscreen.init(el);
     NOEL.host = NOEL.fullscreen;
     NOEL.onHook('running', pauseWhileOpen);
-    NOEL.desk3d.buildRoom(scene.scene);
-    NOEL.desk3d.buildDecorations(scene.scene);
-    scene.onFrame(fitSkyToWindow());
     scene.start();
     // The Blotter, Objects and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
     var world = scene.scene;
@@ -76,8 +82,8 @@
   }
 
   /* Nothing is drawn behind a full-screen App: stop the scene and the Sky while any App is open. */
-  function pauseWhileOpen() {
-    if (NOEL._debug.running().length) {
+  function pauseWhileOpen(open) {
+    if (open) { // the running hook passes how many Apps are open
       scene.stop();
       sky.pause();
     } else {

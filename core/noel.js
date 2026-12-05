@@ -321,7 +321,7 @@
         slot.status === 'broken' ? 'This app failed to load. Check the console.' :
         (slot.blurb || 'An elf is building this right now.');
       running[id] = { win: win, dispose: noop };
-      emitHook('running');
+      runningChanged();
       return;
     }
 
@@ -335,7 +335,7 @@
       root.classList.add('app-root--crashed');
       root.textContent = 'This app crashed while opening.';
     }
-    emitHook('running');
+    runningChanged();
     emit('core', 'app:opened', { id: id });
   }
 
@@ -343,7 +343,7 @@
     var r = running[id];
     if (!r) return;
     delete running[id];
-    emitHook('running');
+    runningChanged();
     r.dispose();
     if (apps[id] && typeof apps[id].unmount === 'function') {
       try { apps[id].unmount(); } catch (e) { fail('"' + id + '" threw in unmount()', e); }
@@ -362,6 +362,7 @@
   function remove(list, item) { var i = list.indexOf(item); if (i !== -1) list.splice(i, 1); }
   function onHook(name, fn) { (hooks[name] = hooks[name] || []).push(fn); }
   function emitHook(name, data) { (hooks[name] || []).forEach(function (fn) { fn(data); }); }
+  function runningChanged() { emitHook('running', Object.keys(running).length); } // data: how many Apps are open
 
   var readyResolve;
   var ready = new Promise(function (resolve) { readyResolve = resolve; });
