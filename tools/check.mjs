@@ -6,9 +6,10 @@
  *   npm run check -- --app <id>   one app
  *
  * Static: no import/export/fetch, no app-made AudioContext (apps use ctx.audio), app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
- * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes,
- * self-tests the kernel, opens every app, and fails on console errors, uncaught exceptions,
- * [NOEL] contract violations, network requests, page overflow and cleanup leaks.
+ * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes, on the classic
+ * desk and the 3D desk (?desk=3d), self-tests the kernel, opens every app, and fails on console errors, uncaught exceptions,
+ * [NOEL] contract violations, network requests, page overflow and cleanup leaks. A last pass loads ?desk=3d
+ * with WebGL switched off and expects a quiet fallback to the classic desk.
  * Screenshots land in .check/.
  */
 import fs from 'node:fs';
@@ -230,17 +231,17 @@ const VIEWPORTS = [
   { name: 'laptop', width: 1366, height: 768 },
   { name: 'projector', width: 1920, height: 1080 },
 ];
+const DESKS = [{ name: 'classic', query: '' }, { name: '3d', query: '?desk=3d' }];
+const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await chromium.launch();
 let summary = { registered: [], planned: [] };
 
-for (const [vi, vp] of VIEWPORTS.entries()) {
-  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+/* Collects console errors, uncaught exceptions, failed loads and network requests on a page. */
+async function watchPage(page) {
   const errors = [];
-  const flush = (where) => { errors.splice(0).forEach((e) => fail(where, e)); };
-
   page.on('console', (m) => {
     if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text());
   });
@@ -256,13 +257,23 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
     errors.push(`network request (must be offline-safe): ${route.request().url()}`);
     return route.abort();
   });
+  return errors;
+}
 
-  await page.goto(INDEX_URL);
-  try {
-    await page.waitForFunction(() => document.documentElement.classList.contains('is-booted'), null, { timeout: 15000 });
-  } catch {
-    fail(`desk @ ${vp.name}`, 'never finished booting (is-booted not set within 15s)');
-    flush(`desk @ ${vp.name}`);
+const booted = (page) => page
+  .waitForFunction(() => document.documentElement.classList.contains('is-booted'), null, { timeout: 15000 })
+  .then(() => true, () => false);
+
+for (const { desk, vp, vi } of RUNS) {
+  const where = `${desk.name} desk @ ${vp.name}`;
+  const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
+  const errors = await watchPage(page);
+  const flush = (at) => { errors.splice(0).forEach((e) => fail(at, e)); };
+
+  await page.goto(INDEX_URL + desk.query);
+  if (!(await booted(page))) {
+    fail(where, 'never finished booting (is-booted not set within 15s)');
+    flush(where);
     await page.close();
     continue;
   }
@@ -273,10 +284,30 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
     gsap: typeof gsap === 'object' && typeof gsap.timeline === 'function',
     font: typeof NOEL_FONTS === 'object' && /^data:font\/woff2;base64,/.test(NOEL_FONTS.caveat || ''),
   }));
-  if (!vendor.three) fail(`vendor @ ${vp.name}`, 'THREE is not loaded');
-  if (vendor.addons.length) fail(`vendor @ ${vp.name}`, `THREE is missing add-ons: ${vendor.addons.join(', ')}`);
-  if (!vendor.gsap) fail(`vendor @ ${vp.name}`, 'gsap is not loaded');
-  if (!vendor.font) fail(`vendor @ ${vp.name}`, 'NOEL_FONTS.caveat is not a woff2 data URL');
+  if (!vendor.three) fail(`vendor @ ${where}`, 'THREE is not loaded');
+  if (vendor.addons.length) fail(`vendor @ ${where}`, `THREE is missing add-ons: ${vendor.addons.join(', ')}`);
+  if (!vendor.gsap) fail(`vendor @ ${where}`, 'gsap is not loaded');
+  if (!vendor.font) fail(`vendor @ ${where}`, 'NOEL_FONTS.caveat is not a woff2 data URL');
+
+  if (desk.name === '3d') {
+    const d3 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const has = !!(NOEL.desk3d && NOEL.desk3d._debug);
+      const f0 = has ? NOEL.desk3d._debug.frames() : 0;
+      await wait(500);
+      return {
+        has,
+        canvas: !!document.querySelector('canvas.desk3d__scene'),
+        sky: !!document.querySelector('canvas.desk__sky.is-live'),
+        advancing: has && NOEL.desk3d._debug.frames() > f0,
+        classicChrome: !!document.querySelector('.topbar, .dock'),
+      };
+    });
+    if (!d3.has || !d3.canvas) fail(where, 'the 3D desk did not mount');
+    if (!d3.sky) fail(where, 'the Sky (aurora canvas) is not live behind the scene');
+    if (!d3.advancing) fail(where, 'the scene is not rendering frames');
+    if (d3.classicChrome) fail(where, 'classic desk chrome (top bar/dock) is showing on the 3D desk');
+  }
 
   await sleep(2600); // let the sky fade in
 
@@ -284,16 +315,16 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
     x: document.documentElement.scrollWidth > innerWidth,
     y: document.documentElement.scrollHeight > innerHeight,
   }));
-  if (overflow.x || overflow.y) fail(`desk @ ${vp.name}`, 'page overflows the viewport');
-  await page.screenshot({ path: path.join(OUT, `desk-${vp.name}.png`) });
-  flush(`desk @ ${vp.name}`);
+  if (overflow.x || overflow.y) fail(where, 'page overflows the viewport');
+  await page.screenshot({ path: path.join(OUT, `desk-${desk.name}-${vp.name}.png`) });
+  flush(where);
 
   summary = await page.evaluate(() => ({
     registered: NOEL._debug.registered(),
     planned: NOEL.slots().filter((s) => s.status === 'planned').map((s) => s.id),
   }));
 
-  /* Kernel self-test, once */
+  /* Kernel self-test, once per desk */
   if (vi === 0 && !ONLY) {
     const problems = await page.evaluate(async () => {
       const out = [];
@@ -346,7 +377,8 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
       if (NOEL.audio._debug.outputs() !== 0) out.push('audio output leaked after close');
       return out;
     });
-    problems.forEach((p) => fail('kernel', p));
+    const kernel = `kernel @ ${desk.name} desk`;
+    problems.forEach((p) => fail(kernel, p));
 
     // The contract must reject undeclared names.
     const mark = errors.length;
@@ -356,14 +388,14 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
     });
     await page.evaluate(() => { NOEL.events.emit('check:undeclared'); NOEL.state.get('check.undeclared'); });
     const raised = errors.splice(mark).filter((e) => e.startsWith('[NOEL]')).length;
-    if (raised !== 4) fail('kernel', `contract enforcement raised ${raised} errors (expected 4)`);
-    flush('kernel');
+    if (raised !== 4) fail(kernel, `contract enforcement raised ${raised} errors (expected 4)`);
+    flush(kernel);
   }
 
   /* Every registered app */
   for (const id of summary.registered) {
     if (ONLY && id !== ONLY) continue;
-    const where = `${id} @ ${vp.name}`;
+    const at = `${id} @ ${where}`;
     const base = await page.evaluate(() => NOEL._debug.subscriptions());
     await page.evaluate((appId) => NOEL.open(appId), id);
     await sleep(1200);
@@ -371,16 +403,40 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
       const root = document.querySelector('.app-' + appId);
       return root ? { w: root.clientWidth, h: root.clientHeight } : null;
     }, id);
-    if (!size || !size.w || !size.h) fail(where, 'app root has no size after open');
-    await page.screenshot({ path: path.join(OUT, `${id}-${vp.name}.png`) });
+    if (!size || !size.w || !size.h) fail(at, 'app root has no size after open');
+    await page.screenshot({ path: path.join(OUT, `${id}-${desk.name}-${vp.name}.png`) });
     await page.evaluate((appId) => NOEL.close(appId), id);
     await sleep(200);
     const after = await page.evaluate(() => NOEL._debug.subscriptions());
-    if (after !== base) fail(where, `leaked ${after - base} state/event subscriptions after close (use ctx.*)`);
-    flush(where);
+    if (after !== base) fail(at, `leaked ${after - base} state/event subscriptions after close (use ctx.*)`);
+    flush(at);
   }
 
   await page.close();
+}
+
+/* The 3D desk without WebGL: boot falls back to the classic desk, quietly (console.warn, never an error). */
+if (!ONLY) {
+  const where = 'no-WebGL 3d desk';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  let warned = false;
+  page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('[NOEL] WebGL unavailable')) warned = true; });
+  // Only WebGL is switched off: a real WebGL-less browser still has 2D canvas (the classic desk's fx needs it).
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      return /webgl/i.test(type) ? null : getContext.call(this, type, ...rest);
+    };
+  });
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else if (!(await page.evaluate(() => !!document.querySelector('.topbar')))) {
+    fail(where, 'did not fall back to the classic desk (no top bar)');
+  } else if (!warned) fail(where, 'never tried the 3D desk (no "[NOEL] WebGL unavailable" warning)');
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
 }
 
 await browser.close();

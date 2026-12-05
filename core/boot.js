@@ -2,7 +2,10 @@
 (function () {
   'use strict';
 
-  NOEL.desk.mount(document.getElementById('desk'));
+  // ?desk=3d tries the 3D desk; without WebGL it returns false and the classic desk takes over.
+  var el = document.getElementById('desk');
+  var want3d = new URLSearchParams(location.search).get('desk') === '3d';
+  if (!(want3d && NOEL.desk3d.mount(el))) NOEL.desk.mount(el);
 
   NOEL.loadApps().then(function () {
     document.documentElement.classList.add('is-booted');

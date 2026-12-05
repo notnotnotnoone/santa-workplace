@@ -3,6 +3,7 @@
  * One WebGL fragment shader: deep night sky, faint stars, soft vertical aurora curtains that swell under
  * the cursor, subtle contour-band ridges, light mezzotint grain. Colours come from the scene tokens in tokens.css. Dims with world.weather.
  * Falls back to the CSS gradient on .desk if WebGL is unavailable. Static under prefers-reduced-motion.
+ * mount(canvas) returns { pause(), resume() } for the animation loop (a no-op handle without WebGL).
  */
 (function () {
   'use strict';
@@ -88,12 +89,14 @@
   var INTENSITY = { clear: 1.0, snow: 0.6, blizzard: 0.18 };
   var RENDER_SCALE = 0.6; // the sky is soft; rendering below CSS resolution keeps it cheap on old laptops
 
+  var NO_OP = { pause: function () {}, resume: function () {} };
+
   function mount(canvas) {
     var gl = canvas.getContext('webgl', { antialias: false, alpha: false });
-    if (!gl) return; // the CSS gradient fallback stays visible
+    if (!gl) return NO_OP; // the CSS gradient fallback stays visible
 
     var prog = link(gl, VERT, FRAG);
-    if (!prog) return;
+    if (!prog) return NO_OP;
     gl.useProgram(prog);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -142,10 +145,13 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
+    var raf = 0;
     function loop(now) {
+      raf = requestAnimationFrame(loop);
       if (!document.hidden) draw(now);
-      requestAnimationFrame(loop);
     }
+    function resume() { if (!raf && !still) raf = requestAnimationFrame(loop); }
+    function pause() { cancelAnimationFrame(raf); raf = 0; }
 
     NOEL.state.watch('world.weather', function (w) {
       targetIntensity = INTENSITY[w];
@@ -156,7 +162,8 @@
     resize();
     canvas.classList.add('is-live');
     if (still) draw(performance.now());
-    else requestAnimationFrame(loop);
+    else resume();
+    return { pause: pause, resume: resume };
   }
 
   function link(gl, vs, fs) {
