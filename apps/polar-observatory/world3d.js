@@ -1676,6 +1676,18 @@
           smoke.push(puff);
         }
         scene.add(bake(cabin));
+        // For the desk's Outside: a camera at the cabin window must see through the solid pane frames, so the A-frame
+        // can be hidden, and a point in the cabin's own frame (+x out through the door, y up) maps to world space.
+        cabin.updateMatrixWorld(true);
+        world.cabin = {
+          az: (CABIN_AZ + 180) % 360,
+          toWorld: function (local) {
+            cabin.updateMatrixWorld(true);
+            var p = cabin.localToWorld(V3(local[0], local[1], local[2]));
+            return [p.x, p.y, p.z];
+          }
+        };
+        world.hideCabin = function (hidden) { cabin.visible = !hidden; };
 
         // Santa's sleigh, parked beside the cabin on ordinary December nights.
         parked = makeSleigh();
@@ -2011,10 +2023,18 @@
         rnd.setPixelRatio(d);
         rnd.setSize(s.W, s.H, false);
       }
-      var full = s.H + s.insetB;                                                 // the sky's principal point sits insetB/2 up
-      camera.fov = 2 * Math.atan((full / 2) / s.S) / D2R;
-      camera.aspect = s.W / full;
-      camera.setViewOffset(s.W, full, 0, s.insetB, s.W, s.H);
+      camera.position.fromArray(s.eye || [0, 0, 0]);                             // optional: the desk's Outside looks from the cabin window
+      if (s.crop) {                                                              // optional: a W x H window onto a notional fullW x fullH image
+        var cr = s.crop;
+        camera.fov = 2 * Math.atan((cr.fullH / 2) / s.S) / D2R;
+        camera.aspect = cr.fullW / cr.fullH;
+        camera.setViewOffset(cr.fullW, cr.fullH, cr.x, cr.y, s.W, s.H);
+      } else {
+        var full = s.H + s.insetB;                                               // the sky's principal point sits insetB/2 up
+        camera.fov = 2 * Math.atan((full / 2) / s.S) / D2R;
+        camera.aspect = s.W / full;
+        camera.setViewOffset(s.W, full, 0, s.insetB, s.W, s.H);
+      }
       basis.makeBasis(toT(s.r), toT(s.u), toT(s.f).negate());
       camera.quaternion.setFromRotationMatrix(basis);
       camera.updateMatrixWorld();
@@ -2080,6 +2100,12 @@
 
       renderer.render(scene, camera);
       return renderer.domElement;
+    };
+
+    /* Draw calls and triangles of the last world.render() (the main pass; three resets them each render() call). */
+    world.stats = function () {
+      var info = renderer && renderer.info.render;
+      return { calls: info ? info.calls : 0, triangles: info ? info.triangles : 0 };
     };
 
     world.dispose = function () {

@@ -701,6 +701,112 @@ if (!ONLY && slotIds.length) {
   await page.close();
 }
 
+/*
+ * The Polar Observatory's world3d.js add-only options (the desk's Outside): s.eye, s.crop, world.cabin,
+ * world.hideCabin, world.stats. A legacy call (none of them set) must still return a canvas of the asked size.
+ */
+if (!ONLY) {
+  const where = 'world3d add-only options';
+  const page = await browser.newPage({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const errors = await watchPage(page);
+  try {
+    await page.goto(INDEX_URL);
+    if (!(await booted(page))) fail(where, 'the classic desk never finished booting (is-booted not set within 15s)');
+    else {
+      await page.addScriptTag({ path: path.join(ROOT, 'apps/polar-observatory/arctic-assets.js') });
+      await page.addScriptTag({ path: path.join(ROOT, 'apps/polar-observatory/world3d.js') });
+      const r = await page.evaluate(() => {
+        const out = { problems: [] };
+        const bad = (m) => out.problems.push(m);
+        // The palette: the same names app.js reads, values from the .app-polar-observatory rule.
+        const probe = document.createElement('div');
+        probe.className = 'app-polar-observatory';
+        document.body.appendChild(probe);
+        const cs = getComputedStyle(probe);
+        const parse = (str) => {
+          str = (str || '').trim();
+          let m = /^#([0-9a-f]{3,8})$/i.exec(str);
+          if (m) {
+            let h = m[1];
+            if (h.length <= 4) h = h.split('').map((c) => c + c).join('');
+            return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
+          }
+          m = /^rgba?\(([^)]+)\)$/i.exec(str);
+          if (m) {
+            const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+            return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+          }
+          return [255, 255, 255, 1];
+        };
+        const C = {};
+        ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber', 'cloud',
+          'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow', 'pbr-snow-shade',
+          'ocean', 'ocean-scatter', 'ice-glacier', 'ice-band', 'ice-crevice', 'ice-deep', 'bear-fur', 'bear-nose', 'pine',
+          'pine-trunk', 'lantern', 'rock', 'hat-red', 'hat-trim', 'timber', 'timber-dark', 'whale', 'tusk', 'fox', 'owl',
+          'reindeer', 'reindeer-pale', 'antler', 'smoke', 'lighthouse', 'gift-a', 'gift-b', 'gift-c']
+          .forEach((n) => { C[n] = parse(cs.getPropertyValue('--obs-' + n)); });
+        probe.remove();
+
+        let world;
+        try {
+          world = window.POLAR_OBSERVATORY_WORLD3D.create(window.THREE, { colours: C, font: 'serif', layout: { openAz: 235 } });
+          for (let i = 0; i < 400 && !world.ready && !world.failed; i++) world.step();
+        } catch (err) {
+          bad('creating the world threw: ' + (err && err.message));
+          return out;
+        }
+        if (world.failed !== false || world.ready !== true) {
+          bad(`the world did not build (ready ${world.ready}, failed ${world.failed}, ${world.error && world.error.message})`);
+          return out;
+        }
+        const finite = (v) => typeof v === 'number' && isFinite(v);
+        if (!world.cabin || !finite(world.cabin.az)) bad('world.cabin.az is not a finite number');
+        let eye = null;
+        if (!world.cabin || typeof world.cabin.toWorld !== 'function') bad('world.cabin.toWorld is not a function');
+        else {
+          eye = world.cabin.toWorld([3.2, 2.45, -2.15]);
+          if (!Array.isArray(eye) || eye.length !== 3 || !eye.every(finite)) bad(`world.cabin.toWorld([3.2, 2.45, -2.15]) is not three finite numbers (${JSON.stringify(eye)})`);
+        }
+        const base = () => ({
+          r: [1, 0, 0], u: [0, 0, 1], f: [0, 1, 0], S: 1000, W: 300, H: 120, insetB: 0, dpr: 1, quality: 1,
+          aurora: 1, storm: 0, haze: 0, t: 1, curtains: [],
+        });
+        const size = (label, s) => {
+          try {
+            const c = world.render(s);
+            if (!c || c.width !== 300 || c.height !== 120) bad(`${label}: expected a 300x120 canvas, got ${c && c.width}x${c && c.height}`);
+          } catch (err) {
+            bad(`${label} threw: ${err && err.message}`);
+          }
+        };
+        size('a legacy render (no eye, no crop)', base());
+        if (eye) {
+          const s = Object.assign(base(), { eye, crop: { fullW: 1280, fullH: 720, x: 400, y: 200 } });
+          size('a render with eye and crop', s);
+          if (typeof world.hideCabin !== 'function') bad('world.hideCabin is not a function');
+          else {
+            world.hideCabin(true);
+            size('a render with eye and crop after hideCabin(true)', s);
+            world.hideCabin(false);
+          }
+        }
+        if (typeof world.stats !== 'function') bad('world.stats is not a function');
+        else {
+          const st = world.stats();
+          if (!st || !(st.calls > 0)) bad(`world.stats().calls should be > 0 after a render (got ${JSON.stringify(st)})`);
+        }
+        world.dispose();
+        return out;
+      });
+      r.problems.forEach((p) => fail(where, p));
+    }
+  } catch (err) {
+    fail(where, `the check itself failed: ${err && err.message}`);
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await page.close();
+}
+
 /* The 3D desk without WebGL: boot falls back to the classic desk, quietly (console.warn, never an error). */
 if (!ONLY) {
   const where = 'no-WebGL 3d desk';
