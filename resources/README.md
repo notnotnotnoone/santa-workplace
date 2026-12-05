@@ -40,7 +40,7 @@ Browse these yourself (human-picked, never agent-picked) so roughly **~10% of ea
 Install these into your coding agent so specs, plans, and UI craft stay consistent across the team. *(Keep them installed locally via their GitHub repos — don't copy skill files into this repo.)*
 
 ### Workflow & Planning
-- **Superpowers** *(required for consistent specs and plans in GitHub issues)* — https://github.com/obra/superpowers  
+- **Superpowers** *(required: it drives specs and plans)* — https://github.com/obra/superpowers  
   Structured brainstorming, Socratic spec writing, planning, and verification.
   ```sh
   npx skills add obra/superpowers --skill superpowers --agent claude-code

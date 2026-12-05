@@ -35,7 +35,7 @@ That's the whole system: **issue → branch → pull request → review → merg
    npx playwright install chromium
    ```
 5. Open `index.html` by double-clicking it. You should see the aurora.
-6. **Install skill packs:** See [resources/README.md](resources/README.md#skill-packs-github-install-links) to install the recommended agent skills (especially **Superpowers** — needed for consistent specs and plans inside GitHub issues).
+6. **Install skill packs:** See [resources/README.md](resources/README.md#skill-packs-github-install-links) to install the recommended agent skills (**Superpowers is required**: it drives your specs and plans inside GitHub issues).
 
 > Stuck? Paste this to your agent: *"Set up git, Node 22 and the GitHub CLI on this machine, sign me in
 > with `gh auth login`, clone notnotnotnoone/santa-workplace, and run `npm install` and
@@ -43,21 +43,23 @@ That's the whole system: **issue → branch → pull request → review → merg
 
 ## 3. The life of an app: five stages
 
-Every app is **one GitHub issue** from pitch to merge. A label on it (`stage:idea`, `stage:plan`...) shows where
+Every app is **one GitHub issue** from pitch to merge. A label on it (`stage:idea`, `stage:brief`...) shows where
 it is.
 
 | # | Stage | Who | What happens |
 | --- | --- | --- | --- |
 | 1 | **Idea** | you | **Issues → New issue → App idea.** 3-5 paragraphs: what it is, the five-second wow, how it feels, how it connects to the desk. No code, no file structure. |
-| 2 | **Plan** | Daniel | Replies on your issue with a **plan**: direction, look and feel, connections, scope. It is not a spec. |
-| 3 | **Spec** | you | You and your agent write the **spec** as a comment, from the plan ([template](docs/templates/spec.md)), listing **handpicked elements** from [resources/README.md](resources/README.md) and **exactly where each goes** (see [resources/design-for-humans.md](resources/design-for-humans.md)). Label it `stage:spec`. Daniel approves it (`stage:approved`) or sends it back (`stage:changes`). |
+| 2 | **Brief** | Daniel | Replies on your issue with a **brief**: direction, look and feel, connections, scope. It is not a spec. |
+| 3 | **Spec** | you | You and your agent write the **spec** as a comment (with `superpowers:brainstorming`), from the brief ([template](docs/templates/spec.md)), listing **handpicked elements** from [resources/README.md](resources/README.md) and **exactly where each goes** (see [resources/design-for-humans.md](resources/design-for-humans.md)). Label it `stage:spec`. Daniel approves it (`stage:approved`) or sends it back (`stage:changes`). |
 | 4 | **Build** | you | Only after approval. Slot PR, then the app PR (below). |
 | 5 | **Final pass** | Daniel | Design sync and polish (may take your branch over), then merge. |
+
+**Words:** **Brief** = Daniel's direction comment. **Spec** = the builder's design comment. **Plan** = the agent's private step-by-step build list (superpowers). Your agent writes the plan privately before coding; you don't post it.
 
 Paste this to your agent for stage 3:
 
 > Read AGENTS.md and constitution.md. Then run `gh issue view N --comments` for issue #**N**, read the
-> Daniel's plan, and write the spec using docs/templates/spec.md. Post it as a comment with
+> Daniel's brief, and write the spec using docs/templates/spec.md. Post it as a comment with
 > `gh issue comment N`, then add the label `stage:spec`.
 
 If the spec comes back with `stage:changes`, tell your agent: *"Read the new comments on issue #N and

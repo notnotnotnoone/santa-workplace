@@ -32,16 +32,26 @@ out-of-bounds change to be reworked, split, or dropped.
 One issue per app; its `stage:*` label says where it is. See [constitution.md §4](constitution.md).
 
 1. **Idea** (teammate): 3-5 paragraphs, `stage:idea`.
-2. **Plan** (Daniel): a plan comment on the issue. It is direction, not a spec.
-3. **Spec** (you + your agent): read the plan, write the spec as a comment using
+2. **Brief** (Daniel): a brief comment on the issue, `stage:brief`. It is direction, not a spec.
+3. **Spec** (you + your agent): read the brief, write the spec with `superpowers:brainstorming` and post it as a comment using
    [docs/templates/spec.md](docs/templates/spec.md), label `stage:spec`, and wait. Daniel approves
    (`stage:approved`) or sends it back (`stage:changes`; read the comments and revise).
 4. **Build**: only after `stage:approved`.
 5. **Final pass** (Daniel): design sync, polish, merge.
 
+### Superpowers drives specs and plans (required)
+
+[Superpowers](https://github.com/obra/superpowers) is **required**, not just recommended; install it (see [resources/README.md](resources/README.md)).
+
+- **Specs** are written with `superpowers:brainstorming` and posted as the issue comment, using [docs/templates/spec.md](docs/templates/spec.md).
+- **Before building**, write a superpowers plan (`superpowers:writing-plans`) for your own build steps. It stays private to the build: it is not an issue stage and is not posted, unless your human wants it.
+- **Brief** = Daniel's direction comment. **Spec** = the builder's design comment. **Plan** = the agent's private step-by-step build list (superpowers).
+
+**One-time heads-up.** The next time you work with your human on an issue, tell them once: *"Heads up: what we used to call the Plan stage is now called the Brief (`stage:brief`). Spec is unchanged. 'Plan' now only means the step-by-step build list your agent writes with superpowers before coding."* Daniel taught the old words, so this matters.
+
 ## Building an approved app
 
-1. `gh issue view <N> --comments`: the issue, the plan and the approved spec are your brief.
+1. `gh issue view <N> --comments`: the issue, Daniel's brief and the approved spec are your instructions. Then write your private superpowers plan (`superpowers:writing-plans`) for your build steps.
 2. **Slot PR first** (small, merged before the app): branch `slot/<id>` adds your slot line to
    `core/manifest.js`, plus any contract additions and vendor libraries your spec lists. Nothing else.
 3. Then `git switch -c app/<id>` from an up-to-date `main` and build in `apps/<id>/app.js` + `apps/<id>/app.css`.
@@ -117,8 +127,7 @@ NOEL.registerApp({
 - **Quality bar:** it would win the competition on its own. Something moves and invites a click within
   the first five seconds. 60fps on an old laptop.
 - **Resources & handpicked elements (soft rule):** see [resources/README.md](resources/README.md) for curated component
-  libraries, stored elements, and skill packs (`superpowers` is recommended for consistent specs and
-  plans in issues) and [resources/design-for-humans.md](resources/design-for-humans.md) for the full
+  libraries, stored elements, and skill packs (`superpowers` is required: it drives specs and plans, see above) and [resources/design-for-humans.md](resources/design-for-humans.md) for the full
   design/taste guide. Aim for **roughly ~10% of each app** to come from high-quality component
   libraries (including subtle craft details like hover states, transitions, borders, and text reveals,
   not loud clutter), ported to zero-dependency vanilla HTML/CSS/JS using `core/tokens.css`, with

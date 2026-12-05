@@ -43,7 +43,7 @@ and the grilling session that followed. Only Daniel amends it.
 
 | Who | Role |
 | --- | --- |
-| **Daniel** (repo owner) | Owns the core, the look, and the roster. **Sole reviewer.** Writes the **plan** for every app, approves or returns every spec, does the final design pass and merges. Works on the desk whenever the review queue is empty. |
+| **Daniel** (repo owner) | Owns the core, the look, and the roster. **Sole reviewer.** Writes the **brief** for every app, approves or returns every spec, does the final design pass and merges. Works on the desk whenever the review queue is empty. |
 | **Jeramy** | Builds apps. Has the most AI capacity, so gets the heaviest apps (3D, simulations, games). |
 | **Gretsky** | Builds apps. |
 | **Kherion** | Builds apps. Starts with self-contained apps that nothing else depends on. |
@@ -65,12 +65,12 @@ One GitHub issue per app, from pitch to merge. Its **stage label** says where it
 | # | Stage | Who | What happens | Label |
 | --- | --- | --- | --- | --- |
 | 1 | **Idea** | teammate | Files an *App idea*: 3-5 paragraphs, no code. | `stage:idea` |
-| 2 | **Plan** | Daniel | Writes the **plan** as a comment: direction, the wow, look and feel, connections, scope. Not a spec. [Template](docs/templates/plan.md). | `stage:plan` |
-| 3 | **Spec** | teammate | Writes the **spec** as a comment, with their agent, from the plan. Daniel approves it or sends it back. [Template](docs/templates/spec.md). | `stage:spec` → `stage:approved` / `stage:changes` |
+| 2 | **Brief** | Daniel | Writes the **brief** as a comment: direction, the wow, look and feel, connections, scope. Not a spec. [Template](docs/templates/brief.md). | `stage:brief` |
+| 3 | **Spec** | teammate | Writes the **spec** as a comment, with their agent, from the brief. Daniel approves it or sends it back. [Template](docs/templates/spec.md). | `stage:spec` → `stage:approved` / `stage:changes` |
 | 4 | **Build** | teammate | A **slot PR** (manifest line, any contract additions, vendor libs), then the **app PR** on `app/<id>`. | `stage:building` |
 | 5 | **Final pass** | Daniel | Design sync and polish, possibly taking the branch over, then merge. | `stage:final-pass` |
 
-Nothing is built before its spec is approved. If a spec keeps bouncing, Daniel may rewrite it.
+Specs are written with `superpowers:brainstorming`, and before building the agent writes a private superpowers plan (`superpowers:writing-plans`); superpowers is required. Nothing is built before its spec is approved. If a spec keeps bouncing, Daniel may rewrite it.
 
 ### Rules of the flow
 
