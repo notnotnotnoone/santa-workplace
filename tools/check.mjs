@@ -371,7 +371,7 @@ for (const { desk, vp, vi } of RUNS) {
 
     // Every Object rests on screen (Task 4 clicks it at its resting screen point).
     const offScreen = await page.evaluate(() => NOEL.desk3d._debug.objects().filter((o) => {
-      const p = NOEL.desk3d._debug.screenPoint(o.id);
+      const p = NOEL.desk3d._debug.screenPoint(o.id, true); // from the resting view, not wherever the head is now
       return !p || p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight;
     }).map((o) => o.id));
     if (offScreen.length) fail(where, `Objects off screen in the resting view: ${offScreen.join(', ')}`);

@@ -158,27 +158,29 @@
           return { id: m.userData.slotId, spot: m.userData.spot, kind: m.userData.kind };
         }) : [];
       },
-      /* An Object's centre in CSS pixels, where the Seat sees it now. */
-      screenPoint: function (id) {
+      /* An Object's centre in CSS pixels, where the Seat sees it now (or, with `resting`, from the resting view). */
+      screenPoint: function (id, resting) {
         var mesh = objects && objects.byId(id);
         if (!mesh) return null;
-        scene.camera.updateMatrixWorld();
-        var v = mesh.getWorldPosition(new THREE.Vector3()).project(scene.camera);
+        var camera = resting ? scene.restCamera() : scene.camera;
+        camera.updateMatrixWorld();
+        var v = mesh.getWorldPosition(new THREE.Vector3()).project(camera);
         return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
       },
       /*
-       * Where the Seat sees each Object and label right now if `slots` were the roster: built off-scene from the
-       * same layout and sizing code, measured (see onScreen), then thrown away.
+       * Where the Seat sees each Object and label in the resting view if `slots` were the roster (not where the head
+       * is now, so a pointer parked at a screen edge can't change the answer): built off-scene from the same layout
+       * and sizing code, measured (see onScreen), then thrown away.
        */
       layout: function (slots) {
         if (!scene) return null;
         var group = new THREE.Group();
         NOEL.desk3d.buildObjects(group, NOEL.desk3d.assignSpots(slots));
         group.updateMatrixWorld(true);
-        scene.camera.updateMatrixWorld();
+        var camera = scene.restCamera();
         var out = { objects: [], labels: [] };
         group.children.forEach(function (mesh) {
-          var r = onScreen(mesh, scene.camera);
+          var r = onScreen(mesh, camera);
           if (mesh.userData.label) {
             r.text = mesh.userData.label;
             out.labels.push(r);
