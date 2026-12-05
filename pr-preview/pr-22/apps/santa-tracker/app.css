@@ -1,0 +1,287 @@
+.app-santa-tracker {
+  --atlas-ocean: #294c57;
+  --atlas-land: #e0c897;
+  --atlas-border: #92744e;
+  --atlas-coast: #6e553d;
+  --atlas-graticule: #cbb186;
+  --atlas-night: #152034;
+  --atlas-gold: #edc581;
+  --atlas-text: #f4e7ca;
+  --atlas-shade: #392d25;
+  --atlas-crimson: #9e3836;
+  --atlas-panel: #1c262c;
+  --atlas-rule: #78664d;
+  --atlas-muted: #d0bc95;
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--atlas-ocean);
+  color: var(--atlas-text);
+  color-scheme: dark;
+  font-family: var(--font-display);
+}
+
+.app-santa-tracker .atlas-map {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.app-santa-tracker .atlas-map:active {
+  cursor: grabbing;
+}
+
+.app-santa-tracker .atlas-masthead {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: clamp(23px, 5.2cqw, 68px) clamp(15px, 3.6cqw, 54px) 23px;
+  pointer-events: none;
+  background: linear-gradient(120deg, var(--atlas-night), transparent 64%);
+  text-shadow: 0 2px 9px var(--atlas-night);
+}
+
+.app-santa-tracker .atlas-masthead h1 {
+  margin: 0.13em 0 0.08em;
+  color: var(--atlas-text);
+  font-size: clamp(28px, 5.1cqw, 76px);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.048em;
+}
+
+.app-santa-tracker .atlas-date,
+.app-santa-tracker .atlas-legend,
+.app-santa-tracker .atlas-readouts p,
+.app-santa-tracker [data-eta] {
+  margin: 0;
+  color: var(--atlas-muted);
+  font: 500 10px/1.4 var(--font-mono);
+  letter-spacing: 0.095em;
+}
+
+.app-santa-tracker .atlas-deck {
+  margin: 5px 0 0;
+  color: var(--atlas-gold);
+  font: italic 400 clamp(13px, 1.6cqw, 23px)/1.2 var(--font-display);
+}
+
+.app-santa-tracker .atlas-legend {
+  position: absolute;
+  top: clamp(15px, 3cqw, 41px);
+  right: clamp(14px, 3.6cqw, 54px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+  color: var(--atlas-text);
+  text-shadow: 0 1px 6px var(--atlas-night);
+}
+
+.app-santa-tracker .atlas-legend span:first-child {
+  width: 9px;
+  height: 9px;
+  background: var(--atlas-night);
+  border: 1px solid var(--atlas-rule);
+  border-radius: 50%;
+}
+
+.app-santa-tracker .atlas-legend span:last-child {
+  width: 16px;
+  margin-left: 8px;
+  border-top: 1px dashed var(--atlas-gold);
+}
+
+.app-santa-tracker .atlas-panel {
+  position: absolute;
+  bottom: clamp(9px, 2cqw, 27px);
+  left: clamp(9px, 2cqw, 27px);
+  right: clamp(9px, 2cqw, 27px);
+  max-width: 890px;
+  margin-inline: auto;
+}
+
+.app-santa-tracker .atlas-map-tools {
+  position: absolute;
+  top: 35%;
+  right: clamp(9px, 2cqw, 27px);
+  display: grid;
+  gap: 3px;
+}
+
+.app-santa-tracker button,
+.app-santa-tracker select {
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--atlas-rule);
+  border-radius: 2px;
+  background: var(--atlas-panel);
+  color: var(--atlas-text);
+  font: 500 11px/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.app-santa-tracker button:hover,
+.app-santa-tracker select:hover {
+  border-color: var(--atlas-gold);
+  color: var(--atlas-gold);
+}
+
+.app-santa-tracker button:focus-visible,
+.app-santa-tracker select:focus-visible,
+.app-santa-tracker input:focus-visible,
+.app-santa-tracker canvas:focus-visible {
+  outline: 2px solid var(--atlas-gold);
+  outline-offset: -2px;
+}
+
+.app-santa-tracker .atlas-map-tools button {
+  width: 34px;
+  padding: 0;
+  font-size: 18px;
+}
+
+.app-santa-tracker .atlas-flight,
+.app-santa-tracker .atlas-city {
+  box-sizing: border-box;
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-panel);
+  box-shadow: 0 6px 24px var(--atlas-night);
+}
+
+.app-santa-tracker .atlas-flight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 16px;
+  padding: 10px clamp(10px, 2cqw, 20px);
+}
+
+.app-santa-tracker .atlas-readouts {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: start;
+  gap: clamp(10px, 3cqw, 32px);
+  min-width: 0;
+}
+
+.app-santa-tracker .atlas-readouts p {
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.app-santa-tracker .atlas-readouts strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--atlas-text);
+  font: 500 clamp(11px, 1.2cqw, 15px)/1.15 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-santa-tracker .atlas-readouts [data-utc],
+.app-santa-tracker .atlas-readouts [data-local] {
+  white-space: nowrap;
+}
+
+.app-santa-tracker .atlas-choices {
+  display: flex;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.app-santa-tracker [data-select] {
+  max-width: 150px;
+}
+
+.app-santa-tracker [data-follow] {
+  white-space: nowrap;
+}
+
+.app-santa-tracker [data-follow][aria-pressed="true"] {
+  border-color: var(--atlas-gold);
+  color: var(--atlas-gold);
+}
+
+.app-santa-tracker .atlas-replay {
+  display: grid;
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  grid-template-columns: 34px minmax(30px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--atlas-rule);
+}
+
+.app-santa-tracker .atlas-replay svg {
+  display: block;
+  width: 13px;
+  margin-inline: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.app-santa-tracker .atlas-replay input {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--atlas-gold);
+  cursor: pointer;
+}
+
+.app-santa-tracker .atlas-city {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 510px;
+  margin: 0 0 8px;
+  padding: 9px 11px;
+}
+
+.app-santa-tracker .atlas-city[hidden] {
+  display: none;
+}
+
+.app-santa-tracker .atlas-city h2 {
+  margin: 0;
+  color: var(--atlas-gold);
+  font: 500 20px/1.1 var(--font-display);
+}
+
+.app-santa-tracker .atlas-city [data-note] {
+  margin: 4px 0;
+  color: var(--atlas-text);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.app-santa-tracker [data-eta]:empty {
+  display: none;
+}
+
+.app-santa-tracker [data-watch] {
+  flex: none;
+  white-space: nowrap;
+}
+
+.app-santa-tracker .atlas-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.app-santa-tracker .atlas-error {
+  margin: 24px;
+  color: var(--atlas-text);
+}
