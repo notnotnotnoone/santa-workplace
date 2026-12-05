@@ -15,8 +15,9 @@
  *           the first free Spot of the right size
  *   size    initial window size [width, height]. Classic desk only, going away
  *   blurb   one line for the dock tooltip, search, and the "still in the workshop" card
- *   mobile  true only if the app is genuinely great on a phone; otherwise phones get a
- *           "best on a laptop" card instead of a squeezed version (default: false)
+ *   mobile  false by default (phones get a "best on a laptop" card). Set true ONLY with
+ *           Daniel's sign-off in the Brief when the app is genuinely effortless with touch
+ *           and has an explicit phone layout in its Spec (no squeezed desktop UI)
  *
  * A slot whose apps/<id>/app.js does not exist yet shows as "still in the workshop".
  *
