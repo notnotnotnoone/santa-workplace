@@ -24,7 +24,9 @@
     label: '#2a2a33',
     skyLight: '#9fb4d0',    // hemisphere: cool light from above
     groundLight: '#14161b', // hemisphere: dark bounce from below
-    lamp: '#ffe0bd'         // the warm (not hot) point light at the future lamp
+    lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
+    stampFill: '#000000',   // temporary: the PLACEHOLDER stamp on the Sky, removed when the Sky is overhauled
+    stampEdge: '#e6ebf2'
   };
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */

@@ -16,7 +16,8 @@
     sill: { size: [1.5, 0.04, 0.18] },              // the ledge along the bottom of the window
     behindSeat: 1.6, // side walls and floor run from the back wall to here, past the Seat
     hemisphere: 1.6,
-    lamp: { at: [-0.45, 1.25, 0.2], intensity: 0.9, decay: 1 } // the future lamp position, front-left on the desk
+    lamp: { at: [-0.45, 1.25, 0.2], intensity: 0.9, decay: 1 }, // the future lamp position, front-left on the desk
+    stamp: { span: 0.9, behind: 0.15 } // temporary: removed when the Sky is overhauled
   };
 
   function material(name) {
@@ -79,6 +80,44 @@
     });
   }
 
+  /*
+   * temporary: removed when the Sky is overhauled.
+   * A massive "PLACEHOLDER" in the sky just outside the window: one canvas texture, drawn once, on an unlit
+   * plane behind the wall, so the wall and frame crop it and it turns with the head like the Sky does.
+   */
+  function skyStamp() {
+    var P = NOEL.desk3d.PLACEHOLDER;
+    var o = ROOM.window;
+    var canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 192;
+    var g = canvas.getContext('2d');
+    var family = getComputedStyle(document.documentElement).getPropertyValue('--font-body').trim() || 'sans-serif';
+    var text = 'PLACEHOLDER';
+    var edge = 6;
+    g.font = 'bold 100px ' + family;
+    var size = 100 * (canvas.width - 2 * edge) / g.measureText(text).width; // fit the word to the width
+    g.font = 'bold ' + size.toFixed(1) + 'px ' + family;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineJoin = 'round';
+    g.lineWidth = edge;
+    g.strokeStyle = P.stampEdge;
+    g.strokeText(text, canvas.width / 2, canvas.height / 2);
+    g.fillStyle = P.stampFill;
+    g.fillText(text, canvas.width / 2, canvas.height / 2);
+
+    var texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    var width = (o.x[1] - o.x[0]) * ROOM.stamp.span;
+    var plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, width * canvas.height / canvas.width),
+      new THREE.MeshBasicMaterial({ map: texture, transparent: true })
+    );
+    plane.position.set((o.x[0] + o.x[1]) / 2, (o.y[0] + o.y[1]) / 2, ROOM.wall.z - ROOM.stamp.behind);
+    return plane;
+  }
+
   function buildRoom(scene) {
     var w = ROOM.wall;
     var depth = ROOM.behindSeat - w.z;
@@ -89,6 +128,7 @@
     desk(scene);
     scene.add(backWall());
     windowFrame(scene);
+    scene.add(skyStamp()); // temporary: removed when the Sky is overhauled
 
     // The sill sits on the wall's room side, its top flush with the bottom of the opening.
     var s = ROOM.sill.size;
