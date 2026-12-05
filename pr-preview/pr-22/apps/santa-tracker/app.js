@@ -1,7 +1,8 @@
 (() => {
   const assetBase = new URL('.', document.currentScript.src);
-  const start = Date.UTC(2026, 11, 24, 10);
+  const epoch = Date.UTC(2026, 11, 24, 10);
   const duration = 1440;
+  const minuteMs = 60000;
   const radians = Math.PI / 180;
   const degrees = 1 / radians;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -41,7 +42,7 @@
     const b = vector(to.lat, to.lon);
     const angle = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
     const sine = Math.sin(angle);
-    return fraction => {
+    const pointAt = fraction => {
       const s = Math.sin((1 - fraction) * angle) / sine;
       const t = Math.sin(fraction * angle) / sine;
       const x = s * a[0] + t * b[0];
@@ -49,6 +50,27 @@
       const z = s * a[2] + t * b[2];
       return { lat: Math.atan2(z, Math.hypot(x, y)) * degrees, lon: Math.atan2(y, x) * degrees };
     };
+    return { pointAt, angle };
+  }
+
+  function makeFlight(cities, cycle) {
+    // A deterministic shuffle of the daily starting point keeps offline viewers in sync.
+    let seed = Math.imul(cycle ^ 0x9e3779b9, 0x85ebca6b);
+    seed = Math.imul(seed ^ (seed >>> 13), 0xc2b2ae35);
+    const first = ((seed ^ (seed >>> 16)) >>> 0) % cities.length;
+    const ordered = cities.slice(first).concat(cities.slice(0, first));
+    const legs = ordered.slice(0, -1).map((city, index) => arc(city, ordered[index + 1]));
+    const weights = legs.map(leg => Math.max(4, leg.angle * degrees));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let covered = 0;
+    const stops = ordered.map((city, index) => {
+      const minute = covered * (duration - 4) / total;
+      covered += weights[index] ?? 0;
+      return { ...city, minute };
+    });
+    const track = legs.flatMap(({ pointAt }) => Array.from({ length: 9 }, (_, index) => pointAt(index / 9)));
+    track.push(stops.at(-1));
+    return { stops, track, legs, byId: new Map(stops.map(stop => [stop.id, stop])) };
   }
 
   function sunAt(timestamp) {
@@ -127,9 +149,9 @@
     root.innerHTML = `
       <canvas class="atlas-map" tabindex="0" role="img" aria-label="Animated world flight map" aria-describedby="atlas-control-hint"></canvas>
       <div class="atlas-masthead">
-        <p class="atlas-date">24—25 DECEMBER 2026</p>
+        <p class="atlas-date" data-date></p>
         <h1>Santa Tracker</h1>
-        <p class="atlas-deck">Christmas Eve flight atlas</p>
+        <p class="atlas-deck">Live flight atlas</p>
       </div>
       <div class="atlas-legend" aria-hidden="true"><span></span> Nightfall <span></span> Flight route</div>
       <div class="atlas-map-tools" aria-label="Map controls">
@@ -151,13 +173,10 @@
             <select aria-label="Route city" data-select><option value="">Route cities</option></select>
             <button type="button" data-follow aria-pressed="true">Follow Santa</button>
           </div>
-          <div class="atlas-replay">
-            <button type="button" data-play aria-label="Pause"></button>
-            <input type="range" min="0" max="1440" step="1" aria-label="Christmas Eve replay">
-            <select aria-label="Playback speed" data-speed>
-              <option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option>
-              <option value="2">2×</option><option value="4">4×</option>
-            </select>
+          <div class="atlas-history">
+            <button type="button" data-now aria-pressed="true">Go Live</button>
+            <input type="range" min="0" max="0" step="1" aria-label="Flight history">
+            <span class="atlas-clock-mode" data-mode>Live</span>
           </div>
         </section>
       </div>
@@ -167,9 +186,10 @@
     const paint = canvas.getContext('2d', { alpha: false });
     const controls = root.querySelector('.atlas-panel');
     const slider = controls.querySelector('input');
-    const play = controls.querySelector('[data-play]');
+    const goLive = controls.querySelector('[data-now]');
+    const mode = controls.querySelector('[data-mode]');
+    const flightDate = root.querySelector('[data-date]');
     const follow = controls.querySelector('[data-follow]');
-    const speed = controls.querySelector('[data-speed]');
     const select = controls.querySelector('[data-select]');
     const watch = controls.querySelector('[data-watch]');
     const cityPanel = controls.querySelector('.atlas-city');
@@ -183,68 +203,111 @@
       .map(name => [name, ctx.token(`--atlas-${name}`)]));
     const serif = ctx.token('--font-display');
     const plate = chartPlate(geometry, ink);
-    const stops = route.map(([name, lat, lon, zone, minute, note], index) => {
-      select.add(new Option(name, String(index)));
+    const cities = route.map(([name, lat, lon, zone, note], id) => {
       const format = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-      return { name, lat, lon, minute, note, format };
+      return { name, lat, lon, note, format, id };
     });
-    const segments = stops.slice(0, -1).map((stop, index) => arc(stop, stops[index + 1]));
-    const track = segments.flatMap(pointAt => Array.from({ length: 15 }, (_, i) => pointAt(i / 15)));
-    track.push(stops.at(-1));
+    for (const city of [...cities].sort((a, b) => a.name.localeCompare(b.name))) {
+      select.add(new Option(city.name, String(city.id)));
+    }
+    const dateFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
     const seen = new Set();
     const reduced = ctx.env.reducedMotion;
     const view = { width: 0, height: 0, ratio: 1, lon: 151, lat: -6, zoom: 1.32 };
-    let minute = 216;
-    let playing = true;
+    let cycle = null;
+    let cycleStart = 0;
+    let flight;
+    let liveMinute = 0;
+    let minute = 0;
+    let viewingLive = true;
     let following = true;
     let selected = -1;
     let pinned = -1;
+    let pinnedAt = 0;
+    let lastNotificationCheck = Date.now();
     let pulse = null;
     let drag = null;
     let weather = ctx.state.get('world.weather');
     let needsPaint = true;
     let snapCamera = true;
     let lastMinute = -1;
-    let lastPlaying;
+    let lastLeg = -1;
+    let labelLeg = -1;
+    let labelOrder = [];
 
     const scale = () => Math.min(view.width / 320, view.height / 144) * view.zoom;
     const project = point => ({ x: view.width / 2 + wrap(point.lon - view.lon) * scale(), y: view.height / 2 - (point.lat - view.lat) * scale() });
     const visible = ({ x, y }, pad = 0) => x > -pad && x < view.width + pad && y > -pad && y < view.height + pad;
 
+    function legAt(time) {
+      const next = flight.stops.findIndex(stop => stop.minute > time);
+      return next < 0 ? flight.stops.length - 1 : Math.max(0, next - 1);
+    }
+
     function flightAt(time) {
-      const next = stops.findIndex(stop => stop.minute > time);
-      if (next < 0) return { point: stops.at(-1), index: stops.length - 1 };
-      const index = Math.max(0, next - 1);
-      const fraction = (time - stops[index].minute) / (stops[next].minute - stops[index].minute);
-      return { point: segments[index](clamp(fraction, 0, 1)), index };
+      const { stops, legs } = flight;
+      const index = legAt(time);
+      if (!legs[index]) return { point: stops[index], index };
+      const fraction = (time - stops[index].minute) / (stops[index + 1].minute - stops[index].minute);
+      return { point: legs[index].pointAt(clamp(fraction, 0, 1)), index };
     }
 
     function updateReadouts() {
       const rounded = Math.floor(minute);
-      if (rounded !== lastMinute) {
-        lastMinute = rounded;
-        const { index } = flightAt(minute);
-        const timestamp = start + rounded * 60000;
-        const date = new Date(timestamp);
-        leg.textContent = stops[index + 1] ? `${stops[index].name} → ${stops[index + 1].name}` : stops[index].name;
-        utc.textContent = `${date.toISOString().slice(11, 16)} UTC`;
-        local.textContent = stops[index].format.format(date);
-        slider.value = String(rounded);
-        slider.setAttribute('aria-valuetext', `${date.getUTCDate()} December, ${utc.textContent}`);
-      }
-      const label = playing ? 'Pause' : minute >= duration ? 'Replay' : 'Play';
-      if (lastPlaying !== label) {
-        lastPlaying = label;
-        play.setAttribute('aria-label', label);
-        play.innerHTML = playing
-          ? '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10"/></svg>'
-          : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 3 8 5-8 5z"/></svg>';
+      const legIndex = legAt(minute);
+      const latest = String(Math.floor(liveMinute));
+      if (slider.max !== latest) slider.max = latest;
+      if (slider.value !== String(rounded)) slider.value = String(rounded);
+      if (rounded !== lastMinute || legIndex !== lastLeg) {
+        const { stops } = flight;
+        const date = new Date(cycleStart + rounded * minuteMs);
+        if (legIndex !== lastLeg) {
+          const next = stops[legIndex + 1];
+          leg.textContent = next ? `${stops[legIndex].name} → ${next.name}` : stops[legIndex].name;
+          lastLeg = legIndex;
+        }
+        local.textContent = stops[legIndex].format.format(date);
+        if (rounded !== lastMinute) {
+          lastMinute = rounded;
+          utc.textContent = `${date.toISOString().slice(11, 16)} UTC`;
+          flightDate.textContent = dateFormat.format(date).toUpperCase();
+          slider.setAttribute('aria-valuetext', `${dateFormat.format(date)}, ${utc.textContent}`);
+        }
       }
       if (pinned >= 0 && selected === pinned) {
-        const remaining = Math.ceil(stops[pinned].minute - minute);
-        const value = remaining <= 0 ? 'Arrived' : `ETA ${Math.floor(remaining / 60)}h ${String(remaining % 60).padStart(2, '0')}m · replay time`;
+        const remaining = Math.ceil(flight.byId.get(pinned).minute - minute);
+        const value = remaining <= 0 ? 'Arrived' : `ETA ${Math.floor(remaining / 60)}h ${String(remaining % 60).padStart(2, '0')}m`;
         if (eta.textContent !== value) eta.textContent = value;
       }
+    }
+
+    function showLive(value) {
+      viewingLive = value;
+      goLive.setAttribute('aria-pressed', String(value));
+      mode.textContent = value ? 'Live' : 'History';
+      mode.dataset.live = String(value);
+    }
+
+    function syncClock(now = Date.now()) {
+      const dayMs = duration * minuteMs;
+      const day = Math.floor((now - epoch) / dayMs);
+      const changed = day !== cycle;
+      if (changed) {
+        cycle = day;
+        cycleStart = epoch + day * dayMs;
+        flight = makeFlight(cities, day);
+        seen.clear();
+        pulse = null;
+        lastMinute = -1;
+        lastLeg = -1;
+        labelLeg = -1;
+        snapCamera = following;
+        showLive(true);
+      }
+      liveMinute = (now - cycleStart) / minuteMs;
+      if (viewingLive) minute = liveMinute;
+      else minute = Math.min(minute, liveMinute);
+      return changed;
     }
 
     function setFollowing(value) {
@@ -259,8 +322,8 @@
       select.value = index < 0 ? '' : String(index);
       cityPanel.hidden = index < 0;
       if (index >= 0) {
-        cityName.textContent = stops[index].name;
-        cityNote.textContent = stops[index].note;
+        cityName.textContent = cities[index].name;
+        cityNote.textContent = cities[index].note;
         watch.textContent = index === pinned ? 'Unwatch city' : 'Watch city';
       }
       eta.textContent = '';
@@ -307,10 +370,10 @@
       paint.globalAlpha = 0.22;
       paint.lineWidth = 1;
       paint.stroke(edge);
-      edge.lineTo(view.width + 5, -1);
-      edge.lineTo(0, -1);
+      const darkEdge = sun.decl < 0 ? -1 : view.height + 1;
+      edge.lineTo(view.width + 5, darkEdge);
+      edge.lineTo(0, darkEdge);
       edge.closePath();
-      // The replay is fixed to December, when the northern side of this curve is dark.
       paint.fillStyle = ink.night;
       paint.globalAlpha = 0.76;
       paint.fill(edge);
@@ -349,9 +412,12 @@
       paint.textAlign = 'left';
       paint.font = `600 12px ${serif}`;
       const occupied = [];
-      const prioritized = stops.map((stop, index) => ({ stop, index }))
-        .sort((a, b) => Math.abs(a.index - activeIndex) - Math.abs(b.index - activeIndex));
-      for (const { stop, index } of prioritized) {
+      if (labelLeg !== activeIndex) {
+        labelLeg = activeIndex;
+        labelOrder = flight.stops.map((stop, index) => ({ stop, index }))
+          .sort((a, b) => Math.abs(a.index - activeIndex) - Math.abs(b.index - activeIndex));
+      }
+      for (const { stop, index } of labelOrder) {
         const p = project(stop);
         if (!visible(p, 12)) continue;
         const night = darkAt(stop, sun);
@@ -365,10 +431,10 @@
           paint.globalAlpha = 1;
         }
         paint.beginPath();
-        paint.arc(p.x, p.y, index === pinned ? 4 : 2.4, 0, 2 * Math.PI);
-        paint.fillStyle = night || index === pinned ? ink.gold : ink.shade;
+        paint.arc(p.x, p.y, stop.id === pinned ? 4 : 2.4, 0, 2 * Math.PI);
+        paint.fillStyle = night || stop.id === pinned ? ink.gold : ink.shade;
         paint.fill();
-        const important = index === selected || index === pinned || index === activeIndex + 1;
+        const important = stop.id === selected || stop.id === pinned || index === activeIndex + 1;
         if (!important && view.zoom < 1.8 && Math.abs(index - activeIndex) > 7 && index % 3 !== 0) continue;
         const label = { x: p.x + 8, y: p.y - 7, w: paint.measureText(stop.name).width };
         if (!important && occupied.some(other => Math.abs(other.y - label.y) < 15
@@ -397,7 +463,7 @@
       paint.globalAlpha = 1;
     }
 
-    function drawBeacon(point) {
+    function drawBeacon(point, time) {
       const marker = project(point);
       if (!visible(marker, 24)) return;
       const ahead = flightAt(clamp(minute + 0.6, 0, duration)).point;
@@ -413,7 +479,7 @@
       paint.translate(marker.x, marker.y);
       paint.rotate(Math.atan2(behind.lat - ahead.lat, wrap(ahead.lon - behind.lon)));
       paint.shadowColor = ink.gold;
-      paint.shadowBlur = 13;
+      paint.shadowBlur = reduced || !viewingLive ? 12 : 13 + 3 * Math.sin(time / 550);
       paint.beginPath();
       paint.moveTo(-11, -5);
       paint.lineTo(2, -5);
@@ -441,7 +507,7 @@
       if (!pulse) return;
       const age = (time - pulse.time) / 1700;
       if (age >= 1) { pulse = null; return; }
-      const p = project(stops[pulse.index]);
+      const p = project(flight.byId.get(pulse.id));
       paint.beginPath();
       paint.arc(p.x, p.y, 6 + age * 28, 0, 2 * Math.PI);
       paint.globalAlpha = 1 - age;
@@ -455,7 +521,7 @@
       if (!view.width || !view.height) return;
       const { point, index } = flightAt(minute);
       if (following) {
-        const weight = snapCamera || reduced || !playing ? 1 : Math.min(1, 0.08 + dt * 4);
+        const weight = snapCamera || reduced || !viewingLive ? 1 : Math.min(1, 0.08 + dt * 4);
         const offset = Math.min(view.height * 0.15, 100) / scale();
         const targetLat = clamp(point.lat - offset, -85, 85);
         view.lon = wrap(view.lon + wrap(point.lon - view.lon) * weight);
@@ -463,15 +529,15 @@
         snapCamera = false;
       }
       paint.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
-      const sun = sunAt(start + minute * 60000);
+      const sun = sunAt(cycleStart + minute * minuteMs);
       drawBase();
       drawNight(sun);
       paint.setLineDash([3, 5]);
-      drawTrack(track, ink.gold, 1, 0.43);
+      drawTrack(flight.track, ink.gold, 1, 0.43);
       paint.setLineDash([]);
       drawLabels(sun, index);
       drawSnow(time);
-      drawBeacon(point);
+      drawBeacon(point, time);
       drawArrival(time);
     }
 
@@ -500,10 +566,10 @@
         const bounds = canvas.getBoundingClientRect();
         let closest = 13;
         let index = -1;
-        stops.forEach((stop, i) => {
+        cities.forEach(stop => {
           const pos = project(stop);
           const distance = Math.hypot(event.clientX - bounds.left - pos.x, event.clientY - bounds.top - pos.y);
-          if (distance < closest) { closest = distance; index = i; }
+          if (distance < closest) { closest = distance; index = stop.id; }
         });
         if (index >= 0) chooseCity(index);
       }
@@ -529,22 +595,27 @@
       ctx.on(button, 'click', () => zoomAt(Number(button.dataset.zoom), view.width / 2, view.height / 2));
     }
     ctx.on(follow, 'click', () => setFollowing(!following));
-    ctx.on(play, 'click', () => {
-      if (minute >= duration) { minute = 0; pulse = null; }
-      playing = !playing;
+    ctx.on(goLive, 'click', () => {
+      showLive(true);
+      syncClock();
+      snapCamera = following;
       updateReadouts();
       needsPaint = true;
     });
     ctx.on(slider, 'input', () => {
-      minute = Number(slider.value);
-      if (minute >= duration) playing = false;
+      const requested = Number(slider.value);
+      syncClock();
+      showLive(requested >= Math.floor(liveMinute));
+      minute = viewingLive ? liveMinute : clamp(requested, 0, liveMinute);
       pulse = null;
+      snapCamera = following;
       updateReadouts();
       needsPaint = true;
     });
     ctx.on(select, 'change', () => chooseCity(select.value === '' ? -1 : Number(select.value)));
     ctx.on(watch, 'click', () => {
       pinned = pinned === selected ? -1 : selected;
+      pinnedAt = Date.now();
       chooseCity(selected);
     });
     ctx.state.watch('world.weather', now => { weather = now; needsPaint = true; });
@@ -557,20 +628,22 @@
       snapCamera = following;
       needsPaint = true;
     });
+    syncClock();
     updateReadouts();
     ctx.frame((dt, time) => {
-      const wasPlaying = playing;
-      if (playing) {
-        const previous = minute;
-        minute = Math.min(duration, minute + dt * 8 * Number(speed.value));
-        if (pinned >= 0 && previous < stops[pinned].minute && minute >= stops[pinned].minute && !seen.has(pinned)) {
+      const now = Date.now();
+      const restarted = syncClock(now);
+      const watched = flight.byId.get(pinned);
+      if (watched) {
+        const arrival = cycleStart + watched.minute * minuteMs;
+        if (lastNotificationCheck < arrival && pinnedAt <= arrival && now >= arrival && !seen.has(pinned)) {
           seen.add(pinned);
-          if (!reduced) pulse = { index: pinned, time };
-          ctx.events.emit('desk:notify', { title: `Arrival · ${stops[pinned].name}`, body: 'The flight has reached your watched stop.' });
+          if (!reduced && viewingLive) pulse = { id: pinned, time };
+          ctx.events.emit('desk:notify', { title: `Arrival · ${watched.name}`, body: 'The flight has reached your watched stop.' });
         }
-        if (minute === duration) playing = false;
       }
-      if (wasPlaying || needsPaint || pulse || (weather !== 'clear' && !reduced)) {
+      lastNotificationCheck = now;
+      if (viewingLive || restarted || needsPaint || pulse || (weather !== 'clear' && !reduced)) {
         render(time, dt);
         needsPaint = false;
       }

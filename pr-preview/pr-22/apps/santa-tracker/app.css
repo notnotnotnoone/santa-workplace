@@ -1,18 +1,18 @@
 .app-santa-tracker {
-  --atlas-ocean: var(--aurora-3);
-  --atlas-land: #e0c897;
-  --atlas-border: #92744e;
-  --atlas-coast: #6e553d;
-  --atlas-graticule: #cbb186;
-  --atlas-night: #152034;
-  --atlas-gold: var(--gold);
-  --atlas-text: var(--ink);
-  --atlas-shade: #392d25;
+  --atlas-ocean: #101a2e;
+  --atlas-land: #364a64;
+  --atlas-border: #26364f;
+  --atlas-coast: #6a86a6;
+  --atlas-graticule: #5b779d;
+  --atlas-night: #060a15;
+  --atlas-gold: #ffd489;
+  --atlas-text: #e7eef9;
+  --atlas-shade: #c9d8ed;
   --atlas-crimson: #9e3836;
-  --atlas-panel: var(--surface-raised);
-  --atlas-rule: var(--line);
-  --atlas-muted: var(--ink-muted);
-  --atlas-control-accent: var(--accent);
+  --atlas-panel: #080d18;
+  --atlas-rule: #283650;
+  --atlas-muted: #a4b3cd;
+  --atlas-control-accent: var(--atlas-gold);
   position: relative;
   container-type: inline-size;
   isolation: isolate;
@@ -42,7 +42,7 @@
   inset: 0 0 auto;
   padding: clamp(23px, 5.2cqw, 68px) clamp(15px, 3.6cqw, 54px) 23px;
   pointer-events: none;
-  background: linear-gradient(120deg, var(--atlas-night), transparent 64%);
+  background: linear-gradient(to bottom, var(--atlas-night), transparent);
   text-shadow: 0 2px 9px var(--atlas-night);
 }
 
@@ -204,38 +204,42 @@
   white-space: nowrap;
 }
 
-.app-santa-tracker [data-follow][aria-pressed="true"] {
+.app-santa-tracker [data-follow][aria-pressed="true"],
+.app-santa-tracker [data-now][aria-pressed="true"] {
   border-color: var(--atlas-control-accent);
   color: var(--atlas-control-accent);
 }
 
-.app-santa-tracker .atlas-replay {
+.app-santa-tracker .atlas-history {
   display: grid;
   flex: 1 0 100%;
   box-sizing: border-box;
-  grid-template-columns: 34px minmax(30px, 1fr) auto;
+  grid-template-columns: auto minmax(30px, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--atlas-rule);
 }
 
-.app-santa-tracker .atlas-replay svg {
-  display: block;
-  width: 13px;
-  margin-inline: auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linejoin: round;
-}
-
-.app-santa-tracker .atlas-replay input {
+.app-santa-tracker .atlas-history input {
   width: 100%;
   min-width: 0;
   margin: 0;
   accent-color: var(--atlas-control-accent);
   cursor: pointer;
+}
+
+.app-santa-tracker .atlas-clock-mode {
+  min-width: 7ch;
+  color: var(--atlas-muted);
+  font: 500 10px/1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.app-santa-tracker .atlas-clock-mode[data-live="true"] {
+  color: var(--atlas-control-accent);
 }
 
 .app-santa-tracker .atlas-city {
