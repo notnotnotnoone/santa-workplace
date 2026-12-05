@@ -1,3 +1,0 @@
-GSAP 3.15.1
-Standard "no charge" license
-https://gsap.com/standard-license
