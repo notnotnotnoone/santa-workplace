@@ -232,9 +232,45 @@ const VIEWPORTS = [
   { name: 'projector', width: 1920, height: 1080 },
 ];
 const DESKS = [{ name: 'classic', query: '' }, { name: '3d', query: '?desk=3d' }];
+/* A roster that fills every App and Toy Spot on the 3D desk (8 Apps, 4 Toys, 2 Gadgets), to check the full layout. */
+const FULL_ROSTER = [
+  ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
+  ['Elf Radio', 'app'], ['Reindeer Racer', 'app'], ['Toy Workshop', 'app'], ['Cocoa Lab', 'app'],
+  ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
+  ['Boombox', 'gadget'], ['Barometer', 'gadget'],
+].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
+
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Screen geometry for the layout check. The convex hull of some points (monotone chain). */
+function hull(points) {
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (pts) => pts.reduce((h, q) => {
+    while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop();
+    h.push(q);
+    return h;
+  }, []);
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return half(sorted).slice(0, -1).concat(half([...sorted].reverse()).slice(0, -1));
+}
+
+/* The gap between two convex outlines (px; negative when they overlap), measured across their edges. */
+function gap(a, b) {
+  let widest = -Infinity;
+  for (const poly of [a, b]) {
+    poly.forEach(([x1, y1], i) => {
+      const [x2, y2] = poly[(i + 1) % poly.length];
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      const along = (pts) => pts.map(([x, y]) => (x * (y2 - y1) - y * (x2 - x1)) / len);
+      const sa = along(a);
+      const sb = along(b);
+      widest = Math.max(widest, Math.min(...sb) - Math.max(...sa), Math.min(...sa) - Math.max(...sb));
+    });
+  }
+  return widest;
+}
 
 const browser = await chromium.launch();
 let summary = { registered: [], planned: [] };
@@ -346,7 +382,8 @@ for (const { desk, vp, vi } of RUNS) {
     if (lay.a[0] !== 'a:app3') fail('layout', `a slot with a free named Spot should get it (got ${lay.a[0]})`);
     if (lay.a.length !== 3 || lay.a[1].endsWith(':app3')) fail('layout', 'a duplicate Spot claim should be auto-assigned elsewhere');
     if (lay.manyCount !== 8) fail('layout', `9 Apps should fill the 8 App Spots and leave one out (got ${lay.manyCount})`);
-    if (lay.errs.filter((e) => e.startsWith('[NOEL]')).length !== 3) fail('layout', `expected 3 [NOEL] errors (duplicate, unknown, overflow), got ${lay.errs.length}`);
+    const layErrs = lay.errs.filter((e) => e.startsWith('[NOEL]')).length;
+    if (layErrs !== 3) fail('layout', `expected 3 [NOEL] errors (duplicate, unknown, overflow), got ${layErrs}`);
 
     // The side Spots hold Decorations: naming one is an error, and Toys overflow rather than spill onto them.
     const deco = await page.evaluate(() => {
@@ -369,6 +406,31 @@ for (const { desk, vp, vi } of RUNS) {
       return !p || p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight;
     }).map((o) => o.id));
     if (offScreen.length) fail(where, `Objects off screen in the resting view: ${offScreen.join(', ')}`);
+
+    // The full desk from the Seat (every App and Toy Spot filled, resting view): every Object and label on screen,
+    // and none within CLEAR px of another, except an Object behind a label (it can't hide it) or a label's own
+    // Object (the label lies in front of it). Outlines are the convex hulls of their bounding-box corners.
+    const full = await page.evaluate((roster) => NOEL.desk3d._debug.layout(roster), FULL_ROSTER);
+    const CLEAR = 4;
+    const seen = [];
+    const name = (o) => (o.text ? `label "${o.text}"` : `${o.id} (${o.spot})`);
+    const items = [...full.objects, ...full.labels].map((o) => Object.assign(o, { outline: hull(o.points) }));
+    if (full.objects.length !== FULL_ROSTER.length) seen.push(`${full.objects.length} of ${FULL_ROSTER.length} Objects placed`);
+    for (const o of items) {
+      const xs = o.points.map((q) => q[0]);
+      const ys = o.points.map((q) => q[1]);
+      if (Math.min(...xs) < 0 || Math.min(...ys) < 0 || Math.max(...xs) > vp.width || Math.max(...ys) > vp.height) {
+        seen.push(`${name(o)} is off screen`);
+      }
+    }
+    const ownId = (label) => FULL_ROSTER.find((s) => s.title === label.text).id;
+    items.forEach((a, i) => items.slice(i + 1).forEach((b) => {
+      const [label, other] = a.text ? [a, b] : [b, a];
+      if (label.text && !other.text && (other.id === ownId(label) || other.near >= label.far)) return;
+      const g = gap(a.outline, b.outline);
+      if (g < CLEAR) seen.push(`${name(a)} and ${name(b)} are ${g < 0 ? 'overlapping' : `only ${g.toFixed(1)} px apart`}`);
+    }));
+    seen.forEach((s) => fail(`layout @ ${vp.name}`, s));
   }
 
   await sleep(2600); // let the sky fade in
@@ -423,7 +485,10 @@ for (const { desk, vp, vi } of RUNS) {
       NOEL.open('check-probe');
       NOEL.state.set('world.weather', before === 'snow' ? 'clear' : 'snow');
       NOEL.events.emit('desk:notify', { title: 'Kernel self-test', body: 'Ignore me.' });
-      await wait(300);
+      // At least 300 ms, then up to 3 s for two frames: the 3D desk draws only a few fps in headless software WebGL.
+      const t0 = performance.now();
+      const since = () => performance.now() - t0;
+      while (since() < 3000 && (since() < 300 || hits.frame < 2 || hits.resize < 1)) await wait(50);
       if (hits.watch !== 1) out.push(`ctx.state.watch fired ${hits.watch}x (expected 1)`);
       if (hits.event !== 1) out.push(`ctx.events.on fired ${hits.event}x (expected 1)`);
       if (hits.frame < 2) out.push('ctx.frame did not run');

@@ -98,6 +98,27 @@
     };
   }
 
+  /*
+   * Where a mesh's bounding-box corners land on screen (CSS px), and its depth range along the view. The corners'
+   * outline (their convex hull) contains everything the mesh draws.
+   */
+  function onScreen(mesh, camera) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    var box = mesh.geometry.boundingBox;
+    var out = { points: [], near: Infinity, far: -Infinity };
+    var v = new THREE.Vector3();
+    for (var i = 0; i < 8; i++) {
+      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      v.applyMatrix4(mesh.matrixWorld);
+      var depth = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      out.near = Math.min(out.near, depth);
+      out.far = Math.max(out.far, depth);
+      v.project(camera);
+      out.points.push([(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]);
+    }
+    return out;
+  }
+
   NOEL.desk3d = {
     PLACEHOLDER: PLACEHOLDER,
     mount: mount,
@@ -121,6 +142,33 @@
         scene.camera.updateMatrixWorld();
         var v = mesh.getWorldPosition(new THREE.Vector3()).project(scene.camera);
         return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+      },
+      /*
+       * Where the Seat sees each Object and label right now if `slots` were the roster: built off-scene from the
+       * same layout and sizing code, measured (see onScreen), then thrown away.
+       */
+      layout: function (slots) {
+        if (!scene) return null;
+        var group = new THREE.Group();
+        NOEL.desk3d.buildObjects(group, NOEL.desk3d.assignSpots(slots));
+        group.updateMatrixWorld(true);
+        scene.camera.updateMatrixWorld();
+        var out = { objects: [], labels: [] };
+        group.children.forEach(function (mesh) {
+          var r = onScreen(mesh, scene.camera);
+          if (mesh.userData.label) {
+            r.text = mesh.userData.label;
+            out.labels.push(r);
+            mesh.material.map.dispose();
+            mesh.material.dispose(); // label materials are per label; Object materials are shared, so they stay
+          } else {
+            r.id = mesh.userData.slotId;
+            r.spot = mesh.userData.spot;
+            out.objects.push(r);
+          }
+          mesh.geometry.dispose();
+        });
+        return out;
       }
     }
   };
