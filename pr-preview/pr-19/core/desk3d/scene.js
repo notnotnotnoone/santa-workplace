@@ -152,6 +152,14 @@
       running: function () { return raf !== 0; },
       frames: function () { return frameCount; },
       holdUntilMoved: holdUntilMoved,
+      /* A copy of the camera at the Seat's resting view, whatever the head is doing (for the check's measurements). */
+      restCamera: function () {
+        var c = camera.clone();
+        c.rotation.order = 'YXZ';
+        c.rotation.set(basePitch, baseYaw, 0);
+        c.updateMatrixWorld(true);
+        return c;
+      },
       headYaw: function () { return head.yaw / DEG; } // degrees from the Seat's resting direction
     };
   }
