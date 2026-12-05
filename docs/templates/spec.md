@@ -13,6 +13,8 @@ For an App: notes for Daniel, who builds the 3D model.
 
 **Visuals.** Layout, motion, which tokens. Canvas/WebGL notes if any.
 
+**Handpicked elements.** List the elements you're pulling from [resources/README.md](../../resources/README.md) (aim for roughly ~10% of the app coming from high-quality libraries, **handpicked by the human**—never the agent—with **exact placement** for each, or a good reason why fewer fits the app; see [resources/design-for-humans.md](../../resources/design-for-humans.md)). Note how each is ported to vanilla HTML/CSS/JS with tokens.
+
 **Contract.** State keys and events it reads, owns, emits, listens to. New ones needed (add-only):
 exact names and shapes.
 

@@ -116,6 +116,18 @@ NOEL.registerApp({
   control; apps never draw their own.
 - **Quality bar:** it would win the competition on its own. Something moves and invites a click within
   the first five seconds. 60fps on an old laptop.
+- **Resources & handpicked elements (soft rule):** see [resources/README.md](resources/README.md) for curated component
+  libraries, stored elements, and skill packs (`superpowers` is recommended for consistent specs and
+  plans in issues) and [resources/design-for-humans.md](resources/design-for-humans.md) for the full
+  design/taste guide. Aim for **roughly ~10% of each app** to come from high-quality component
+  libraries (including subtle craft details like hover states, transitions, borders, and text reveals,
+  not loud clutter), ported to zero-dependency vanilla HTML/CSS/JS using `core/tokens.css`, with
+  **exact placement** for each element. **The human handpicks the elements, never the agent**—do not
+  pick or invent library elements on the human's behalf. This is a soft rule, not a hard quota: if a
+  human skips picking elements or brings barely any, get mildly annoyed (dry, lightly exasperated, still
+  helpful), point them to `resources/design-for-humans.md` and `resources/README.md` to browse and
+  pick their own—**and let it go if they give a good enough excuse** (for example, a pure 3D/canvas
+  experience or deliberate minimalist restraint).
 
 ## Design skills
 
