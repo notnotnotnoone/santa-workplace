@@ -11,8 +11,8 @@
  *   object  what it is on Santa's desk (radio, ledger, globe...): drives future launcher art
  *   kind    app (Pick up, full screen; the default) | toy | gadget (Inspect). Toys and
  *           gadgets are not built yet; the desk reads this to decide how an Object is shown
- *   spot    optional layout name, such as app1, toy3 or sideLeft. Omit it and the desk picks
- *           the first free Spot of the right size
+ *   spot    optional layout name, such as app1 or toy3 (sideLeft and sideRight hold Decorations).
+ *           Omit it and the desk picks the first free Spot of the right size
  *   size    initial window size [width, height]. Classic desk only, going away
  *   blurb   one line for the dock tooltip, search, and the "still in the workshop" card
  *   mobile  false by default (phones get a "best on a laptop" card). Set true ONLY with
