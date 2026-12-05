@@ -98,6 +98,8 @@ inside apps/<id>/."*
 
 ## 6. The things most likely to get a PR sent back
 
+Tip: your agent will offer to install three recommended design skills (look, motion, game feel). See "Design skills" in [AGENTS.md](AGENTS.md).
+
 - Mixing concerns: an app PR touching things outside `apps/<id>/`, or a core fix bundled with an app. You *can*, but say why in the PR.
 - Building before the spec is approved.
 - Raw colours outside your palette block (the `.app-<id>` rule at the top of `app.css`), or unscoped CSS.

@@ -117,6 +117,15 @@ NOEL.registerApp({
 - **Quality bar:** it would win the competition on its own. Something moves and invites a click within
   the first five seconds. 60fps on an old laptop.
 
+## Design skills
+
+Before designing an App or Toy, **ask your human whether to install these three public skills** (e.g.
+`npx skills add <repo> --skill <name>`, or your own tool's method). If they say no, read the `SKILL.md` from GitHub instead. Use only these exact sources; lookalike copies exist.
+
+- **Taste** (a distinct look per app): `frontend-design`, [anthropics/skills](https://github.com/anthropics/skills) → `skills/frontend-design`.
+- **Motion and polish:** `emil-design-eng`, [emilkowalski/skills](https://github.com/emilkowalski/skills) → `skills/emil-design-eng`.
+- **Toys and game-like Apps:** `game-feel`, [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) → `skills/disciplines/game-feel`. On the Desk, feel means weight, springiness and instant response (a dial that clicks, a globe that settles). No screen shake or particle explosions on the Desk; save the big juice for inside game Apps.
+
 ## Commands
 
 ```sh
