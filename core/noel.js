@@ -5,7 +5,7 @@
  * the app loader, and the per-window `ctx` every app receives in mount().
  *
  * Classic script on purpose: the whole OS must run from a double-clicked index.html.
- * Load order (see index.html): noel.js -> contract.js -> manifest.js -> windows.js -> desk.js -> boot.js
+ * Load order (see index.html): noel.js -> contract.js -> manifest.js -> audio.js -> windows.js -> desk.js -> boot.js
  */
 (function () {
   'use strict';
@@ -247,6 +247,20 @@
         close: function () { if (alive) close(id); }
       }
     };
+
+    /* Sound: lazy, so an app that never touches ctx.audio never creates the shared context. */
+    var audio = null;
+    Object.defineProperty(ctx, 'audio', {
+      enumerable: true,
+      get: function () {
+        if (!audio && alive) {
+          var made = NOEL.audio.outputFor(id);
+          track(made.dispose);
+          audio = { context: made.output.context, output: made.output };
+        }
+        return audio;
+      }
+    });
 
     function dispose() {
       if (!alive) return;
