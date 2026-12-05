@@ -75,15 +75,19 @@ Nothing is built before its spec is approved. If a spec keeps bouncing, the Arch
 - **No human paraphrasing.** A teammate's agent reads the issue (`gh issue view N --comments`) and the
   code on `main` itself. Humans only point it at the issue.
 - **Apps live in `apps/<id>/`**, one branch per app (`app/<id>`).
-- **Teammates have room to move.** They may, through a normal reviewed PR:
-  - add their own slot line to `core/manifest.js` after the spec is approved (slot PR);
-  - make **add-only** additions to `core/contract.js` that their approved spec calls for;
-  - add libraries to `vendor/<name>/` (classic or UMD builds only, license kept);
-  - fix a bug or make a small improvement in `core/**` or `tools/**`, in a **separate `core/<topic>` PR**
-    that does one thing and is never bundled with an app.
-- **Still the Architect's alone:** the look (`core/tokens.css`, the desk chrome and its feel),
-  renaming or reshaping anything in the contract, `constitution.md`, `AGENTS.md`, `.github/**`.
-- **Everything lands through a pull request** that passes `npm run check` and is approved by the Architect.
+- **Nothing is forbidden. Some things are discouraged.** Teammates may edit **anything** in the repo,
+  including the core, tokens, contract, `.github/`, this constitution and other people's apps, if they
+  decide it is worth it. Their agents should **prefer the default path** and **say so in the PR description
+  when they step outside it**:
+  - stay inside `apps/<id>/`;
+  - add their own slot line to `core/manifest.js` in a small slot PR once the spec is approved;
+  - keep contract changes **add-only** (renaming or reshaping breaks merged apps);
+  - add libraries to `vendor/<name>/` as classic or UMD builds, license kept;
+  - put core or tooling fixes in a **separate `core/<topic>` PR** that does one thing, never bundled with an app;
+  - leave the look (`core/tokens.css`, the desk chrome and its feel), `constitution.md`, `AGENTS.md` and
+    `.github/**` to the Architect, and ask first when in doubt.
+- **The safety net never moves.** Everything lands through a pull request that passes `npm run check` and is
+  approved by the Architect, who may ask for an out-of-bounds change to be reworked, split, or dropped.
 
 ## 5. Technical law
 

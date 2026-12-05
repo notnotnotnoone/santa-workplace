@@ -7,14 +7,21 @@ before anything else.** It is the law; this file is the operating manual. Humans
 
 ## Who owns what
 
-| Path | You may edit it? |
+**Nothing is forbidden; some things are discouraged.** Your human may edit anything in this repo. If they ask for
+something outside the default path, do it, but **say so in the PR description**, and mention the
+discouraged part once so they decide with open eyes. The defaults:
+
+| Path | Default |
 | --- | --- |
-| `apps/<id>/` | **Yes**, your own app. This is where almost all your work goes |
-| `core/manifest.js` | Only to add **your own slot line**, in a slot PR after your spec is approved |
-| `core/contract.js` | Only **add-only** additions your approved spec calls for. Never rename or reshape |
-| `vendor/<name>/` | Yes: add a library (classic or UMD build, keep its license) |
-| `core/**`, `tools/**` (other) | Bug fixes and small improvements, in a **separate `core/<topic>` PR** that does one thing |
-| `core/tokens.css`, desk chrome look, `constitution.md`, `AGENTS.md`, `.github/**` | **No.** The Architect's. Ask |
+| `apps/<id>/` | **Yes.** Your own app: where almost all your work goes |
+| `core/manifest.js` | Add **your own slot line** in a slot PR after your spec is approved |
+| `core/contract.js` | **Add-only** additions your approved spec calls for. Renaming or reshaping breaks merged apps (strongly discouraged) |
+| `vendor/<name>/` | Add a library (classic or UMD build, keep its license) |
+| `core/**`, `tools/**` (other) | Bug fixes and small improvements in a **separate `core/<topic>` PR** that does one thing |
+| `core/tokens.css`, desk look, other people's apps, `constitution.md`, `AGENTS.md`, `.github/**` | **Discouraged.** The Architect's call. Ask first when in doubt |
+
+The pull request still has to pass `npm run check` and the Architect's review, who may ask for an
+out-of-bounds change to be reworked, split, or dropped.
 
 ## The life of an app (five stages)
 

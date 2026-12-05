@@ -92,9 +92,9 @@ If your PR says **"This branch has conflicts"**, you probably edited a file outs
 Tell your agent: *"Merge the latest main into my branch and resolve conflicts, keeping only changes
 inside apps/<id>/."*
 
-## 6. The rules that get PRs rejected instantly
+## 6. The things most likely to get a PR sent back
 
-- Mixing concerns: an app PR touching anything outside `apps/<id>/`, or a core fix bundled with an app.
+- Mixing concerns: an app PR touching things outside `apps/<id>/`, or a core fix bundled with an app. You *can*, but say why in the PR.
 - Building before the spec is approved.
 - Raw colours or unscoped CSS. Use the variables in `core/tokens.css`.
 - `import`, `fetch`, CDNs, anything needing internet. It must run from a double-clicked file.
@@ -104,11 +104,15 @@ inside apps/<id>/."*
 
 ## 7. Needing something from the core
 
-Your app needs a shared value or event that doesn't exist yet (say, `audio.level` so the aurora pulses
-to your music)? Put it in your spec, then **add it yourself in your slot PR**, add-only: never rename or
-reshape what exists. Found a bug in `core/`, or want a small improvement? Open a separate `core/<topic>`
-PR that does one thing. Anything about the look of the desk, or a bigger change, goes through
-**Issues → New issue → Contract request** or a comment to the Architect.
+Nothing in this repo is locked. You *can* edit any file, including the core, and your agent will help
+you, but some things are **discouraged** because they cause pain later.
+
+Need a shared value or event that doesn't exist yet (say, `audio.level` so the aurora pulses to your music)?
+Put it in your spec, then **add it yourself in your slot PR**, add-only: renaming or reshaping what exists
+breaks merged apps. Found a bug in `core/`, or want a small improvement? Open a separate `core/<topic>` PR
+that does one thing. The look of the desk (`tokens.css`, the chrome), the constitution and `.github/` are
+the Architect's call, so ask first. Whenever you step off the default path, **say so in your PR description**.
+The Architect reviews everything and may ask you to rework, split, or drop it.
 
 ## 8. Cheat sheet
 

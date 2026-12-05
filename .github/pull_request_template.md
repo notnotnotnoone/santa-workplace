@@ -3,7 +3,8 @@ Closes #
 **Stage:** [ ] slot PR (manifest line, contract additions, vendor libs)  [ ] app PR  [ ] core fix
 
 - [ ] The spec on the issue is approved (`stage:approved`)
-- [ ] App PR: only `apps/<id>/` changed. Slot PR / core fix: only what the description says
+- [ ] Stayed on the default path (app PR: only `apps/<id>/`; slot PR / core fix: only what it says),
+      **or** this description explains what I changed outside it and why
 - [ ] Opened `index.html` by double-click and used it like a judge would
 - [ ] `npm run check` passes
-- [ ] Contract changes are add-only
+- [ ] Contract changes are add-only, **or** I explained why not
