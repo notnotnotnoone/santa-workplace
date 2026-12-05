@@ -2,7 +2,7 @@
 
 > **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
 > Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
-> manifest `size`). **Toys can be pitched, not built.** This notice is temporary; everything below still applies.
+> manifest `size`). **Toys can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
 
 Everything you need to go from zero to a merged app. Your AI agent does the typing; you need to
 understand the loop well enough to point it in the right direction.
@@ -100,10 +100,10 @@ inside apps/<id>/."*
 
 - Mixing concerns: an app PR touching things outside `apps/<id>/`, or a core fix bundled with an app. You *can*, but say why in the PR.
 - Building before the spec is approved.
-- Raw colours or unscoped CSS. Use the variables in `core/tokens.css`.
+- Raw colours outside your palette block (the `.app-<id>` rule at the top of `app.css`), or unscoped CSS.
 - `import`, `fetch`, CDNs, anything needing internet. It must run from a double-clicked file.
 - Leaving listeners or loops running after the window closes (use `ctx.*`).
-- Generic "AI slop": stock card grids, emoji, purple gradients, red/green Christmas clichés.
+- Generic "AI slop": emoji, purple gradients, an app that looks like every other app. (Card grids and red/green clichés are discouraged: fine if you say why in the PR.)
 - It doesn't feel like it could win the competition on its own.
 
 ## 7. Needing something from the core

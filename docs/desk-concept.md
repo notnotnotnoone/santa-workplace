@@ -1,9 +1,10 @@
 # The new Desk (concept)
 
 > **TEMPORARY DOC. THE NEW DESK IS NOT BUILT YET.**
-> This explains where the project is heading. Nothing described here exists in the code today.
+> This explains where the project is heading. The Desk, Toys and Picking up don't exist in the code today.
+> The one exception: the **App design rules** near the bottom are in effect now.
 > It will be replaced by the real docs (constitution, AGENTS.md, CONTRIBUTING.md) once Daniel approves the design.
-> Until then, **today's rules and `npm run check` still apply.**
+> Until then, **the rest of today's rules and `npm run check` still apply.**
 
 ## The idea in one minute
 
@@ -77,14 +78,27 @@ in 3D.
 You can pitch a Toy (in the idea, plan and spec). **Don't build it yet**: there is no Toy API. When it
 exists, this doc and the real docs will say so.
 
-## Direction for later (not in effect yet)
+## App design rules (in effect now)
 
-> **Not in effect yet: today's rules and `npm run check` still apply.** These are only where we are heading,
-> so you can avoid painting yourself into a corner.
+These apply to every App from now on. They replace the old style rules.
 
-- An App should look like the **inside of its Object**.
-- Every App should look different from every other App.
-- The shared colour scheme becomes a loose starting point instead of a strict rule.
-- The "SaaS look" goes from banned to discouraged.
+- **Every app looks different from every other app.** Its look comes from its Object: an app looks like the
+  inside of the thing you picked up.
+- **Colours.** The shared variables in `core/tokens.css` are the default starting point. An app may define its
+  own palette **once, at the top of its `app.css`, as custom properties on the `.app-<id>` rule**. That is the
+  only place raw colours (`#hex`, `rgb()`, `hsl()`...) are allowed; everything else uses variables. Canvas and
+  WebGL apps read them with `ctx.token('--name')` as before (it reads the app root, which carries `.app-<id>`).
+- **Discouraged, not banned:** the generic SaaS/dashboard look (cards and badges), and red/green Christmas
+  clichés. It is the builder's call; say why in the PR.
+- **Still required (the floor):**
+  - no emoji in the UI (use inline SVG);
+  - no purple-gradient slop;
+  - something moves and invites a click in the first five seconds;
+  - 60fps on an old laptop;
+  - every selector scoped under `.app-<id>`;
+  - core owns the shared moments: the pick-up transition and the put-down control. Apps never draw their own.
+- **The Desk's own colour scheme and style aren't chosen yet** (final style pass, Daniel). Apps don't depend on
+  it. The northern-lights direction in the constitution now describes the Desk, not the Apps.
 
-Until the real docs say otherwise, keep using the tokens in `core/tokens.css` and keep passing the check.
+`npm run check` enforces the colour rule (raw colours only in a `.app-<id>` palette block) once the separate
+check PR lands; until then, keep raw colours to that one block anyway.

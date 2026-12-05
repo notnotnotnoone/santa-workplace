@@ -2,7 +2,7 @@
 
 > **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
 > Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
-> manifest `size`). **Toys can be pitched, not built.** This notice is temporary; everything below still applies.
+> manifest `size`). **Toys can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
 
 The law of this repo. Every human and every agent works under it. Distilled from the
 2026-12-04 meta-brainstorm (Daniel keeps the transcript locally in `docs/reference/`, which is not published)
@@ -32,8 +32,8 @@ and the grilling session that followed. Only Daniel amends it.
    - **Cohesion and review speed:** Daniel is the single quality gate.
    - **Single points of failure:** any app can slip, so nothing load-bearing depends on one person's app.
 3. **Award-worthy beats big.** Design and usability outweigh raw novelty. One polished app beats
-   three loud ones. Kill generic AI Christmas slop on sight (purple gradients, emoji, red/green
-   gradients, clutter).
+   three loud ones. Kill generic AI Christmas slop on sight (purple gradients, emoji, clutter;
+   red/green clichés are discouraged, see §6).
 4. **Win the first five seconds.** On load, something moves, reacts, and invites a click. No walls of
    text, no "click to enter" splash.
 5. **Your review attention sets the pace, not hours.** The clock is Daniel's review bandwidth and the team's
@@ -132,7 +132,8 @@ hosted URL.
 
 ## 6. The look
 
-- **Direction: northern lights.** A vast polar night with soft, desaturated aurora curtains, near-black
+- **Direction: northern lights, for the desk.** The desk's own colour scheme and style are not chosen yet (final
+  style pass, Daniel), and apps never depend on them; this direction describes the desk, not the apps. A vast polar night with soft, desaturated aurora curtains, near-black
   glass, clean white type, a faint drafting grid, and light print grain. **Awe first**, then a quiet
   nostalgic warmth (lamplight `--gold`, a serif wordmark, contour-band ridges). It must feel
   genuinely awe-inspiring, **never like a SaaS template**.
@@ -140,13 +141,20 @@ hosted URL.
   restrained glass panels), and print gradients: *Harbor dawn*, *Fuji morning* (contour bands),
   *Tottori dunes* (mezzotint grain), the last three available as `--gradient-*` tokens.
 - **The desk is a first pass.** Daniel develops it over time; apps never depend on its internals.
-- **The core owns all window chrome:** desk, windows, title bars, launchers, toasts. Apps paint **only
-  inside their window's content area**.
-- **The style variable names are frozen; their values are not.** Apps use only the role-named variables in
-  `core/tokens.css` (`--surface`, `--ink`, `--accent`, `--font-display`, ...). **No raw colour values in
-  app CSS** (checked). When Daniel restyles the desk, every app picks up the new look for free.
-- Canvas and WebGL apps read colours at runtime with `ctx.token('--accent')`.
-- **No emoji in the UI.** Use inline SVG.
+- **The core owns all chrome and the shared moments:** the desk, launchers, toasts, the pick-up transition and
+  the put-down control. Apps paint **only inside their root** and never draw their own.
+- **Every app looks different from every other app.** Its look comes from its Object: an app looks like the
+  inside of the thing you picked up.
+- **Colours.** The role-named variables in `core/tokens.css` (`--surface`, `--ink`, `--accent`,
+  `--font-display`, ...) are the default starting point. An app may define **its own palette once, at the top of
+  its `app.css`, as custom properties on the `.app-<id>` rule**. That is the **only** place raw colour values
+  (`#hex`, `rgb()`, `hsl()`...) are allowed (checked); everything else uses variables.
+- Canvas and WebGL apps read colours at runtime with `ctx.token('--name')` (it reads the app root, which
+  carries `.app-<id>`, so it sees your palette).
+- **Discouraged, not banned:** the generic SaaS/dashboard look (cards and badges) and red/green Christmas
+  clichés. It is the builder's call; say why in the PR.
+- **The floor (still required):** no emoji in the UI (use inline SVG); no purple-gradient slop; something moves
+  and invites a click in the first five seconds; 60fps on an old laptop.
 - **21st.dev components** are ported to zero-dependency vanilla HTML/CSS/JS, wired to the style variables, and
   kept in `core/ui/` (owned by Daniel, reusable by everyone).
 - All CSS in an app is scoped under `.app-<id>` (checked).
@@ -167,8 +175,8 @@ hosted URL.
 
 - **`npm run check`** loads the real `index.html` over `file://` in headless Chromium at laptop and
   projector sizes, opens every app, and fails on: console errors, uncaught exceptions, `[NOEL]`
-  contract violations, any network request, page overflow, cleanup leaks, raw colours or unscoped
-  selectors in app CSS, `import`/`export`/`fetch` anywhere. It saves screenshots to `.check/`.
+  contract violations, any network request, page overflow, cleanup leaks, raw colours outside an app's palette
+  block, unscoped selectors in app CSS, `import`/`export`/`fetch` anywhere. It saves screenshots to `.check/`.
 - **`main` is protected:** changes arrive only through pull requests, need Daniel's approval, and `check` must pass.
 - **Every pull request gets a live preview** (`/pr-preview/pr-N/` on GitHub Pages), so a review takes
   ten seconds on a phone.
