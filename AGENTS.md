@@ -3,6 +3,11 @@
 > **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
 > Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
 > manifest `size`). **Toys and Gadgets can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
+>
+> Phase 1 preview: open `index.html?desk=3d`. Apps open full screen there; nothing changes for app code, with one catch:
+> On the 3D desk, Escape puts your App down. If your App uses Escape (including a native `<dialog>`), call
+> `e.preventDefault()` in your `ctx.on(window, 'keydown', …)` handler. `npm run check` opens every App on both desks
+> (screenshots `.check/<id>-3d-laptop.png` and `<id>-3d-projector.png`).
 
 You are working in **Santa's Workplace**: a virtual Santa's computer (a desk full of apps under the northern
 lights), built as a plain HTML/CSS/JS folder for a school competition. **Read [constitution.md](constitution.md)
@@ -114,9 +119,10 @@ NOEL.registerApp({
 - Never use raw `addEventListener` on `window`/`document`, `requestAnimationFrame` loops, or timers
   outside `ctx`: they leak when the window closes, and the check catches that.
 - Never touch another app's DOM, globals or storage, or the desk chrome.
-- **Phones:** your app only runs on a phone if its slot says `mobile: true`; otherwise phones show a
-  "best on a laptop" card. If yours is mobile, it opens as a full-screen sheet: design for touch
-  (`ctx.env.touch`), and never make the laptop version worse to fit the phone.
+- **Phones:** `mobile: false` (laptop-only) is the default — phones show a "best on a laptop" card.
+  `mobile: true` is rare and requires Daniel's explicit sign-off in the Brief plus a real touch layout in
+  the Spec (simple tap/drag/pinch, no cramped toolbars or typing). If approved, it opens as a full-screen
+  sheet: design for touch (`ctx.env.touch`), and never make the laptop version worse to fit the phone.
 - Your app is reachable directly at `index.html#app=<id>`.
 
 ## Hard rules (from the constitution)

@@ -1,0 +1,32 @@
+{
+  "contributors": [
+    {
+      "id": "daniel",
+      "name": "Daniel",
+      "gitNames": ["Daniel", "notnotnotnoone"],
+      "gitEmails": ["lidaniel645@gmail.com"],
+      "githubLogins": ["notnotnotnoone"]
+    },
+    {
+      "id": "jeramy",
+      "name": "Jeramy",
+      "gitNames": ["Jeramy", "EvoCat123"],
+      "gitEmails": ["jmm120915@gmail.com"],
+      "githubLogins": ["EvoCat123"]
+    },
+    {
+      "id": "gretsky",
+      "name": "Gretsky",
+      "gitNames": ["Gretsky"],
+      "gitEmails": [],
+      "githubLogins": []
+    },
+    {
+      "id": "kherion",
+      "name": "Kherion",
+      "gitNames": ["Kherion"],
+      "gitEmails": [],
+      "githubLogins": []
+    }
+  ]
+}

@@ -5,7 +5,8 @@
  * the app loader, and the per-window `ctx` every app receives in mount().
  *
  * Classic script on purpose: the whole OS must run from a double-clicked index.html.
- * Load order (see index.html): noel.js -> contract.js -> manifest.js -> audio.js -> windows.js -> desk.js -> boot.js
+ * Load order (see index.html): noel.js -> contract.js -> manifest.js -> audio.js -> windows.js -> fullscreen.js -> desk.js -> boot.js
+ * Apps open through NOEL.host: NOEL.windows on the classic desk, NOEL.fullscreen on the 3D desk (boot picks).
  */
 (function () {
   'use strict';
@@ -113,7 +114,7 @@
         return fail('slot "' + slot.id + '" has kind "' + slot.kind + '"; use app, toy or gadget');
       }
       if (slot.spot !== undefined && !(typeof slot.spot === 'string' && SPOT.test(slot.spot))) {
-        return fail('slot "' + slot.id + '" has spot "' + slot.spot + '"; use a plain name such as app1 or sideLeft');
+        return fail('slot "' + slot.id + '" has spot "' + slot.spot + '"; use a plain name such as app1 or toy3');
       }
       slot.status = 'loading';
       slots.push(slot);
@@ -174,7 +175,7 @@
 
       /* Snapshot at mount: phone = small screen (your slot must set mobile: true to run there). */
       env: {
-        phone: NOEL.windows.isPhone(),
+        phone: host().isPhone(),
         touch: window.matchMedia('(pointer: coarse)').matches,
         reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches
       },
@@ -292,7 +293,7 @@
     if (running[id]) { running[id].win.focus(); return; }
 
     var size = slot.size || [640, 440];
-    var win = NOEL.windows.create({
+    var win = host().create({
       id: id,
       title: slot.title,
       width: size[0],
@@ -306,7 +307,7 @@
     win.body.appendChild(root);
 
     var def = apps[id];
-    var laptopOnly = def && NOEL.windows.isPhone() && !slot.mobile;
+    var laptopOnly = def && host().isPhone() && !slot.mobile;
     if (!def || laptopOnly) {
       root.className = 'app-root app-root--placeholder'; // no .app-<id>: the app's CSS must not style this card
       root.innerHTML =
@@ -320,7 +321,7 @@
         slot.status === 'broken' ? 'This app failed to load. Check the console.' :
         (slot.blurb || 'An elf is building this right now.');
       running[id] = { win: win, dispose: noop };
-      emitHook('running');
+      runningChanged();
       return;
     }
 
@@ -334,7 +335,7 @@
       root.classList.add('app-root--crashed');
       root.textContent = 'This app crashed while opening.';
     }
-    emitHook('running');
+    runningChanged();
     emit('core', 'app:opened', { id: id });
   }
 
@@ -342,7 +343,7 @@
     var r = running[id];
     if (!r) return;
     delete running[id];
-    emitHook('running');
+    runningChanged();
     r.dispose();
     if (apps[id] && typeof apps[id].unmount === 'function') {
       try { apps[id].unmount(); } catch (e) { fail('"' + id + '" threw in unmount()', e); }
@@ -357,9 +358,11 @@
   /* ------------------------------------------------------------------ internals */
 
   function noop() {}
+  function host() { return NOEL.host || NOEL.windows; } // the window manager Apps open in (see boot.js)
   function remove(list, item) { var i = list.indexOf(item); if (i !== -1) list.splice(i, 1); }
   function onHook(name, fn) { (hooks[name] = hooks[name] || []).push(fn); }
   function emitHook(name, data) { (hooks[name] || []).forEach(function (fn) { fn(data); }); }
+  function runningChanged() { emitHook('running', Object.keys(running).length); } // data: how many Apps are open
 
   var readyResolve;
   var ready = new Promise(function (resolve) { readyResolve = resolve; });
@@ -389,6 +392,7 @@
       on: function (name, fn) { return listen('core', name, fn); }
     },
     onHook: onHook,
+    host: null, // set by boot (NOEL.windows or NOEL.fullscreen); null means NOEL.windows
     ready: ready,
     _markReady: function () { readyResolve(); },
 

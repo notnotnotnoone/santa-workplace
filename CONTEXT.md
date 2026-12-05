@@ -12,19 +12,19 @@ The home screen: a 3D scene of Santa's desk, seen from Santa's chair at eye heig
 _Avoid_: Desktop, landing page, home
 
 **Seat**:
-The fixed viewpoint the visitor looks from. The visitor never leaves the **Seat**; the head only turns a few degrees.
+The fixed viewpoint the visitor looks from. The visitor never leaves the **Seat**; the head follows the mouse, calm across the middle of the screen and ramping to about ±30° at the edges.
 _Avoid_: Orbit, free camera
 
 **Sky**:
-The aurora night seen through the large opening across the **Desk**, where an opponent would sit in a card game.
-_Avoid_: Window (that word means an app's window), wallpaper, background
+The aurora night seen through the framed window in the back wall, behind the **Desk**.
+_Avoid_: Wallpaper, background
 
 **Blotter**:
 The printed and hand-drawn surface of the **Desk**, carrying a handwritten label beside each **Object**.
 _Avoid_: Board, mat, table top
 
 **Spot**:
-A hand-placed position on the **Desk** that one **Object** claims. Spots vary in size: 8 for **Apps**, smaller ones between them for **Toys** and **Gadgets**, and big side spots.
+A hand-placed position on the **Desk** that one **Object** claims. Spots vary in size: 8 for **Apps**, smaller ones between them for **Toys** and **Gadgets**, and big side spots that hold **Decorations** only.
 _Avoid_: Slot (that word is the roster entry in code), position, cell
 
 ### Things on the desk
@@ -71,7 +71,8 @@ _Avoid_: Minimize, close window
 
 ## Flagged ambiguities
 
-- "Window" was used for both the opening onto the aurora and an app's window. Resolved: the opening is the
-  **Sky**; "window" means only an app's window.
+- "Window" was used for both the opening onto the aurora and an app's window. Resolved: the framed window in the
+  back wall is a real window, and what it shows is the **Sky**. On the 3D desk Apps fill the screen, so they have
+  no window; say **App**.
 - "Toy side / App side / both" was an early model where one **Object** could be played in place and also
   picked up. Resolved: dropped. Each **Object** is one kind, and the old "both" is now a **Gadget**.
