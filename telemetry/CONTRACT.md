@@ -56,7 +56,7 @@ Consume offline in any classic HTML page via:
 | --- | --- | --- |
 | `computeVsCalendarRatio` | `number` | `totalAgentComputeHours / calendarHours` (0 if `calendarHours === 0`) |
 | `modelRoster` | `Array<object>` | Per-model rollup: `{ model, totalTokens, tokenBreakdown, sharePct, costUSD, pricingBasis, sessionCount, computeHours }` |
-| `sessions` | `Array<object>` | Deduplicated sessions & subagents: `{ id, source, contributorId, workspaceLabel, isSubagent, parentSessionId, start, end, computeHours, primaryModel, modelsUsed, totalTokens, costUSD, toolCount, workingTurns }` (where `workingTurns` is `Array<[startIso, endIso]>`) |
+| `sessions` | `Array<object>` | Deduplicated sessions & subagents: `{ id, source, contributorId, workspaceLabel, title, subagentName, subagentType, isSubagent, parentSessionId, start, end, computeHours, primaryModel, modelsUsed, totalTokens, costUSD, toolCount, workingTurns }` (`title`, `subagentName`, `subagentType` are `string \| null`; `workingTurns` is `Array<[startIso, endIso]>`) |
 | `milestones` | `Array<object>` | Timeline milestones: `{ type: "commit" \| "pr_merged", timestamp, contributorId, label, hash?, prNumber?, additions, deletions, filesChanged }` |
 
 ---

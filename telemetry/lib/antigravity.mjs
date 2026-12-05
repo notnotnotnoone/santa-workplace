@@ -14,6 +14,7 @@ import {
   normalizeModel,
   num,
   priceTokens,
+  sanitizeLabel,
   sumTokens,
   toRepoRelPath,
 } from './metrics.mjs';
@@ -49,7 +50,7 @@ function readAntigravityDbRows(dbPath) {
       try {
         const summaries = db
           .prepare(
-            `SELECT conversation_id, workspace_uris, parent_conversation_id, nesting_depth, step_count, last_modified_time
+            `SELECT conversation_id, title, agent_name, workspace_uris, parent_conversation_id, nesting_depth, step_count, last_modified_time
              FROM conversation_summaries`
           )
           .all();
@@ -68,7 +69,7 @@ import sqlite3, json, sys
 db = sys.argv[1]
 con = sqlite3.connect(f'file:{db}?mode=ro', uri=True)
 con.row_factory = sqlite3.Row
-s = [dict(r) for r in con.execute('SELECT conversation_id, workspace_uris, parent_conversation_id, nesting_depth, step_count, last_modified_time FROM conversation_summaries')]
+s = [dict(r) for r in con.execute('SELECT conversation_id, title, agent_name, workspace_uris, parent_conversation_id, nesting_depth, step_count, last_modified_time FROM conversation_summaries')]
 p = [dict(r) for r in con.execute('SELECT conversation_id, parent_id FROM conversation_parents')]
 print(json.dumps({'summaries': s, 'parents': p}))
 `;
@@ -77,7 +78,7 @@ print(json.dumps({'summaries': s, 'parents': p}))
   }
 }
 
-function parseAntigravityTranscript(filePath, { sessionId, workspaceLabel, isSubagent, parentSessionId, pricing, repoMarkers }) {
+function parseAntigravityTranscript(filePath, { sessionId, workspaceLabel, isSubagent, parentSessionId, title = null, agentName = null, pricing, repoMarkers }) {
   if (!fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, 'utf8');
   const lines = raw.split(/\r?\n/);
@@ -208,6 +209,9 @@ function parseAntigravityTranscript(filePath, { sessionId, workspaceLabel, isSub
     id: sessionId,
     source: 'antigravity',
     workspaceLabel,
+    title: sanitizeLabel(title),
+    subagentName: isSubagent ? sanitizeLabel(agentName || title) : null,
+    subagentType: isSubagent ? sanitizeLabel(agentName) : null,
     isSubagent,
     parentSessionId: isSubagent ? parentSessionId : null,
     start: startIso,
@@ -293,6 +297,8 @@ export async function discoverAntigravityWorkspaces({
           workspaceLabel: group.label,
           isSubagent: Boolean(parentId),
           parentSessionId: parentId,
+          title: row.title,
+          agentName: row.agent_name,
           pricing,
           repoMarkers,
         });
@@ -313,11 +319,14 @@ export async function discoverAntigravityWorkspaces({
             const subId = path.basename(sf.name, '.jsonl');
             if (parsedIds.has(subId)) continue;
             parsedIds.add(subId);
+            const subRow = byId.get(subId);
             const subParsed = parseAntigravityTranscript(path.join(logsDir, sf.name), {
               sessionId: subId,
               workspaceLabel: group.label,
               isSubagent: true,
               parentSessionId: convId,
+              title: subRow?.title || null,
+              agentName: subRow?.agent_name || null,
               pricing,
               repoMarkers,
             });

@@ -14,6 +14,7 @@ import {
   normalizeModel,
   num,
   priceTokens,
+  sanitizeLabel,
   sumTokens,
   toRepoRelPath,
 } from './metrics.mjs';
@@ -49,12 +50,14 @@ function extractUserText(msg) {
   return '';
 }
 
-function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionId, pricing, repoMarkers }) {
+function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionId, subagentMeta = null, pricing, repoMarkers }) {
   const raw = fs.readFileSync(filePath, 'utf8');
   const lines = raw.split(/\r?\n/);
 
   const baseId = path.basename(filePath, '.jsonl');
   let sessionId = baseId;
+  let customTitle = null;
+  let agentName = null;
 
   // Deduplicate assistant streaming chunks by requestId (or uuid/message.id)
   const reqMap = new Map();
@@ -162,6 +165,16 @@ function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionI
       continue;
     }
 
+    if (type === 'custom-title' && obj.customTitle) {
+      customTitle = obj.customTitle;
+      continue;
+    }
+
+    if (type === 'agent-name' && obj.agentName) {
+      agentName = obj.agentName;
+      continue;
+    }
+
     if (type === 'cost-state') {
       lastCostState = obj;
     }
@@ -244,10 +257,21 @@ function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionI
     return null;
   }
 
+  const title = sanitizeLabel(
+    isSubagent ? subagentMeta?.description || customTitle || agentName : customTitle || agentName
+  );
+  const subagentName = isSubagent
+    ? sanitizeLabel(subagentMeta?.description || agentName || customTitle)
+    : null;
+  const subagentType = isSubagent ? sanitizeLabel(subagentMeta?.agentType) : null;
+
   return {
     id: isSubagent ? `${sessionId}:sub:${baseId}` : sessionId,
     source: 'claude',
     workspaceLabel,
+    title,
+    subagentName,
+    subagentType,
     isSubagent,
     parentSessionId: isSubagent ? parentSessionId : null,
     start: startIso,
@@ -310,10 +334,19 @@ export function discoverClaudeWorkspaces({
           const subFiles = fs.readdirSync(subDir, { withFileTypes: true })
             .filter((sf) => sf.isFile() && sf.name.endsWith('.jsonl'));
           for (const sf of subFiles) {
+            const subBase = path.basename(sf.name, '.jsonl');
+            let subagentMeta = null;
+            const metaPath = path.join(subDir, `${subBase}.meta.json`);
+            if (fs.existsSync(metaPath)) {
+              try {
+                subagentMeta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+              } catch {}
+            }
             const subParsed = parseClaudeJsonl(path.join(subDir, sf.name), {
               workspaceLabel,
               isSubagent: true,
               parentSessionId: parsed?.id || path.basename(f.name, '.jsonl'),
+              subagentMeta,
               pricing,
               repoMarkers,
             });

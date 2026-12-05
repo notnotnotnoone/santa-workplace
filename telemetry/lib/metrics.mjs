@@ -389,3 +389,18 @@ export function isMatchingRepoWorkspace(text, repoNames = ['santa-workplace', 's
   const lower = String(text).toLowerCase();
   return repoNames.some((r) => lower.includes(r.toLowerCase()));
 }
+
+export function sanitizeLabel(text, maxLen = 100) {
+  if (!text || typeof text !== 'string') return null;
+  let cleaned = text
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[A-Z]:\\Users\\[^\s"'`]+/gi, '[path]')
+    .replace(/\/(?:Users|home)\/[^\s"'`]+/gi, '[path]')
+    .trim();
+  if (!cleaned) return null;
+  if (cleaned.length > maxLen) {
+    cleaned = cleaned.slice(0, maxLen - 1).trimEnd() + '…';
+  }
+  return cleaned;
+}

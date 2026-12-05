@@ -14,6 +14,7 @@ import {
   normalizeModel,
   num,
   priceTokens,
+  sanitizeLabel,
   sumTokens,
   toRepoRelPath,
 } from './metrics.mjs';
@@ -74,7 +75,7 @@ function findLatestStateDb(codexDir) {
 }
 
 async function readCodexThreadsDb(dbPath) {
-  const sql = `SELECT id, rollout_path, created_at, updated_at, source, model_provider, cwd, tokens_used, git_origin_url, model, attached_thread_parent_id FROM threads`;
+  const sql = `SELECT id, rollout_path, created_at, updated_at, source, model_provider, cwd, tokens_used, git_origin_url, model, attached_thread_parent_id, title, name, agent_nickname, agent_role FROM threads`;
   try {
     const { DatabaseSync } = await import('node:sqlite');
     const db = new DatabaseSync(dbPath, { readOnly: true });
@@ -347,6 +348,11 @@ function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repo
     id: sessionId,
     source: 'codex',
     workspaceLabel,
+    title: sanitizeLabel(threadMeta?.name || threadMeta?.title),
+    subagentName: isSubagent
+      ? sanitizeLabel(threadMeta?.agent_nickname || threadMeta?.name || threadMeta?.title)
+      : null,
+    subagentType: isSubagent ? sanitizeLabel(threadMeta?.agent_role) : null,
     isSubagent,
     parentSessionId,
     start: startIso,
