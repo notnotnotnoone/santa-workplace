@@ -16,10 +16,10 @@
   --st-glass: rgba(7, 14, 20, 0.68);
   --st-glass-strong: rgba(6, 12, 18, 0.88);
 
-  --st-ascii-0: #091b25;
-  --st-ascii-1: #113e4f;
-  --st-ascii-2: #2c8a9b;
-  --st-ascii-3: #79cad7;
+  --st-ascii-0: #0b2430;
+  --st-ascii-1: #165468;
+  --st-ascii-2: #38a8ba;
+  --st-ascii-3: #8fe0ec;
 
   --st-accent: #7ce8f2;
   --st-teal: #4ad4a0;
@@ -54,7 +54,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  opacity: 0.48;
+  opacity: 1;
   pointer-events: none;
 }
 
@@ -80,10 +80,9 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 72% 76% at 50% 50%,
-      color-mix(in oklab, var(--st-bg) 72%, transparent) 0%,
-      color-mix(in oklab, var(--st-bg) 42%, transparent) 72%,
-      color-mix(in oklab, var(--st-bg) 18%, transparent) 100%);
+    radial-gradient(ellipse 90% 85% at 50% 50%,
+      transparent 0%,
+      color-mix(in oklab, var(--st-bg) 34%, transparent) 100%);
 }
 
 /* Floating top-right controls (top-left stays 100% clear for Put down) */
@@ -490,7 +489,7 @@
 .app-sprint-telemetry .st-scale-canvas-wrap {
   position: relative;
   width: 100%;
-  min-height: 280px;
+  height: clamp(290px, 42cqh, 430px);
 }
 
 .app-sprint-telemetry .st-viz-actions {
@@ -576,14 +575,40 @@
   color: var(--st-ink-2);
 }
 
-/* Dynamically sized timeline container: expands & retracts smoothly so nothing ever clips or squishes */
+/* Timeline scroller: sideways scroll or drag; canvas stays pinned and redraws as you move */
 .app-sprint-telemetry .st-swarm-canvas-wrap {
   position: relative;
   width: 100%;
-  min-height: 260px;
+  overflow-x: auto;
+  overflow-y: hidden;
   border-top: 1px solid var(--st-line);
   border-bottom: 1px solid var(--st-line);
-  transition: height 220ms var(--st-ease);
+  background: color-mix(in oklab, var(--st-bg) 42%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+  cursor: grab;
+}
+
+.app-sprint-telemetry .st-swarm-canvas-wrap.is-dragging {
+  cursor: grabbing;
+}
+
+.app-sprint-telemetry .st-swarm-track {
+  position: relative;
+}
+
+.app-sprint-telemetry .st-swarm-track .st-swarm-canvas {
+  position: sticky;
+  left: 0;
+  display: block;
+  max-width: none;
+  touch-action: pan-y;
+}
+
+.app-sprint-telemetry .st-swarm-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--st-ink-2);
 }
 
 /* ---------------------------------------------------------- Exhibit 03: Autonomous Engine + 240-Slat Matrix */
@@ -1234,4 +1259,52 @@
   .app-sprint-telemetry .st-roll > span {
     transition: none;
   }
+}
+
+/* ---------------------------------------------------------- Soft readability pools
+   Feathered dark patches sit right behind text and charts so the ASCII stays vivid
+   everywhere else and never reads as a box. */
+.app-sprint-telemetry .st-exhibit-head,
+.app-sprint-telemetry .st-hero-numeral-wrap,
+.app-sprint-telemetry .st-ledger-strip,
+.app-sprint-telemetry .st-viz-open,
+.app-sprint-telemetry .st-swarm-flow,
+.app-sprint-telemetry .st-engine-grid,
+.app-sprint-telemetry .st-codebase-stage,
+.app-sprint-telemetry .st-credits-roll,
+.app-sprint-telemetry .st-colophon {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-sprint-telemetry .st-exhibit-head::before,
+.app-sprint-telemetry .st-hero-numeral-wrap::before,
+.app-sprint-telemetry .st-ledger-strip::before,
+.app-sprint-telemetry .st-viz-open::before,
+.app-sprint-telemetry .st-swarm-flow::before,
+.app-sprint-telemetry .st-engine-grid::before,
+.app-sprint-telemetry .st-codebase-stage::before,
+.app-sprint-telemetry .st-credits-roll::before,
+.app-sprint-telemetry .st-colophon::before {
+  content: '';
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 36px;
+  background: color-mix(in oklab, var(--st-bg) 60%, transparent);
+  box-shadow: 0 0 30px 20px color-mix(in oklab, var(--st-bg) 60%, transparent);
+}
+
+.app-sprint-telemetry .st-swarm-flow::before {
+  display: none;
+}
+
+.app-sprint-telemetry .st-viz-legend {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.app-sprint-telemetry .st-viz-legend > span {
+  white-space: nowrap;
 }

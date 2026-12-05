@@ -141,9 +141,9 @@
     '  float x = p.x / span;',
     '  float arch = -0.18 - 0.14 * x * x + 0.02 * sin(time * 0.5);',
     '  float dy = p.y - arch;',
-    '  float band = exp(-pow((dy - 0.16) / 0.36, 2.0)) * 0.78;',
+    '  float band = exp(-pow((dy - 0.16) / 0.36, 2.0)) * 0.95;',
     '  float env = exp(-pow(p.y / 0.75, 2.0));',
-    '  return band * env;',
+    '  return band * env * 1.2;',
     '}',
     'float fPinch(vec2 p, float time){',
     '  float span = 0.5 * max(uAspect, 0.75);',
@@ -151,7 +151,7 @@
     '  float sway = 0.03 * sin(x * 1.5 + time * 0.45);',
     '  float width = (0.16 + 0.22 * x * x) * (1.0 + 0.05 * sin(time * 0.65));',
     '  float y = abs(p.y - sway) / width;',
-    '  return exp(-pow(y, 2.0)) * (0.46 + 0.54 * exp(-x * x * 1.3)) * 0.84;',
+    '  return exp(-pow(y, 2.0)) * (0.46 + 0.54 * exp(-x * x * 1.3)) * 0.99;',
     '}',
     'float fRise(vec2 p, float time){',
     '  float wide = max(uAspect, 0.9);',
@@ -187,7 +187,7 @@
     '  vec2 wOff = warp * uFlow * 0.20;',
     '  float wx = screenP.x + wOff.x;',
     '  float wy = docY - wOff.y;',
-    '  float amb = 0.16 + 0.14 * noise(vec2(wx * 1.15, wy * 1.05) + vec2(time * 0.06, -time * 0.04));',
+    '  float amb = 0.26 + 0.22 * noise(vec2(wx * 1.15, wy * 1.05) + vec2(time * 0.06, -time * 0.04));',
     '  float s0 = fHorizon(vec2(wx, uCenters[0] - wy), time);',
     '  float s1 = fPinch(vec2(wx, uCenters[1] - wy), time);',
     '  float s2 = fRise(vec2(wx, uCenters[2] - wy), time);',
@@ -384,7 +384,7 @@
 
     var reduce = ctx.env.reducedMotion;
     var view = { width: 1, height: 1, ratio: 1 };
-    var weatherCfg = { speed: 0.55, flow: 0.48, flicker: 0.14, opacity: 0.78 };
+    var weatherCfg = { speed: 0.55, flow: 0.48, flicker: 0.14, opacity: 0.96 };
     var trailData = new Float32Array(24 * 4), clickData = new Float32Array(4 * 4);
     var trail = [], clicks = [];
     var time = 0, glyphTime = 0, introClock = reduce ? 1 : 0.78, frameSeed = 0, grainClock = 0;
@@ -421,7 +421,7 @@
       gl.uniform2f(u.uOffset, (w - Math.ceil(w / cellW) * cellW) / 2, (h - Math.ceil(h / cellH) * cellH) / 2);
       gl.uniform2f(u.uAtlasGrid, COLS, ROWS);
       gl.uniform1f(u.uCount, charList.length);
-      gl.uniform1f(u.uDensity, 0.78);
+      gl.uniform1f(u.uDensity, 0.86);
       gl.uniform1f(u.uOpacity, weatherCfg.opacity);
       gl.uniform1f(u.uFlicker, reduce ? 0 : weatherCfg.flicker);
       gl.uniform1f(u.uDepth, 0.08);
@@ -489,8 +489,8 @@
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, haloA.textures[0]);
       gl.uniform1i(cu.uHalo, 3);
-      gl.uniform1f(cu.uGlow, 0.2);
-      gl.uniform1f(cu.uGradient, 0.68);
+      gl.uniform1f(cu.uGlow, 0.32);
+      gl.uniform1f(cu.uGradient, 0.84);
       gl.uniform1f(cu.uGrain, 0.06);
       gl.uniform1f(cu.uFrame, frameSeed);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
