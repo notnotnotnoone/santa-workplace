@@ -543,24 +543,37 @@ for (const { desk, vp, vi } of RUNS) {
     const kernel = `kernel @ ${desk.name} desk`;
     problems.forEach((p) => fail(kernel, p));
 
-    // An App that handles Escape itself (preventDefault, capture) keeps it: the full-screen host must not close it.
+    // An App that handles Escape itself (preventDefault) keeps it: the full-screen host must not close it, whether
+    // the App listens in the capture phase on document or (the documented way) with ctx.on(window, 'keydown', ...).
     if (desk.name === '3d') {
-      await page.evaluate(() => {
-        NOEL.defineSlots([{ id: 'check-escape', title: 'Escape probe', owner: 'core' }]);
-        NOEL.registerApp({
-          id: 'check-escape',
-          mount(root, ctx) {
-            root.textContent = 'escape probe';
-            ctx.on(document, 'keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); }, true);
-          },
-        });
-        NOEL.open('check-escape');
-      });
-      await page.keyboard.press('Escape');
-      await sleep(150);
-      if (!(await page.evaluate(() => NOEL.isRunning('check-escape')))) fail(kernel, 'Escape closed an App that handled it (preventDefault)');
-      await page.evaluate(() => NOEL.close('check-escape'));
-      await sleep(150);
+      const probes = [
+        { id: 'check-escape-capture', how: 'a capture listener on document' },
+        { id: 'check-escape-window', how: 'a ctx.on(window) listener' },
+      ];
+      for (const probe of probes) {
+        await page.evaluate((pid) => {
+          window.__escapeSeen = 0;
+          NOEL.defineSlots([{ id: pid, title: 'Escape probe', owner: 'core' }]);
+          NOEL.registerApp({
+            id: pid,
+            mount(root, ctx) {
+              root.textContent = 'escape probe';
+              const handle = (e) => { if (e.key === 'Escape') { e.preventDefault(); window.__escapeSeen++; } };
+              if (pid.endsWith('capture')) ctx.on(document, 'keydown', handle, true);
+              else ctx.on(window, 'keydown', handle);
+            },
+          });
+          NOEL.open(pid);
+        }, probe.id);
+        await page.keyboard.press('Escape');
+        await sleep(150);
+        const kept = await page.evaluate((pid) => ({ running: NOEL.isRunning(pid), seen: window.__escapeSeen }), probe.id);
+        if (!kept.running || kept.seen !== 1) {
+          fail(kernel, `Escape closed an App that handled it with preventDefault in ${probe.how} (running: ${kept.running}, App saw the key ${kept.seen}x)`);
+        }
+        await page.evaluate((pid) => { NOEL.close(pid); delete window.__escapeSeen; }, probe.id);
+        await sleep(150);
+      }
     }
 
     // The contract must reject undeclared names.
@@ -604,7 +617,8 @@ for (const { desk, vp, vi } of RUNS) {
 
 /*
  * A deep link on the 3D desk: #app=<id> opens it full screen; the Put down control compacts after 3 s and brightens
- * near the pointer; Back returns to the desk (?desk=3d, nothing open), not out of the site.
+ * near the pointer; Back returns to the desk (?desk=3d, nothing open), not out of the site; Forward picks the App up
+ * again; after a reload while it is open, one Back still returns to the desk.
  */
 if (!ONLY && slotIds.length) {
   const where = '3d desk deep link';
@@ -636,6 +650,24 @@ if (!ONLY && slotIds.length) {
       if (back.running) fail(where, 'Back did not put the deep-linked App down');
       if (back.search !== '?desk=3d' || back.hash) {
         fail(where, `Back should return to the bare desk at ?desk=3d (got "${back.search}${back.hash}")`);
+      }
+      // Forward onto the App's entry picks it up again (no ghost #app URL over the bare desk).
+      await page.goForward();
+      await sleep(300);
+      const fwd = await page.evaluate((i) => ({ running: NOEL.isRunning(i), hash: location.hash }), id);
+      if (!fwd.running || fwd.hash !== '#app=' + id) fail(where, `Forward should pick the App up again (running: ${fwd.running}, hash "${fwd.hash}")`);
+      // A reload while it is open keeps one entry: a single Back still returns to the bare desk.
+      const len = await page.evaluate(() => history.length);
+      await page.reload();
+      if (!(await booted(page))) fail(where, 'never finished booting after a reload');
+      else {
+        if (!(await page.evaluate((i) => NOEL.isRunning(i), id))) fail(where, 'a reload while the App was open did not reopen it');
+        await page.goBack();
+        await sleep(300);
+        const again = page.url().startsWith(INDEX_URL) && (await page.evaluate((i) => ({ running: NOEL.isRunning(i), hash: location.hash, len: history.length }), id));
+        if (!again || again.running || again.hash || again.len !== len) {
+          fail(where, `after a reload, one Back should return to the bare desk (got ${JSON.stringify(again)}, history length was ${len})`);
+        }
       }
     }
   }

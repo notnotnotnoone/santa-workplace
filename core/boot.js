@@ -20,8 +20,10 @@
     var known = m && NOEL.slots().some(function (s) { return s.id === m[1]; });
 
     if (is3d) {
-      // The full-screen host pushes its own #app entry; start from the bare desk so Back returns to it.
-      if (m) history.replaceState(null, '', location.pathname + location.search);
+      // The full-screen host pushes its own #app entry; start from the bare desk so Back returns to it. A reload
+      // while the App was open is already on its entry: the host reuses that one, so Back still takes one press.
+      var reloaded = known && history.state && history.state.noelApp === m[1];
+      if (m && !reloaded) history.replaceState(null, '', location.pathname + location.search);
       if (known) NOEL.open(m[1]);
     } else {
       if (known) NOEL.open(m[1]);
