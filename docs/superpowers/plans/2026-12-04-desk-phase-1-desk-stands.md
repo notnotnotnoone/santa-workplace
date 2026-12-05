@@ -29,7 +29,7 @@
 1. **WebGL unavailable** (old GPU, blocked driver): `?desk=3d` falls back to the classic desk with a `console.warn` (not an error), never a blank screen.
 2. **Resizing** from a 1366×768 laptop to a 1920×1080 projector, or a narrow phone: the canvas always fills the viewport, the camera aspect follows, the page never overflows.
 3. **An App that uses Escape itself** (calls `preventDefault()` on the keydown): Escape must not put it down.
-4. **Back button after a deep link** (`?desk=3d#app=<id>` opened directly): Back returns to the desk, not off the site. Back with no App open leaves the page normally.
+4. **Back button after a deep link** (`?desk=3d#app=<id>` opened directly): Back returns to the desk, not off the site, once the visitor has interacted with the page; before any interaction Chrome may skip script-added entries and leave the site (the check's `goBack` bypasses that, so test it by hand in real Chrome). Back with no App open leaves the page normally.
 5. **Roster vs layout mismatches:** a slot naming a Spot that doesn't exist, two slots claiming the same Spot, or more Apps than App Spots. Each raises one `[NOEL]` error naming the slot (so the check fails and Daniel fixes the roster), and the desk still renders everything it can.
 
 Each is pinned by a test in the owning task below.

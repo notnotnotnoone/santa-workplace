@@ -3,6 +3,10 @@
  * One WebGL fragment shader: deep night sky, faint stars, soft vertical aurora curtains that swell under
  * the cursor, subtle contour-band ridges, light mezzotint grain. Colours come from the scene tokens in tokens.css. Dims with world.weather.
  * Falls back to the CSS gradient on .desk if WebGL is unavailable. Static under prefers-reduced-motion.
+ * mount(canvas) returns { pause(), resume(), frame(rect) } (a no-op handle without WebGL). frame(rect) composes
+ * the whole sky into one screen rectangle ({ left, top, width, height } in CSS px; null = the full screen),
+ * so the 3D desk can fit the curtains and ridges into its window. The canvas itself stays full screen, but a framed
+ * sky shades only its rectangle (a scissor box); outside it the canvas is left black, hidden behind the scene.
  */
 (function () {
   'use strict';
@@ -12,6 +16,8 @@
   var FRAG = [
     'precision mediump float;',
     'uniform vec2 uRes; uniform float uTime; uniform float uIntensity; uniform vec3 uMouse;',
+    /* uFrame: the screen region the sky is composed into (x, y, w, h as fractions, GL origin bottom-left) */
+    'uniform vec4 uFrame;',
     'uniform vec3 uS0, uS1, uS2, uS3, uS4, uA1, uA2, uA3, uRidgeFar, uRidgeNear, uContour;',
     'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
     'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);',
@@ -28,14 +34,15 @@
     '  return mix(c, uS0, smoothstep(0.55, 1.0, y)); }',
 
     'void main(){',
-    '  vec2 uv = gl_FragCoord.xy / uRes;',
-    '  float aspect = uRes.x / uRes.y;',
+    '  vec2 res = uRes * uFrame.zw;',
+    '  vec2 uv = (gl_FragCoord.xy - uRes * uFrame.xy) / res;',
+    '  float aspect = res.x / res.y;',
     '  vec2 p = vec2(uv.x * aspect, uv.y);',
-    '  float px = 1.0 / uRes.y;',
+    '  float px = 1.0 / res.y;',
     '  vec3 col = sky(uv.y);',
 
-    /* faint stars, high in the sky */
-    '  vec2 sg = p * 260.0; float s = hash(floor(sg));',
+    /* faint stars, high in the sky (sized against the full screen, so a small frame doesn't shrink them to noise) */
+    '  vec2 sg = p * 260.0 * uFrame.w; float s = hash(floor(sg));',
     '  float star = step(0.9965, s) * smoothstep(0.5, 0.0, length(fract(sg) - 0.5)) * (0.55 + 0.45*sin(uTime*1.7 + s*80.0));',
     '  col += star * 0.6 * smoothstep(0.4, 0.9, uv.y) * vec3(0.92, 0.95, 1.0);',
 
@@ -57,7 +64,7 @@
     '    aur += c * curtain * rays * mask * (1.0 - fi*0.3);',
     '  }',
     /* the curtains swell and brighten under the cursor (uMouse.z = presence, eased in JS) */
-    '  float near = exp(-pow((uv.x - uMouse.x) * aspect * 2.2, 2.0)) * uMouse.z;',
+    '  float near = exp(-pow((gl_FragCoord.x / uRes.x - uMouse.x) * (uRes.x / uRes.y) * 2.2, 2.0)) * uMouse.z;',
     '  col += aur * uIntensity * (1.0 + 0.9 * near);',
 
     /* contour-band ridges: four layers stepping darker toward the viewer, each with a faint hairline crest */
@@ -87,13 +94,16 @@
   };
   var INTENSITY = { clear: 1.0, snow: 0.6, blizzard: 0.18 };
   var RENDER_SCALE = 0.6; // the sky is soft; rendering below CSS resolution keeps it cheap on old laptops
+  var SCISSOR_PAD = 2;    // canvas px added around a framed rectangle's scissor box
+
+  var NO_OP = { pause: function () {}, resume: function () {}, frame: function () {} };
 
   function mount(canvas) {
     var gl = canvas.getContext('webgl', { antialias: false, alpha: false });
-    if (!gl) return; // the CSS gradient fallback stays visible
+    if (!gl) return NO_OP; // the CSS gradient fallback stays visible
 
     var prog = link(gl, VERT, FRAG);
-    if (!prog) return;
+    if (!prog) return NO_OP;
     gl.useProgram(prog);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -103,7 +113,7 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     var u = {};
-    ['uRes', 'uTime', 'uIntensity', 'uMouse'].concat(Object.keys(UNIFORM_TOKENS))
+    ['uRes', 'uTime', 'uIntensity', 'uMouse', 'uFrame'].concat(Object.keys(UNIFORM_TOKENS))
       .forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
 
     var style = getComputedStyle(document.documentElement);
@@ -117,6 +127,7 @@
       canvas.height = Math.max(1, Math.round(innerHeight * RENDER_SCALE));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(u.uRes, canvas.width, canvas.height);
+      scissor();
     }
 
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -142,9 +153,48 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
+    var raf = 0;
     function loop(now) {
+      raf = requestAnimationFrame(loop);
       if (!document.hidden) draw(now);
-      requestAnimationFrame(loop);
+    }
+    function resume() { if (!raf && !still) raf = requestAnimationFrame(loop); }
+    function pause() { cancelAnimationFrame(raf); raf = 0; }
+
+    var view = [0, 0, 1, 1]; // preallocated: frame() runs every frame on the 3D desk, so it allocates nothing
+    function frame(rect) {
+      var x = 0, y = 0, w = 1, h = 1;
+      if (rect) {
+        x = rect.left / innerWidth;
+        y = 1 - (rect.top + rect.height) / innerHeight;
+        w = rect.width / innerWidth;
+        h = rect.height / innerHeight;
+      }
+      if (x === view[0] && y === view[1] && w === view[2] && h === view[3]) return;
+      view[0] = x; view[1] = y; view[2] = w; view[3] = h;
+      gl.uniform4f(u.uFrame, x, y, w, h);
+      scissor();
+      if (still) draw(performance.now());
+    }
+    gl.uniform4f(u.uFrame, 0, 0, 1, 1);
+
+    /*
+     * Shade only the framed rectangle (on the 3D desk that's the window, a small part of the screen). In canvas
+     * pixels, GL origin bottom-left, rounded outward by SCISSOR_PAD so no seam shows at the window's edges. The
+     * full screen (the classic desk) needs no scissor.
+     */
+    function scissor() {
+      if (view[0] <= 0 && view[1] <= 0 && view[2] >= 1 && view[3] >= 1) {
+        gl.disable(gl.SCISSOR_TEST);
+        return;
+      }
+      var cw = canvas.width, ch = canvas.height;
+      var x0 = Math.max(0, Math.floor(view[0] * cw) - SCISSOR_PAD);
+      var y0 = Math.max(0, Math.floor(view[1] * ch) - SCISSOR_PAD);
+      var x1 = Math.min(cw, Math.ceil((view[0] + view[2]) * cw) + SCISSOR_PAD);
+      var y1 = Math.min(ch, Math.ceil((view[1] + view[3]) * ch) + SCISSOR_PAD);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
     }
 
     NOEL.state.watch('world.weather', function (w) {
@@ -156,7 +206,8 @@
     resize();
     canvas.classList.add('is-live');
     if (still) draw(performance.now());
-    else requestAnimationFrame(loop);
+    else resume();
+    return { pause: pause, resume: resume, frame: frame };
   }
 
   function link(gl, vs, fs) {
