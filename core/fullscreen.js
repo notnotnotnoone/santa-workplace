@@ -56,6 +56,43 @@
     history.pushState({ noelApp: id }, '', '#app=' + id);
   }
 
+  /*
+   * Core's Put down control: appended to `parent`, fully labelled for a few seconds, then just the arrow, brighter
+   * when the pointer comes near. Shared by the App stage and Inspect. destroy() stops its timer and listener
+   * (the caller removes `parent`).
+   */
+  function makePutdown(parent, onClick) {
+    var button = document.createElement('button');
+    button.className = 'putdown';
+    button.type = 'button';
+    button.setAttribute('aria-keyshortcuts', 'Escape');
+    button.innerHTML =
+      '<span class="putdown__arrow" aria-hidden="true">←</span>' +
+      '<span class="putdown__more"><span class="putdown__label">Put down</span> <kbd>Esc</kbd></span>';
+    parent.appendChild(button);
+
+    var compactTimer = coarseQuery.matches ? 0 : setTimeout(function () {
+      button.classList.add('is-compact');
+    }, PUTDOWN.compactAfter);
+
+    function onPointerMove(e) {
+      var r = button.getBoundingClientRect();
+      var dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+      var dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+      button.classList.toggle('is-near', Math.hypot(dx, dy) <= PUTDOWN.near);
+    }
+    document.addEventListener('pointermove', onPointerMove);
+    button.addEventListener('click', onClick);
+
+    return {
+      button: button,
+      destroy: function () {
+        clearTimeout(compactTimer);
+        document.removeEventListener('pointermove', onPointerMove);
+      }
+    };
+  }
+
   function create(opts) {
     // One at a time: the next App takes over the old one's history entry rather than stacking another. An entry
     // that is already this App's (Forward, or a reload while it was open) is reused as it is.
@@ -69,26 +106,10 @@
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.tabIndex = -1;
-    el.innerHTML =
-      '<div class="stage__body"></div>' +
-      '<button class="putdown" type="button" aria-keyshortcuts="Escape">' +
-        '<span class="putdown__arrow" aria-hidden="true">←</span>' +
-        '<span class="putdown__more"><span class="putdown__label">Put down</span> <kbd>Esc</kbd></span>' +
-      '</button>';
+    el.innerHTML = '<div class="stage__body"></div>';
     var body = el.querySelector('.stage__body');
-    var button = el.querySelector('.putdown');
-
-    var compactTimer = coarseQuery.matches ? 0 : setTimeout(function () {
-      button.classList.add('is-compact');
-    }, PUTDOWN.compactAfter);
-
-    function onPointerMove(e) {
-      var r = button.getBoundingClientRect();
-      var dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
-      var dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
-      button.classList.toggle('is-near', Math.hypot(dx, dy) <= PUTDOWN.near);
-    }
-    document.addEventListener('pointermove', onPointerMove);
+    var putdown = makePutdown(el, function () { close(); });
+    var button = putdown.button;
 
     function setTitle(t) {
       el.setAttribute('aria-label', t);
@@ -107,8 +128,7 @@
       closed = true;
       how = how || {};
       current = null;
-      clearTimeout(compactTimer);
-      document.removeEventListener('pointermove', onPointerMove);
+      putdown.destroy();
       opts.onClose(); // tear the App down immediately; the fade is only visual
       document.title = baseTitle;
       if (el.contains(document.activeElement)) layer.focus({ preventScroll: true });
@@ -126,8 +146,6 @@
       else el.remove();
     }
 
-    button.addEventListener('click', function () { close(); });
-
     setTitle(opts.title);
     layer.appendChild(el);
     if (reuse) history.replaceState({ noelApp: opts.id }, '', '#app=' + opts.id);
@@ -141,6 +159,7 @@
   NOEL.fullscreen = {
     init: init,
     create: create,
+    makePutdown: makePutdown,
     isPhone: function () { return phoneQuery.matches; }
   };
 })();

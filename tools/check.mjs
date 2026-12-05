@@ -878,6 +878,71 @@ if (!ONLY) {
   await context.close();
 }
 
+/*
+ * Inspect (phase 2): ?desk=3d&test=1 adds the dev test Objects. Clicking the test Toy lifts it in front of the Seat
+ * (the desk behind keeps drawing, dimmed); dragging its body turns it and it springs back on release; Escape and
+ * Back put it down, leaving no history entry behind.
+ */
+if (!ONLY) {
+  const where = 'Inspect';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d&test=1');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
+      // Motion is timed by frames, and the headless browser draws slowly: poll for the state rather than sleeping.
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
+      const pt = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
+      const before = await page.evaluate(() => history.length);
+      await page.mouse.click(pt.x, pt.y);
+      const lifted = await until(() => NOEL.desk3d._debug.inspect().settled);
+      let s = await insp();
+      if (!s || !s.open || s.id !== 'test-toy') fail(where, `clicking the test Toy did not Inspect it (${JSON.stringify(s)})`);
+      else {
+        if (!lifted) fail(where, 'the Object never finished lifting');
+        if (!s.deskHidden) fail(where, 'the Object still shows at its Spot while it is Inspected');
+        if (!(await page.evaluate(() => NOEL.desk3d._debug.running()))) fail(where, 'the desk stopped drawing during Inspect (it should stay, dimmed)');
+        await page.screenshot({ path: path.join(OUT, 'inspect-lift.png') });
+        // Drag the body: it turns; on release it springs back to its best angle.
+        await page.mouse.move(s.point.x, s.point.y);
+        await page.mouse.down();
+        await page.mouse.move(s.point.x + 140, s.point.y + 40, { steps: 8 });
+        await sleep(100);
+        const turned = await insp();
+        if (Math.hypot(turned.turn.yaw, turned.turn.pitch) < 0.5) fail(where, `dragging the body barely turned it (${JSON.stringify(turned.turn)})`);
+        await page.screenshot({ path: path.join(OUT, 'inspect-turned.png') });
+        await page.mouse.up();
+        const sprang = await until(() => { const t = NOEL.desk3d._debug.inspect().turn; return Math.hypot(t.yaw, t.pitch) < 0.02; });
+        if (!sprang) fail(where, `the Object did not spring back after release (${JSON.stringify((await insp()).turn)})`);
+        await page.keyboard.press('Escape');
+        await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+        s = await insp();
+        if (s.open) fail(where, 'Escape did not put the Object down');
+        if (!s.deskShown) fail(where, 'the Object did not return to its Spot after Put down');
+        if (!page.url().startsWith(INDEX_URL) || (await page.evaluate(() => !!history.state))) fail(where, 'Put down left a history entry behind');
+        // Back puts it down too, and stays on the desk.
+        const pt2 = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
+        await page.mouse.click(pt2.x, pt2.y);
+        await until(() => NOEL.desk3d._debug.inspect().settled);
+        if (!(await insp()).open) fail(where, 'could not Inspect the test Toy a second time');
+        await page.goBack();
+        await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+        if ((await insp()).open) fail(where, 'Back did not put the Object down');
+        if (!page.url().startsWith(INDEX_URL)) fail(where, 'Back left the desk');
+        if ((await page.evaluate(() => history.length)) > before + 1) fail(where, 'Inspect grew the history');
+      }
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
 await browser.close();
 
 /* ------------------------------------------------------------------ report */

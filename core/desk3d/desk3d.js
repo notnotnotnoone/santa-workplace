@@ -79,6 +79,7 @@
       NOEL.desk3d.buildBlotter(world);
       objects = NOEL.desk3d.buildObjects(world, NOEL.desk3d.assignSpots(NOEL.slots()));
       NOEL.desk3d.enablePicking(scene, objects);
+      NOEL.desk3d.enableInspect(scene, objects);
     }).catch(function (e) { console.error('[NOEL]', e); });
     return true;
   }
@@ -154,6 +155,7 @@
       running: function () { return !!scene && scene.running(); },
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
       outside: function () { return outside ? outside.debug() : null; },
+      inspect: function () { return NOEL.desk3d.inspect.state(); },
       labels: function () {
         var texts = [];
         if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });

@@ -134,6 +134,7 @@
   function loadApps() {
     return Promise.all(slots.map(function (slot) {
       return new Promise(function (resolve) {
+        if (slot.kind !== 'app') { slot.status = 'ready'; return resolve(); } // Toys and Gadgets are core code, not apps/<id>/
         var script = document.createElement('script');
         script.src = 'apps/' + slot.id + '/app.js';
         script.onload = function () {

@@ -602,6 +602,32 @@ kbd {
 /* Focus comes back to the desk itself when an App is put down; it is not a control, so no ring. */
 .desk:focus { outline: none; }
 
+/* Inspect (core/desk3d/inspect.js): the desk stays visible behind, dimmed and blurred; the held Object is drawn on the canvas. */
+.inspect {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+.inspect:focus { outline: none; }
+.inspect__dim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--desk) 45%, transparent);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  opacity: 0;
+  transition: opacity 320ms var(--ease-out); /* opacity only: kept under reduced motion */
+}
+.inspect.is-open .inspect__dim { opacity: 1; }
+.inspect__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
 .stage__body {
   position: absolute;
   inset: 0;

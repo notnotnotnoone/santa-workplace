@@ -1,7 +1,7 @@
 /*
  * core/desk3d/picking.js: Pick up. Daniel-owned.
  * enablePicking(sceneApi, objectsApi): the pointer turns into a hand over an Object (or its label), and a click
- * opens that Object's App. The ray tests the whole scene and the nearest hit decides, so anything in front of an
+ * opens that Object's App (a Toy or Gadget is Inspected instead, inspect.js). The ray tests the whole scene and the nearest hit decides, so anything in front of an
  * Object (a Decoration, another Object) blocks it; Decorations and the room carry no slotId, so they never pick.
  * Hover is tested at most once per frame, when the pointer moved or the head is still turning (it eases after the
  * pointer stops); a click is tested at once, with the camera as it is at that moment.
@@ -57,7 +57,9 @@
       var mesh = objectAt(e.clientX, e.clientY);
       if (!mesh) return;
       setHover(false); // the stage covers the canvas now; no stale hand when the App is put down
-      NOEL.open(mesh.userData.slotId);
+      // Apps are picked up full screen; Toys and Gadgets are lifted and Inspected, still in 3D.
+      if (mesh.userData.kind === 'app') NOEL.open(mesh.userData.slotId);
+      else NOEL.desk3d.inspect.open(mesh.userData.slotId);
     });
   }
 
