@@ -8,6 +8,8 @@
 
 **Tech Stack:** Three.js (vendored in phase 0, global `THREE`), the Caveat font (`NOEL_FONTS.caveat`), plain classic-script JS, Playwright check.
 
+**Main agent:** Claude Code: Opus 5.5 · high. Antigravity: Gemini 4 Neon · High selected directly, not Orchestrator (its fixed executor is the faster Hydrogen, which would build the visual tasks). Subagents use each task's "Model" line.
+
 **Spec:** [docs/superpowers/specs/2026-12-04-3d-desk-design.md](../specs/2026-12-04-3d-desk-design.md) (§3, §4, §5 Pick up / Put down, §9, §10, §11 phase 1). **Depends on:** phase 0 merged.
 
 ## Global Constraints

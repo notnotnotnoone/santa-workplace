@@ -8,6 +8,8 @@
 
 **Tech Stack:** Plain classic-script JS, Node 22 dev tools, esbuild (dev only), Playwright (existing check).
 
+**Main agent:** Claude Code: Sonnet 5.5 · high. Antigravity: Orchestrator mode. (Subagents use each task's "Model" line.)
+
 **Spec:** [docs/superpowers/specs/2026-12-04-3d-desk-design.md](../specs/2026-12-04-3d-desk-design.md) (§6, §9, §10, §11 phase 0)
 
 ## Global Constraints

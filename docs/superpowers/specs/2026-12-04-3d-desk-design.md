@@ -271,6 +271,21 @@ checkpoint: it merges once the check passes.
 Antigravity's lineup changes often: run `agy models` to confirm what your plan offers. Paid Antigravity plans
 also offer Claude Opus 5.5 as a partner model; use it for tier A if Neon's results look off.
 
+**Main agent (orchestrator).** Each phase runs in **one session**. That session's main agent reads the plan,
+hands each step to a fresh subagent on the step's model (superpowers:subagent-driven-development), has a fresh
+reviewer check it, and talks to Daniel at checkpoints. The main agent does little building itself, but it judges
+reviews and screenshots, so it needs taste wherever a phase has visual checkpoints.
+
+| Phase | Claude Code main agent | Antigravity main agent |
+| --- | --- | --- |
+| 0 | Sonnet 5.5 · high | **Orchestrator** mode (default: Neon plans, Hydrogen executes) |
+| 1–7 | Opus 5.5 · high | **Gemini 4 Neon · High, selected directly** (not Orchestrator); switch the model to each step's pick as you go |
+
+Why not Antigravity's Orchestrator everywhere: it runs a fixed pairing (Neon plans, the faster Hydrogen executes)
+and its thinking level can't be changed, so tier A steps would be built by Hydrogen. That's fine for phase 0's
+plumbing, not for anything judged by how it looks. Orchestrator is Antigravity's built-in version of the same
+main-agent-plus-workers pattern, so nothing else in this plan needs to change for it.
+
 Each table lists the steps in order. **CP** marks a checkpoint at the end of that step.
 
 **Phase 0: Groundwork** (no checkpoints; a short summary at the end)
