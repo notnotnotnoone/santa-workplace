@@ -8,7 +8,7 @@
 ## 1. What we're building
 
 The home screen becomes a **3D scene of Santa's desk**, seen from Santa's chair at eye height. The aurora
-night fills a large opening across the desk. The things on the desk are the apps: click one and Santa
+night is seen through a framed window in the back wall. The things on the desk are the apps: click one and Santa
 lifts it. This replaces today's 2D desk (aurora wallpaper, top bar, dock, Ctrl+K palette, floating windows).
 
 Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nostalgic warmth.
@@ -27,22 +27,28 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 ### Seat (camera)
 - First person, seated at eye height, looking down across the desk. Framing like a seated card-table game:
   the desk fills the lower two-thirds, the Sky rises behind it.
-- On laptops the head follows the mouse a few degrees (eased). No orbit, no walking, no swivel.
+- On laptops the head follows the mouse (eased): a gentle sway across the middle 70% of the screen, ramping to
+  about ±30° yaw and ±8° pitch at the edges so both ends of the desk can be seen. After Put down it holds centre
+  until the pointer moves. Reduced motion keeps the head still and widens the view instead. No orbit, no walking.
 - On phones: see §7.
 
 ### Sky
-- The large opening across the desk shows the aurora. Reuse today's shader (`core/aurora.js`), rendered as
-  the view through the opening. Snow and shooting stars move into the Sky.
+- A framed window in the back wall shows the aurora: wall visible around it, a windowsill along its bottom.
+  Reuse today's shader (`core/aurora.js`), fitted to the window. Snow and shooting stars move into the Sky.
+- Until the Sky is overhauled (following Jeramy's Polar Observatory star work), the 3D desk stamps a temporary
+  "PLACEHOLDER" across it.
 - The Sky follows `world.weather` (clear / snow / blizzard) as today.
 
 ### Blotter
 - The desk surface is printed and hand-drawn (desk blotter or hand-drawn North Pole map).
-- **Each Object has a handwritten label beside it**, faint pencil at rest, dark ink on hover or focus.
+- **Each Object has a handwritten label beside it**, faint pencil at rest, dark ink on hover or focus. They are larger and darker than first
+  planned so they read on a 1366×768 laptop.
 - Labels use an embedded open-licence handwritten font (e.g. Caveat), drawn onto canvas textures.
 
 ### Layout and Spots
-- **8 App Spots**, smaller **Toy/Gadget Spots** between them, and **big side Spots** at the left and right
-  edges that can hold a big Toy, Gadget or Decoration. Sizes vary: a Toy can be as big as an App.
+- **8 App Spots**, smaller **Toy/Gadget Spots** between them, and **big side Spots** (`sideLeft`, `sideRight`)
+  at the far ends of the desk that hold **static Decorations only** (placeholder: a Christmas tree and a stack of
+  presents); roster Objects are never placed there. Sizes vary: a Toy can be as big as an App.
 - Hand-placed and lived-in: uneven spacing, slight angles, clusters. **Never a grid.**
 - Tall things at the back, low things at the front, so nothing hides another from the Seat.
 - Zones from back to front: the Sky; a windowsill row (Decorations such as the clock, plus the barometer);
@@ -83,7 +89,7 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 
 ### Opening (first seconds)
 1. **The lamp clicks on.** Black screen, warm light spills across the desk, the aurora fades up through the
-   opening. About 1.5 s. It also covers scene load and shader compile time.
+   window. About 1.5 s. It also covers scene load and shader compile time.
 2. **Roll call.** Each Object lifts a few millimetres in turn and its label inks in, left to right, about
    1 s. It teaches what's clickable.
 - Any click or key skips both. `#app=<id>` deep links skip both. Reduced motion: one plain fade.
