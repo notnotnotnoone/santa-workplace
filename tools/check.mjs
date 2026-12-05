@@ -52,6 +52,8 @@ const JS_RULES = [
 /* Applied to files under apps/ only: core/audio.js owns the one AudioContext in the OS. */
 const APP_JS_RULES = [
   [/(?<!Offline)\b(webkit)?AudioContext\s*\(/, 'creates its own AudioContext; use ctx.audio (one shared mixer)'],
+  // Aliasing the constructor (const AC = window.AudioContext; new AC()) would dodge the rule above.
+  [/\bwebkitAudioContext\b|\b(window|globalThis|self)\s*\.\s*AudioContext\b|\[\s*['"`](webkit)?AudioContext['"`]\s*\]/, 'reaches for the AudioContext constructor; use ctx.audio (one shared mixer)'],
 ];
 
 /* Self-test of the rule above, so a regex slip cannot silently let apps through. */
@@ -59,6 +61,20 @@ const [audioRule] = APP_JS_RULES[0];
 if (!audioRule.test('const a = new AudioContext();')) fail('check', 'AudioContext rule misses new AudioContext()');
 if (!audioRule.test('new window.webkitAudioContext()')) fail('check', 'AudioContext rule misses webkitAudioContext');
 if (audioRule.test('new OfflineAudioContext(1, 44100, 44100)')) fail('check', 'AudioContext rule wrongly flags OfflineAudioContext');
+const flagsApp = (code) => APP_JS_RULES.some(([re]) => re.test(code));
+for (const code of [
+  'new (window.AudioContext || window.webkitAudioContext)()',
+  'const AC = window.AudioContext;',
+  'new window.webkitAudioContext()',
+  'const AC = globalThis.AudioContext; new AC()',
+  "new window['AudioContext']()",
+]) if (!flagsApp(code)) fail('check', `AudioContext rules miss: ${code}`);
+for (const code of [
+  'new OfflineAudioContext(1, 44100, 44100)',
+  'new webkitOfflineAudioContext(1, 1, 44100)',
+  'ctx.audio.context.createGain()',
+  'const c = ctx.audio.context;',
+]) if (flagsApp(code)) fail('check', `AudioContext rules wrongly flag: ${code}`);
 
 const appsDirPrefix = path.join(ROOT, 'apps') + path.sep;
 for (const file of [...walk(path.join(ROOT, 'core')), ...walk(path.join(ROOT, 'apps'))]) {

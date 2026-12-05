@@ -87,7 +87,7 @@ NOEL.registerApp({
 
     // Sound: the one shared mixer. Never create your own AudioContext (the check rejects it).
     const osc = ctx.audio.context.createOscillator();
-    osc.connect(ctx.audio.output);   // stops and disconnects automatically when the app closes
+    osc.connect(ctx.audio.output);   // goes silent and is disconnected when the app closes; still stop() your own sources in ctx.cleanup
 
     // Per-app persistence (localStorage, namespaced)
     const best = ctx.store.get('best', 0);

@@ -7,8 +7,8 @@
  * closing window fade out and disconnect cleanly.
  *
  * Lazy on purpose: no context exists until an app first touches ctx.audio, so a silent desk costs nothing
- * and never trips the browser's autoplay warnings. Once it exists it is resumed on the first pointerdown or
- * keydown anywhere (browsers keep it suspended until the visitor has interacted).
+ * and avoids creating a context the visitor never needed. Once it exists it is resumed on the first gesture
+ * (pointer, key, click or touch) anywhere, because browsers may keep it suspended until the visitor interacts.
  *
  * Classic script on purpose (see core/noel.js). Loaded after core/manifest.js; used by createCtx in noel.js.
  */
@@ -32,22 +32,32 @@
     return audioContext;
   }
 
-  /* Resume on the first real gesture. Both listeners go away as soon as either fires. */
+  /*
+   * Browsers keep a new context suspended until the visitor has interacted, and only some events count:
+   * a touch pointerdown does not in Chrome, and iOS wants touchend/click. So listen for all of them and
+   * try resume() on each one, and only let go once the context is actually running (it may also drop back
+   * to suspended/interrupted, e.g. after a phone call; the listeners simply stay until it is running again).
+   * Armed by context() only, so a gesture alone never creates a context.
+   */
+  var GESTURES = ['pointerdown', 'pointerup', 'keydown', 'click', 'touchend'];
+
   function armResume() {
-    var types = ['pointerdown', 'keydown'];
-    function resume() {
-      types.forEach(function (t) { window.removeEventListener(t, resume, true); });
-      if (audioContext && audioContext.state === 'suspended') {
-        var p = audioContext.resume();
-        if (p && p.catch) p.catch(function () { /* still blocked: nothing to do */ });
-      }
+    var ac = audioContext;
+    var armed = true;
+    function disarm() {
+      if (!armed) return;
+      armed = false;
+      GESTURES.forEach(function (t) { window.removeEventListener(t, attempt, true); });
     }
-    types.forEach(function (t) { window.addEventListener(t, resume, true); });
-    // The click that opened the app already counts as a gesture, so try straight away too.
-    if (audioContext.state === 'suspended') {
-      var p = audioContext.resume();
-      if (p && p.catch) p.catch(function () { /* autoplay policy said not yet: the listeners above will do it */ });
+    function attempt() {
+      if (ac.state === 'running') return disarm();
+      var p;
+      try { p = ac.resume(); } catch (e) { return; }
+      if (p && p.then) p.then(function () { if (ac.state === 'running') disarm(); }, function () { /* still blocked: wait for the next gesture */ });
     }
+    GESTURES.forEach(function (t) { window.addEventListener(t, attempt, true); });
+    // The click that opened the app may already count as activation, so try straight away too.
+    attempt();
   }
 
   /* A per-app gain node on the master bus. dispose() fades it out over 30 ms, then disconnects it. */
