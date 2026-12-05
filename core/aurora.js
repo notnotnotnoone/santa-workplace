@@ -1,5 +1,5 @@
 /*
- * core/aurora.js: the living northern-lights sky behind the desk. Architect-owned.
+ * core/aurora.js: the living northern-lights sky behind the desk. Daniel-owned.
  * One WebGL fragment shader: deep night sky, faint stars, soft vertical aurora curtains that swell under
  * the cursor, subtle contour-band ridges, light mezzotint grain. Colours come from the scene tokens in tokens.css. Dims with world.weather.
  * Falls back to the CSS gradient on .desk if WebGL is unavailable. Static under prefers-reduced-motion.

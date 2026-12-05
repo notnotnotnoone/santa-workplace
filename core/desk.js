@@ -1,5 +1,5 @@
 /*
- * core/desk.js: Santa's desk (first-pass chrome). Architect-owned.
+ * core/desk.js: Santa's desk (first-pass chrome). Daniel-owned.
  * Sky, hero wordmark, top bar, the dock, the search palette (Ctrl/Cmd+K), snowfall,
  * shooting stars and click sparks, toasts, the phone notice, and #app deep links.
  * This file is where the desk's look evolves; apps never depend on its internals.

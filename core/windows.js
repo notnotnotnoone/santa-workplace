@@ -1,5 +1,5 @@
 /*
- * core/windows.js: the window manager. Architect-owned.
+ * core/windows.js: the window manager. Daniel-owned.
  * Desktop: drag by the title bar, focus on click, maximize (button or double-click), resize from the
  * corner, Escape closes the focused window, windows zoom out of / back into their dock icon.
  * Phone: every window is a full-screen sheet.
