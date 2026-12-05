@@ -11,8 +11,8 @@
  *   object  what it is on Santa's desk (radio, ledger, globe...): drives future launcher art
  *   kind    app (Pick up, full screen; the default) | toy | gadget (Inspect). Toys and
  *           gadgets are not built yet; the desk reads this to decide how an Object is shown
- *   spot    optional layout name, such as app1, toy3 or sideLeft. Omit it and the desk picks
- *           the first free Spot of the right size
+ *   spot    optional layout name, such as app1 or toy3 (sideLeft and sideRight hold Decorations).
+ *           Omit it and the desk picks the first free Spot of the right size
  *   size    initial window size [width, height]. Classic desk only, going away
  *   blurb   one line for the dock tooltip, search, and the "still in the workshop" card
  *   mobile  false by default (phones get a "best on a laptop" card). Set true ONLY with
@@ -27,5 +27,6 @@
  */
 NOEL.defineSlots([
   { id: 'polar-observatory', title: 'Polar Observatory', owner: 'jeramy', kind: 'app', object: 'telescope', size: [1040, 680], blurb: "Santa's view of the December night sky, with Polaris overhead.", mobile: true },
+  { id: 'sprint-telemetry', title: 'Workshop Telemetry', owner: 'daniel', kind: 'app', object: 'ticker', size: [1120, 720], blurb: 'The hackathon sprint unrolled into five live telemetry exhibits.', mobile: true },
   { id: 'santa-tracker', title: 'Santa Tracker', owner: 'kherion', kind: 'app', object: 'atlas', blurb: "Follow Santa's Christmas Eve flight across an illuminated atlas.", mobile: false }
 ]);
