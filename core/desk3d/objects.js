@@ -87,7 +87,9 @@
       mesh.userData.spot = a.spot;
       mesh.userData.kind = a.slot.kind;
       scene.add(mesh);
-      scene.add(label(a.slot.title, spot, d));
+      var tag = label(a.slot.title, spot, d);
+      tag.userData.slotId = a.slot.id; // clicking the label picks its Object (picking.js)
+      scene.add(tag);
       return mesh;
     });
     return {

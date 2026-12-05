@@ -7,7 +7,8 @@
  *
  * Static: no import/export/fetch, no app-made AudioContext (apps use ctx.audio), app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
  * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes, on the classic
- * desk and the 3D desk (?desk=3d), self-tests the kernel, opens every app, and fails on console errors, uncaught exceptions,
+ * desk and the 3D desk (?desk=3d), self-tests the kernel, opens every app (full screen on the 3D desk, where it also
+ * picks up an Object and puts it down with Escape and Back, and follows a #app deep link), and fails on console errors, uncaught exceptions,
  * [NOEL] contract violations, network requests, page overflow and cleanup leaks. A last pass loads ?desk=3d
  * with WebGL switched off and expects a quiet fallback to the classic desk.
  * Screenshots land in .check/.
@@ -431,6 +432,35 @@ for (const { desk, vp, vi } of RUNS) {
       if (g < CLEAR) seen.push(`${name(a)} and ${name(b)} are ${g < 0 ? 'overlapping' : `only ${g.toFixed(1)} px apart`}`);
     }));
     seen.forEach((s) => fail(`layout @ ${vp.name}`, s));
+
+    // Pick up: clicking an Object opens its App full screen and the desk stops drawing; Escape and Back put it down.
+    const id = await page.evaluate(() => NOEL.slots()[0].id);
+    const pt = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
+    await page.mouse.click(pt.x, pt.y);
+    await sleep(400);
+    const opened = await page.evaluate((i) => ({
+      running: NOEL.isRunning(i),
+      stage: !!document.querySelector('.stage .putdown'),
+      hash: location.hash,
+      paused: !NOEL.desk3d._debug.running(),
+    }), id);
+    if (!opened.running || !opened.stage) fail(`3d desk @ ${vp.name}`, 'clicking an Object did not open it full screen with a Put down control');
+    if (opened.hash !== '#app=' + id) fail(`3d desk @ ${vp.name}`, `hash should be #app=${id} (got ${opened.hash})`);
+    if (!opened.paused) fail(`3d desk @ ${vp.name}`, 'the desk kept drawing while an App was open');
+    await page.keyboard.press('Escape');
+    await sleep(300);
+    if (await page.evaluate((i) => NOEL.isRunning(i), id)) fail(`3d desk @ ${vp.name}`, 'Escape did not put the App down');
+    await page.evaluate((i) => NOEL.open(i), id);
+    await page.goBack();
+    await sleep(300);
+    if (!page.url().startsWith(INDEX_URL)) {
+      fail(`3d desk @ ${vp.name}`, 'Back left the desk instead of putting the App down');
+      await page.goto(INDEX_URL + desk.query);
+      await booted(page);
+    } else {
+      if (await page.evaluate((i) => NOEL.isRunning(i), id)) fail(`3d desk @ ${vp.name}`, 'Back did not put the App down');
+      if (!(await page.evaluate(() => NOEL.desk3d._debug.running()))) fail(`3d desk @ ${vp.name}`, 'the desk did not resume after Put down');
+    }
   }
 
   await sleep(2600); // let the sky fade in
@@ -482,7 +512,12 @@ for (const { desk, vp, vi } of RUNS) {
         },
       });
       const before = NOEL.state.get('world.weather');
+      const title = document.title;
       NOEL.open('check-probe');
+      if (NOEL.host === NOEL.fullscreen) {
+        if (!document.querySelector('.stage .app-check-probe')) out.push('the App did not open in the full-screen stage');
+        if (document.title !== "Check probe · Santa's Workplace") out.push(`document.title is "${document.title}" while open`);
+      }
       NOEL.state.set('world.weather', before === 'snow' ? 'clear' : 'snow');
       NOEL.events.emit('desk:notify', { title: 'Kernel self-test', body: 'Ignore me.' });
       // At least 300 ms, then up to 3 s for two frames: the 3D desk draws only a few fps in headless software WebGL.
@@ -501,11 +536,32 @@ for (const { desk, vp, vi } of RUNS) {
       if (hits.watch !== 1) out.push('ctx.state.watch fired after close');
       if (NOEL._debug.subscriptions() !== base) out.push('subscriptions leaked after close');
       if (NOEL._debug.running().length) out.push('window still tracked as running after close');
+      if (document.title !== title) out.push(`document.title not restored after close (got "${document.title}")`);
       if (NOEL.audio._debug.outputs() !== 0) out.push('audio output leaked after close');
       return out;
     });
     const kernel = `kernel @ ${desk.name} desk`;
     problems.forEach((p) => fail(kernel, p));
+
+    // An App that handles Escape itself (preventDefault, capture) keeps it: the full-screen host must not close it.
+    if (desk.name === '3d') {
+      await page.evaluate(() => {
+        NOEL.defineSlots([{ id: 'check-escape', title: 'Escape probe', owner: 'core' }]);
+        NOEL.registerApp({
+          id: 'check-escape',
+          mount(root, ctx) {
+            root.textContent = 'escape probe';
+            ctx.on(document, 'keydown', (e) => { if (e.key === 'Escape') e.preventDefault(); }, true);
+          },
+        });
+        NOEL.open('check-escape');
+      });
+      await page.keyboard.press('Escape');
+      await sleep(150);
+      if (!(await page.evaluate(() => NOEL.isRunning('check-escape')))) fail(kernel, 'Escape closed an App that handled it (preventDefault)');
+      await page.evaluate(() => NOEL.close('check-escape'));
+      await sleep(150);
+    }
 
     // The contract must reject undeclared names.
     const mark = errors.length;
@@ -528,17 +584,62 @@ for (const { desk, vp, vi } of RUNS) {
     await sleep(1200);
     const size = await page.evaluate((appId) => {
       const root = document.querySelector('.app-' + appId);
-      return root ? { w: root.clientWidth, h: root.clientHeight } : null;
+      return root ? { w: root.clientWidth, h: root.clientHeight, staged: !!root.closest('.stage') } : null;
     }, id);
     if (!size || !size.w || !size.h) fail(at, 'app root has no size after open');
+    else if (desk.name === '3d' && !size.staged) fail(at, 'did not open through the full-screen host');
     await page.screenshot({ path: path.join(OUT, `${id}-${desk.name}-${vp.name}.png`) });
     await page.evaluate((appId) => NOEL.close(appId), id);
     await sleep(200);
     const after = await page.evaluate(() => NOEL._debug.subscriptions());
     if (after !== base) fail(at, `leaked ${after - base} state/event subscriptions after close (use ctx.*)`);
+    if (desk.name === '3d' && (await page.evaluate(() => !!document.querySelector('.stage:not(.is-leaving)')))) {
+      fail(at, 'the full-screen stage is still up after close');
+    }
     flush(at);
   }
 
+  await page.close();
+}
+
+/*
+ * A deep link on the 3D desk: #app=<id> opens it full screen; the Put down control compacts after 3 s and brightens
+ * near the pointer; Back returns to the desk (?desk=3d, nothing open), not out of the site.
+ */
+if (!ONLY && slotIds.length) {
+  const where = '3d desk deep link';
+  const id = slotIds[0];
+  const page = await browser.newPage({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d#app=' + id);
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    const open = await page.evaluate((i) => NOEL.isRunning(i) && !!document.querySelector('.stage .putdown'), id);
+    if (!open) fail(where, `loading #app=${id} did not open it full screen`);
+    else {
+      await sleep(3300);
+      if (!(await page.evaluate(() => document.querySelector('.putdown').classList.contains('is-compact')))) {
+        fail(where, 'the Put down control did not compact after 3 s');
+      }
+      const box = await page.locator('.putdown').boundingBox();
+      await page.mouse.move(box.x + box.width + 100, box.y + box.height / 2);
+      const near = await page.evaluate(() => document.querySelector('.putdown').classList.contains('is-near'));
+      await page.mouse.move(box.x + box.width + 400, box.y + 400);
+      const far = await page.evaluate(() => document.querySelector('.putdown').classList.contains('is-near'));
+      if (!near || far) fail(where, 'the compact Put down control should brighten only within 160 px of the pointer');
+    }
+    await page.goBack();
+    await sleep(300);
+    if (!page.url().startsWith(INDEX_URL)) fail(where, 'Back left the desk instead of putting the App down');
+    else {
+      const back = await page.evaluate((i) => ({ running: NOEL.isRunning(i), search: location.search, hash: location.hash }), id);
+      if (back.running) fail(where, 'Back did not put the deep-linked App down');
+      if (back.search !== '?desk=3d' || back.hash) {
+        fail(where, `Back should return to the bare desk at ?desk=3d (got "${back.search}${back.hash}")`);
+      }
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
   await page.close();
 }
 

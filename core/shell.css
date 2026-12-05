@@ -574,6 +574,76 @@ kbd {
   overflow: auto;
 }
 
+/* ---------------------------------------------------------------- full-screen stage (3D desk) */
+
+/* One App at a time over the whole viewport (core/fullscreen.js), above the scene. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--desk);
+  animation: stage-in 240ms var(--ease-out) both;
+}
+.stage:focus { outline: none; }
+.stage.is-leaving { pointer-events: none; }
+
+@keyframes stage-in { from { opacity: 0; } }
+
+.stage__body {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+/* Core's Put down control: the full label first, then just the arrow, faint until the pointer comes near. */
+.putdown {
+  position: absolute;
+  top: max(var(--space-4), env(safe-area-inset-top));
+  left: max(var(--space-4), env(safe-area-inset-left));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.putdown:hover { border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+.putdown:active { transform: scale(0.97); }
+
+.putdown__arrow { font-size: var(--text-md); line-height: 1; }
+
+.putdown__more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 10em;
+  padding-left: var(--space-2);
+  overflow: hidden;
+  transition: max-width var(--dur-slow) var(--ease-out), padding var(--dur-slow) var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+
+.putdown.is-compact { opacity: 0.35; }
+.putdown.is-compact.is-near,
+.putdown.is-compact:focus-visible { opacity: 1; }
+/* Hover or keyboard focus brings the label back, so the arrow always explains itself. */
+.putdown.is-compact:not(:hover):not(:focus-visible) .putdown__more {
+  max-width: 0;
+  padding-left: 0;
+  opacity: 0;
+}
+
 /* Every app root fills its window body. Apps style inside .app-<id>. */
 .app-root {
   position: relative;

@@ -2,22 +2,34 @@
 (function () {
   'use strict';
 
-  // ?desk=3d tries the 3D desk; without WebGL it returns false and the classic desk takes over.
+  // ?desk=3d tries the 3D desk (it makes NOEL.fullscreen the host); without WebGL it returns false and the
+  // classic desk takes over, with its windows.
   var el = document.getElementById('desk');
   var want3d = new URLSearchParams(location.search).get('desk') === '3d';
-  if (!(want3d && NOEL.desk3d.mount(el))) NOEL.desk.mount(el);
+  var is3d = want3d && NOEL.desk3d.mount(el);
+  if (!is3d) {
+    NOEL.desk.mount(el);
+    NOEL.host = NOEL.windows;
+  }
 
   NOEL.loadApps().then(function () {
     document.documentElement.classList.add('is-booted');
 
     // Deep links: index.html#app=<id> opens that app (shareable with the audience).
     var m = location.hash.match(/^#app=([a-z0-9-]+)$/);
-    if (m && NOEL.slots().some(function (s) { return s.id === m[1]; })) NOEL.open(m[1]);
+    var known = m && NOEL.slots().some(function (s) { return s.id === m[1]; });
 
-    NOEL.events.on('app:opened', function (p) { history.replaceState(null, '', '#app=' + p.id); });
-    NOEL.events.on('app:closed', function (p) {
-      if (location.hash === '#app=' + p.id) history.replaceState(null, '', location.pathname + location.search);
-    });
+    if (is3d) {
+      // The full-screen host pushes its own #app entry; start from the bare desk so Back returns to it.
+      if (m) history.replaceState(null, '', location.pathname + location.search);
+      if (known) NOEL.open(m[1]);
+    } else {
+      if (known) NOEL.open(m[1]);
+      NOEL.events.on('app:opened', function (p) { history.replaceState(null, '', '#app=' + p.id); });
+      NOEL.events.on('app:closed', function (p) {
+        if (location.hash === '#app=' + p.id) history.replaceState(null, '', location.pathname + location.search);
+      });
+    }
 
     NOEL._markReady();
   });

@@ -1,7 +1,9 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; the others (scene, room, blotter, labels, layout, objects) attach to NOEL.desk3d.
- * mount() runs from boot only.
+ * Loads first of the desk3d files; the others (scene, room, blotter, labels, layout, objects, picking) attach to
+ * NOEL.desk3d. mount() runs from boot only.
+ * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
+ * stops drawing (scene and Sky), and picks up again when it is put down.
  * The Sky (core/aurora.js) is a canvas behind the scene; the scene clears to transparent, so the aurora
  * shows through the window in the back wall. Every frame the Sky is fitted to the window's on-screen
  * rectangle, so its curtains and mountain line sit inside the window and turn with the head.
@@ -44,8 +46,7 @@
   function mount(el) {
     el.innerHTML =
       '<canvas class="desk__sky" aria-hidden="true"></canvas>' +
-      '<canvas class="desk3d__scene"></canvas>' +
-      '<div class="win-layer"></div>'; // interim until Task 4's full-screen host
+      '<canvas class="desk3d__scene"></canvas>';
 
     try {
       scene = NOEL.desk3d.createScene(el.querySelector('.desk3d__scene'));
@@ -57,7 +58,9 @@
 
     el.classList.add('desk--3d');
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
-    NOEL.windows.init(el.querySelector('.win-layer')); // interim until Task 4's full-screen host
+    NOEL.fullscreen.init(el);
+    NOEL.host = NOEL.fullscreen;
+    NOEL.onHook('running', pauseWhileOpen);
     NOEL.desk3d.buildRoom(scene.scene);
     NOEL.desk3d.buildDecorations(scene.scene);
     scene.onFrame(fitSkyToWindow());
@@ -67,8 +70,20 @@
     NOEL.desk3d.fontReady.then(function () {
       NOEL.desk3d.buildBlotter(world);
       objects = NOEL.desk3d.buildObjects(world, NOEL.desk3d.assignSpots(NOEL.slots()));
+      NOEL.desk3d.enablePicking(scene, objects);
     }).catch(function (e) { console.error('[NOEL]', e); });
     return true;
+  }
+
+  /* Nothing is drawn behind a full-screen App: stop the scene and the Sky while any App is open. */
+  function pauseWhileOpen() {
+    if (NOEL._debug.running().length) {
+      scene.stop();
+      sky.pause();
+    } else {
+      scene.start();
+      sky.resume();
+    }
   }
 
   /* Returns a frame fn that composes the Sky into the window's on-screen bounding box (allocation-free per frame). */
