@@ -2,7 +2,7 @@
 
 > **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
 > Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
-> manifest `size`). **Toys can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
+> manifest `size`). **Toys and Gadgets can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
 
 You are working in **Santa's Workplace**: a virtual Santa's computer (a desk full of apps under the northern
 lights), built as a plain HTML/CSS/JS folder for a school competition. **Read [constitution.md](constitution.md)
@@ -119,12 +119,12 @@ NOEL.registerApp({
 
 ## Design skills
 
-Before designing an App or Toy, **ask your human whether to install these three public skills** (e.g.
+Before designing an App, Toy or Gadget, **ask your human whether to install these three public skills** (e.g.
 `npx skills add <repo> --skill <name>`, or your own tool's method). If they say no, read the `SKILL.md` from GitHub instead. Use only these exact sources; lookalike copies exist.
 
 - **Taste** (a distinct look per app): `frontend-design`, [anthropics/skills](https://github.com/anthropics/skills) → `skills/frontend-design`.
 - **Motion and polish:** `emil-design-eng`, [emilkowalski/skills](https://github.com/emilkowalski/skills) → `skills/emil-design-eng`.
-- **Toys and game-like Apps:** `game-feel`, [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) → `skills/disciplines/game-feel`. On the Desk, feel means weight, springiness and instant response (a dial that clicks, a globe that settles). No screen shake or particle explosions on the Desk; save the big juice for inside game Apps.
+- **Toys, Gadgets and game-like Apps:** `game-feel`, [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) → `skills/disciplines/game-feel`. On the Desk, feel means weight, springiness and instant response (a dial that clicks, a globe that settles). No screen shake or particle explosions on the Desk; save the big juice for inside game Apps.
 
 ## Commands
 

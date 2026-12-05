@@ -6,9 +6,10 @@ Plan being followed: (link the plan comment)
 
 **Interactions.** Mouse, keyboard, touch. What each does. Empty, loading and error states.
 
-**Object.** What it physically is on Santa's desk, and what it looks like. Rough size: Toy-spot small or
-App-spot sized. Which sides it has (App / Toy / both). What the Toy side does when you play with it on the desk
-(pitch only: Toys aren't built yet). Notes for Daniel, who builds the 3D model.
+**Object.** What it physically is on Santa's desk, and what it looks like. Rough size (a Toy can be as big as
+an App). What kind it is: App, Toy or Gadget (exactly one). For a Toy or Gadget: what it does when you Inspect it
+(pitch only: Toys and Gadgets aren't built yet) and that you build the whole thing, model and behaviour.
+For an App: notes for Daniel, who builds the 3D model.
 
 **Visuals.** Layout, motion, which tokens. Canvas/WebGL notes if any.
 
@@ -17,7 +18,7 @@ exact names and shapes.
 
 **Libraries.** Anything to add under `vendor/` (classic or UMD builds only, license included), or "none".
 
-**Slot.** `id`, title, sides (App / Toy / both), `mobile` flag. Matches the plan.
+**Slot.** `id`, title, kind (App / Toy / Gadget), `mobile` flag. Matches the plan.
 
 **Files.** Everything lives in `apps/<id>/`. List any exceptions.
 

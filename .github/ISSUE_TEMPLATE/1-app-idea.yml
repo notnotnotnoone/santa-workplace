@@ -1,5 +1,5 @@
 name: Object idea
-description: Pitch an Object for Santa's desk (an App, a Toy, or both). This starts its life (stage 1 of 5).
+description: Pitch an Object for Santa's desk (an App, a Toy or a Gadget). This starts its life (stage 1 of 5).
 title: "[idea] "
 labels: ["stage:idea"]
 body:
@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         **Stage 1 of 5.** Pitch it in 3-5 paragraphs, as if it had to win the competition on its own.
-        The desk is becoming a 3D scene (not built yet): see docs/desk-concept.md. Toys can be pitched, not built yet.
+        The desk is becoming a 3D scene (not built yet): see docs/desk-concept.md. Toys and Gadgets can be pitched, not built yet.
         Next Daniel writes a **plan** (as a comment here), then you write the **spec**.
         See CONTRIBUTING.md for the full loop.
   - type: input
@@ -27,16 +27,14 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: sides
+    id: kind
     attributes:
-      label: Which sides does it have?
-      description: |
-        App = the full-screen experience you pick up. Toy = what you play with in place on the desk.
-        Both = e.g. a boombox: turn its dials on the desk (Toy), or pick it up for the full player (App).
+      label: What kind of Object is it?
+      description: Every Object is exactly one of these. Nothing is both.
       options:
-        - App
-        - Toy
-        - Both
+        - "App: you Pick it up and it fills the screen, built around one central feature"
+        - "Toy: you Inspect it and fiddle with it for fun (shake the snow globe); no lasting function"
+        - "Gadget: you Inspect it and it does something real while you hold it (the boombox plays carols); never connected to an App"
     validations:
       required: true
   - type: textarea
@@ -44,9 +42,10 @@ body:
     attributes:
       label: The physical object
       description: |
-        What is it on Santa's desk? Roughly how big (small like a Toy, or App-sized)? What does it look like?
-        If it has a Toy side, what does the Toy do when you play with it on the desk?
-        Daniel builds the 3D model from this, so describe it in plain words.
+        What is it on Santa's desk? Roughly how big? What does it look like?
+        If it is a Toy or Gadget, what does it do when you Inspect it (turn it over, play with it)?
+        For an App, Daniel builds the 3D model from this, so describe it in plain words.
+        For a Toy or Gadget you build the whole thing, model and behaviour.
     validations:
       required: true
   - type: dropdown
