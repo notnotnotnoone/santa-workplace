@@ -5,6 +5,8 @@
 > The one exception: the **App design rules** near the bottom are in effect now.
 > It will be replaced by the real docs (constitution, AGENTS.md, CONTRIBUTING.md) once Daniel approves the design.
 > Until then, **the rest of today's rules and `npm run check` still apply.**
+>
+> Phase 1 preview: open `index.html?desk=3d`. Apps open full screen there; nothing changes for app code.
 
 ## The idea in one minute
 
@@ -16,8 +18,8 @@ Words we use (please use them exactly, in issues, specs and PRs):
 | Word | Meaning |
 | --- | --- |
 | **Desk** | The home screen: a 3D scene of Santa's desk, seen from Santa's chair at eye height. |
-| **Seat** | The fixed viewpoint. You never leave the chair. Your head follows the mouse a few degrees. No walking around, no orbit camera. |
-| **Sky** | The aurora night, seen through a large opening across the desk. Today's aurora moves here. |
+| **Seat** | The fixed viewpoint. You never leave the chair. Your head follows the mouse. No walking around, no orbit camera. |
+| **Sky** | The aurora night, seen through a framed window in the back wall. Today's aurora moves here. |
 | **Blotter** | The printed or hand-drawn desk surface, with a handwritten label beside each Object. |
 | **Object** | One interactive thing on the Desk, and one entry in the roster (`core/manifest.js`). Every Object is exactly **one** of: Toy, Gadget or App. Nothing is both. |
 | **Toy** | An Object you **Inspect** and fiddle with for fun (shake the snow globe). No lasting function. |
@@ -35,7 +37,7 @@ changes. That is all it is: a Gadget. It is not also an App.
 ## The layout (placeholders only)
 
 There are **8 Spots for Apps**. Between them are **smaller Spots for Toys and Gadgets**. At the sides are
-**big Spots** that can hold a big Toy, a big Gadget or a Decoration (a Toy can be as big as an App).
+**big Spots** that hold static Decorations only (never roster Objects).
 Decorations also go around the edges.
 
 ```
