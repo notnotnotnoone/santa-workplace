@@ -21,4 +21,5 @@
  *     size: [960, 600], blurb: 'Fly the route before Christmas Eve.', mobile: false }
  */
 NOEL.defineSlots([
+  { id: 'polar-observatory', title: 'Polar Observatory', owner: 'jeramy', object: 'telescope', size: [1040, 680], blurb: "Santa's view of the December night sky, with Polaris overhead.", mobile: true }
 ]);
