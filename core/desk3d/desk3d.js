@@ -1,7 +1,7 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; the others (scene, room, blotter, labels) attach to NOEL.desk3d. mount() runs
- * from boot only.
+ * Loads first of the desk3d files; the others (scene, room, blotter, labels, layout, objects) attach to NOEL.desk3d.
+ * mount() runs from boot only.
  * The Sky (core/aurora.js) is a canvas behind the scene; the scene clears to transparent, so the aurora
  * shows through the window in the back wall. Every frame the Sky is fitted to the window's on-screen
  * rectangle, so its curtains and mountain line sit inside the window and turn with the head.
@@ -9,8 +9,9 @@
 (function () {
   'use strict';
 
-  var scene = null; // the running Scene, once mounted
-  var sky = null;   // the aurora handle ({ pause, resume, frame }); frame fits it to the window
+  var scene = null;   // the running Scene, once mounted
+  var sky = null;     // the aurora handle ({ pause, resume, frame }); frame fits it to the window
+  var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
 
   /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
   var PLACEHOLDER = {
@@ -31,7 +32,12 @@
     lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
     fillLight: '#b4c4e0',   // the soft cool fill on the right, like moonlight from the window
     stampFill: '#000000',   // temporary: the PLACEHOLDER stamp on the Sky, removed when the Sky is overhauled
-    stampEdge: '#e6ebf2'
+    stampEdge: '#e6ebf2',
+    tree: '#5f7d70',        // the placeholder Decorations (objects.js): muted on purpose, so they read as scenery
+    trunk: '#6b4f3a',
+    present1: '#b58a8f',
+    present2: '#7f97a8',
+    ribbon: '#e6d8bb'
   };
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
@@ -53,13 +59,14 @@
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
     NOEL.windows.init(el.querySelector('.win-layer')); // interim until Task 4's full-screen host
     NOEL.desk3d.buildRoom(scene.scene);
+    NOEL.desk3d.buildDecorations(scene.scene);
     scene.onFrame(fitSkyToWindow());
     scene.start();
-    // The Blotter and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
+    // The Blotter, Objects and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
     var world = scene.scene;
     NOEL.desk3d.fontReady.then(function () {
       NOEL.desk3d.buildBlotter(world);
-      world.add(NOEL.desk3d.makeLabel('test label')); // temporary: at the desk centre; Task 3 replaces it
+      objects = NOEL.desk3d.buildObjects(world, NOEL.desk3d.assignSpots(NOEL.slots()));
     }).catch(function (e) { console.error('[NOEL]', e); });
     return true;
   }
@@ -101,6 +108,19 @@
         var texts = [];
         if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });
         return texts;
+      },
+      objects: function () {
+        return objects ? objects.meshes.map(function (m) {
+          return { id: m.userData.slotId, spot: m.userData.spot, kind: m.userData.kind };
+        }) : [];
+      },
+      /* An Object's centre in CSS pixels, where the Seat sees it now. */
+      screenPoint: function (id) {
+        var mesh = objects && objects.byId(id);
+        if (!mesh) return null;
+        scene.camera.updateMatrixWorld();
+        var v = mesh.getWorldPosition(new THREE.Vector3()).project(scene.camera);
+        return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
       }
     }
   };

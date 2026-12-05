@@ -113,7 +113,7 @@
         return fail('slot "' + slot.id + '" has kind "' + slot.kind + '"; use app, toy or gadget');
       }
       if (slot.spot !== undefined && !(typeof slot.spot === 'string' && SPOT.test(slot.spot))) {
-        return fail('slot "' + slot.id + '" has spot "' + slot.spot + '"; use a plain name such as app1 or sideLeft');
+        return fail('slot "' + slot.id + '" has spot "' + slot.spot + '"; use a plain name such as app1 or toy3');
       }
       slot.status = 'loading';
       slots.push(slot);

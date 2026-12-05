@@ -315,12 +315,60 @@ for (const { desk, vp, vi } of RUNS) {
       checked: document.fonts.check('500 20px Caveat'),
       loaded: [...document.fonts].some((f) => f.family === 'Caveat' && f.status === 'loaded'),
       texts: NOEL.desk3d._debug.labels ? NOEL.desk3d._debug.labels() : [],
+      titles: NOEL.slots().map((s) => s.title),
     }));
     if (!labels.promise) fail(where, 'NOEL.desk3d.fontReady is not a Promise');
     if (!labels.checked || !labels.loaded) fail(where, 'the embedded Caveat font (500) did not load');
-    if (!labels.texts.includes('test label')) {
-      fail(where, `no 'test label' on the Blotter (labels: ${labels.texts.join(', ') || 'none'})`);
+    const unlabelled = labels.titles.filter((t) => !labels.texts.includes(t));
+    if (unlabelled.length) {
+      fail(where, `roster entries with no label on the Blotter: ${unlabelled.join(', ')} (labels: ${labels.texts.join(', ') || 'none'})`);
     }
+
+    // Layout: one Object per roster entry on a Spot; assignSpots honours, reassigns and overflows as specified.
+    const lay = await page.evaluate(() => {
+      const ids = NOEL.slots().map((s) => s.id);
+      const objs = NOEL.desk3d._debug.objects();
+      const errs = [];
+      const orig = console.error;
+      console.error = (m) => errs.push(String(m));
+      const fake = (o) => Object.assign({ title: o.id, owner: 'core', kind: 'app' }, o);
+      const a = NOEL.desk3d.assignSpots([fake({ id: 'a', spot: 'app3' }), fake({ id: 'b', spot: 'app3' }), fake({ id: 'c', spot: 'nowhere' })]);
+      const many = NOEL.desk3d.assignSpots(Array.from({ length: 9 }, (_, i) => fake({ id: 'm' + i })));
+      console.error = orig;
+      return {
+        missing: ids.filter((id) => !objs.some((o) => o.id === id)),
+        a: a.map((x) => x.slot.id + ':' + x.spot),
+        manyCount: many.length,
+        errs,
+      };
+    });
+    if (lay.missing.length) fail(`3d desk @ ${vp.name}`, `roster entries with no Object: ${lay.missing.join(', ')}`);
+    if (lay.a[0] !== 'a:app3') fail('layout', `a slot with a free named Spot should get it (got ${lay.a[0]})`);
+    if (lay.a.length !== 3 || lay.a[1].endsWith(':app3')) fail('layout', 'a duplicate Spot claim should be auto-assigned elsewhere');
+    if (lay.manyCount !== 8) fail('layout', `9 Apps should fill the 8 App Spots and leave one out (got ${lay.manyCount})`);
+    if (lay.errs.filter((e) => e.startsWith('[NOEL]')).length !== 3) fail('layout', `expected 3 [NOEL] errors (duplicate, unknown, overflow), got ${lay.errs.length}`);
+
+    // The side Spots hold Decorations: naming one is an error, and Toys overflow rather than spill onto them.
+    const deco = await page.evaluate(() => {
+      const errs = [];
+      const orig = console.error;
+      console.error = (m) => errs.push(String(m));
+      const toy = (id, spot) => ({ id, title: id, owner: 'core', kind: 'toy', spot });
+      const got = NOEL.desk3d.assignSpots([toy('s', 'sideLeft'), ...Array.from({ length: 6 }, (_, i) => toy('t' + i))]);
+      console.error = orig;
+      return { spots: got.map((x) => x.spot), errs: errs.filter((e) => e.startsWith('[NOEL]')).length };
+    });
+    if (deco.spots.length !== 6 || deco.spots.some((s) => !s.startsWith('toy'))) {
+      fail('layout', `7 Toys should fill the 6 toy Spots and never a side Spot (got ${deco.spots.join(', ')})`);
+    }
+    if (deco.errs !== 2) fail('layout', `expected 2 [NOEL] errors (side Spot named, overflow), got ${deco.errs}`);
+
+    // Every Object rests on screen (Task 4 clicks it at its resting screen point).
+    const offScreen = await page.evaluate(() => NOEL.desk3d._debug.objects().filter((o) => {
+      const p = NOEL.desk3d._debug.screenPoint(o.id);
+      return !p || p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight;
+    }).map((o) => o.id));
+    if (offScreen.length) fail(where, `Objects off screen in the resting view: ${offScreen.join(', ')}`);
   }
 
   await sleep(2600); // let the sky fade in
