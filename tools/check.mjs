@@ -307,6 +307,20 @@ for (const { desk, vp, vi } of RUNS) {
     if (!d3.sky) fail(where, 'the Sky (aurora canvas) is not live behind the scene');
     if (!d3.advancing) fail(where, 'the scene is not rendering frames');
     if (d3.classicChrome) fail(where, 'classic desk chrome (top bar/dock) is showing on the 3D desk');
+
+    // Handwritten labels: fontReady always resolves; the embedded Caveat must actually load, then the labels exist.
+    await page.evaluate(() => NOEL.desk3d.fontReady);
+    const labels = await page.evaluate(() => ({
+      promise: NOEL.desk3d.fontReady instanceof Promise,
+      checked: document.fonts.check('500 20px Caveat'),
+      loaded: [...document.fonts].some((f) => f.family === 'Caveat' && f.status === 'loaded'),
+      texts: NOEL.desk3d._debug.labels ? NOEL.desk3d._debug.labels() : [],
+    }));
+    if (!labels.promise) fail(where, 'NOEL.desk3d.fontReady is not a Promise');
+    if (!labels.checked || !labels.loaded) fail(where, 'the embedded Caveat font (500) did not load');
+    if (!labels.texts.includes('test label')) {
+      fail(where, `no 'test label' on the Blotter (labels: ${labels.texts.join(', ') || 'none'})`);
+    }
   }
 
   await sleep(2600); // let the sky fade in

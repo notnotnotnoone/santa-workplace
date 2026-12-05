@@ -1,6 +1,7 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; scene.js and room.js attach to NOEL.desk3d. mount() runs from boot only.
+ * Loads first of the desk3d files; the others (scene, room, blotter, labels) attach to NOEL.desk3d. mount() runs
+ * from boot only.
  * The Sky (core/aurora.js) is a canvas behind the scene; the scene clears to transparent, so the aurora
  * shows through the window in the back wall. Every frame the Sky is fitted to the window's on-screen
  * rectangle, so its curtains and mountain line sit inside the window and turn with the head.
@@ -22,6 +23,9 @@
     toy: '#3cb4a8',
     gadget: '#e8c547',
     label: '#2a2a33',
+    paper: '#e8dfcb',       // the Blotter's sheet
+    rule: '#8fa3b8',        // its ruled margin
+    pencil: '#5c5a60',      // the corner sketched on it
     skyLight: '#9fb4d0',    // hemisphere: cool light from above
     groundLight: '#14161b', // hemisphere: dark bounce from below
     lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
@@ -51,6 +55,12 @@
     NOEL.desk3d.buildRoom(scene.scene);
     scene.onFrame(fitSkyToWindow());
     scene.start();
+    // The Blotter and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
+    var world = scene.scene;
+    NOEL.desk3d.fontReady.then(function () {
+      NOEL.desk3d.buildBlotter(world);
+      world.add(NOEL.desk3d.makeLabel('test label')); // temporary: at the desk centre; Task 3 replaces it
+    });
     return true;
   }
 
@@ -86,7 +96,12 @@
     mount: mount,
     _debug: {
       frames: function () { return scene ? scene.frames() : 0; },
-      running: function () { return !!scene && scene.running(); }
+      running: function () { return !!scene && scene.running(); },
+      labels: function () {
+        var texts = [];
+        if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });
+        return texts;
+      }
     }
   };
 })();
