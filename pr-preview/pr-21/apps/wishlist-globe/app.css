@@ -2,31 +2,30 @@
 
 .app-wishlist-globe {
   /* App palette: ONLY place raw colours appear */
-  --wg-void: #050812;
-  --wg-void-center: #0c1630;
-  --wg-globe-base: #0b1630;
-  --wg-globe-rim: #3b69c4;
-  --wg-dot-land: #a8c4ea;
-  --wg-dot-ocean: #1b2f57;
+  --wg-void: #020307;
+  --wg-void-center: #04060d;
+  --wg-globe-base: #132242;
+  --wg-globe-rim: #264684;
+  --wg-dot-land: #d4e4f7;
+  --wg-border-line: #4f6c96;
   --wg-amber: #f5a623;
-  --wg-amber-glow: rgba(245, 166, 35, 0.32);
+  --wg-amber-glow: rgba(245, 166, 35, 0.34);
   --wg-gold: #ffd97d;
-  --wg-gold-strong: #ffbe3b;
-  --wg-gold-dim: rgba(255, 217, 125, 0.22);
+  --wg-gold-strong: #f6b94c;
+  --wg-gold-dim: rgba(255, 217, 125, 0.2);
   --wg-pole-core: #ffffff;
-  --wg-light-red: #ff5e62;
-  --wg-light-green: #43e2b0;
-  --wg-light-gold: #ffd966;
-  --wg-light-blue: #7ac7ff;
-  --wg-light-warm: #ff9f43;
-  --wg-ink-light: #eaf1fb;
-  --wg-ink-muted: #93a7c6;
-  --wg-glass-bg: rgba(8, 14, 29, 0.72);
-  --wg-glass-border: rgba(168, 196, 234, 0.16);
+  --wg-star-warm: #ffe399;
+  --wg-sleigh-red: #c92a35;
+  --wg-rudolph-red: #ff2438;
+  --wg-reindeer: #9b734e;
+  --wg-ink-light: #e8eef7;
+  --wg-ink-muted: #8b9bb4;
+  --wg-glass-bg: rgba(5, 8, 16, 0.78);
+  --wg-glass-border: rgba(194, 212, 236, 0.14);
   --wg-glass-border-hover: rgba(255, 217, 125, 0.42);
   --wg-paper: #faf4e6;
   --wg-paper-edge: #e9dec6;
-  --wg-paper-shadow: rgba(2, 5, 14, 0.56);
+  --wg-paper-shadow: rgba(0, 0, 0, 0.68);
   --wg-paper-ink: #1f1914;
   --wg-paper-muted: #6c5e4e;
   --wg-paper-rule: rgba(114, 92, 66, 0.2);
@@ -42,7 +41,7 @@
   height: 100%;
   overflow: hidden;
   user-select: none;
-  background: radial-gradient(circle at 46% 50%, var(--wg-void-center) 0%, var(--wg-void) 74%);
+  background: radial-gradient(circle at 50% 50%, var(--wg-void-center) 0%, var(--wg-void) 68%);
   color: var(--wg-ink-light);
   font-family: var(--font-body);
 }
@@ -222,7 +221,7 @@
   flex-shrink: 0;
 }
 
-/* Wishlist Book Page Card (slides in smoothly on the right) */
+/* Wishlist Book Page Card */
 .app-wishlist-globe .wg-card {
   position: absolute;
   top: 50%;
