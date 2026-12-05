@@ -1,20 +1,21 @@
 /*
  * core/desk3d/scene.js: the 3D desk's renderer, Seat camera and frame loop. Daniel-owned.
  * createScene(canvas) throws if WebGL 2 can't be created (desk3d.js then falls back to the classic desk).
- * The renderer clears to transparent so the Sky canvas behind it shows through the opening.
+ * The renderer clears to transparent so the Sky canvas behind it shows through the window.
  * Head-follow: the Seat turns a few degrees toward the mouse, eased; off under reduced motion.
  */
 (function () {
   'use strict';
 
-  /* Seat: starting values, tuned at the checkpoint. Units are metres; the desk top is at y = 0.75. */
+  /* Seat: tuned at checkpoint a. Units are metres; the desk top is at y = 0.75. */
   var SEAT = {
-    eye: [0, 1.25, 1.05],
-    target: [0, 0.70, -0.25],
-    fov: 50,    // vertical, degrees
-    yaw: 4,     // head-follow range, degrees either side
+    eye: [0, 1.38, 1.15],
+    target: [0, 0.88, -0.25],
+    fov: 50,        // vertical, degrees, at 16:9 and wider
+    aspect: 16 / 9, // narrower screens widen the vertical FOV to keep this horizontal framing
+    yaw: 4,         // head-follow range, degrees either side
     pitch: 2,
-    ease: 6     // head-follow easing rate: 1 - exp(-ease * dt)
+    ease: 6         // head-follow easing rate: 1 - exp(-ease * dt)
   };
   var DEG = Math.PI / 180;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -62,6 +63,9 @@
     function resize() {
       renderer.setSize(innerWidth, innerHeight, false); // CSS sizes the canvas; this sets its buffer
       camera.aspect = innerWidth / innerHeight;
+      // Narrower than 16:9: widen the vertical FOV so the desk and the space beside it stay in frame.
+      var tanHalf = Math.tan(SEAT.fov / 2 * DEG) * Math.max(1, SEAT.aspect / camera.aspect);
+      camera.fov = 2 * Math.atan(tanHalf) / DEG;
       camera.updateProjectionMatrix();
     }
     window.addEventListener('resize', resize);

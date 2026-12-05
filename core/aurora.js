@@ -3,7 +3,9 @@
  * One WebGL fragment shader: deep night sky, faint stars, soft vertical aurora curtains that swell under
  * the cursor, subtle contour-band ridges, light mezzotint grain. Colours come from the scene tokens in tokens.css. Dims with world.weather.
  * Falls back to the CSS gradient on .desk if WebGL is unavailable. Static under prefers-reduced-motion.
- * mount(canvas) returns { pause(), resume() } for the animation loop (a no-op handle without WebGL).
+ * mount(canvas) returns { pause(), resume(), frame(rect) } (a no-op handle without WebGL). frame(rect) composes
+ * the whole sky into one screen rectangle ({ left, top, width, height } in CSS px; null = the full screen),
+ * so the 3D desk can fit the curtains and ridges into its window. The canvas itself stays full screen.
  */
 (function () {
   'use strict';
@@ -13,6 +15,8 @@
   var FRAG = [
     'precision mediump float;',
     'uniform vec2 uRes; uniform float uTime; uniform float uIntensity; uniform vec3 uMouse;',
+    /* uFrame: the screen region the sky is composed into (x, y, w, h as fractions, GL origin bottom-left) */
+    'uniform vec4 uFrame;',
     'uniform vec3 uS0, uS1, uS2, uS3, uS4, uA1, uA2, uA3, uRidgeFar, uRidgeNear, uContour;',
     'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
     'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);',
@@ -29,14 +33,15 @@
     '  return mix(c, uS0, smoothstep(0.55, 1.0, y)); }',
 
     'void main(){',
-    '  vec2 uv = gl_FragCoord.xy / uRes;',
-    '  float aspect = uRes.x / uRes.y;',
+    '  vec2 res = uRes * uFrame.zw;',
+    '  vec2 uv = (gl_FragCoord.xy - uRes * uFrame.xy) / res;',
+    '  float aspect = res.x / res.y;',
     '  vec2 p = vec2(uv.x * aspect, uv.y);',
-    '  float px = 1.0 / uRes.y;',
+    '  float px = 1.0 / res.y;',
     '  vec3 col = sky(uv.y);',
 
-    /* faint stars, high in the sky */
-    '  vec2 sg = p * 260.0; float s = hash(floor(sg));',
+    /* faint stars, high in the sky (sized against the full screen, so a small frame doesn't shrink them to noise) */
+    '  vec2 sg = p * 260.0 * uFrame.w; float s = hash(floor(sg));',
     '  float star = step(0.9965, s) * smoothstep(0.5, 0.0, length(fract(sg) - 0.5)) * (0.55 + 0.45*sin(uTime*1.7 + s*80.0));',
     '  col += star * 0.6 * smoothstep(0.4, 0.9, uv.y) * vec3(0.92, 0.95, 1.0);',
 
@@ -58,7 +63,7 @@
     '    aur += c * curtain * rays * mask * (1.0 - fi*0.3);',
     '  }',
     /* the curtains swell and brighten under the cursor (uMouse.z = presence, eased in JS) */
-    '  float near = exp(-pow((uv.x - uMouse.x) * aspect * 2.2, 2.0)) * uMouse.z;',
+    '  float near = exp(-pow((gl_FragCoord.x / uRes.x - uMouse.x) * (uRes.x / uRes.y) * 2.2, 2.0)) * uMouse.z;',
     '  col += aur * uIntensity * (1.0 + 0.9 * near);',
 
     /* contour-band ridges: four layers stepping darker toward the viewer, each with a faint hairline crest */
@@ -89,7 +94,7 @@
   var INTENSITY = { clear: 1.0, snow: 0.6, blizzard: 0.18 };
   var RENDER_SCALE = 0.6; // the sky is soft; rendering below CSS resolution keeps it cheap on old laptops
 
-  var NO_OP = { pause: function () {}, resume: function () {} };
+  var NO_OP = { pause: function () {}, resume: function () {}, frame: function () {} };
 
   function mount(canvas) {
     var gl = canvas.getContext('webgl', { antialias: false, alpha: false });
@@ -106,7 +111,7 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     var u = {};
-    ['uRes', 'uTime', 'uIntensity', 'uMouse'].concat(Object.keys(UNIFORM_TOKENS))
+    ['uRes', 'uTime', 'uIntensity', 'uMouse', 'uFrame'].concat(Object.keys(UNIFORM_TOKENS))
       .forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
 
     var style = getComputedStyle(document.documentElement);
@@ -153,6 +158,18 @@
     function resume() { if (!raf && !still) raf = requestAnimationFrame(loop); }
     function pause() { cancelAnimationFrame(raf); raf = 0; }
 
+    var view = [0, 0, 1, 1];
+    function frame(rect) {
+      var next = rect
+        ? [rect.left / innerWidth, 1 - (rect.top + rect.height) / innerHeight, rect.width / innerWidth, rect.height / innerHeight]
+        : [0, 0, 1, 1];
+      if (next.every(function (v, i) { return v === view[i]; })) return;
+      view = next;
+      gl.uniform4f(u.uFrame, view[0], view[1], view[2], view[3]);
+      if (still) draw(performance.now());
+    }
+    gl.uniform4f(u.uFrame, 0, 0, 1, 1);
+
     NOEL.state.watch('world.weather', function (w) {
       targetIntensity = INTENSITY[w];
       if (still) draw(performance.now());
@@ -163,7 +180,7 @@
     canvas.classList.add('is-live');
     if (still) draw(performance.now());
     else resume();
-    return { pause: pause, resume: resume };
+    return { pause: pause, resume: resume, frame: frame };
   }
 
   function link(gl, vs, fs) {

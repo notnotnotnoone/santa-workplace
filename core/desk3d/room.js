@@ -1,33 +1,37 @@
 /*
- * core/desk3d/room.js: the room around the Seat: desk slab, back wall with the opening, windowsill,
+ * core/desk3d/room.js: the room around the Seat: desk, back wall with a framed window, windowsill,
  * side walls, floor and lighting. Daniel-owned.
- * Starting values, tuned at the checkpoint. Units are metres; +z points from the back wall toward the Seat.
- * Everything outside the opening is opaque, so the Sky (aurora canvas behind the scene) shows only there.
+ * Tuned at checkpoint a. Units are metres; +z points from the back wall toward the Seat.
+ * Everything outside the window is opaque, so the Sky (aurora canvas behind the scene) shows only there.
+ * The floor beside the desk stays clear for the two big side Objects (placed in a later task).
  */
 (function () {
   'use strict';
 
   var ROOM = {
-    desk: { size: [2.4, 0.06, 1.2], top: 0.75, front: 0.6 },
+    desk: { size: [1.2, 0.06, 1.2], top: 0.75, front: 0.6, leg: 0.05, legInset: 0.06 },
     wall: { z: -1.1, x: [-2.4, 2.4], y: [0, 3] },
-    opening: { x: [-1.7, 1.7], y: [0.95, 2.7] },
-    sill: { size: [3.5, 0.04, 0.18] },
+    window: { x: [-0.62, 0.62], y: [0.90, 1.38] }, // the opening; the frame sits around it
+    frame: { width: 0.06, depth: 0.08, mullions: 2, mullionWidth: 0.03 },
+    sill: { size: [1.5, 0.04, 0.18] },              // the ledge along the bottom of the window
     behindSeat: 1.6, // side walls and floor run from the back wall to here, past the Seat
-    hemisphere: 0.5,
-    lamp: { at: [-0.9, 1.25, 0.2], intensity: 1.2 } // the future lamp position
+    hemisphere: 1.6,
+    lamp: { at: [-0.45, 1.25, 0.2], intensity: 0.9, decay: 1 } // the future lamp position, front-left on the desk
   };
 
   function material(name) {
     return new THREE.MeshStandardMaterial({ color: NOEL.desk3d.PLACEHOLDER[name] });
   }
 
-  function box(size, colour) {
-    return new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material(colour));
+  function box(size, colour, x, y, z) {
+    var mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material(colour));
+    mesh.position.set(x, y, z);
+    return mesh;
   }
 
   function backWall() {
     var w = ROOM.wall;
-    var o = ROOM.opening;
+    var o = ROOM.window;
     var shape = new THREE.Shape();
     shape.moveTo(w.x[0], w.y[0]);
     shape.lineTo(w.x[1], w.y[0]);
@@ -46,6 +50,35 @@
     return mesh;
   }
 
+  /* Head and jambs around the opening (the sill closes the bottom), plus slim vertical mullions. */
+  function windowFrame(group) {
+    var o = ROOM.window;
+    var f = ROOM.frame;
+    var z = ROOM.wall.z; // the frame straddles the wall plane, so its inner faces show through the opening
+    var width = o.x[1] - o.x[0];
+    var height = o.y[1] - o.y[0];
+    group.add(box([width + 2 * f.width, f.width, f.depth], 'frame', 0, o.y[1] + f.width / 2, z));
+    [o.x[0] - f.width / 2, o.x[1] + f.width / 2].forEach(function (x) {
+      group.add(box([f.width, height, f.depth], 'frame', x, o.y[0] + height / 2, z));
+    });
+    for (var i = 1; i <= f.mullions; i++) {
+      var x = o.x[0] + width * i / (f.mullions + 1);
+      group.add(box([f.mullionWidth, height, f.depth / 2], 'frame', x, o.y[0] + height / 2, z));
+    }
+  }
+
+  function desk(group) {
+    var d = ROOM.desk;
+    var z = d.front - d.size[2] / 2;
+    group.add(box(d.size, 'desk', 0, d.top - d.size[1] / 2, z));
+    var legHeight = d.top - d.size[1];
+    var lx = d.size[0] / 2 - d.legInset;
+    var lz = d.size[2] / 2 - d.legInset;
+    [[-lx, -lz], [lx, -lz], [-lx, lz], [lx, lz]].forEach(function (c) {
+      group.add(box([d.leg, legHeight, d.leg], 'desk', c[0], legHeight / 2, z + c[1]));
+    });
+  }
+
   function buildRoom(scene) {
     var w = ROOM.wall;
     var depth = ROOM.behindSeat - w.z;
@@ -53,16 +86,13 @@
     var height = w.y[1] - w.y[0];
     var width = w.x[1] - w.x[0];
 
-    var desk = box(ROOM.desk.size, 'desk');
-    desk.position.set(0, ROOM.desk.top - ROOM.desk.size[1] / 2, ROOM.desk.front - ROOM.desk.size[2] / 2);
-    scene.add(desk);
-
+    desk(scene);
     scene.add(backWall());
+    windowFrame(scene);
 
     // The sill sits on the wall's room side, its top flush with the bottom of the opening.
-    var sill = box(ROOM.sill.size, 'sill');
-    sill.position.set(0, ROOM.opening.y[0] - ROOM.sill.size[1] / 2, w.z + ROOM.sill.size[2] / 2);
-    scene.add(sill);
+    var s = ROOM.sill.size;
+    scene.add(box(s, 'sill', 0, ROOM.window.y[0] - s[1] / 2, w.z + s[2] / 2));
 
     [-1, 1].forEach(function (side) {
       var wall = new THREE.Mesh(new THREE.PlaneGeometry(depth, height), material('wall'));
@@ -78,10 +108,12 @@
 
     var P = NOEL.desk3d.PLACEHOLDER;
     scene.add(new THREE.HemisphereLight(P.skyLight, P.groundLight, ROOM.hemisphere));
-    var lamp = new THREE.PointLight(P.lamp, ROOM.lamp.intensity);
+    var lamp = new THREE.PointLight(P.lamp, ROOM.lamp.intensity, 0, ROOM.lamp.decay);
     lamp.position.fromArray(ROOM.lamp.at);
     scene.add(lamp);
   }
 
   NOEL.desk3d.buildRoom = buildRoom;
+  // The window opening in world space, so desk3d.js can fit the Sky into it.
+  NOEL.desk3d.opening = { x: ROOM.window.x.slice(), y: ROOM.window.y.slice(), z: ROOM.wall.z };
 })();
