@@ -21,7 +21,8 @@
     pitch: 2,
     yawMax: 30,     // reached at the left/right edges
     pitchMax: 8,    // reached at the top/bottom edges
-    rampFrom: 0.5,  // offset where the ramp starts (the middle 50% of the screen keeps the centre slope)
+    rampFrom: 0.7,  // offset where the ramp starts: the middle 70% keeps the centre slope, so Objects near the
+                    // screen edges barely move while you aim at them (checkpoint c)
     ease: 6         // head-follow easing rate: 1 - exp(-ease * dt)
   };
   var DEG = Math.PI / 180;
@@ -29,7 +30,8 @@
 
   /*
    * Head angle (radians) for a pointer offset n in -1..1: exactly `centre * n` in the middle of the screen,
-   * then a smoothstep blend toward `max` at the edge (it levels off there, so the turn settles, not snaps).
+   * then a smoothstep ramp on top that brings it to `max` at the edge. The ramp levels off there (only the centre
+   * slope continues), so the turn settles rather than snaps; the curve stays smooth and only ever increases.
    */
   function headAngle(n, centre, max) {
     var a = Math.min(1, Math.abs(n));
