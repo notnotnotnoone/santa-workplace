@@ -362,6 +362,20 @@ for (const { desk, vp, vi } of RUNS) {
       fail(where, `roster entries with no label on the Blotter: ${unlabelled.join(', ')} (labels: ${labels.texts.join(', ') || 'none'})`);
     }
 
+    // The Outside: the PLACEHOLDER stamp's colours are gone, and the observatory's world loads and goes live.
+    const stamp = await page.evaluate(() => ({
+      fill: NOEL.desk3d.PLACEHOLDER.stampFill,
+      edge: NOEL.desk3d.PLACEHOLDER.stampEdge,
+    }));
+    if (stamp.fill !== undefined || stamp.edge !== undefined) fail(where, 'NOEL.desk3d.PLACEHOLDER.stampFill/stampEdge still exist (the stamp is removed)');
+    try {
+      await page.waitForFunction(() => ['live', 'fallback'].includes(NOEL.desk3d._debug.outside().state), null, { timeout: 90000 });
+      const outside = await page.evaluate(() => NOEL.desk3d._debug.outside());
+      if (outside.state !== 'live' || outside.reason !== null) fail(where, `the Outside is ${outside.state} (reason: ${outside.reason}); expected live`);
+    } catch (err) {
+      fail(where, `the Outside never went live or fell back: ${String(err && err.message).split('\n')[0]}`);
+    }
+
     // One Object per roster entry on a Spot.
     const missing = await page.evaluate(() => {
       const objs = NOEL.desk3d._debug.objects();
@@ -828,6 +842,39 @@ if (!ONLY) {
     fail(where, 'did not fall back to the classic desk (no top bar)');
   } else if (!warned) fail(where, 'never tried the 3D desk (no "[NOEL] WebGL unavailable" warning)');
   errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * The Outside without its world: world3d.js fails to load, so the Outside falls back to the aurora, quietly
+ * (console.warn, never an error), and the Sky stays live behind the window.
+ */
+if (!ONLY) {
+  const where = 'Outside fallback';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  let warned = false;
+  page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('[NOEL] Outside unavailable')) warned = true; });
+  await page.route('**/apps/polar-observatory/world3d.js', (r) => r.abort());
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      await page.waitForFunction(() => ['live', 'fallback'].includes(NOEL.desk3d._debug.outside().state), null, { timeout: 30000 });
+      const r = await page.evaluate(() => ({
+        state: NOEL.desk3d._debug.outside().state,
+        skyLive: !!document.querySelector('.desk__sky')?.classList.contains('is-live'),
+      }));
+      if (r.state !== 'fallback') fail(where, `expected the Outside to fall back, it is ${r.state}`);
+      if (!warned) fail(where, 'no "[NOEL] Outside unavailable" warning');
+      if (!r.skyLive) fail(where, 'the Sky (aurora) is not live behind the window after the fallback');
+    } catch (err) {
+      fail(where, `the Outside never settled: ${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  // The aborted world3d.js request is the point of this pass, and watchPage reports every failed file: request.
+  errors.filter((e) => !/^failed to load file:.*\/apps\/polar-observatory\/world3d\.js$/.test(e)).forEach((e) => fail(where, e));
   await context.close();
 }
 

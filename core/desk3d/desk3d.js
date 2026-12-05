@@ -1,18 +1,20 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; the others (scene, room, blotter, labels, layout, objects, picking) attach to
+ * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking) attach to
  * NOEL.desk3d. mount() runs from boot only.
  * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
  * stops drawing (scene and Sky), and picks up again when it is put down.
  * The Sky (core/aurora.js) is a canvas behind the scene; the scene clears to transparent, so the aurora
  * shows through the window in the back wall. Every frame the Sky is fitted to the window's on-screen
- * rectangle, so its curtains and mountain line sit inside the window and turn with the head.
+ * rectangle, so its curtains and mountain line sit inside the window and turn with the head. The Outside
+ * (outside.js, a canvas over the Sky) is fitted the same way once the observatory's world has loaded.
  */
 (function () {
   'use strict';
 
   var scene = null;   // the running Scene, once mounted
   var sky = null;     // the aurora handle ({ pause, resume, frame }); frame fits it to the window
+  var outside = null; // the Outside handle (outside.js): the observatory's world seen through the window
   var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
 
   /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
@@ -33,8 +35,6 @@
     groundLight: '#14161b', // hemisphere: dark bounce from below
     lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
     fillLight: '#b4c4e0',   // the soft cool fill on the right, like moonlight from the window
-    stampFill: '#000000',   // temporary: the PLACEHOLDER stamp on the Sky, removed when the Sky is overhauled
-    stampEdge: '#e6ebf2',
     tree: '#5f7d70',        // the placeholder Decorations (objects.js): muted on purpose, so they read as scenery
     trunk: '#6b4f3a',
     present1: '#b58a8f',
@@ -46,6 +46,7 @@
   function mount(el) {
     el.innerHTML =
       '<canvas class="desk__sky" aria-hidden="true"></canvas>' +
+      '<canvas class="desk__outside" aria-hidden="true"></canvas>' +
       '<canvas class="desk3d__scene"></canvas>';
 
     // Everything that can throw runs here, before any global side effect, so a failure leaves nothing half-built.
@@ -67,6 +68,7 @@
 
     el.classList.add('desk--3d');
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
+    outside = NOEL.desk3d.mountOutside(el, scene, sky); // falls back to the Sky alone if the world can't load
     NOEL.fullscreen.init(el);
     NOEL.host = NOEL.fullscreen;
     NOEL.onHook('running', pauseWhileOpen);
@@ -86,10 +88,12 @@
     if (open) { // the running hook passes how many Apps are open
       scene.stop();
       sky.pause();
+      outside.pause();
     } else {
       scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
       scene.start();
       sky.resume();
+      outside.resume();
     }
   }
 
@@ -103,7 +107,7 @@
     var v = new THREE.Vector3();
     var rect = { left: 0, top: 0, width: 0, height: 0 };
     var camera = scene.camera;
-    return function () {
+    return function (dt) {
       camera.updateMatrixWorld();
       var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
       for (var i = 0; i < corners.length; i++) {
@@ -117,6 +121,7 @@
       }
       rect.left = left; rect.top = top; rect.width = right - left; rect.height = bottom - top;
       sky.frame(rect);
+      outside.frame(rect, dt);
     };
   }
 
@@ -148,6 +153,7 @@
       frames: function () { return scene ? scene.frames() : 0; },
       running: function () { return !!scene && scene.running(); },
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
+      outside: function () { return outside ? outside.debug() : null; },
       labels: function () {
         var texts = [];
         if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });
