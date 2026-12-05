@@ -158,14 +158,18 @@
     function resume() { if (!raf && !still) raf = requestAnimationFrame(loop); }
     function pause() { cancelAnimationFrame(raf); raf = 0; }
 
-    var view = [0, 0, 1, 1];
+    var view = [0, 0, 1, 1]; // preallocated: frame() runs every frame on the 3D desk, so it allocates nothing
     function frame(rect) {
-      var next = rect
-        ? [rect.left / innerWidth, 1 - (rect.top + rect.height) / innerHeight, rect.width / innerWidth, rect.height / innerHeight]
-        : [0, 0, 1, 1];
-      if (next.every(function (v, i) { return v === view[i]; })) return;
-      view = next;
-      gl.uniform4f(u.uFrame, view[0], view[1], view[2], view[3]);
+      var x = 0, y = 0, w = 1, h = 1;
+      if (rect) {
+        x = rect.left / innerWidth;
+        y = 1 - (rect.top + rect.height) / innerHeight;
+        w = rect.width / innerWidth;
+        h = rect.height / innerHeight;
+      }
+      if (x === view[0] && y === view[1] && w === view[2] && h === view[3]) return;
+      view[0] = x; view[1] = y; view[2] = w; view[3] = h;
+      gl.uniform4f(u.uFrame, x, y, w, h);
       if (still) draw(performance.now());
     }
     gl.uniform4f(u.uFrame, 0, 0, 1, 1);

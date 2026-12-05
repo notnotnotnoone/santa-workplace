@@ -9,7 +9,7 @@
   'use strict';
 
   var scene = null; // the running Scene, once mounted
-  var sky = null;   // the aurora handle ({ pause, resume }), kept for later tasks
+  var sky = null;   // the aurora handle ({ pause, resume, frame }); frame fits it to the window
 
   /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
   var PLACEHOLDER = {
@@ -17,7 +17,7 @@
     wall: '#3a3f4a',
     sill: '#8a6a4a',
     frame: '#a88a68',
-    floor: '#34363d',
+    floor: '#4a4d56',
     app: '#f08a3c',
     toy: '#3cb4a8',
     gadget: '#e8c547',
@@ -25,6 +25,7 @@
     skyLight: '#9fb4d0',    // hemisphere: cool light from above
     groundLight: '#14161b', // hemisphere: dark bounce from below
     lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
+    fillLight: '#b4c4e0',   // the soft cool fill on the right, like moonlight from the window
     stampFill: '#000000',   // temporary: the PLACEHOLDER stamp on the Sky, removed when the Sky is overhauled
     stampEdge: '#e6ebf2'
   };
@@ -53,23 +54,30 @@
     return true;
   }
 
-  /* Returns a frame fn that composes the Sky into the window's on-screen bounding box. */
+  /* Returns a frame fn that composes the Sky into the window's on-screen bounding box (allocation-free per frame). */
   function fitSkyToWindow() {
     var o = NOEL.desk3d.opening;
-    var corners = [[o.x[0], o.y[0]], [o.x[1], o.y[0]], [o.x[0], o.y[1]], [o.x[1], o.y[1]]];
+    var corners = [
+      new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
+      new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
+    ];
     var v = new THREE.Vector3();
+    var rect = { left: 0, top: 0, width: 0, height: 0 };
     var camera = scene.camera;
     return function () {
       camera.updateMatrixWorld();
       var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-      corners.forEach(function (c) {
-        v.set(c[0], c[1], o.z).project(camera);
+      for (var i = 0; i < corners.length; i++) {
+        v.copy(corners[i]).project(camera);
         var x = (v.x + 1) / 2 * innerWidth;
         var y = (1 - v.y) / 2 * innerHeight;
-        left = Math.min(left, x); right = Math.max(right, x);
-        top = Math.min(top, y); bottom = Math.max(bottom, y);
-      });
-      sky.frame({ left: left, top: top, width: right - left, height: bottom - top });
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+      rect.left = left; rect.top = top; rect.width = right - left; rect.height = bottom - top;
+      sky.frame(rect);
     };
   }
 

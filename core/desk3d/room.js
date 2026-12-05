@@ -17,7 +17,8 @@
     behindSeat: 1.6, // side walls and floor run from the back wall to here, past the Seat
     hemisphere: 1.6,
     lamp: { at: [-0.45, 1.25, 0.2], intensity: 0.9, decay: 1 }, // the future lamp position, front-left on the desk
-    stamp: { span: 0.9, behind: 0.15 } // temporary: removed when the Sky is overhauled
+    fill: { at: [0.9, 1.7, 0.3], intensity: 1.1, decay: 1 },    // a soft cool fill on the right, balancing the lamp
+    stamp: { span: 1.25, behind: 0.15 } // temporary: removed when the Sky is overhauled (span > 1: the wall crops its ends)
   };
 
   function material(name) {
@@ -151,6 +152,9 @@
     var lamp = new THREE.PointLight(P.lamp, ROOM.lamp.intensity, 0, ROOM.lamp.decay);
     lamp.position.fromArray(ROOM.lamp.at);
     scene.add(lamp);
+    var fill = new THREE.PointLight(P.fillLight, ROOM.fill.intensity, 0, ROOM.fill.decay);
+    fill.position.fromArray(ROOM.fill.at);
+    scene.add(fill);
   }
 
   NOEL.desk3d.buildRoom = buildRoom;
