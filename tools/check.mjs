@@ -376,6 +376,72 @@ for (const { desk, vp, vi } of RUNS) {
       fail(where, `the Outside never went live or fell back: ${String(err && err.message).split('\n')[0]}`);
     }
 
+    // Outside math (core-only): the direction basis and the pinhole projection.
+    if (!ONLY) {
+      const math = await page.evaluate(() => {
+        const m = NOEL.desk3d.outsideMath;
+        if (!m) return null;
+        const b = m.basisOf(40, 10);
+        const behind = b.f.map((x) => -x);
+        return {
+          north: m.basisOf(0, 0).f, east: m.basisOf(90, 0).f, up: m.basisOf(0, 90).f,
+          upIsRxF: [b.r[1] * b.f[2] - b.r[2] * b.f[1], b.r[2] * b.f[0] - b.r[0] * b.f[2], b.r[0] * b.f[1] - b.r[1] * b.f[0]]
+            .map((x, i) => Math.abs(x - b.u[i]) < 1e-9).every(Boolean),
+          centre: m.projectDir(b.f, b, 800, 400, 300),
+          behind: m.projectDir(behind, b, 800, 400, 300),
+        };
+      });
+      const near = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-6);
+      if (!math) fail(where, 'NOEL.desk3d.outsideMath does not exist');
+      else {
+        if (!near(math.north, [0, 1, 0])) fail(where, `outsideMath.basisOf(0, 0).f should be [0,1,0] (got ${JSON.stringify(math.north)})`);
+        if (!near(math.east, [1, 0, 0])) fail(where, `outsideMath.basisOf(90, 0).f should be [1,0,0] (got ${JSON.stringify(math.east)})`);
+        if (!near(math.up, [0, 0, 1])) fail(where, `outsideMath.basisOf(0, 90).f should be [0,0,1] (got ${JSON.stringify(math.up)})`);
+        if (!math.upIsRxF) fail(where, 'outsideMath.basisOf: u should be r x f');
+        if (!near(math.centre, [400, 300])) fail(where, `outsideMath.projectDir of the forward direction should land on the centre (got ${JSON.stringify(math.centre)})`);
+        if (math.behind !== null) fail(where, 'outsideMath.projectDir of a direction behind the camera should be null');
+      }
+    }
+
+    // The Outside is drawn: its canvas is live and covers the window, stays under the megapixel budget, and is not flat.
+    const drawn = await page.evaluate(() => {
+      const canvas = document.querySelector('.desk__outside');
+      const box = canvas.getBoundingClientRect();
+      const win = NOEL.desk3d._debug.windowRect ? NOEL.desk3d._debug.windowRect() : null;
+      const size = NOEL.desk3d._debug.outside().size;
+      let sd = null;
+      try {
+        const px = canvas.getContext('2d').getImageData((canvas.width - 40) >> 1, (canvas.height - 40) >> 1, 40, 40).data;
+        const lum = [];
+        for (let i = 0; i < px.length; i += 4) lum.push(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
+        const mean = lum.reduce((a, b) => a + b, 0) / lum.length;
+        sd = Math.sqrt(lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length);
+      } catch (e) { sd = null; }
+      return {
+        live: canvas.classList.contains('is-live'),
+        box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
+        win: win && { left: win.left, top: win.top, right: win.left + win.width, bottom: win.top + win.height },
+        area: size[0] * size[1], sd,
+      };
+    });
+    if (!drawn.live) fail(where, 'the Outside canvas is not live (.desk__outside has no is-live class)');
+    if (!drawn.win) fail(where, 'NOEL.desk3d._debug.windowRect does not exist');
+    else if (drawn.box.left > drawn.win.left + 0.5 || drawn.box.top > drawn.win.top + 0.5 || drawn.box.right < drawn.win.right - 0.5 || drawn.box.bottom < drawn.win.bottom - 0.5) {
+      fail(where, `the Outside canvas ${JSON.stringify(drawn.box)} does not cover the window ${JSON.stringify(drawn.win)}`);
+    }
+    if (!(drawn.area > 0) || drawn.area > 800000) fail(where, `the Outside buffer is ${drawn.area} px; expected 1..800000`);
+    if (!(drawn.sd > 3)) fail(where, `the middle of the Outside is flat (luminance deviation ${drawn.sd}; expected > 3)`);
+
+    // The Outside follows the head: pointer to the right edge turns the head right, which looks to a higher azimuth.
+    const az0 = await page.evaluate(() => NOEL.desk3d._debug.outside().azimuth);
+    await page.mouse.move(vp.width - 2, vp.height / 2);
+    await sleep(1000);
+    const az1 = await page.evaluate(() => NOEL.desk3d._debug.outside().azimuth);
+    const turned = ((az1 - az0 + 540) % 360) - 180; // wrap-safe
+    if (turned < 15 || turned > 35) fail(where, `the Outside turned ${turned.toFixed(1)} degrees with the head at the right edge; expected 15 to 35`);
+    await page.mouse.move(vp.width / 2, vp.height / 2);
+    await sleep(1000);
+
     // One Object per roster entry on a Spot.
     const missing = await page.evaluate(() => {
       const objs = NOEL.desk3d._debug.objects();
@@ -865,10 +931,12 @@ if (!ONLY) {
       const r = await page.evaluate(() => ({
         state: NOEL.desk3d._debug.outside().state,
         skyLive: !!document.querySelector('.desk__sky')?.classList.contains('is-live'),
+        outsideLive: !!document.querySelector('.desk__outside')?.classList.contains('is-live'),
       }));
       if (r.state !== 'fallback') fail(where, `expected the Outside to fall back, it is ${r.state}`);
       if (!warned) fail(where, 'no "[NOEL] Outside unavailable" warning');
       if (!r.skyLive) fail(where, 'the Sky (aurora) is not live behind the window after the fallback');
+      if (r.outsideLive) fail(where, 'the Outside canvas is live after the fallback (a blank window would cover the Sky)');
     } catch (err) {
       fail(where, `the Outside never settled: ${String(err && err.message).split('\n')[0]}`);
     }

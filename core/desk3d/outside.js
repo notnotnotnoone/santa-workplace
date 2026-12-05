@@ -5,12 +5,37 @@
  * the observatory's palette off its stylesheet, and builds the world a piece at a time from the scene's frame
  * loop. If any of that fails the Outside goes to `fallback`: one console.warn, and the Sky (the aurora canvas)
  * simply keeps running behind the window.
- * This is the loading skeleton: frame() draws nothing yet.
+ * Once the world is built, every frame draws the Outside onto the canvas over the window: the night gradient
+ * (outside-sky.js), then the world's aurora added on, then the world itself. The camera is the Cabin's window
+ * (OUTSIDE.eyeLocal) looking where the Seat's head looks; only the window's part of the picture is rendered.
+ * The first drawn frame takes over from the Sky (the aurora canvas), which is paused behind it.
  */
 (function () {
   'use strict';
 
   var BUDGET_MS = 10; // how long one frame may spend building the world
+  var DEG = Math.PI / 180;
+
+  /* The Outside's tuning table. */
+  var OUTSIDE = {
+    eyeLocal: [3.2, 2.45, -2.15], // the camera, in the Cabin's own frame (+x out through the door, y up)
+    azOffset: 0,                  // degrees added to the Cabin's facing at the Seat's resting view
+    altOffset: 6,                 // degrees the resting view looks above the horizon
+    margin: 1.3,                  // the buffer is the window at rest times this, so the head can turn without gaps
+    maxMegapixels: 0.8            // the buffer is scaled down to fit this many million pixels
+  };
+
+  /*
+   * The observatory's five full-circle curtains at the Pole (CURTAINS_POLE in apps/polar-observatory/app.js, kept in
+   * step with it): stacked from low over the sea up to a corona around Polaris.
+   */
+  var CURTAINS = [
+    { az0: 0, az1: 360, base: 11, amp: 4, height: 34, bright: 1, ph: 1.3 },
+    { az0: 0, az1: 360, base: 24, amp: 6, height: 30, bright: 0.95, ph: 4.1 },
+    { az0: 0, az1: 360, base: 40, amp: 7, height: 24, bright: 0.85, ph: 7.7 },
+    { az0: 0, az1: 360, base: 57, amp: 3, height: 17, bright: 0.75, ph: 2.9 },
+    { az0: 0, az1: 360, base: 70, amp: 1.8, height: 12, bright: 0.6, ph: 9.4 }
+  ];
 
   /* The observatory's colour names (keep in step with the palette list in apps/polar-observatory/app.js). */
   var COLOUR_NAMES = ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice',
@@ -74,11 +99,30 @@
     var reason = null;
     var paused = false;
     var world = null;
+    var palette = null;
+    var g = null;           // the canvas's 2D context, made at the first drawn frame
+    var skyPaused = false;  // the Sky was paused because the Outside covers it
+    var aim = { az: 0, alt: 0 };
+    var look = null;        // { rest yaw, rest pitch } of the Seat, set when the buffer is sized
+    var size = { key: '', bw: 0, bh: 0, k: 1, W: 0, H: 0 }; // buffer: CSS size, scale, pixel size
+    var restRect = { left: 0, top: 0, width: 0, height: 0 };
+    var crop = { fullW: 0, fullH: 0, x: 0, y: 0 };
+    var view = { w: 0, h: 0, cropX: 0, cropY: 0, fullW: 0, fullH: 0, S: 0 };
+    var eye = null;
+    var s = { // the world's per-frame state, reused every frame
+      r: null, u: null, f: null, S: 1, W: 1, H: 1, dpr: 1, quality: 1, t: 0, aurora: 1, curtains: CURTAINS, storm: 0,
+      haze: 0, moonDir: [0, 0, 0], moonLit: 0, calm: false, eye: null, crop: crop
+    };
+    var clock = 0;
+    var stats = { calls: 0, triangles: 0 };
+    var cabinHidden = false;
 
     function fallback(why) {
       if (state === 'fallback' || state === 'disposed') return;
       state = 'fallback';
       reason = String(why && why.message || why);
+      canvas.classList.remove('is-live');
+      if (skyPaused) { skyPaused = false; sky.resume(); }
       if (world) { try { world.dispose(); } catch (e) { /* the world is already unusable */ } world = null; }
       console.warn('[NOEL] Outside unavailable; using the aurora', reason);
     }
@@ -93,7 +137,9 @@
         if (state !== 'loading') return; // disposed while loading
         if (!ok) throw new Error('could not load world3d.js');
         var font = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() || 'serif';
-        world = window.POLAR_OBSERVATORY_WORLD3D.create(THREE, { colours: readPalette(), font: font, layout: {} });
+        palette = readPalette();
+        NOEL.desk3d.outsideSky.setPalette(palette);
+        world = window.POLAR_OBSERVATORY_WORLD3D.create(THREE, { colours: palette, font: font, layout: {} });
       })
       .catch(fallback);
 
@@ -105,30 +151,112 @@
         if (!world.software && performance.now() >= until) break;
       }
       if (world.failed) fallback(world.error || 'the world failed to build');
-      else if (world.ready) {
-        state = 'live';
+      else if (world.ready) state = 'live'; // the first drawn frame (this one) turns the canvas on
+    }
+
+    /*
+     * The buffer: the window at the resting view times OUTSIDE.margin, scaled to fit the megapixel budget, and the
+     * Seat's resting yaw and pitch. Sized again only when the screen or the field of view changes.
+     */
+    function sizeBuffer() {
+      var camera = scene.camera;
+      var key = innerWidth + 'x' + innerHeight + '@' + camera.fov;
+      if (key === size.key) return;
+      var rest = scene.restCamera();
+      NOEL.desk3d.windowRect(rest, restRect);
+      look = { yaw: rest.rotation.y, pitch: rest.rotation.x };
+      size.key = key;
+      size.bw = Math.ceil(restRect.width * OUTSIDE.margin);
+      size.bh = Math.ceil(restRect.height * OUTSIDE.margin);
+      size.k = Math.min(1, Math.sqrt(OUTSIDE.maxMegapixels * 1e6 / (size.bw * size.bh)));
+      size.W = Math.max(1, Math.round(size.bw * size.k));
+      size.H = Math.max(1, Math.round(size.bh * size.k));
+      canvas.width = size.W; // (resizing clears the canvas and resets its 2D context)
+      canvas.height = size.H;
+      canvas.style.left = '0';
+      canvas.style.top = '0';
+      canvas.style.width = size.bw + 'px';
+      canvas.style.height = size.bh + 'px';
+      g = canvas.getContext('2d');
+    }
+
+    /* Draws the Outside through the window `rect` (CSS px), looking where the Seat's head looks. */
+    function draw(rect, dt) {
+      var camera = scene.camera;
+      if (!eye) {
+        eye = world.cabin.toWorld(OUTSIDE.eyeLocal);
+        s.eye = eye;
+      }
+      if (!cabinHidden) { world.hideCabin(true); cabinHidden = true; } // the camera sits inside the cabin's own walls
+      sizeBuffer();
+      clock += dt;
+
+      // Where the head looks: turning right (yaw falls) looks to a higher azimuth, looking up raises the altitude.
+      aim.az = world.cabin.az + OUTSIDE.azOffset - (camera.rotation.y - look.yaw) / DEG;
+      aim.alt = OUTSIDE.altOffset + (camera.rotation.x - look.pitch) / DEG;
+      var basis = NOEL.desk3d.outsideMath.basisOf(aim.az, aim.alt);
+
+      // The canvas sits over the window's centre. The whole screen, at the buffer's scale, is the notional full
+      // image; the canvas is the piece of it that lies there.
+      var k = size.k;
+      var left = rect.left + rect.width / 2 - size.bw / 2;
+      var top = rect.top + rect.height / 2 - size.bh / 2;
+      canvas.style.transform = 'translate(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px)';
+      crop.fullW = innerWidth * k;
+      crop.fullH = innerHeight * k;
+      crop.x = left * k;
+      crop.y = top * k;
+
+      s.r = basis.r; s.u = basis.u; s.f = basis.f;
+      s.S = (innerHeight / 2) / Math.tan(camera.fov * DEG / 2) * k;
+      s.W = size.W; s.H = size.H;
+      s.t = clock;
+
+      view.w = size.W; view.h = size.H; view.cropX = crop.x; view.cropY = crop.y;
+      view.fullW = crop.fullW; view.fullH = crop.fullH; view.S = s.S;
+      NOEL.desk3d.outsideSky.draw(g, view, aim, clock);
+      if (world.auroraReady) {
+        g.globalCompositeOperation = 'lighter';
+        g.drawImage(world.renderAurora(s), 0, 0, size.W, size.H);
+        g.globalCompositeOperation = 'source-over';
+      }
+      g.drawImage(world.render(s), 0, 0, size.W, size.H);
+      var st = world.stats();
+      stats.calls = st.calls;
+      stats.triangles = st.triangles;
+
+      if (!canvas.classList.contains('is-live')) {
         canvas.classList.add('is-live');
+        sky.pause(); // the Sky is hidden behind the Outside from now on
+        skyPaused = true;
       }
     }
 
     return {
-      /* Called every frame next to sky.frame(rect). Nothing is drawn yet. */
+      /* Called every frame next to sky.frame(rect): builds the world, then draws it through the window. */
       frame: function (rect, dt) {
-        if (state !== 'loading' || !world || paused) return;
-        try { build(); } catch (e) { fallback(e); }
+        if (!world || paused || (state !== 'loading' && state !== 'live')) return;
+        try {
+          if (state === 'loading') build();
+          if (state === 'live') draw(rect, dt);
+        } catch (e) { fallback(e); }
       },
       pause: function () { paused = true; },
-      resume: function () { paused = false; },
+      resume: function () {
+        paused = false;
+        if (skyPaused) sky.pause(); // the desk has just resumed the Sky; the Outside still covers it
+      },
       dispose: function () {
         if (world) { try { world.dispose(); } catch (e) { /* already gone */ } world = null; }
         canvas.classList.remove('is-live');
+        if (skyPaused) { skyPaused = false; sky.resume(); }
         state = 'disposed';
       },
       debug: function () {
         return {
           state: state, reason: reason, level: 0, running: !paused && state === 'live',
-          size: [0, 0], azimuth: 0, altitude: 0, aurora: 0, storm: 0, haze: 0,
-          calls: 0, triangles: 0, stars: 0, flakes: 0
+          size: [size.W, size.H], azimuth: ((aim.az % 360) + 360) % 360, altitude: aim.alt, aurora: 0, storm: 0, haze: 0,
+          calls: stats.calls, triangles: stats.triangles, stars: 0, flakes: 0
         };
       }
     };
