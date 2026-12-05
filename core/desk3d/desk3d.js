@@ -60,7 +60,7 @@
     NOEL.desk3d.fontReady.then(function () {
       NOEL.desk3d.buildBlotter(world);
       world.add(NOEL.desk3d.makeLabel('test label')); // temporary: at the desk centre; Task 3 replaces it
-    });
+    }).catch(function (e) { console.error('[NOEL]', e); });
     return true;
   }
 

@@ -9,11 +9,11 @@
   'use strict';
 
   var LABEL = {
-    width: 0.22,      // default width in metres; the height follows the text's aspect
+    width: 0.31,      // default width in metres (about 794 canvas px); the height follows the text's aspect
     pxPerMetre: 2560, // canvas resolution: 256 px per 0.1 m
     y: 0.751,         // just above the Blotter (y 0.7505)
     weight: '500',
-    opacity: 0.6,     // pencil
+    opacity: 0.8,     // pencil (inking comes in phase 4)
     pad: 8,           // canvas px around the ink, so antialiasing and mipmaps never clip it
     anisotropy: 16    // crisp at the Seat's grazing angle; three.js clamps it to the GPU's maximum
   };
