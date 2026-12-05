@@ -1,9 +1,10 @@
 /*
  * apps/sprint-telemetry/charts.js
- * Five bespoke, rock-solid static gallery-grade visualizations (Canvas 2D & DOM):
- *   1. mountSwarmMatrixChart   -> Precision LED Dot-Matrix Swarm Meter + Fuji Token Contour
- *   2. mountBrainMap           -> Non-Crossing 3-Tier Organic Dendrogram Brain Map + Active-Time Ribbon
- *   3. mountActionSlatMatrix   -> 240-Slat Optical Unit Matrix (MicroSlats-inspired, 100% real data)
+ * Five bespoke, static gallery-grade visualizations (Canvas 2D & DOM):
+ *   1. mountSessionTokensChart -> Precision Tokens-per-Session optical specimen chart
+ *   2. mountParallelTimeline   -> Independent left-to-right timestamp timeline with subagent branches
+ *                                 and dynamic expand/retract height (zero squishing or clipping)
+ *   3. mountActionSlatMatrix   -> 240-Slat Optical Unit Matrix (MicroSlats aesthetic, 100% real data)
  *   4. mountCommitSkyline      -> Hairline Architectural Commit Skyline + Cumulative Net Contour
  *   5. mountDirectoryBlueprint -> Proportional Directory Strata Beam + Edit-Heat Pip File Ledger
  */
@@ -19,6 +20,13 @@
     if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
     if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
     return String(Math.round(n));
+  }
+  function fmtDuration(ms) {
+    var mins = Math.max(1, Math.round(ms / 60000));
+    if (mins < 60) return mins + 'm';
+    var h = Math.floor(mins / 60);
+    var m = mins % 60;
+    return m ? (h + 'h ' + m + 'm') : (h + 'h');
   }
   function fmtLocalTime(ms) {
     var d = new Date(ms);
@@ -37,7 +45,7 @@
     el.children[1].innerHTML = lines.join('<br>');
     var vw = window.innerWidth, vh = window.innerHeight;
     el.style.left = Math.min(vw - 295, Math.max(12, x + 16)) + 'px';
-    el.style.top = Math.min(vh - 135, Math.max(12, y - 18)) + 'px';
+    el.style.top = Math.min(vh - 145, Math.max(12, y - 18)) + 'px';
     el.classList.add('is-visible');
   }
 
@@ -58,10 +66,22 @@
       teal: ctx.token('--st-teal') || '#4ad4a0',
       gold: ctx.token('--st-gold') || '#f0c975',
       coral: ctx.token('--st-coral') || '#ee7478',
-      slate: ctx.token('--st-slate') || '#7ea3c4',
-      silver: ctx.token('--st-silver') || '#cedbe3'
+      slate: ctx.token('--st-slate') || '#89b2d6',
+      silver: ctx.token('--st-silver') || '#d4e1e8'
     };
     return map[slot] || map.cyan;
+  }
+
+  function drawCrispText(c2d, txt, tx, ty, align, fill, bg) {
+    c2d.save();
+    c2d.textAlign = align;
+    c2d.lineJoin = 'round';
+    c2d.lineWidth = 3.5;
+    c2d.strokeStyle = bg;
+    c2d.strokeText(txt, tx, ty);
+    c2d.fillStyle = fill;
+    c2d.fillText(txt, tx, ty);
+    c2d.restore();
   }
 
   function drawSlashBreak(c2d, x, yTop, yBot, color) {
@@ -72,18 +92,17 @@
     c2d.setLineDash([2, 4]);
     c2d.beginPath();
     c2d.moveTo(x, yTop);
-    c2d.lineTo(x, midY - 12);
-    c2d.moveTo(x, midY + 12);
+    c2d.lineTo(x, midY - 11);
+    c2d.moveTo(x, midY + 11);
     c2d.lineTo(x, yBot);
     c2d.stroke();
     c2d.setLineDash([]);
-    // Architectural double slash "//"
     c2d.lineWidth = 1.25;
     c2d.beginPath();
-    c2d.moveTo(x - 6, midY + 6);
-    c2d.lineTo(x - 1, midY - 6);
-    c2d.moveTo(x + 1, midY + 6);
-    c2d.lineTo(x + 6, midY - 6);
+    c2d.moveTo(x - 5, midY + 5);
+    c2d.lineTo(x - 1, midY - 5);
+    c2d.moveTo(x + 1, midY + 5);
+    c2d.lineTo(x + 5, midY - 5);
     c2d.stroke();
     c2d.restore();
   }
@@ -91,7 +110,7 @@
   function buildCompressedTimeline(intervals, plotLeft, plotWidth, minGapMs) {
     minGapMs = minGapMs || (90 * 60000);
     if (!intervals.length) {
-      return { xOf: function () { return plotLeft; }, breaks: [], segments: [] };
+      return { xOf: function () { return plotLeft; }, msOf: function () { return Date.now(); }, breaks: [], segments: [] };
     }
     var sorted = intervals.slice().sort(function (a, b) { return a[0] - b[0]; });
     var merged = [sorted[0].slice()];
@@ -102,8 +121,8 @@
     }
 
     var gapCount = Math.max(0, merged.length - 1);
-    var breakPx = gapCount > 0 ? Math.min(108, Math.max(66, plotWidth * 0.13 / gapCount)) : 0;
-    var activePx = Math.max(40, plotWidth - gapCount * breakPx);
+    var breakPx = gapCount > 0 ? Math.min(110, Math.max(70, plotWidth * 0.13 / gapCount)) : 0;
+    var activePx = Math.max(60, plotWidth - gapCount * breakPx);
     var totalActiveMs = merged.reduce(function (s, seg) { return s + Math.max(60000, seg[1] - seg[0]); }, 0);
 
     var segments = [], breaks = [], curX = plotLeft;
@@ -139,236 +158,221 @@
       return last.x + last.w;
     }
 
-    return { xOf: xOf, breaks: breaks, segments: segments };
+    function msOf(px) {
+      for (var k = 0; k < segments.length; k++) {
+        var sg = segments[k];
+        if (px <= sg.x) return sg.s;
+        if (px <= sg.x + sg.w) return sg.s + ((px - sg.x) / Math.max(1, sg.w)) * (sg.e - sg.s);
+        if (k < breaks.length && px < breaks[k].x + breaks[k].w) {
+          var br = breaks[k];
+          return br.startMs + ((px - br.x) / Math.max(1, br.w)) * (br.endMs - br.startMs);
+        }
+      }
+      var last = segments[segments.length - 1];
+      return last.e;
+    }
+
+    return { xOf: xOf, msOf: msOf, breaks: breaks, segments: segments };
   }
 
   /* ========================================================================
-   * Exhibit 1: Precision LED Dot-Matrix Swarm Meter + Fuji Token Contour
+   * Exhibit 1: Tokens per Session — Precision Optical Specimen Chart
    * ====================================================================== */
 
-  function mountSwarmMatrixChart(canvas, tooltipEl, ctx, data) {
+  function mountSessionTokensChart(canvas, tooltipEl, ctx, data) {
     var parent = canvas.parentElement;
     var c2d = canvas.getContext('2d');
-    var dims = fitCanvas(canvas, parent);
 
-    var rawCadence = (data.scale.cadence || []).slice().sort(function (a, b) {
-      return new Date(a.ts) - new Date(b.ts);
-    });
-    var activePts = rawCadence.filter(function (c) {
-      return (c.tokens || 0) > 0 || (c.actions || 0) > 0 || (c.activeAgents || 0) > 0;
-    });
-    if (!activePts.length) activePts = rawCadence;
+    var modelMap = {};
+    (data.swarm.models || []).forEach(function (m) { modelMap[m.id] = m; });
 
-    var maxAg = Math.max(1, Math.max.apply(null, activePts.map(function (c) { return c.activeAgents || 0; })));
-    var maxTok = Math.max(1, Math.max.apply(null, activePts.map(function (c) { return c.tokens || 0; })));
+    var allTracks = (data.swarm.tracks || []).filter(function (t) { return (t.tokens || 0) > 0; });
+    if (!allTracks.length) allTracks = (data.swarm.tracks || []).slice();
 
+    var totalSprintTokens = Math.max(1, data.scale.totalTokens || allTracks.reduce(function (s, t) { return s + (t.tokens || 0); }, 0));
+    var sortMode = 'tokens'; // 'tokens' | 'time'
+    var showAll = false;
     var hoverIdx = -1;
     var revealT = ctx.env.reducedMotion ? 1 : 0;
-    var hitCols = [];
+    var visibleRows = [];
+    var rowHitBoxes = [];
+    var dims = { w: 1, h: 1, dpr: 1 };
+
+    function computeRows() {
+      var list = allTracks.slice();
+      if (sortMode === 'time') {
+        list.sort(function (a, b) { return new Date(a.startIso) - new Date(b.startIso); });
+      } else {
+        list.sort(function (a, b) { return (b.tokens || 0) - (a.tokens || 0); });
+      }
+      var cap = showAll ? list.length : Math.min(10, list.length);
+      visibleRows = list.slice(0, cap);
+
+      var rowPitch = 30;
+      var padTop = 26, padBot = 16;
+      var neededH = Math.max(220, padTop + visibleRows.length * rowPitch + padBot);
+      parent.style.height = neededH + 'px';
+      dims = fitCanvas(canvas, parent);
+    }
 
     function render() {
-      if (!c2d || !activePts.length) return;
+      if (!c2d || !visibleRows.length) return;
       var w = dims.w, h = dims.h;
       c2d.save();
       c2d.scale(dims.dpr, dims.dpr);
       c2d.clearRect(0, 0, w, h);
 
-      var padL = 42, padR = 48, padT = 32, padB = 34;
-      var plotW = Math.max(60, w - padL - padR);
-      var plotH = Math.max(80, h - padT - padB);
-      var baseY = padT + plotH;
+      var isNarrow = w < 560;
+      var labelW = isNarrow ? 128 : 210;
+      var valW = isNarrow ? 64 : 84;
+      var padT = 26, rowPitch = 30;
+      var trackL = labelW + 14;
+      var trackR = w - valW - 10;
+      var trackW = Math.max(80, trackR - trackL);
 
-      var cLine = ctx.token('--st-line') || 'rgba(190,232,240,0.14)';
-      var cLineStrong = ctx.token('--st-line-strong') || 'rgba(190,232,240,0.3)';
-      var cMuted = ctx.token('--st-ink-3') || '#6f8a96';
-      var cInk = ctx.token('--st-ink') || '#f2f7f9';
-      var cAccent = ctx.token('--st-accent') || '#7ce8f2';
+      var maxTok = Math.max(1, Math.max.apply(null, visibleRows.map(function (r) { return r.tokens || 0; })));
+      var peakTok = Math.max.apply(null, allTracks.map(function (r) { return r.tokens || 0; }));
+
+      var cLine = ctx.token('--st-line') || 'rgba(190,232,240,0.16)';
+      var cLineStrong = ctx.token('--st-line-strong') || 'rgba(190,232,240,0.34)';
+      var cInk = ctx.token('--st-ink') || '#f4f8fa';
+      var cInk2 = ctx.token('--st-ink-2') || '#c9dae3';
+      var cMuted = ctx.token('--st-ink-3') || '#92aab7';
       var cGold = ctx.token('--st-gold') || '#f0c975';
-      var mono = '10px ' + (ctx.token('--font-mono') || 'monospace');
+      var cBg = ctx.token('--st-bg') || '#070c11';
+      var mono = '11px ' + (ctx.token('--font-mono') || 'monospace');
+      var monoSm = '10px ' + (ctx.token('--font-mono') || 'monospace');
 
-      // Subtle architectural baseline & top elevation rule
-      c2d.strokeStyle = cLineStrong;
-      c2d.lineWidth = 1;
-      c2d.beginPath();
-      c2d.moveTo(padL, baseY);
-      c2d.lineTo(w - padR, baseY);
-      c2d.stroke();
-
-      c2d.font = mono;
-      c2d.fillStyle = cMuted;
-      c2d.textAlign = 'right';
-      c2d.fillText(String(maxAg) + ' ag', padL - 8, padT + 10);
-      c2d.fillText('0', padL - 8, baseY + 3);
-      c2d.textAlign = 'left';
-      c2d.fillText(fmtCompact(maxTok), w - padR + 8, padT + 10);
-
-      // Compute compressed horizontal slots with >90m inactive breaks
-      var items = [], gaps = [];
-      for (var i = 0; i < activePts.length; i++) {
-        var ms = new Date(activePts[i].ts).getTime();
-        if (i > 0) {
-          var prevMs = new Date(activePts[i - 1].ts).getTime();
-          if (ms - prevMs > 90 * 60000) gaps.push({ afterIdx: i - 1, prevMs: prevMs, nextMs: ms });
-        }
-        items.push({ pt: activePts[i], ms: ms });
-      }
-
-      var gapW = gaps.length ? Math.min(104, Math.max(66, plotW * 0.14 / gaps.length)) : 0;
-      var colAreaW = Math.max(40, plotW - gaps.length * gapW);
-      var slotW = colAreaW / items.length;
-
-      var curX = padL, coords = [], gapBoxes = [];
-      for (var j = 0; j < items.length; j++) {
-        coords.push(curX + slotW * 0.5);
-        curX += slotW;
-        var gMatch = gaps.find(function (gp) { return gp.afterIdx === j; });
-        if (gMatch) {
-          gapBoxes.push({ x: curX, w: gapW, label: 'Inactive ' + fmtLocalHour(gMatch.prevMs) + '–' + fmtLocalHour(gMatch.nextMs) });
-          curX += gapW;
-        }
-      }
-
-      // Draw minimalist architectural "//" inactive gap dividers
-      gapBoxes.forEach(function (gb) {
-        var mx = gb.x + gb.w * 0.5;
-        drawSlashBreak(c2d, mx, padT + 14, baseY - 2, cLineStrong);
-        c2d.fillStyle = cMuted;
-        c2d.textAlign = 'center';
-        c2d.fillText(gb.label, mx, padT + 8);
-      });
-
-      // LED Matrix parameters (each glowing cell = 1 parallel agent)
-      var cellRows = Math.min(18, Math.max(8, maxAg));
-      var matrixH = plotH * 0.84;
-      var cellPitchY = matrixH / cellRows;
-      var cellH = Math.max(3, Math.min(7, cellPitchY - 3));
-      var cellW = clamp(slotW * 0.46, 12, 34);
-      var ease = 1 - Math.pow(1 - revealT, 3);
-
-      hitCols = [];
-
-      // Draw LED dot-matrix stacks
-      coords.forEach(function (cx, idx) {
-        var pt = items[idx].pt;
-        var agents = pt.activeAgents || 0;
-        var isPeak = agents === maxAg;
-        var isHover = idx === hoverIdx;
-        var litCount = Math.round(((agents / maxAg) * cellRows) * ease);
-
-        // Hover vertical reticle hairline
-        if (isHover) {
-          c2d.strokeStyle = cLineStrong;
-          c2d.lineWidth = 1;
-          c2d.beginPath();
-          c2d.moveTo(cx, padT);
-          c2d.lineTo(cx, baseY);
-          c2d.stroke();
-        }
-
-        for (var r = 0; r < cellRows; r++) {
-          var cy = baseY - (r + 1) * cellPitchY + (cellPitchY - cellH) * 0.5;
-          var isLit = r < litCount;
-          if (!isLit) {
-            // Subtle ghost instrument slot
-            c2d.fillStyle = cLine;
-            c2d.globalAlpha = isHover ? 0.55 : 0.28;
-            c2d.fillRect(cx - cellW * 0.5, cy, cellW, cellH * 0.55);
-            continue;
-          }
-          var ratio = (r + 1) / Math.max(1, litCount);
-          c2d.fillStyle = isPeak ? cGold : cAccent;
-          c2d.globalAlpha = isHover ? 1 : (0.42 + ratio * 0.54);
-          if (isPeak || isHover) {
-            c2d.shadowColor = isPeak ? cGold : cAccent;
-            c2d.shadowBlur = isPeak ? 10 : 8;
-          }
-          c2d.beginPath();
-          c2d.roundRect(cx - cellW * 0.5, cy, cellW, cellH, 1.5);
-          c2d.fill();
-          c2d.shadowBlur = 0;
-        }
-        c2d.globalAlpha = 1;
-
-        // Crisp peak count badge right above peak stack
-        if (isPeak && ease > 0.85) {
-          c2d.fillStyle = cGold;
-          c2d.textAlign = 'center';
-          c2d.fillText('PEAK · ' + fmtInt(agents), cx, baseY - litCount * cellPitchY - 8);
-        }
-
-        hitCols.push({ x: cx - slotW * 0.5, w: slotW, idx: idx, cx: cx });
-
-        // Hour ticks below baseline
-        if (items.length <= 14 || idx % 2 === 0) {
-          c2d.fillStyle = isHover ? cInk : cMuted;
-          c2d.textAlign = 'center';
-          c2d.fillText(fmtLocalHour(items[idx].ms), cx, baseY + 18);
-        }
-      });
-
-      // Fuji-inspired razor-thin smooth Token Contour Curve across active segments
-      var segments = [];
-      var curSeg = [];
-      coords.forEach(function (cx, idx) {
-        var pt = items[idx].pt;
-        var ty = baseY - ((pt.tokens || 0) / maxTok) * plotH * 0.90 * ease;
-        var brokeBefore = idx > 0 && gaps.some(function (gp) { return gp.afterIdx === idx - 1; });
-        if (brokeBefore && curSeg.length) { segments.push(curSeg); curSeg = []; }
-        curSeg.push({ x: cx, y: ty, idx: idx, pt: pt });
-      });
-      if (curSeg.length) segments.push(curSeg);
-
-      segments.forEach(function (seg) {
-        if (!seg.length) return;
-        c2d.save();
-        c2d.strokeStyle = cInk;
-        c2d.lineWidth = 1.5;
+      // Subtle vertical reference ticks across the token scale
+      c2d.font = monoSm;
+      [0, 0.25, 0.5, 0.75, 1].forEach(function (f) {
+        var gx = trackL + f * trackW;
+        c2d.strokeStyle = f === 0 ? cLineStrong : cLine;
+        c2d.lineWidth = 1;
         c2d.beginPath();
-        c2d.moveTo(seg[0].x, seg[0].y);
-        for (var k = 0; k < seg.length - 1; k++) {
-          var p0 = seg[k], p1 = seg[k + 1];
-          var midX = (p0.x + p1.x) * 0.5;
-          c2d.bezierCurveTo(midX, p0.y, midX, p1.y, p1.x, p1.y);
-        }
+        c2d.moveTo(gx, padT - 4);
+        c2d.lineTo(gx, padT + visibleRows.length * rowPitch);
         c2d.stroke();
 
-        // Precision coordinate pins along the contour
-        seg.forEach(function (p) {
-          var isH = p.idx === hoverIdx;
-          c2d.fillStyle = isH ? cAccent : cInk;
-          c2d.beginPath();
-          c2d.arc(p.x, p.y, isH ? 4.5 : 2.2, 0, Math.PI * 2);
-          c2d.fill();
-        });
+        if (!isNarrow || f === 0 || f === 0.5 || f === 1) {
+          var tickLabel = f === 0 ? '0' : fmtCompact(maxTok * f);
+          drawCrispText(c2d, tickLabel, gx, padT - 10, f === 0 ? 'left' : (f === 1 ? 'right' : 'center'), cMuted, cBg);
+        }
+      });
+
+      var ease = 1 - Math.pow(1 - revealT, 3);
+      rowHitBoxes = [];
+
+      visibleRows.forEach(function (tr, idx) {
+        var cy = padT + idx * rowPitch + rowPitch * 0.5;
+        var mod = modelMap[tr.modelId];
+        var col = paletteColor(ctx, mod ? mod.colorSlot : 'cyan');
+        var isPeak = tr.tokens === peakTok && peakTok > 0;
+        var isHover = idx === hoverIdx;
+        var dimOthers = hoverIdx !== -1 && !isHover;
+
+        var ratio = clamp((tr.tokens || 0) / maxTok, 0, 1);
+        var barLen = Math.max(4, ratio * trackW * ease);
+        var endX = trackL + barLen;
+
+        // Subtle row hover band
+        if (isHover) {
+          c2d.fillStyle = cLine;
+          c2d.globalAlpha = 0.45;
+          c2d.fillRect(0, cy - rowPitch * 0.46, w, rowPitch * 0.92);
+          c2d.globalAlpha = 1;
+        }
+
+        c2d.save();
+        c2d.globalAlpha = dimOthers ? 0.28 : 1;
+
+        // Model color dot on left
+        c2d.fillStyle = isPeak ? cGold : col;
+        c2d.beginPath();
+        c2d.arc(8, cy, isHover ? 4 : 3.2, 0, Math.PI * 2);
+        c2d.fill();
+
+        // Session label (clean, crisp)
+        c2d.font = mono;
+        var rawLbl = (tr.parentId ? '↳ ' : '') + (tr.displayLabel || tr.label);
+        var maxChars = isNarrow ? 15 : 25;
+        var lbl = rawLbl.length > maxChars ? (rawLbl.slice(0, maxChars - 1) + '…') : rawLbl;
+        drawCrispText(c2d, lbl, 20, cy + 4, 'left', isHover ? cInk : cInk2, cBg);
+
+        // Whisper-thin background track hairline
+        c2d.strokeStyle = cLine;
+        c2d.lineWidth = 1;
+        c2d.beginPath();
+        c2d.moveTo(trackL, cy);
+        c2d.lineTo(trackR, cy);
+        c2d.stroke();
+
+        // Precision luminous capsule bar
+        var strokeCol = isPeak ? cGold : col;
+        c2d.strokeStyle = strokeCol;
+        c2d.lineWidth = isHover ? 5.5 : 4;
+        c2d.lineCap = 'round';
+        if (isHover || isPeak) {
+          c2d.shadowColor = strokeCol;
+          c2d.shadowBlur = isHover ? 12 : 8;
+        }
+        c2d.beginPath();
+        c2d.moveTo(trackL + 2, cy);
+        c2d.lineTo(endX, cy);
+        c2d.stroke();
+        c2d.shadowBlur = 0;
+
+        // Luminous coordinate endpoint pin
+        c2d.fillStyle = isHover ? cInk : strokeCol;
+        c2d.beginPath();
+        c2d.arc(endX, cy, isHover ? 4.5 : 3.2, 0, Math.PI * 2);
+        c2d.fill();
+
+        // Right-aligned crisp tabular token count
+        c2d.font = mono;
+        drawCrispText(c2d, fmtCompact(tr.tokens), w - 4, cy + 4, 'right', isPeak ? cGold : (isHover ? cInk : cInk2), cBg);
+
         c2d.restore();
+
+        rowHitBoxes.push({ y0: cy - rowPitch * 0.5, y1: cy + rowPitch * 0.5, idx: idx });
       });
 
       c2d.restore();
     }
 
+    computeRows();
     var ro = new ResizeObserver(function () { dims = fitCanvas(canvas, parent); render(); });
     ro.observe(parent);
 
     ctx.on(canvas, 'pointermove', function (e) {
       var r = canvas.getBoundingClientRect();
-      var x = e.clientX - r.left;
-      var hit = hitCols.find(function (hc) { return x >= hc.x && x <= hc.x + hc.w; });
-      if (!hit) { if (hoverIdx !== -1) { hoverIdx = -1; render(); hideTooltip(tooltipEl); } return; }
-      hoverIdx = hit.idx;
-      render();
-      var pt = activePts[hoverIdx];
-      showTooltip(tooltipEl, e.clientX, e.clientY, fmtLocalTime(new Date(pt.ts).getTime()), [
-        'Parallel Agents: ' + fmtInt(pt.activeAgents),
-        'Token Volume: ' + fmtCompact(pt.tokens),
-        'Actions: ' + fmtInt(pt.actions) + ' · Commits: ' + fmtInt(pt.commits)
+      var y = e.clientY - r.top;
+      var hit = rowHitBoxes.find(function (b) { return y >= b.y0 && y <= b.y1; });
+      if (!hit) {
+        if (hoverIdx !== -1) { hoverIdx = -1; render(); hideTooltip(tooltipEl); }
+        return;
+      }
+      if (hoverIdx !== hit.idx) { hoverIdx = hit.idx; render(); }
+      var tr = visibleRows[hoverIdx];
+      var mod = modelMap[tr.modelId];
+      var durMs = Math.max(60000, new Date(tr.endIso).getTime() - new Date(tr.startIso).getTime());
+      var share = ((tr.tokens / totalSprintTokens) * 100).toFixed(1) + '%';
+      showTooltip(tooltipEl, e.clientX, e.clientY, tr.displayLabel || tr.label, [
+        'Tokens: ' + fmtCompact(tr.tokens) + ' (' + share + ' of sprint)',
+        'Model: ' + (mod ? mod.name : tr.modelId),
+        'Cost equiv: ' + fmtUsd(tr.equivalentUsd) + ' · Actions: ' + fmtInt(tr.actionCount),
+        'Window: ' + fmtLocalTime(new Date(tr.startIso).getTime()) + ' (' + fmtDuration(durMs) + ')' + (tr.parentId ? ' · Subagent' : '')
       ]);
     });
-    ctx.on(canvas, 'pointerleave', function () { hoverIdx = -1; render(); hideTooltip(tooltipEl); });
+    ctx.on(canvas, 'pointerleave', function () {
+      if (hoverIdx !== -1) { hoverIdx = -1; render(); }
+      hideTooltip(tooltipEl);
+    });
 
     if (revealT < 1) {
       var stop = ctx.frame(function (rawDt) {
         var dt = clamp(rawDt, 0.008, 0.05);
-        revealT = Math.min(1, revealT + dt / 0.55);
+        revealT = Math.min(1, revealT + dt / 0.45);
         render();
         if (revealT >= 1) stop();
       });
@@ -376,78 +380,111 @@
       render();
     }
     ctx.cleanup(function () { ro.disconnect(); });
+
+    return {
+      totalCount: allTracks.length,
+      toggleSort: function () {
+        sortMode = sortMode === 'tokens' ? 'time' : 'tokens';
+        hoverIdx = -1;
+        computeRows();
+        render();
+        return sortMode;
+      },
+      toggleShowAll: function () {
+        showAll = !showAll;
+        hoverIdx = -1;
+        computeRows();
+        render();
+        return showAll;
+      }
+    };
   }
 
   /* ========================================================================
-   * Exhibit 2: Guaranteed Non-Crossing 3-Tier Organic Dendrogram Brain Map
-   *            + Synchronized Compressed Active-Time Ribbon
+   * Exhibit 2: Independent Left-to-Right Session Timeline + Subagent Branches
+   *            Dynamically expands/retracts height — zero squishing or clipping
    * ====================================================================== */
 
-  function mountBrainMap(canvas, tooltipEl, ctx, data) {
+  function mountParallelTimeline(canvas, tooltipEl, ctx, data) {
     var parent = canvas.parentElement;
     var c2d = canvas.getContext('2d');
-    var dims = fitCanvas(canvas, parent);
 
-    var tracks = (data.swarm.tracks || []).slice().sort(function (a, b) {
+    var allTracks = (data.swarm.tracks || []).slice().sort(function (a, b) {
       return new Date(a.startIso) - new Date(b.startIso);
     });
-    var models = (data.swarm.models || []).slice();
     var milestones = data.swarm.milestones || [];
     var modelMap = {};
-    models.forEach(function (m) { modelMap[m.id] = m; });
+    (data.swarm.models || []).forEach(function (m) { modelMap[m.id] = m; });
 
-    // Build clean 3-tier hierarchy: Origin -> Model Trunks -> Root Sessions -> Subagent Twigs
+    // Pre-build parent -> child subagent hierarchy
     var byId = {};
-    tracks.forEach(function (t) {
-      byId[t.id] = { track: t, children: [] };
-    });
-    var rootTracks = [];
-    tracks.forEach(function (t) {
-      if (t.parentId && byId[t.parentId]) byId[t.parentId].children.push(byId[t.id]);
-      else rootTracks.push(byId[t.id]);
+    allTracks.forEach(function (t) {
+      var sMs = new Date(t.startIso).getTime();
+      var eMs = Math.max(sMs + 90000, new Date(t.endIso).getTime());
+      byId[t.id] = { track: t, startMs: sMs, endMs: eMs, children: [] };
     });
 
-    // Group root sessions by their primary model (guaranteeing disjoint vertical bands = ZERO crossings)
-    var groups = models.map(function (m) {
-      return { model: m, roots: [] };
+    var roots = [];
+    allTracks.forEach(function (t) {
+      var node = byId[t.id];
+      if (t.parentId && byId[t.parentId]) byId[t.parentId].children.push(node);
+      else roots.push(node);
     });
-    var groupById = {};
-    groups.forEach(function (g) { groupById[g.model.id] = g; });
-
-    rootTracks.forEach(function (node) {
-      var mid = node.track.modelId;
-      var g = groupById[mid] || groups[0];
-      if (g) g.roots.push(node);
-    });
-    groups = groups.filter(function (g) { return g.roots.length > 0; });
-
-    // Compute leaf count weight per group for balanced vertical allocation
-    var totalLeaves = 0;
-    groups.forEach(function (g) {
-      var leaves = 0;
-      g.roots.forEach(function (r) {
-        leaves += Math.max(1, r.children.length);
-      });
-      g.weight = Math.max(1.2, leaves);
-      totalLeaves += g.weight;
+    roots.sort(function (a, b) { return a.startMs - b.startMs; });
+    Object.keys(byId).forEach(function (id) {
+      byId[id].children.sort(function (a, b) { return a.startMs - b.startMs; });
     });
 
-    // Compressed timeline intervals for the synchronized bottom ribbon
-    var intervals = tracks.map(function (t) {
-      var s = new Date(t.startIso).getTime();
-      var e = Math.max(s + 180000, new Date(t.endIso).getTime());
-      return [s, e];
-    });
-    if (!intervals.length) {
-      var now = Date.now();
-      intervals = [[now - 3600000, now]];
-    }
-
-    var maxTokens = Math.max(1, Math.max.apply(null, tracks.map(function (t) { return t.tokens || 1; })));
     var activeModel = null;
-    var scrollProgress = 1;
-    var hoveredNodeId = null;
+    var expandSubagents = true;
+    var hoverNodeId = null;
+    var hoverX = -1;
+    var dims = { w: 1, h: 1, dpr: 1 };
+    var lanes = [];
     var hitTargets = [];
+
+    // Rebuild visible lanes and dynamically size container height so nothing clips or squishes
+    function layoutLanes() {
+      lanes = [];
+      var curY = 66; // room for top milestone ruler + time ticks
+
+      roots.forEach(function (rNode) {
+        var matchingChildren = rNode.children.filter(function (ch) {
+          return !activeModel || ch.track.modelId === activeModel;
+        });
+        var rootMatches = !activeModel || rNode.track.modelId === activeModel;
+        if (!rootMatches && !matchingChildren.length) return;
+
+        var parentLane = {
+          kind: 'root',
+          node: rNode,
+          y: curY + 14,
+          dimmed: !rootMatches,
+          subCount: rNode.children.length
+        };
+        lanes.push(parentLane);
+        curY += 32;
+
+        if (expandSubagents) {
+          var kidsToShow = activeModel ? matchingChildren : rNode.children;
+          kidsToShow.forEach(function (chNode) {
+            lanes.push({
+              kind: 'sub',
+              node: chNode,
+              parentLane: parentLane,
+              y: curY + 11,
+              dimmed: false
+            });
+            curY += 24;
+          });
+          if (kidsToShow.length > 0) curY += 8; // gentle visual breath after a branched cluster
+        }
+      });
+
+      var neededH = Math.max(220, curY + 34);
+      parent.style.height = neededH + 'px';
+      dims = fitCanvas(canvas, parent);
+    }
 
     function render() {
       if (!c2d) return;
@@ -456,326 +493,252 @@
       c2d.scale(dims.dpr, dims.dpr);
       c2d.clearRect(0, 0, w, h);
 
-      var ribbonH = 54;
-      var padL = 56, padR = 32, padT = 20, padB = ribbonH + 18;
-      var treeH = Math.max(160, h - padT - padB);
-      var treeW = Math.max(240, w - padL - padR);
+      var padL = 24, padR = 24, headerH = 54, botH = 30;
+      var plotW = Math.max(120, w - padL - padR);
+      var plotTop = headerH;
+      var plotBot = h - botH;
 
-      var xOrigin = padL;
-      var yOrigin = padT + treeH * 0.5;
-      var xModel = padL + treeW * 0.25;
-      var xSession = padL + treeW * 0.58;
-      var xSub = padL + treeW * 0.84;
+      // Build compressed timeline from visible lanes (falls back to all tracks)
+      var intervals = lanes.map(function (ln) { return [ln.node.startMs, ln.node.endMs]; });
+      if (!intervals.length) {
+        intervals = allTracks.map(function (t) {
+          var s = new Date(t.startIso).getTime();
+          return [s, Math.max(s + 90000, new Date(t.endIso).getTime())];
+        });
+      }
+      var tl = buildCompressedTimeline(intervals, padL, plotW, 90 * 60000);
 
-      var cLine = ctx.token('--st-line') || 'rgba(190,232,240,0.14)';
-      var cLineStrong = ctx.token('--st-line-strong') || 'rgba(190,232,240,0.3)';
-      var cMuted = ctx.token('--st-ink-3') || '#6f8a96';
-      var cInk = ctx.token('--st-ink') || '#f2f7f9';
+      var cLine = ctx.token('--st-line') || 'rgba(190,232,240,0.16)';
+      var cLineStrong = ctx.token('--st-line-strong') || 'rgba(190,232,240,0.34)';
+      var cInk = ctx.token('--st-ink') || '#f4f8fa';
+      var cInk2 = ctx.token('--st-ink-2') || '#c9dae3';
+      var cMuted = ctx.token('--st-ink-3') || '#92aab7';
       var cAccent = ctx.token('--st-accent') || '#7ce8f2';
       var cGold = ctx.token('--st-gold') || '#f0c975';
+      var cBg = ctx.token('--st-bg') || '#070c11';
       var mono = '10px ' + (ctx.token('--font-mono') || 'monospace');
-      var monoLabel = '11px ' + (ctx.token('--font-mono') || 'monospace');
+      var monoLbl = '11px ' + (ctx.token('--font-mono') || 'monospace');
 
-      // Subtle vertical tier guide hairlines + tier captions
+      // Top & bottom axis hairlines
+      c2d.strokeStyle = cLineStrong;
+      c2d.lineWidth = 1;
+      c2d.beginPath();
+      c2d.moveTo(padL, plotTop);
+      c2d.lineTo(w - padR, plotTop);
+      c2d.moveTo(padL, plotBot);
+      c2d.lineTo(w - padR, plotBot);
+      c2d.stroke();
+
+      // Active segment start/end timestamps along top & bottom
       c2d.font = mono;
-      var tiers = [
-        { x: xOrigin, name: 'ORIGIN' },
-        { x: xModel, name: 'MODEL TRUNKS' },
-        { x: xSession, name: 'ROOT SESSIONS' },
-        { x: xSub, name: 'SUBAGENT TWIGS' }
-      ];
-      tiers.forEach(function (tr) {
+      tl.segments.forEach(function (sg) {
+        // Subtle vertical boundary ticks
         c2d.strokeStyle = cLine;
-        c2d.lineWidth = 1;
         c2d.beginPath();
-        c2d.moveTo(tr.x, padT + 14);
-        c2d.lineTo(tr.x, padT + treeH);
+        c2d.moveTo(sg.x, plotTop);
+        c2d.lineTo(sg.x, plotBot);
+        c2d.moveTo(sg.x + sg.w, plotTop);
+        c2d.lineTo(sg.x + sg.w, plotBot);
         c2d.stroke();
-        c2d.fillStyle = cMuted;
-        c2d.textAlign = 'center';
-        c2d.fillText(tr.name, tr.x, padT + 8);
+
+        drawCrispText(c2d, fmtLocalHour(sg.s), sg.x, plotBot + 17, 'left', cMuted, cBg);
+        if (sg.w > 54) {
+          drawCrispText(c2d, fmtLocalHour(sg.e), sg.x + sg.w, plotBot + 17, 'right', cMuted, cBg);
+        }
+        // Mid-segment hour tick if wide enough
+        if (sg.w > 180) {
+          var midMs = (sg.s + sg.e) * 0.5;
+          var mx = sg.x + sg.w * 0.5;
+          c2d.strokeStyle = cLine;
+          c2d.beginPath(); c2d.moveTo(mx, plotTop); c2d.lineTo(mx, plotBot); c2d.stroke();
+          drawCrispText(c2d, fmtLocalHour(midMs), mx, plotBot + 17, 'center', cMuted, cBg);
+        }
       });
 
-      // Scroll-driven horizontal reveal clip for the organic neural tree
-      var revealX = xOrigin + clamp(scrollProgress, 0.14, 1) * (w - xOrigin);
-      c2d.save();
-      c2d.beginPath();
-      c2d.rect(0, 0, revealX, h - ribbonH);
-      c2d.clip();
+      // Inactive compressed gap cuts (label cleanly above header line, zero overlap)
+      tl.breaks.forEach(function (br) {
+        var mx = br.x + br.w * 0.5;
+        drawSlashBreak(c2d, mx, plotTop + 4, plotBot - 4, cLineStrong);
+        drawCrispText(c2d, br.label, mx, plotTop - 10, 'center', cMuted, cBg);
+      });
 
-      hitTargets = [];
-
-      var cursorY = padT + 22;
-      var availH = Math.max(80, treeH - 28);
-      var minBandH = Math.min(36, availH / Math.max(1, groups.length));
-      var extraH = Math.max(0, availH - minBandH * groups.length);
-      var cBg = ctx.token('--st-bg') || '#070c11';
-
-      function drawCrispText(txt, tx, ty, align, fill) {
+      // Hover vertical time crosshair
+      if (hoverX >= padL && hoverX <= w - padR) {
         c2d.save();
-        c2d.textAlign = align;
-        c2d.lineJoin = 'round';
-        c2d.lineWidth = 3;
-        c2d.strokeStyle = cBg;
-        c2d.strokeText(txt, tx, ty);
-        c2d.fillStyle = fill;
-        c2d.fillText(txt, tx, ty);
+        c2d.strokeStyle = cLineStrong;
+        c2d.lineWidth = 1;
+        c2d.setLineDash([3, 3]);
+        c2d.beginPath();
+        c2d.moveTo(hoverX, plotTop);
+        c2d.lineTo(hoverX, plotBot);
+        c2d.stroke();
+        c2d.setLineDash([]);
+        drawCrispText(c2d, fmtLocalTime(tl.msOf(hoverX)), hoverX, plotTop - 24, 'center', cAccent, cBg);
         c2d.restore();
       }
 
-      groups.forEach(function (g) {
-        var bandH = minBandH + (g.weight / totalLeaves) * extraH;
-        var bandTop = cursorY;
-        var bandMid = bandTop + bandH * 0.5;
-        cursorY += bandH;
+      hitTargets = [];
 
-        var mod = g.model;
-        var col = paletteColor(ctx, mod.colorSlot);
-        var isModelMatch = !activeModel || activeModel === mod.id;
-
-        // Tier 1: Origin -> Model Trunk Bezier
-        var trunkW = clamp(1.5 + (mod.sharePct / 100) * 4.5, 1.5, 5.5);
-        c2d.save();
-        c2d.strokeStyle = col;
-        c2d.globalAlpha = isModelMatch ? 0.85 : 0.11;
-        c2d.lineWidth = trunkW;
-        c2d.beginPath();
-        c2d.moveTo(xOrigin, yOrigin);
-        var cp1x = xOrigin + (xModel - xOrigin) * 0.52;
-        c2d.bezierCurveTo(cp1x, yOrigin, cp1x, bandMid, xModel, bandMid);
-        c2d.stroke();
-
-        // Model hub node
-        c2d.fillStyle = col;
-        c2d.globalAlpha = isModelMatch ? 1 : 0.16;
-        if (isModelMatch) { c2d.shadowColor = col; c2d.shadowBlur = 10; }
-        c2d.beginPath();
-        c2d.arc(xModel, bandMid, 5.2, 0, Math.PI * 2);
-        c2d.fill();
-        c2d.shadowBlur = 0;
-
-        // Model hub label (with subtle dark halo so it stays crisp over bright ASCII)
-        c2d.font = monoLabel;
-        c2d.globalAlpha = isModelMatch ? 0.96 : 0.18;
-        drawCrispText(mod.name, xModel - 10, bandMid - 3, 'right', cInk);
-        c2d.font = mono;
-        drawCrispText(mod.sharePct.toFixed(1) + '% · ' + fmtCompact(mod.tokens), xModel - 10, bandMid + 10, 'right', col);
-        c2d.restore();
-
-        hitTargets.push({ kind: 'model', x: xModel - 110, y: bandMid - 14, w: 124, h: 28, data: mod });
-
-        // Allocate vertical sub-corridors for each root session strictly inside [bandTop, bandTop + bandH]
-        var rootTotalW = g.roots.reduce(function (s, r) { return s + Math.max(1, r.children.length); }, 0);
-        var rCurY = bandTop;
-
-        g.roots.forEach(function (rNode) {
-          var rSpan = (Math.max(1, rNode.children.length) / rootTotalW) * bandH;
-          var rY = rCurY + rSpan * 0.5;
-          var rTop = rCurY;
-          rCurY += rSpan;
-
-          var tr = rNode.track;
-          var isNodeHover = hoveredNodeId === tr.id;
-          var tokRatio = Math.log10(Math.max(1000, tr.tokens)) / Math.log10(Math.max(10000, maxTokens));
-          var nodeR = clamp(3 + tokRatio * 4.5, 3, 7.2);
-
-          // Tier 2: Model Hub -> Root Session Bezier (ZERO crossings possible)
-          c2d.save();
-          c2d.strokeStyle = col;
-          c2d.globalAlpha = isModelMatch ? (isNodeHover ? 1 : 0.62) : 0.08;
-          c2d.lineWidth = isNodeHover ? 2.4 : 1.45;
-          c2d.beginPath();
-          c2d.moveTo(xModel, bandMid);
-          var cp2x = xModel + (xSession - xModel) * 0.52;
-          c2d.bezierCurveTo(cp2x, bandMid, cp2x, rY, xSession, rY);
-          c2d.stroke();
-
-          // Root session node
-          c2d.fillStyle = isNodeHover ? cInk : col;
-          c2d.globalAlpha = isModelMatch ? 0.96 : 0.14;
-          if (isNodeHover) { c2d.shadowColor = col; c2d.shadowBlur = 12; }
-          c2d.beginPath();
-          c2d.arc(xSession, rY, nodeR, 0, Math.PI * 2);
-          c2d.fill();
-          c2d.shadowBlur = 0;
-
-          // Root session label (only if vertical spacing allows crisp legibility, never overlapping)
-          if (isModelMatch && (rSpan >= 17 || isNodeHover)) {
-            c2d.font = mono;
-            c2d.fillStyle = isNodeHover ? cInk : cMuted;
-            c2d.globalAlpha = isNodeHover ? 1 : 0.88;
-            c2d.textAlign = 'left';
-            var lbl = tr.displayLabel || tr.label;
-            if (lbl.length > 24) lbl = lbl.slice(0, 23) + '…';
-            // If it has children, put label slightly above-left so it doesn't collide with twigs
-            if (rNode.children.length > 0) {
-              c2d.textAlign = 'right';
-              c2d.fillText(lbl, xSession - nodeR - 6, rY + 3);
-            } else {
-              c2d.fillText(lbl, xSession + nodeR + 8, rY + 3);
-            }
-          }
-          c2d.restore();
-
-          hitTargets.push({ kind: 'track', x: xSession - 12, y: rY - 9, w: 120, h: 18, data: tr, model: mod });
-
-          // Tier 3: Subagent Twigs fanning strictly inside [rTop, rTop + rSpan]
-          var chCount = rNode.children.length;
-          if (chCount > 0) {
-            rNode.children.forEach(function (chNode, cIdx) {
-              var chY = chCount === 1 ? rY : (rTop + ((cIdx + 0.5) / chCount) * rSpan);
-              var chTr = chNode.track;
-              var chMod = modelMap[chTr.modelId] || mod;
-              var chCol = paletteColor(ctx, chMod.colorSlot);
-              var isChMatch = !activeModel || activeModel === chTr.modelId || activeModel === mod.id;
-              var isChHover = hoveredNodeId === chTr.id;
-
-              c2d.save();
-              c2d.strokeStyle = chCol;
-              c2d.globalAlpha = isChMatch ? (isChHover ? 1 : 0.55) : 0.08;
-              c2d.lineWidth = isChHover ? 2 : 1.15;
-              c2d.beginPath();
-              c2d.moveTo(xSession, rY);
-              var cp3x = xSession + (xSub - xSession) * 0.5;
-              c2d.bezierCurveTo(cp3x, rY, cp3x, chY, xSub, chY);
-              c2d.stroke();
-
-              c2d.fillStyle = isChHover ? cInk : chCol;
-              c2d.globalAlpha = isChMatch ? 0.95 : 0.14;
-              c2d.beginPath();
-              c2d.arc(xSub, chY, isChHover ? 4.2 : 2.8, 0, Math.PI * 2);
-              c2d.fill();
-
-              if (isChMatch && ((rSpan / chCount) >= 14 || isChHover)) {
-                c2d.font = mono;
-                c2d.fillStyle = isChHover ? cInk : cMuted;
-                c2d.textAlign = 'left';
-                var cLbl = chTr.displayLabel || chTr.label;
-                if (cLbl.length > 20) cLbl = cLbl.slice(0, 19) + '…';
-                c2d.fillText(cLbl, xSub + 8, chY + 3);
-              }
-              c2d.restore();
-
-              hitTargets.push({ kind: 'track', x: xSub - 10, y: chY - 8, w: 110, h: 16, data: chTr, model: chMod });
-            });
-          }
-        });
-      });
-
-      // Origin Luminous Core Node (the single point from which the entire Hive Mind grows)
-      c2d.save();
-      c2d.strokeStyle = cAccent;
-      c2d.globalAlpha = 0.32;
-      c2d.lineWidth = 1;
-      c2d.beginPath();
-      c2d.arc(xOrigin, yOrigin, 15, 0, Math.PI * 2);
-      c2d.stroke();
-
-      c2d.fillStyle = cAccent;
-      c2d.globalAlpha = 1;
-      c2d.shadowColor = cAccent;
-      c2d.shadowBlur = 16;
-      c2d.beginPath();
-      c2d.arc(xOrigin, yOrigin, 6.5, 0, Math.PI * 2);
-      c2d.fill();
-      c2d.shadowBlur = 0;
-
-      c2d.font = mono;
-      c2d.fillStyle = cInk;
-      c2d.textAlign = 'center';
-      c2d.fillText('ORIGIN', xOrigin, yOrigin + 28);
-      c2d.restore();
-
-      c2d.restore(); // end reveal clip
-
-      // Synchronized Compressed Active-Time Ribbon along the bottom
-      var ribY = h - ribbonH + 14;
-      var ribLineY = ribY + 14;
-      var tl = buildCompressedTimeline(intervals, padL, treeW, 90 * 60000);
-
-      c2d.save();
-      c2d.strokeStyle = cLine;
-      c2d.lineWidth = 1;
-      c2d.beginPath();
-      c2d.moveTo(padL, ribY - 8);
-      c2d.lineTo(w - padR, ribY - 8);
-      c2d.stroke();
-
-      // Active time segments
-      tl.segments.forEach(function (sg) {
-        c2d.strokeStyle = cLineStrong;
-        c2d.lineWidth = 2;
-        c2d.beginPath();
-        c2d.moveTo(sg.x, ribLineY);
-        c2d.lineTo(sg.x + sg.w, ribLineY);
-        c2d.stroke();
-
-        c2d.font = mono;
-        c2d.fillStyle = cMuted;
-        c2d.textAlign = 'left';
-        c2d.fillText(fmtLocalHour(sg.s), sg.x, ribLineY + 17);
-        c2d.textAlign = 'right';
-        c2d.fillText(fmtLocalHour(sg.e), sg.x + sg.w, ribLineY + 17);
-      });
-
-      // Inactive compressed gap cuts (label sits cleanly ABOVE the line so hours below never collide)
-      tl.breaks.forEach(function (br) {
-        var mx = br.x + br.w * 0.5;
-        drawSlashBreak(c2d, mx, ribLineY - 7, ribLineY + 12, cLineStrong);
-        c2d.font = mono;
-        drawCrispText(br.label, mx, ribLineY - 12, 'center', cMuted);
-      });
-
-      // Session duration micro-ticks on the ribbon
-      tracks.forEach(function (t) {
-        var sx = tl.xOf(new Date(t.startIso).getTime());
-        var mod = modelMap[t.modelId];
-        var col = paletteColor(ctx, mod ? mod.colorSlot : 'cyan');
-        c2d.strokeStyle = col;
-        c2d.globalAlpha = (!activeModel || activeModel === t.modelId) ? 0.72 : 0.14;
-        c2d.lineWidth = 1.5;
-        c2d.beginPath();
-        c2d.moveTo(sx, ribLineY - 5);
-        c2d.lineTo(sx, ribLineY + 5);
-        c2d.stroke();
-      });
-
-      // Gold PR halo pins & cyan commit ticks on the ribbon
-      c2d.globalAlpha = 1;
+      // Milestone pins along top ruler (Gold PR halos + Cyan commit ticks)
       milestones.forEach(function (m) {
         var mx = tl.xOf(new Date(m.ts).getTime());
         var isPr = m.type === 'pr';
-        c2d.fillStyle = isPr ? cGold : cAccent;
+        var my = isPr ? 22 : 34;
+
+        c2d.save();
+        c2d.strokeStyle = isPr ? cGold : cLineStrong;
+        c2d.globalAlpha = isPr ? 0.65 : 0.45;
+        c2d.lineWidth = 1;
+        c2d.beginPath();
+        c2d.moveTo(mx, my + 5);
+        c2d.lineTo(mx, plotTop);
+        c2d.stroke();
+
+        c2d.globalAlpha = 1;
         if (isPr) {
           c2d.strokeStyle = cGold;
-          c2d.lineWidth = 1;
           c2d.beginPath();
-          c2d.arc(mx, ribLineY, 7, 0, Math.PI * 2);
+          c2d.arc(mx, my, 6.5, 0, Math.PI * 2);
           c2d.stroke();
         }
+        c2d.fillStyle = isPr ? cGold : cAccent;
         c2d.beginPath();
-        c2d.arc(mx, ribLineY, isPr ? 3.2 : 2, 0, Math.PI * 2);
+        c2d.arc(mx, my, isPr ? 3 : 2.1, 0, Math.PI * 2);
         c2d.fill();
-        hitTargets.push({ kind: 'milestone', x: mx - 8, y: ribLineY - 10, w: 16, h: 20, data: m });
+        c2d.restore();
+
+        hitTargets.push({ kind: 'milestone', x: mx - 8, y: my - 8, w: 16, h: 16, data: m });
+      });
+
+      // Draw each independent session lane & subagent branch elbows
+      lanes.forEach(function (ln) {
+        var tr = ln.node.track;
+        var mod = modelMap[tr.modelId];
+        var col = paletteColor(ctx, mod ? mod.colorSlot : 'cyan');
+        var isHover = hoverNodeId === tr.id;
+        var isSub = ln.kind === 'sub';
+
+        var sx = tl.xOf(ln.node.startMs);
+        var rawEx = tl.xOf(ln.node.endMs);
+        var ex = Math.max(sx + (isSub ? 10 : 14), rawEx);
+        var y = ln.y;
+
+        // Subtle horizontal lane guide for root sessions
+        if (!isSub) {
+          c2d.strokeStyle = cLine;
+          c2d.globalAlpha = 0.25;
+          c2d.lineWidth = 1;
+          c2d.beginPath();
+          c2d.moveTo(padL, y);
+          c2d.lineTo(w - padR, y);
+          c2d.stroke();
+          c2d.globalAlpha = 1;
+        }
+
+        // If this is a subagent, draw a crisp Bezier branch curving off its parent at spawn time!
+        if (isSub && ln.parentLane) {
+          var py = ln.parentLane.y;
+          var pStart = tl.xOf(ln.parentLane.node.startMs);
+          var pEnd = Math.max(pStart + 14, tl.xOf(ln.parentLane.node.endMs));
+          var branchX = clamp(sx - 16, pStart, pEnd);
+
+          c2d.save();
+          c2d.strokeStyle = col;
+          c2d.globalAlpha = isHover ? 0.95 : 0.52;
+          c2d.lineWidth = isHover ? 1.8 : 1.2;
+          c2d.beginPath();
+          c2d.moveTo(branchX, py);
+          var midY = (py + y) * 0.5;
+          c2d.bezierCurveTo(branchX, midY, sx - 8, y, sx, y);
+          c2d.stroke();
+
+          // Tiny fork junction node on the parent track
+          c2d.fillStyle = col;
+          c2d.globalAlpha = 0.85;
+          c2d.beginPath();
+          c2d.arc(branchX, py, 2.2, 0, Math.PI * 2);
+          c2d.fill();
+          c2d.restore();
+        }
+
+        // Draw the independent session duration capsule (left -> right from startMs to endMs)
+        c2d.save();
+        c2d.globalAlpha = ln.dimmed ? 0.28 : (isHover ? 1 : 0.9);
+        c2d.strokeStyle = col;
+        c2d.lineWidth = isSub ? (isHover ? 4.5 : 3) : (isHover ? 6.5 : 5);
+        c2d.lineCap = 'round';
+        if (isHover) {
+          c2d.shadowColor = col;
+          c2d.shadowBlur = 12;
+        }
+        c2d.beginPath();
+        c2d.moveTo(sx, y);
+        c2d.lineTo(ex, y);
+        c2d.stroke();
+        c2d.shadowBlur = 0;
+
+        // Crisp start dot + subtle end tick
+        c2d.fillStyle = isHover ? cInk : col;
+        c2d.beginPath();
+        c2d.arc(sx, y, isSub ? 2.6 : 3.5, 0, Math.PI * 2);
+        c2d.fill();
+
+        c2d.strokeStyle = isHover ? cInk : col;
+        c2d.lineWidth = 1.4;
+        c2d.beginPath();
+        c2d.moveTo(ex, y - (isSub ? 3.5 : 5));
+        c2d.lineTo(ex, y + (isSub ? 3.5 : 5));
+        c2d.stroke();
+
+        // Compact subagent badge if subagents are collapsed
+        if (!isSub && !expandSubagents && ln.subCount > 0) {
+          c2d.font = mono;
+          drawCrispText(c2d, '+' + ln.subCount + ' sub', ex + 8, y + 3, 'left', cGold, cBg);
+        } else {
+          // Clean session label placed smartly on whichever side has open space (zero clipping!)
+          c2d.font = isSub ? mono : monoLbl;
+          var rawLbl = tr.displayLabel || tr.label;
+          var shortLbl = rawLbl.length > 26 ? (rawLbl.slice(0, 25) + '…') : rawLbl;
+          var spaceRight = (w - padR) - ex;
+          var spaceLeft = sx - padL;
+          if (spaceRight >= 150 || spaceRight >= spaceLeft) {
+            drawCrispText(c2d, shortLbl, ex + 10, y + 3.5, 'left', isHover ? cInk : (isSub ? cMuted : cInk2), cBg);
+          } else {
+            drawCrispText(c2d, shortLbl, sx - 10, y + 3.5, 'right', isHover ? cInk : (isSub ? cMuted : cInk2), cBg);
+          }
+        }
+        c2d.restore();
+
+        hitTargets.push({
+          kind: 'track',
+          x: Math.min(sx - 8, ex - 8),
+          y: y - 11,
+          w: Math.max(24, (ex - sx) + 16),
+          h: 22,
+          data: tr,
+          model: mod,
+          node: ln.node
+        });
       });
 
       c2d.restore();
-      c2d.restore();
     }
 
+    layoutLanes();
     var ro = new ResizeObserver(function () { dims = fitCanvas(canvas, parent); render(); });
     ro.observe(parent);
 
     ctx.on(canvas, 'pointermove', function (e) {
       var r = canvas.getBoundingClientRect();
       var x = e.clientX - r.left, y = e.clientY - r.top;
+      hoverX = x;
       var hit = null;
       for (var i = hitTargets.length - 1; i >= 0; i--) {
         var t = hitTargets[i];
         if (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h) { hit = t; break; }
       }
-      var nextHover = hit && hit.kind === 'track' ? hit.data.id : null;
-      if (nextHover !== hoveredNodeId) { hoveredNodeId = nextHover; render(); }
+      hoverNodeId = hit && hit.kind === 'track' ? hit.data.id : null;
+      render();
 
       if (!hit) { hideTooltip(tooltipEl); return; }
       if (hit.kind === 'milestone') {
@@ -784,24 +747,22 @@
           m.title || 'Sprint milestone',
           'By ' + m.author + ' · ' + fmtLocalTime(new Date(m.ts).getTime())
         ]);
-      } else if (hit.kind === 'model') {
-        var md = hit.data;
-        showTooltip(tooltipEl, e.clientX, e.clientY, md.name, [
-          'Share: ' + md.sharePct.toFixed(1) + '% of tokens',
-          'Volume: ' + fmtCompact(md.tokens) + ' · ' + fmtUsd(md.equivalentUsd),
-          'Sessions: ' + fmtInt(md.sessionCount)
-        ]);
       } else {
         var tr = hit.data;
+        var durMs = Math.max(60000, hit.node.endMs - hit.node.startMs);
         showTooltip(tooltipEl, e.clientX, e.clientY, tr.displayLabel || tr.label, [
+          fmtLocalTime(hit.node.startMs) + ' → ' + fmtLocalTime(hit.node.endMs) + ' (' + fmtDuration(durMs) + ')',
           'Model: ' + (hit.model ? hit.model.name : tr.modelId),
           'Tokens: ' + fmtCompact(tr.tokens) + ' · ' + fmtUsd(tr.equivalentUsd),
-          'Actions: ' + fmtInt(tr.actionCount) + (tr.parentId ? ' · Subagent branch' : ' · Root session')
+          'Actions: ' + fmtInt(tr.actionCount) + (tr.parentId ? ' · Subagent branch' : (' · Chat session' + (hit.node.children.length ? (' (' + hit.node.children.length + ' subagents)') : '')))
         ]);
       }
     });
+
     ctx.on(canvas, 'pointerleave', function () {
-      if (hoveredNodeId !== null) { hoveredNodeId = null; render(); }
+      hoverNodeId = null;
+      hoverX = -1;
+      render();
       hideTooltip(tooltipEl);
     });
 
@@ -809,8 +770,17 @@
     ctx.cleanup(function () { ro.disconnect(); });
 
     return {
-      setModelFilter: function (modelId) { activeModel = modelId; render(); },
-      setProgress: function (p) { scrollProgress = clamp(p, 0.16, 1); render(); }
+      setModelFilter: function (modelId) {
+        activeModel = modelId;
+        layoutLanes();
+        render();
+      },
+      toggleSubagents: function () {
+        expandSubagents = !expandSubagents;
+        layoutLanes();
+        render();
+        return expandSubagents;
+      }
     };
   }
 
@@ -827,12 +797,10 @@
     var catSum = categories.reduce(function (s, c) { return s + (c.val || 0); }, 0);
     var safeTotal = Math.max(1, catSum || totalActions);
 
-    // Allocate exact proportional slats summing cleanly to 240 (largest remainder method)
     var exact = categories.map(function (c, i) {
       var raw = (c.val / safeTotal) * TOTAL_SLATS;
       return { idx: i, cat: c, floor: Math.floor(raw), rem: raw - Math.floor(raw) };
     });
-    // Guarantee every non-zero category gets at least 1 slat before balancing remainder
     exact.forEach(function (e) { if (e.cat.val > 0 && e.floor === 0) { e.floor = 1; e.rem = -1; } });
     var sumFloor = exact.reduce(function (s, e) { return s + e.floor; }, 0);
     var leftover = TOTAL_SLATS - sumFloor;
@@ -884,14 +852,13 @@
         var isFocus = focusedCat === -1 || focusedCat === s.catIdx;
         var isActiveFocus = focusedCat === s.catIdx;
 
-        // Clean wave-free deterministic optical proportion (taller when focused)
         var hScale = isActiveFocus ? 1.16 : (isFocus ? 0.96 : 0.62);
         var sh = slatHBase * hScale * ease;
         var cx = padX + (col + 0.5) * pitchX;
         var cy = padY + (row + 0.5) * pitchY;
 
         c2d.fillStyle = color;
-        c2d.globalAlpha = isActiveFocus ? 1 : (isFocus ? 0.82 : 0.14);
+        c2d.globalAlpha = isActiveFocus ? 1 : (isFocus ? 0.86 : 0.16);
         if (isActiveFocus) {
           c2d.shadowColor = color;
           c2d.shadowBlur = 9;
@@ -1003,13 +970,13 @@
       var cAccent = ctx.token('--st-accent') || '#7ce8f2';
       var cTeal = ctx.token('--st-teal') || '#4ad4a0';
       var cCoral = ctx.token('--st-coral') || '#ee7478';
-      var cInk = ctx.token('--st-ink') || '#f2f7f9';
-      var cLine = ctx.token('--st-line') || 'rgba(190,232,240,0.14)';
-      var cLineStrong = ctx.token('--st-line-strong') || 'rgba(190,232,240,0.3)';
-      var cMuted = ctx.token('--st-ink-3') || '#6f8a96';
+      var cInk = ctx.token('--st-ink') || '#f4f8fa';
+      var cLine = ctx.token('--st-line') || 'rgba(190,232,240,0.16)';
+      var cLineStrong = ctx.token('--st-line-strong') || 'rgba(190,232,240,0.34)';
+      var cMuted = ctx.token('--st-ink-3') || '#92aab7';
+      var cBg = ctx.token('--st-bg') || '#070c11';
       var mono = '10px ' + (ctx.token('--font-mono') || 'monospace');
 
-      // Subtle architectural elevation hairlines
       c2d.font = mono;
       [0.25, 0.5, 0.75, 1].forEach(function (f) {
         var y = datumY - f * upH;
@@ -1018,19 +985,15 @@
         c2d.beginPath(); c2d.moveTo(padL, y); c2d.lineTo(w - padR, y); c2d.stroke();
       });
 
-      // Datum baseline
       c2d.strokeStyle = cLineStrong;
       c2d.lineWidth = 1;
       c2d.beginPath(); c2d.moveTo(padL, datumY); c2d.lineTo(w - padR, datumY); c2d.stroke();
 
-      c2d.fillStyle = cMuted;
-      c2d.textAlign = 'right';
-      c2d.fillText('+ADD', padL - 10, padT + 8);
-      c2d.fillText('0', padL - 10, datumY + 3);
-      c2d.fillText('-DEL', padL - 10, padT + plotH);
-      c2d.textAlign = 'left';
-      c2d.fillText(fmtInt(maxNet), w - padR + 10, padT + 8);
-      c2d.fillText('NET', w - padR + 10, padT + 20);
+      drawCrispText(c2d, '+Add', padL - 10, padT + 8, 'right', cMuted, cBg);
+      drawCrispText(c2d, '0', padL - 10, datumY + 3, 'right', cMuted, cBg);
+      drawCrispText(c2d, '-Del', padL - 10, padT + plotH, 'right', cMuted, cBg);
+      drawCrispText(c2d, fmtInt(maxNet), w - padR + 10, padT + 8, 'left', cMuted, cBg);
+      drawCrispText(c2d, 'net', w - padR + 10, padT + 20, 'left', cMuted, cBg);
 
       var slotW = plotW / Math.max(1, deltas.length);
       var netPts = deltas.map(function (d, i) {
@@ -1040,7 +1003,6 @@
         };
       });
 
-      // Whisper-subtle translucent contour wash under Net Surviving curve
       c2d.save();
       var grad = c2d.createLinearGradient(0, padT, 0, datumY);
       grad.addColorStop(0, cAccent);
@@ -1060,68 +1022,46 @@
       c2d.fill();
       c2d.restore();
 
-      // Hairline architectural stems (+added upward, -deleted downward)
       deltas.forEach(function (d, i) {
         var cx = netPts[i].x;
         var aH = (Math.pow(d.added, 0.45) / maxAddPow) * upH * 0.84;
         var dH = (Math.pow(d.deleted, 0.45) / maxDelPow) * dnH * 0.84;
         var isHover = i === hoverIdx;
 
-        // Vertical crosshair on hover
         if (isHover) {
           c2d.strokeStyle = cLineStrong;
           c2d.lineWidth = 1;
-          c2d.beginPath();
-          c2d.moveTo(cx, padT);
-          c2d.lineTo(cx, padT + plotH);
-          c2d.stroke();
+          c2d.beginPath(); c2d.moveTo(cx, padT); c2d.lineTo(cx, padT + plotH); c2d.stroke();
         }
 
-        // Upward +added stem + luminous tip node
         c2d.save();
         c2d.strokeStyle = cTeal;
-        c2d.globalAlpha = isHover ? 1 : 0.72;
+        c2d.globalAlpha = isHover ? 1 : 0.78;
         c2d.lineWidth = isHover ? 2.2 : 1.5;
-        c2d.beginPath();
-        c2d.moveTo(cx, datumY);
-        c2d.lineTo(cx, datumY - aH);
-        c2d.stroke();
+        c2d.beginPath(); c2d.moveTo(cx, datumY); c2d.lineTo(cx, datumY - aH); c2d.stroke();
 
         var rNode = clamp(2.5 + (Math.pow(d.added, 0.45) / maxAddPow) * 3.5, 2.5, 6);
         c2d.fillStyle = isHover ? cInk : cTeal;
         if (isHover) { c2d.shadowColor = cTeal; c2d.shadowBlur = 10; }
-        c2d.beginPath();
-        c2d.arc(cx, datumY - aH, isHover ? rNode + 1.5 : rNode, 0, Math.PI * 2);
-        c2d.fill();
+        c2d.beginPath(); c2d.arc(cx, datumY - aH, isHover ? rNode + 1.5 : rNode, 0, Math.PI * 2); c2d.fill();
         c2d.shadowBlur = 0;
 
-        // Downward -deleted hairline stem
         if (d.deleted > 0) {
           c2d.strokeStyle = cCoral;
-          c2d.globalAlpha = isHover ? 1 : 0.75;
+          c2d.globalAlpha = isHover ? 1 : 0.82;
           c2d.lineWidth = isHover ? 2 : 1.4;
-          c2d.beginPath();
-          c2d.moveTo(cx, datumY);
-          c2d.lineTo(cx, datumY + Math.max(4, dH));
-          c2d.stroke();
-
+          c2d.beginPath(); c2d.moveTo(cx, datumY); c2d.lineTo(cx, datumY + Math.max(4, dH)); c2d.stroke();
           c2d.fillStyle = cCoral;
-          c2d.beginPath();
-          c2d.arc(cx, datumY + Math.max(4, dH), isHover ? 3.2 : 2, 0, Math.PI * 2);
-          c2d.fill();
+          c2d.beginPath(); c2d.arc(cx, datumY + Math.max(4, dH), isHover ? 3.2 : 2, 0, Math.PI * 2); c2d.fill();
         }
         c2d.restore();
 
-        // Commit short-hash ticks (spaced cleanly)
         var step = deltas.length > 14 ? 3 : 2;
         if (i === 0 || i === deltas.length - 1 || i % step === 0 || isHover) {
-          c2d.fillStyle = isHover ? cInk : cMuted;
-          c2d.textAlign = 'center';
-          c2d.fillText(d.sha.slice(0, 6), cx, padT + plotH + 16);
+          drawCrispText(c2d, d.sha.slice(0, 6), cx, padT + plotH + 16, 'center', isHover ? cInk : cMuted, cBg);
         }
       });
 
-      // Fuji-style smooth cumulative Net Surviving curve
       c2d.save();
       c2d.strokeStyle = cAccent;
       c2d.lineWidth = 1.85;
@@ -1137,9 +1077,7 @@
       netPts.forEach(function (pt, i) {
         var isH = i === hoverIdx;
         c2d.fillStyle = isH ? cInk : cAccent;
-        c2d.beginPath();
-        c2d.arc(pt.x, pt.y, isH ? 4.5 : 2.3, 0, Math.PI * 2);
-        c2d.fill();
+        c2d.beginPath(); c2d.arc(pt.x, pt.y, isH ? 4.5 : 2.3, 0, Math.PI * 2); c2d.fill();
       });
       c2d.restore();
 
@@ -1180,7 +1118,7 @@
     var rootTree = data.codebase.tree;
     var hideVendor = true;
     var activeDir = null;
-    var sortBy = 'lines'; // 'lines' | 'edits'
+    var sortBy = 'lines';
 
     function collectLeaves(node, out) {
       if (!node.children || !node.children.length) { out.push(node); return; }
@@ -1201,7 +1139,6 @@
       var leaves = [];
       collectLeaves(rootTree, leaves);
 
-      // Roll up top-level directory strata
       var dirMap = {};
       leaves.forEach(function (f) {
         var d = topDirOf(f.path);
@@ -1216,33 +1153,23 @@
 
       if (activeDir && !dirMap[activeDir]) activeDir = null;
 
-      // Render filter chips
       filtersEl.innerHTML = '';
       var allBtn = document.createElement('button');
       allBtn.type = 'button';
       allBtn.className = 'st-ink-btn' + (!activeDir ? ' is-active' : '');
       allBtn.textContent = 'All (' + leaves.length + ')';
-      allBtn.addEventListener('click', function () {
-        activeDir = null;
-        if (playClick) playClick();
-        render();
-      });
+      allBtn.addEventListener('click', function () { activeDir = null; if (playClick) playClick(); render(); });
       filtersEl.appendChild(allBtn);
 
       dirs.forEach(function (d) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'st-ink-btn' + (activeDir === d.name ? ' is-active' : '');
-        b.textContent = d.name + ' · ' + Math.round((d.lines / totalLines) * 100) + '%';
-        b.addEventListener('click', function () {
-          activeDir = activeDir === d.name ? null : d.name;
-          if (playClick) playClick();
-          render();
-        });
+        b.textContent = d.name + ' ' + Math.round((d.lines / totalLines) * 100) + '%';
+        b.addEventListener('click', function () { activeDir = activeDir === d.name ? null : d.name; if (playClick) playClick(); render(); });
         filtersEl.appendChild(b);
       });
 
-      // Render proportional Directory Strata Beam
       beamEl.innerHTML = '';
       dirs.forEach(function (d, idx) {
         var pct = (d.lines / totalLines) * 100;
@@ -1263,15 +1190,10 @@
           ]);
         });
         seg.addEventListener('mouseleave', function () { hideTooltip(tooltipEl); });
-        seg.addEventListener('click', function () {
-          activeDir = activeDir === d.name ? null : d.name;
-          if (playClick) playClick();
-          render();
-        });
+        seg.addEventListener('click', function () { activeDir = activeDir === d.name ? null : d.name; if (playClick) playClick(); render(); });
         beamEl.appendChild(seg);
       });
 
-      // Render crisp Architectural File Ledger
       var filtered = activeDir ? leaves.filter(function (f) { return topDirOf(f.path) === activeDir; }) : leaves.slice();
       filtered.sort(function (a, b) {
         if (sortBy === 'edits') return (b.edits - a.edits) || (b.lines - a.lines);
@@ -1317,8 +1239,8 @@
   }
 
   window.__NOEL_ST_CHARTS = {
-    mountSwarmMatrixChart: mountSwarmMatrixChart,
-    mountBrainMap: mountBrainMap,
+    mountSessionTokensChart: mountSessionTokensChart,
+    mountParallelTimeline: mountParallelTimeline,
     mountActionSlatMatrix: mountActionSlatMatrix,
     mountCommitSkyline: mountCommitSkyline,
     mountDirectoryBlueprint: mountDirectoryBlueprint

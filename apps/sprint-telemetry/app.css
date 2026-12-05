@@ -6,30 +6,30 @@
 .app-sprint-telemetry {
   --st-bg: #070c11;
   --st-veil: #091219;
-  --st-ink: #f2f7f9;
-  --st-ink-2: #b4c8d1;
-  --st-ink-3: #6f8a96;
+  --st-ink: #f4f8fa;
+  --st-ink-2: #c9dae3;
+  --st-ink-3: #92aab7;
   --st-ink-inv: #061017;
 
-  --st-line: rgba(190, 232, 240, 0.14);
-  --st-line-strong: rgba(190, 232, 240, 0.30);
-  --st-glass: rgba(8, 17, 24, 0.52);
-  --st-glass-strong: rgba(7, 14, 20, 0.82);
+  --st-line: rgba(190, 232, 240, 0.16);
+  --st-line-strong: rgba(190, 232, 240, 0.34);
+  --st-glass: rgba(7, 14, 20, 0.68);
+  --st-glass-strong: rgba(6, 12, 18, 0.88);
 
-  --st-ascii-0: #0b2430;
-  --st-ascii-1: #165468;
-  --st-ascii-2: #46bccb;
-  --st-ascii-3: #d8f6fa;
+  --st-ascii-0: #091b25;
+  --st-ascii-1: #113e4f;
+  --st-ascii-2: #2c8a9b;
+  --st-ascii-3: #79cad7;
 
   --st-accent: #7ce8f2;
   --st-teal: #4ad4a0;
   --st-gold: #f0c975;
   --st-coral: #ee7478;
-  --st-slate: #7ea3c4;
-  --st-silver: #cedbe3;
-  --st-shadow: rgba(2, 7, 11, 0.62);
+  --st-slate: #89b2d6;
+  --st-silver: #d4e1e8;
+  --st-shadow: rgba(2, 7, 11, 0.72);
 
-  --st-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --st-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
   position: relative;
   width: 100%;
@@ -49,12 +49,12 @@
   box-sizing: border-box;
 }
 
-/* Vivid full-viewport GradientASCII background across the ENTIRE site */
+/* Unified continuous GradientASCII backdrop — alive on edges, calm behind copy */
 .app-sprint-telemetry .st-bg-ascii {
   position: absolute;
   inset: 0;
   z-index: 0;
-  opacity: 0.84;
+  opacity: 0.48;
   pointer-events: none;
 }
 
@@ -73,16 +73,17 @@
   z-index: 25;
 }
 
-/* Subtle localized readability scrim (keeps ASCII glowing across the full viewport) */
+/* Soft central reading veil: keeps ASCII glowing around the page while text stays razor-clear */
 .app-sprint-telemetry .st-vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 90% 80% at 50% 48%,
-      color-mix(in oklab, var(--st-bg) 32%, transparent) 0%,
-      color-mix(in oklab, var(--st-bg) 48%, transparent) 100%);
+    radial-gradient(ellipse 72% 76% at 50% 50%,
+      color-mix(in oklab, var(--st-bg) 72%, transparent) 0%,
+      color-mix(in oklab, var(--st-bg) 42%, transparent) 72%,
+      color-mix(in oklab, var(--st-bg) 18%, transparent) 100%);
 }
 
 /* Floating top-right controls (top-left stays 100% clear for Put down) */
@@ -293,9 +294,8 @@
 .app-sprint-telemetry .st-eyebrow {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.02em;
   color: var(--st-accent);
 }
 
@@ -428,9 +428,8 @@
 
 .app-sprint-telemetry .st-hero-numeral-caption {
   font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.02em;
   color: var(--st-accent);
 }
 
@@ -491,25 +490,27 @@
 .app-sprint-telemetry .st-scale-canvas-wrap {
   position: relative;
   width: 100%;
-  height: clamp(230px, 38cqh, 340px);
+  min-height: 280px;
 }
 
-/* ---------------------------------------------------------- Exhibit 02: Non-Crossing Organic Brain Map */
+.app-sprint-telemetry .st-viz-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------- Exhibit 02: Independent Parallel Timeline */
 
 .app-sprint-telemetry .st-exhibit--swarm {
-  min-height: 180cqh;
-  padding: 0;
+  min-height: 80cqh;
+  padding: 64px 0 72px;
 }
 
-.app-sprint-telemetry .st-swarm-sticky {
-  position: sticky;
-  top: 0;
-  height: 100cqh;
-  padding: 58px 0 32px;
+.app-sprint-telemetry .st-swarm-flow {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  overflow: hidden;
+  gap: 18px;
 }
 
 .app-sprint-telemetry .st-swarm-top {
@@ -532,24 +533,27 @@
   align-items: center;
   gap: 7px;
   height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--st-line);
+  padding: 0 11px;
+  border: 1px solid var(--st-line-strong);
   border-radius: 999px;
-  background: var(--st-glass);
-  backdrop-filter: blur(6px);
+  background: var(--st-glass-strong);
   color: var(--st-ink);
   font-size: 11px;
   cursor: pointer;
-  transition: border-color 160ms ease, opacity 160ms ease, background-color 160ms ease;
+  transition: border-color 150ms ease-out, opacity 150ms ease-out, background-color 150ms ease-out, transform 120ms ease-out;
+}
+
+.app-sprint-telemetry .st-roster-chip:active {
+  transform: scale(0.97);
 }
 
 .app-sprint-telemetry .st-roster-chip.is-selected {
   border-color: var(--st-accent);
-  background: color-mix(in oklab, var(--st-accent) 15%, var(--st-glass));
+  background: color-mix(in oklab, var(--st-accent) 18%, var(--st-glass-strong));
 }
 
 .app-sprint-telemetry .st-roster-chip.is-dimmed {
-  opacity: 0.34;
+  opacity: 0.36;
 }
 
 .app-sprint-telemetry .st-swatch {
@@ -569,16 +573,17 @@
 .app-sprint-telemetry .st-roster-pct {
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--st-ink-3);
+  color: var(--st-ink-2);
 }
 
+/* Dynamically sized timeline container: expands & retracts smoothly so nothing ever clips or squishes */
 .app-sprint-telemetry .st-swarm-canvas-wrap {
   position: relative;
-  flex: 1;
   width: 100%;
-  min-height: 360px;
+  min-height: 260px;
   border-top: 1px solid var(--st-line);
   border-bottom: 1px solid var(--st-line);
+  transition: height 220ms var(--st-ease);
 }
 
 /* ---------------------------------------------------------- Exhibit 03: Autonomous Engine + 240-Slat Matrix */
@@ -1125,13 +1130,13 @@
   line-height: 1.5;
   box-shadow: 0 12px 30px var(--st-shadow);
   opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 120ms ease, transform 120ms ease;
+  transform: scale(0.97);
+  transition: opacity 140ms var(--st-ease), transform 140ms var(--st-ease);
 }
 
 .app-sprint-telemetry .st-tooltip.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: scale(1);
 }
 
 .app-sprint-telemetry .st-tooltip-title {
@@ -1202,14 +1207,7 @@
   }
   .app-sprint-telemetry .st-exhibit--swarm {
     min-height: 0;
-  }
-  .app-sprint-telemetry .st-swarm-sticky {
-    position: relative;
-    height: auto;
-    padding: 58px 0 36px;
-  }
-  .app-sprint-telemetry .st-swarm-canvas-wrap {
-    height: 400px;
+    padding: 58px 0 44px;
   }
   .app-sprint-telemetry .st-file-row {
     grid-template-columns: minmax(0, 1fr) 62px 86px;
