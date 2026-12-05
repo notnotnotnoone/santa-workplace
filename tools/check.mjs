@@ -297,6 +297,9 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const base = NOEL._debug.subscriptions();
       const hits = { watch: 0, event: 0, frame: 0, resize: 0 };
+      NOEL.defineSlots([{ id: 'check-kind-default', title: 'k', owner: 'core' }]);
+      const def = NOEL.slots().find((s) => s.id === 'check-kind-default');
+      if (!def || def.kind !== 'app') out.push(`a slot without kind should default to 'app' (got ${def && def.kind})`);
       NOEL.defineSlots([{ id: 'check-probe', title: 'Check probe', owner: 'core', size: [320, 220] }]);
       NOEL.registerApp({
         id: 'check-probe',
@@ -343,9 +346,13 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
 
     // The contract must reject undeclared names.
     const mark = errors.length;
+    await page.evaluate(() => {
+      NOEL.defineSlots([{ id: 'check-bad-kind', title: 'x', owner: 'core', kind: 'widget' }]);
+      NOEL.defineSlots([{ id: 'check-bad-spot', title: 'x', owner: 'core', spot: 'app 1' }]);
+    });
     await page.evaluate(() => { NOEL.events.emit('check:undeclared'); NOEL.state.get('check.undeclared'); });
     const raised = errors.splice(mark).filter((e) => e.startsWith('[NOEL]')).length;
-    if (raised !== 2) fail('kernel', `contract enforcement raised ${raised} errors (expected 2)`);
+    if (raised !== 4) fail('kernel', `contract enforcement raised ${raised} errors (expected 4)`);
     flush('kernel');
   }
 

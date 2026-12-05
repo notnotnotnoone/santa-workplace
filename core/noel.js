@@ -101,10 +101,20 @@
   var running = {}; // id -> { win, ctx, dispose }
   var hooks = {};   // core-internal notifications (not part of the app contract)
 
+  var KINDS = ['app', 'toy', 'gadget'];
+  var SPOT = /^[a-zA-Z][a-zA-Z0-9]*$/;
+
   function defineSlots(list) {
     list.forEach(function (slot) {
       if (!/^[a-z][a-z0-9-]*$/.test(slot.id)) return fail('slot id "' + slot.id + '" must be kebab-case');
       if (slotById[slot.id]) return fail('slot "' + slot.id + '" is defined twice');
+      if (slot.kind === undefined) slot.kind = 'app';
+      if (KINDS.indexOf(slot.kind) === -1) {
+        return fail('slot "' + slot.id + '" has kind "' + slot.kind + '"; use app, toy or gadget');
+      }
+      if (slot.spot !== undefined && !SPOT.test(slot.spot)) {
+        return fail('slot "' + slot.id + '" has spot "' + slot.spot + '"; use a plain name such as app1 or sideLeft');
+      }
       slot.status = 'loading';
       slots.push(slot);
       slotById[slot.id] = slot;
