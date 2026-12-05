@@ -29,6 +29,18 @@
   --obs-pbr-snow: #eef3f9;
   --obs-pbr-snow-shade: #b8c8dc;
   --obs-moonlight: #c9d8ee;
+  /* The 3D world's sea, ice, bear, pines and the workshop lantern (all generated in code in world3d.js). */
+  --obs-ocean: #04101a;
+  --obs-ocean-scatter: #0e3346;
+  --obs-ice-glacier: #e2eff7;
+  --obs-ice-band: #8fbfd8;
+  --obs-ice-crevice: #2b9cc0;
+  --obs-ice-deep: #0f4a66;
+  --obs-bear-fur: #f0ece0;
+  --obs-bear-nose: #121417;
+  --obs-pine: #14302b;
+  --obs-pine-trunk: #2a211b;
+  --obs-lantern: #ffc368;
   --obs-feather: rgba(4, 6, 15, 0.5);
 
   position: relative;

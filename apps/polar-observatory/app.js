@@ -11,9 +11,12 @@
  * 5. Five more places to stand (Vancouver, New York, London, Tokyo, Sydney), Star Trails drawn on their own
  *    off-screen layer, and occasional Geminid meteors in clear skies.
  *
- * Around it all: animated northern lights, and at the Pole open snow-covered sea ice to the horizon in real 3D
- * (world3d.js; its snow material was made in Blender and baked: arctic-assets.js, source/arctic.blender.py). Where
- * WebGL is missing, the ground falls back to the 2D drawing in this file.
+ * Around it all: northern lights drawn on the GPU, and at the Pole a real 3D world under an open sky (world3d.js):
+ * snow hills and pressure ridges, an open bay of the Arctic Ocean with icebergs and pack ice, a polar bear on a floe,
+ * pines on a far ridge and the lantern of Santa's workshop. Its snow maps were made in Blender and baked
+ * (arctic-assets.js, source/arctic.blender.py); everything else is generated in code. You open looking out over it;
+ * the grid and hour ring only appear with the Optical chart overlay. Where WebGL is missing, the aurora and the
+ * ground fall back to the 2D drawing in this file.
  *
  * Sky time lives in ONE object, `sky` (time, sidereal time / rotation around the pole, observer, playing), so
  * core can later share it through the contract without untangling the app.
@@ -44,11 +47,13 @@
   var GEMINIDS_TO = Date.UTC(2026, 11, 20);
   var GEMINIDS_PEAK = Date.UTC(2026, 11, 14, 7);
   var TIME_LAPSE = 360;         // playing: one turn of the sky in about four minutes
-  var FOV_MIN = 20;
-  var FOV_MAX = 100;
-  var FOV_START = 80;           // a natural first-person field of view (vertical, across the shorter side)
+  var FOV_MIN = 25;
+  var FOV_MAX = 95;
+  var FOV_START = 70;           // a natural outdoor field of view (vertical, across the shorter side): no fisheye dome
   var ALT_MIN = -25;            // look down at the snow in front of you; 90 is straight up
-  var ALT_HORIZON = 6;          // where "look down to the horizon" settles: the ice in the lower half, sky above
+  var AZ_OPEN = 235;            // you open facing the open water, the bear and the icebergs (world3d.js lays them out here)
+  var ALT_OPEN = 12;            // ...looking a little up: snow, sea and ice in the lower third, the aurora above. Also where
+                                // "look down to the horizon" settles. (Higher than ~15 degrees, a 70-degree lens loses the land.)
   var NEAR = 0.02;              // anything closer to the eye plane than this is behind you
   var CORNER = { w: 80, h: 64 }; // core's put-down control lives here
   var DEC_START = Date.UTC(2026, 11, 1);
@@ -316,7 +321,7 @@
           '<div class="po-moon"><canvas width="56" height="56" aria-hidden="true"></canvas><p class="po-moon-text"></p></div>' +
           '<p class="po-badge" hidden></p>' +
           '<div class="po-controls">' +
-            '<button type="button" class="po-btn po-look" aria-label="Look down to the horizon" title="Look down to the horizon">' + ICON_HORIZON + '</button>' +
+            '<button type="button" class="po-btn po-look" aria-label="Look straight up" title="Look straight up">' + ICON_ZENITH + '</button>' +
             '<button type="button" class="po-btn po-trails" aria-pressed="false" aria-label="Star trails" title="Star trails (T)">' + ICON_TRAILS + '</button>' +
             '<button type="button" class="po-btn po-chart" aria-pressed="false" aria-label="Optical chart overlay" title="Optical chart overlay (O)">' + ICON_CHART + '</button>' +
             '<button type="button" class="po-btn po-poster" aria-label="Save a star-map poster" title="Save a star-map poster">' + ICON_POSTER + '</button>' +
@@ -389,7 +394,9 @@
       /* Palette, read once from the .app-polar-observatory rule. */
       var C = {};
       ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber', 'cloud',
-        'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow', 'pbr-snow-shade']
+        'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow', 'pbr-snow-shade',
+        'ocean', 'ocean-scatter', 'ice-glacier', 'ice-band', 'ice-crevice', 'ice-deep', 'bear-fur', 'bear-nose', 'pine',
+        'pine-trunk', 'lantern']
         .forEach(function (n) { C[n] = parseColour(ctx.token('--obs-' + n)); });
       var FONT_DISPLAY = ctx.token('--font-display') || 'serif';
       var FONT_MONO = ctx.token('--font-mono') || 'monospace';
@@ -398,7 +405,7 @@
       var W = 0;
       var H = 0;
       var dpr = 1;
-      var view = { az: 180, alt: 90, fov: FOV_START, fovTarget: FOV_START, vAz: 0, vAlt: 0 };
+      var view = { az: AZ_OPEN, alt: ALT_OPEN, fov: FOV_START, fovTarget: FOV_START, vAz: 0, vAlt: 0 };
       var scrubTarget = null;            // eased target while the scrubber is dragged
       var interacted = false;
       var startedAt = Date.now();
@@ -1276,12 +1283,11 @@
       }
 
       /* ---------------------------------------------------------------- northern lights
-       * Curtains hang in the observer's frame (azimuth and altitude), not among the stars. Each one is a run of
-       * thin vertical strips, one per degree: a sharp bright emerald lower edge, slow folds, and fine vertical rays
-       * that shoot higher where they are brightest, fading up through glacier cyan into night blue. Drawn at half
-       * the resolution on their own canvas with a light blur (soft but still striated), then added onto the sky
-       * behind the grid, constellations and stars. */
-      var AUR_SCALE = 2;
+       * Curtains hang in the observer's frame (azimuth and altitude), not among the stars: a sharp bright emerald
+       * lower edge, slow folds and fine vertical rays, fading up through glacier cyan into night blue. The live sky
+       * draws them on the GPU (world3d.js: ribbon meshes and a shader, added onto the sky behind the stars). The 2D
+       * strips below are only for the poster (drawn once, so they may take their time and soften) and for machines
+       * without WebGL (coarser, no blur). */
       var auroraCanvas = document.createElement('canvas');
       var auroraG = auroraCanvas.getContext('2d');
       var auroraSoft = document.createElement('canvas');      // the same layer, blurred (where canvas filters exist)
@@ -1325,9 +1331,10 @@
         return { x: p.x, y: p.y, ok: p.z > 0.2 };
       }
 
-      function drawAurora(strength) {
+      function drawAurora(strength, curtains, soft) {
         if (strength < 0.02) return;
-        var cw = Math.max(1, Math.ceil(W / AUR_SCALE)), ch = Math.max(1, Math.ceil(H / AUR_SCALE));
+        var sc = soft ? 2 : 3, step = soft ? 1 : 2.5, rayK = soft ? 2.3 : 0.9;
+        var cw = Math.max(1, Math.ceil(W / sc)), ch = Math.max(1, Math.ceil(H / sc));
         if (auroraCanvas.width !== cw || auroraCanvas.height !== ch) {
           auroraCanvas.width = auroraSoft.width = cw;
           auroraCanvas.height = auroraSoft.height = ch;
@@ -1335,14 +1342,13 @@
         var ag = auroraG;
         ag.setTransform(1, 0, 0, 1, 0, 0);
         ag.clearRect(0, 0, cw, ch);
-        ag.setTransform(1 / AUR_SCALE, 0, 0, 1 / AUR_SCALE, 0, 0);
+        ag.setTransform(1 / sc, 0, 0, 1 / sc, 0, 0);
         ag.globalCompositeOperation = 'lighter';
-        var curtains = sky.lat > 80 ? CURTAINS_POLE : lowCurtains();
         var tt = auroraT;
         for (var ci = 0; ci < curtains.length; ci++) {
           var c = curtains[ci];
           var prevB = null, prevT = null, prevI = 0;
-          for (var az = c.az0; az <= c.az1 + 0.001; az += 1) {
+          for (var az = c.az0; az <= c.az1 + 0.001; az += step) {
             var u = (az - c.az0) / (c.az1 - c.az0);
             var edge = clamp(Math.min(u, 1 - u) / 0.16, 0, 1);
             edge = edge * edge * (3 - 2 * edge);
@@ -1351,7 +1357,7 @@
             var fold = 0.5 + 0.5 * Math.sin(az * 0.85 + tt * 1.1 + c.ph * 3);
             fold = 0.4 + 0.6 * fold * fold;                       // slow folds: brighter sheets between darker ones
             // Fine rays: a few degrees apart, drifting slowly sideways, sharpened so most strips are dim between them.
-            var ray = 0.5 + 0.5 * Math.sin(az * 2.3 + 1.7 * Math.sin(az * 0.31 + tt * 0.4 + c.ph) + tt * 0.15);
+            var ray = 0.5 + 0.5 * Math.sin(az * rayK + 1.7 * Math.sin(az * 0.31 + tt * 0.4 + c.ph) + tt * 0.15);
             ray = ray * ray * ray;
             var tAlt = Math.min(88, bAlt + c.height * (0.62 + 0.24 * Math.sin(az * 0.11 + tt * 0.29 + c.ph) + 0.3 * ray));
             var I = strength * c.bright * edge * fold * (0.45 + 0.75 * ray);
@@ -1391,14 +1397,18 @@
           }
         }
         ag.globalCompositeOperation = 'source-over';
-        auroraSoftG.setTransform(1, 0, 0, 1, 0, 0);
-        auroraSoftG.clearRect(0, 0, cw, ch);
-        auroraSoftG.filter = 'blur(1px)';                       // about 2 screen pixels: soft, rays still read
-        auroraSoftG.drawImage(auroraCanvas, 0, 0);
-        auroraSoftG.filter = 'none';
+        var layer = auroraCanvas;
+        if (soft) {                                              // the poster only: one blur, once
+          auroraSoftG.setTransform(1, 0, 0, 1, 0, 0);
+          auroraSoftG.clearRect(0, 0, cw, ch);
+          auroraSoftG.filter = 'blur(1px)';
+          auroraSoftG.drawImage(auroraCanvas, 0, 0);
+          auroraSoftG.filter = 'none';
+          layer = auroraSoft;
+        }
         g.save();
         g.globalCompositeOperation = 'lighter';
-        g.drawImage(auroraSoft, 0, 0, W, H);
+        g.drawImage(layer, 0, 0, W, H);
         g.restore();
       }
 
@@ -1468,22 +1478,40 @@
 
       /* ---------------------------------------------------------------- the 3D world (world3d.js + Blender assets) */
       var world3d = null;
+      var worldIn = 0;                   // 0..1: the 3D world fades in over the 2D horizon when it is ready
       function startWorld3d() {
-        if (world3d || assets3d < 2 || !alive || !window.THREE || !window.THREE.GLTFLoader) return;
+        if (world3d || assets3d < 2 || !alive || !window.THREE) return;
         world3d = window.POLAR_OBSERVATORY_WORLD3D.create(window.THREE, {
           colours: C,
-          layout: { lowRidge: lowRidge }
+          layout: { lowRidge: lowRidge, bayAz: AZ_OPEN }
         });
       }
       ctx.cleanup(function () { if (world3d) world3d.dispose(); world3d = null; });
 
-      function drawWorld3d(strength) {
+      function world3dOk(part) { return !!(world3d && world3d[part] && !world3d.failed); }
+      function state3d(strength, curtains) {
+        return {
+          r: cam.r, u: cam.u, f: cam.f, S: cam.S, W: W, H: H, insetB: insetB, dpr: dpr, quality: quality3d, t: auroraT,
+          aurora: strength, curtains: curtains, storm: storm, haze: haze, moonDir: moonVec, moonLit: phase ? phase.lit : 0
+        };
+      }
+
+      /* The GPU aurora, added onto the sky (behind the grid, constellations and stars). */
+      function drawAurora3d(strength, curtains) {
+        if (strength < 0.02) return;
+        var frame = world3d.renderAurora(state3d(strength, curtains));
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.drawImage(frame, 0, 0, W, H);
+        g.restore();
+      }
+
+      function drawWorld3d(strength, curtains, alpha) {
         if (yAtAlt(12) > H + 10) return;                // looking up: the ground is out of view, so skip the GPU work
-        var frame3d = world3d.render({
-          r: cam.r, u: cam.u, f: cam.f, S: cam.S, W: W, H: H, insetB: insetB, dpr: dpr,
-          aurora: strength, storm: storm, haze: haze, moonDir: moonVec, moonLit: phase ? phase.lit : 0
-        });
-        g.drawImage(frame3d, 0, 0, W, H);
+        g.save();
+        g.globalAlpha = alpha;
+        g.drawImage(world3d.render(state3d(strength, curtains)), 0, 0, W, H);
+        g.restore();
         // A soft band of haze where the ice meets the sky, so the horizon melts away as it does in the Arctic.
         var band = Math.max(18, cam.S * Math.tan(1.6 * D2R));
         var hz = g.createLinearGradient(0, horizonY - band, 0, horizonY + band * 1.4);
@@ -1502,11 +1530,16 @@
         var hz = poster ? 0 : haze, st = poster ? 0 : storm;
         drawBackground(poster ? 0 : daylight);
         var aur = auroraStrength(poster);
-        drawAurora(aur);
-        drawGrid(C.grid, 0.32 * (1 - st * 0.7));
+        var curtains = sky.lat > 80 ? CURTAINS_POLE : lowCurtains();
+        if (!poster && world3dOk('auroraReady')) drawAurora3d(aur, curtains);
+        else drawAurora(aur, curtains, poster);
         var pole = horizon(0, sky.lat >= 0 ? Math.PI / 2 : -Math.PI / 2, sky.lst, sky.lat, [0, 0, 0]);
         var poleDist = Math.acos(clamp(pole[0] * cam.f[0] + pole[1] * cam.f[1] + pole[2] * cam.f[2], -1, 1)) * R2D;
-        drawHourRing(poleDist, C.brass, 1 - st * 0.75);
+        if (poster) {
+          // Outdoors there is no grid or ring in the sky (the Optical chart overlay adds them). The poster is a chart.
+          drawGrid(C.grid, 0.32);
+          drawHourRing(poleDist, C.brass, 1);
+        }
         var focus = poster ? -1 : focusFigure();
         if (cat) {
           projectStars();
@@ -1525,8 +1558,10 @@
         drawSun(poster ? 0 : st);
         drawMoon(st * 0.8);
         if (!poster) drawMeteors();
-        if (!poster && world3d && world3d.ready && !world3d.failed && sky.lat > 80) drawWorld3d(aur);
-        else drawWorld(aur, poster ? 0 : daylight);
+        if (!poster && world3dOk('ready') && sky.lat > 80) {
+          if (worldIn < 1) drawWorld(aur, daylight);
+          drawWorld3d(aur, curtains, worldIn);
+        } else drawWorld(aur, poster ? 0 : daylight);
         if (poster) return;
         drawWeather();
         if (chartMix > 0.01) {
@@ -1833,18 +1868,18 @@
         hintEl.classList.add('is-gone');
       }
 
-      var goAlt = null;   // a glide to this altitude (90: Polaris overhead, ALT_HORIZON: the ice), or null
+      var goAlt = null;   // a glide to this altitude (90: Polaris overhead, ALT_OPEN: the ice), or null
       var pointers = {};
       var drag = null;   // { id, x, y, startX, startY, t, moved }
       var pinch = null;  // { d, fov }
 
       ctx.on(lookBtn, 'click', function () {
-        goAlt = view.alt > 45 ? ALT_HORIZON : 90;
+        goAlt = view.alt > 45 ? ALT_OPEN : 90;
         view.vAz = 0; view.vAlt = 0;
         firstTouch();
       });
       /* The button offers the other view: the horizon while you face the sky, Polaris while you face the ice. */
-      var lookDown = true;
+      var lookDown = false;              // you open looking out, so the button first offers Polaris overhead
       function markLook() {
         var down = view.alt > 45;
         if (down === lookDown) return;
@@ -1977,12 +2012,30 @@
       });
 
       /* ---------------------------------------------------------------- loop */
+      /* Adaptive 3D resolution: if frames run slow (an old laptop, a busy GPU), the 3D layers render with fewer
+       * pixels until 60 fps holds again, then step back up when there is room. The sky's own canvas is unchanged. */
+      var quality3d = 1, frameAvg = 1 / 60, qualityAt = 0;
+      function adaptQuality(dt) {
+        if (!world3d || !world3d.ready || dt <= 0 || dt > 0.1) return;
+        frameAvg += (dt - frameAvg) * 0.05;
+        if (t - qualityAt < 1.5) return;
+        if (frameAvg > 1 / 52 && quality3d > 0.55) { quality3d = Math.max(0.55, quality3d - 0.15); qualityAt = t; }
+        else if (frameAvg < 1 / 58.5 && quality3d < 1 && t - qualityAt > 6) { quality3d = Math.min(1, quality3d + 0.1); qualityAt = t; }
+      }
+
       ctx.frame(function (dt) {
         dt = Math.min(dt, 0.05);
         t += dt;
+        adaptQuality(dt);
         if (!calm) auroraT += dt;
-        if (!world3d && Date.now() - startedAt > 900) startWorld3d();
-        if (world3d && !world3d.ready && !world3d.failed) world3d.step();
+        if (!world3d && Date.now() - startedAt > 120) startWorld3d();
+        if (world3d && !world3d.ready && !world3d.failed) {
+          // Build the 3D world in slices of about 10 ms per frame, so the sky keeps moving while it comes together.
+          var b0 = performance.now();
+          do { world3d.step(); } while (!world3d.ready && !world3d.failed && performance.now() - b0 < 10);
+          if (world3d.ready) worldIn = calm ? 1 : 0;
+        }
+        if (worldIn < 1) worldIn = Math.min(1, worldIn + dt / 0.5);
         if (scrubTarget !== null) {
           // Ease toward the scrubber so dragging it feels smooth rather than steppy.
           sky.time += (scrubTarget - sky.time) * (1 - Math.exp(-dt * 14));
