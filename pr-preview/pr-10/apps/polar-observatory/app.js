@@ -11,6 +11,10 @@
  * 5. Five more places to stand (Vancouver, New York, London, Tokyo, Sydney), Star Trails drawn on their own
  *    off-screen layer, and occasional Geminid meteors in clear skies.
  *
+ * Around it all: animated northern lights, and at the Pole open snow-covered sea ice to the horizon in real 3D
+ * (world3d.js; its snow material was made in Blender and baked: arctic-assets.js, source/arctic.blender.py). Where
+ * WebGL is missing, the ground falls back to the 2D drawing in this file.
+ *
  * Sky time lives in ONE object, `sky` (time, sidereal time / rotation around the pole, observer, playing), so
  * core can later share it through the contract without untangling the app.
  *
@@ -40,9 +44,12 @@
   var GEMINIDS_TO = Date.UTC(2026, 11, 20);
   var GEMINIDS_PEAK = Date.UTC(2026, 11, 14, 7);
   var TIME_LAPSE = 360;         // playing: one turn of the sky in about four minutes
-  var FOV_MIN = 25;
-  var FOV_MAX = 105;
-  var FOV_START = 96;
+  var FOV_MIN = 20;
+  var FOV_MAX = 100;
+  var FOV_START = 80;           // a natural first-person field of view (vertical, across the shorter side)
+  var ALT_MIN = -25;            // look down at the snow in front of you; 90 is straight up
+  var ALT_HORIZON = 6;          // where "look down to the horizon" settles: the ice in the lower half, sky above
+  var NEAR = 0.02;              // anything closer to the eye plane than this is behind you
   var CORNER = { w: 80, h: 64 }; // core's put-down control lives here
   var DEC_START = Date.UTC(2026, 11, 1);
   var DEC_END = Date.UTC(2027, 0, 1);
@@ -259,6 +266,7 @@
   var ICON_PAUSE = icon('<path d="M4.5 2.5v9M9.5 2.5v9"/>');
   var ICON_PLAY = icon('<path d="M4 2.5l7 4.5-7 4.5z"/>');
   var ICON_ZENITH = icon('<circle cx="7" cy="7" r="4.5"/><path d="M7 1v2.5M7 10.5V13M1 7h2.5M10.5 7H13"/>');
+  var ICON_HORIZON = icon('<path d="M1.5 10.5h11M7 2v5.5M4.6 5.2L7 7.6l2.4-2.4"/>');
   var ICON_CHART = icon('<circle cx="7" cy="7" r="5.5"/><path d="M3.5 9.5l2.5-3 2.5 1.5 2-3"/><circle cx="3.5" cy="9.5" r=".6"/><circle cx="6" cy="6.5" r=".6"/><circle cx="8.5" cy="8" r=".6"/><circle cx="10.5" cy="5" r=".6"/>');
   var ICON_TRAILS = icon('<path d="M2.5 7a4.5 4.5 0 0 1 4.5-4.5M4.5 7A2.5 2.5 0 0 1 7 4.5M11.5 7A4.5 4.5 0 0 1 7 11.5"/><circle cx="7" cy="7" r=".8"/>');
   var ICON_CHEVRON = '<svg class="po-chevron" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg>';
@@ -308,7 +316,7 @@
           '<div class="po-moon"><canvas width="56" height="56" aria-hidden="true"></canvas><p class="po-moon-text"></p></div>' +
           '<p class="po-badge" hidden></p>' +
           '<div class="po-controls">' +
-            '<button type="button" class="po-btn po-zenith" aria-label="Look straight up" title="Look straight up" hidden>' + ICON_ZENITH + '</button>' +
+            '<button type="button" class="po-btn po-look" aria-label="Look down to the horizon" title="Look down to the horizon">' + ICON_HORIZON + '</button>' +
             '<button type="button" class="po-btn po-trails" aria-pressed="false" aria-label="Star trails" title="Star trails (T)">' + ICON_TRAILS + '</button>' +
             '<button type="button" class="po-btn po-chart" aria-pressed="false" aria-label="Optical chart overlay" title="Optical chart overlay (O)">' + ICON_CHART + '</button>' +
             '<button type="button" class="po-btn po-poster" aria-label="Save a star-map poster" title="Save a star-map poster">' + ICON_POSTER + '</button>' +
@@ -351,7 +359,7 @@
       var screenG = canvas.getContext('2d');
       var g = screenG;                     // the context being drawn into (the screen, or a poster)
       var timeEl = $('.po-time');
-      var zenithBtn = $('.po-zenith');
+      var lookBtn = $('.po-look');
       var chartBtn = $('.po-chart');
       var trailsBtn = $('.po-trails');
       var whereSelect = $('.po-where select');
@@ -375,12 +383,13 @@
       var errorEl = $('.po-error');
 
       hintEl.textContent = touch
-        ? 'Drag to look around, pinch to zoom, tap a star.'
-        : 'Drag to look around, scroll to zoom, click a star.';
+        ? 'Drag to look around and down at the ice, pinch to zoom, tap a star.'
+        : 'Drag to look around and down at the ice, scroll to zoom, click a star.';
 
       /* Palette, read once from the .app-polar-observatory rule. */
       var C = {};
-      ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber', 'cloud']
+      ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber', 'cloud',
+        'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow', 'pbr-snow-shade']
         .forEach(function (n) { C[n] = parseColour(ctx.token('--obs-' + n)); });
       var FONT_DISPLAY = ctx.token('--font-display') || 'serif';
       var FONT_MONO = ctx.token('--font-mono') || 'monospace';
@@ -403,6 +412,7 @@
       var haze = 0;                      // 0..1, snow
       var storm = 0;                     // 0..1, blizzard
       var t = 0;                         // seconds since mount, for drifting cloud and snow
+      var auroraT = 0;                   // the aurora's own clock (stands still under reduced motion)
       var posterOpen = false;
       var posterUrl = null;
       var daylight = 0;                  // 0 night .. 1 full day, from the Sun's altitude
@@ -510,15 +520,19 @@
         });
       }
 
-      if (window.POLAR_OBSERVATORY_CATALOG) {
-        useCatalog(window.POLAR_OBSERVATORY_CATALOG);
-      } else {
+      /* Classic <script> tags, loaded once: they work from file:// with no fetch. done(true) once the global exists. */
+      function loadScript(file, globalName, done) {
+        if (window[globalName]) { done(true); return; }
         var script = document.createElement('script');
-        script.src = 'apps/' + ID + '/catalog.js';
-        script.onload = function () { useCatalog(window.POLAR_OBSERVATORY_CATALOG); };
-        script.onerror = function () { useCatalog(null); };
+        script.src = 'apps/' + ID + '/' + file;
+        script.onload = function () { if (alive) done(!!window[globalName]); };
+        script.onerror = function () { if (alive) done(false); };
         root.appendChild(script);
       }
+      loadScript('catalog.js', 'POLAR_OBSERVATORY_CATALOG', function (ok) { useCatalog(ok ? window.POLAR_OBSERVATORY_CATALOG : null); });
+      var assets3d = 0;                  // world3d.js and arctic-assets.js: 2 when both are in
+      loadScript('world3d.js', 'POLAR_OBSERVATORY_WORLD3D', function (ok) { if (ok) assets3d++; });
+      loadScript('arctic-assets.js', 'POLAR_OBSERVATORY_ARCTIC', function (ok) { if (ok) assets3d++; });
 
       /* ---------------------------------------------------------------- projection (stereographic) */
       var cam = { f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], S: 1, cx: 0, cy: 0 };
@@ -530,7 +544,7 @@
         cam.f[0] = ca * sz; cam.f[1] = ca * cz; cam.f[2] = sa;
         cam.r[0] = cz; cam.r[1] = -sz; cam.r[2] = 0;
         cam.u[0] = -sz * sa; cam.u[1] = -cz * sa; cam.u[2] = ca;
-        cam.S = (Math.min(W, H) / 2) / (2 * Math.tan(view.fov * D2R / 4));
+        cam.S = (Math.min(W, H) / 2) / Math.tan(view.fov * D2R / 2);   // focal length in pixels
         cam.cx = W / 2;
         cam.cy = (H - insetB) / 2;
       }
@@ -540,7 +554,7 @@
         var x = v[0] * cam.r[0] + v[1] * cam.r[1] + v[2] * cam.r[2];
         var y = v[0] * cam.u[0] + v[1] * cam.u[1] + v[2] * cam.u[2];
         var z = v[0] * cam.f[0] + v[1] * cam.f[1] + v[2] * cam.f[2];
-        var k = 2 / (1 + Math.max(z, -0.95));
+        var k = 1 / Math.max(z, NEAR);                 // perspective: straight lines stay straight
         P.x = cam.cx + x * k * cam.S;
         P.y = cam.cy - y * k * cam.S;
         P.z = z;
@@ -676,7 +690,7 @@
         }
         setNight(sky.time);
         markJumps();
-        goZenith = true;
+        goAlt = 90;
         view.vAz = 0; view.vAlt = 0;
         clearTrails();
         picked = null;
@@ -792,7 +806,7 @@
               var o = (i * (TRAIL_SEGS + 1) + k) * 3;
               var pp = project(v);
               trailPts[o] = pp.x; trailPts[o + 1] = pp.y;
-              trailPts[o + 2] = v[2] > -0.005 && pp.z > -0.2 ? 1 : 0;
+              trailPts[o + 2] = v[2] > -0.005 && pp.z > NEAR ? 1 : 0;
             }
           }
         }
@@ -826,52 +840,37 @@
         var pen = false;
         for (var i = 0; i <= count; i++) {
           var p = sample(i);
-          if (p.z < -0.2) { pen = false; continue; }
+          if (p.z < NEAR) { pen = false; continue; }
           if (!pen) { g.moveTo(p.x, p.y); pen = true; } else g.lineTo(p.x, p.y);
         }
       }
 
-      function circleThrough(a, b, c) {
-        var d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
-        if (Math.abs(d) < 1e-6) return null;
-        var a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y;
-        var x = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d;
-        var y = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d;
-        return { x: x, y: y, r: Math.hypot(a.x - x, a.y - y) };
+      /* With no roll, the horizon is a level line across the screen. Its height comes from how far you look up. */
+      var horizonY = 0;
+      function horizonAt() {
+        var t = Math.tan(clamp(view.alt, -89.5, 89.5) * D2R);
+        return cam.cy + t * cam.S;
+      }
+      /* Screen height of the point straight ahead at a given altitude (deg), for vertical gradients. */
+      function yAtAlt(alt) {
+        var d = clamp(view.alt - alt, -89.5, 89.5);
+        return cam.cy + Math.tan(d * D2R) * cam.S;
       }
 
-      var horizonCircle = null;
       function skyColour(k) { return k > 0.01 ? css(mix(C.sky, C.day, k), 1) : css(C.sky, 1); }
       function drawBackground(dayK) {
-        // The horizon is a circle in this projection; the ground is everything outside it.
-        var pts = [0, 120, 240].map(function (az) {
-          var p = project([Math.sin(az * D2R), Math.cos(az * D2R), 0]);
-          return { x: p.x, y: p.y };
-        });
-        var hc = circleThrough(pts[0], pts[1], pts[2]);
-        horizonCircle = hc;
-        var zen = project([0, 0, 1]);
-        if (hc && [[0, 0], [W, 0], [0, H], [W, H]].every(function (c) {
-          return Math.hypot(c[0] - hc.x, c[1] - hc.y) < hc.r * 0.72;
-        })) {
-          g.fillStyle = skyColour(dayK);          // horizon far off-screen: the sky is one even colour here
+        horizonY = horizonAt();
+        var top = skyColour(dayK);
+        if (horizonY > H + 0.6 * H) {                  // looking well up: one even night sky
+          g.fillStyle = top;
           g.fillRect(0, 0, W, H);
           return;
         }
-        g.fillStyle = css(C.ground, 1);
-        g.fillRect(0, 0, W, H);
-        if (!hc) return;
-        var gr = g.createRadialGradient(zen.x, zen.y, 0, hc.x, hc.y, hc.r);
-        gr.addColorStop(0, skyColour(dayK));
-        gr.addColorStop(0.72, skyColour(dayK));
-        gr.addColorStop(1, css(C['sky-horizon'], 1));
-        g.beginPath();
-        g.arc(hc.x, hc.y, hc.r, 0, Math.PI * 2);
+        var gr = g.createLinearGradient(0, yAtAlt(35), 0, horizonY);
+        gr.addColorStop(0, top);
+        gr.addColorStop(1, css(dayK > 0.01 ? mix(C['sky-horizon'], C.day, dayK) : C['sky-horizon'], 1));
         g.fillStyle = gr;
-        g.fill();
-        g.lineWidth = 1;
-        g.strokeStyle = css(C.brass, 0.28);
-        g.stroke();
+        g.fillRect(0, 0, W, H);
       }
 
       function drawGrid(colour, alpha) {
@@ -948,7 +947,7 @@
       }
 
       function visible(i) {
-        return pz[i] > -0.2 && pAlt[i] > -0.01 && px[i] > -40 && px[i] < W + 40 && py[i] > -40 && py[i] < H + 40;
+        return pz[i] > NEAR && pAlt[i] > -0.01 && px[i] > -40 && px[i] < W + 40 && py[i] > -40 && py[i] < H + 40;
       }
 
       /* Constellation figures. style: 'brass' (normal) or 'chart' (etched on the glass, over the cloud). */
@@ -964,7 +963,7 @@
             var pl = fig.lines[l];
             for (var j = 1; j < pl.length; j++) {
               var a = pl[j - 1], b = pl[j];
-              if (!(pz[a] > -0.2 && pz[b] > -0.2 && pAlt[a] > -0.01 && pAlt[b] > -0.01)) continue;
+              if (!(pz[a] > NEAR && pz[b] > NEAR && pAlt[a] > -0.01 && pAlt[b] > -0.01)) continue;
               var dx = px[b] - px[a], dy = py[b] - py[a];
               var len = Math.hypot(dx, dy);
               if (len < gap * 2.5) continue;
@@ -1068,7 +1067,7 @@
         horizon(phase.moon.ra, phase.moon.dec, sky.lst, sky.lat, moonVec);
         if (moonVec[2] < -0.005) return;
         var p = project(moonVec);
-        if (p.z < -0.2) return;
+        if (p.z < NEAR) return;
         var x = p.x, y = p.y;
         // The lit side points along the great circle toward the Sun.
         var su = phase.sun;
@@ -1120,9 +1119,8 @@
           // An icy veil, thicker toward the horizon.
           g.fillStyle = css(C.muted, 0.06 * haze);
           g.fillRect(0, 0, W, H);
-          if (horizonCircle) {
-            var hc = horizonCircle;
-            var gr = g.createRadialGradient(hc.x, hc.y, hc.r * 0.55, hc.x, hc.y, hc.r * 1.02);
+          if (horizonY < H + 0.6 * H) {
+            var gr = g.createLinearGradient(0, yAtAlt(20), 0, horizonY);
             gr.addColorStop(0, css(C.muted, 0));
             gr.addColorStop(1, css(C.muted, 0.2 * haze));
             g.fillStyle = gr;
@@ -1173,7 +1171,7 @@
         horizon(phase.sun.ra, phase.sun.dec, sky.lst, sky.lat, sunVec);
         if (sunVec[2] < -0.01) return;
         var p = project(sunVec);
-        if (p.z < -0.2) return;
+        if (p.z < NEAR) return;
         var r = Math.max(11, 0.27 * D2R * cam.S * 2);
         g.save();
         g.globalAlpha = 1 - dim * 0.85;
@@ -1228,7 +1226,7 @@
         horizon(Math.atan2(y, x), Math.asin(clamp(z, -1, 1)), sky.lst, sky.lat, mv3);
         if (mv3[2] < 0) return null;
         var p = project(mv3);
-        return p.z < -0.2 ? null : { x: p.x, y: p.y };
+        return p.z < NEAR ? null : { x: p.x, y: p.y };
       }
 
       function drawMeteors() {
@@ -1277,12 +1275,234 @@
         nextMeteor = mean * (0.5 + Math.random());
       }
 
+      /* ---------------------------------------------------------------- northern lights
+       * Curtains hang in the observer's frame (azimuth and altitude), not among the stars. Each one is a run of
+       * thin vertical strips, one per degree: a sharp bright emerald lower edge, slow folds, and fine vertical rays
+       * that shoot higher where they are brightest, fading up through glacier cyan into night blue. Drawn at half
+       * the resolution on their own canvas with a light blur (soft but still striated), then added onto the sky
+       * behind the grid, constellations and stars. */
+      var AUR_SCALE = 2;
+      var auroraCanvas = document.createElement('canvas');
+      var auroraG = auroraCanvas.getContext('2d');
+      var auroraSoft = document.createElement('canvas');      // the same layer, blurred (where canvas filters exist)
+      var auroraSoftG = auroraSoft.getContext('2d');
+      var CURTAINS_POLE = [
+        { az0: 190, az1: 350, base: 18, amp: 7, height: 38, bright: 1, ph: 0.3 },
+        { az0: 10, az1: 165, base: 30, amp: 6, height: 30, bright: 0.9, ph: 2.1 },
+        { az0: 245, az1: 435, base: 50, amp: 3.5, height: 22, bright: 0.8, ph: 4 },
+        { az0: 95, az1: 235, base: 64, amp: 2, height: 14, bright: 0.65, ph: 5.2 },
+        { az0: 150, az1: 300, base: 9, amp: 3, height: 18, bright: 0.55, ph: 1.4 }
+      ];
+
+      function lowCurtains() {
+        var c = sky.lat >= 0 ? 0 : 180;   // toward the nearer pole, low over the horizon
+        return [
+          { az0: c - 75, az1: c + 75, base: 6, amp: 3, height: 22, bright: 1, ph: 1 },
+          { az0: c - 45, az1: c + 55, base: 13, amp: 4, height: 16, bright: 0.6, ph: 3 }
+        ];
+      }
+
+      /* Strongest at the Pole, faint in the south; dimmed by daylight, snow haze and blizzard cloud. */
+      function auroraStrength(poster) {
+        var latK = clamp((Math.abs(sky.lat) - 30) / 50, 0.15, 1);
+        if (poster) return latK;
+        return latK * (1 - daylight * 0.95) * (1 - storm * 0.9) * (1 - haze * 0.5);
+      }
+
+      function hz(az, alt, out) {
+        var a = alt * D2R, z = az * D2R;
+        out[0] = Math.cos(a) * Math.sin(z);
+        out[1] = Math.cos(a) * Math.cos(z);
+        out[2] = Math.sin(a);
+        return out;
+      }
+
+      var hv = [0, 0, 0];
+      function screenAt(az, alt) {
+        var p = project(hz(az, alt, hv));
+        // Shapes on the horizon and in the aurora only use points within about 78 degrees of where you look:
+        // still off-screen at any zoom, but never so far to the side that a polygon gets flung across the sky.
+        return { x: p.x, y: p.y, ok: p.z > 0.2 };
+      }
+
+      function drawAurora(strength) {
+        if (strength < 0.02) return;
+        var cw = Math.max(1, Math.ceil(W / AUR_SCALE)), ch = Math.max(1, Math.ceil(H / AUR_SCALE));
+        if (auroraCanvas.width !== cw || auroraCanvas.height !== ch) {
+          auroraCanvas.width = auroraSoft.width = cw;
+          auroraCanvas.height = auroraSoft.height = ch;
+        }
+        var ag = auroraG;
+        ag.setTransform(1, 0, 0, 1, 0, 0);
+        ag.clearRect(0, 0, cw, ch);
+        ag.setTransform(1 / AUR_SCALE, 0, 0, 1 / AUR_SCALE, 0, 0);
+        ag.globalCompositeOperation = 'lighter';
+        var curtains = sky.lat > 80 ? CURTAINS_POLE : lowCurtains();
+        var tt = auroraT;
+        for (var ci = 0; ci < curtains.length; ci++) {
+          var c = curtains[ci];
+          var prevB = null, prevT = null, prevI = 0;
+          for (var az = c.az0; az <= c.az1 + 0.001; az += 1) {
+            var u = (az - c.az0) / (c.az1 - c.az0);
+            var edge = clamp(Math.min(u, 1 - u) / 0.16, 0, 1);
+            edge = edge * edge * (3 - 2 * edge);
+            var wave = Math.sin(az * 0.07 + tt * 0.22 + c.ph) + 0.5 * Math.sin(az * 0.19 - tt * 0.37 + c.ph * 2);
+            var bAlt = c.base + c.amp * wave;
+            var fold = 0.5 + 0.5 * Math.sin(az * 0.85 + tt * 1.1 + c.ph * 3);
+            fold = 0.4 + 0.6 * fold * fold;                       // slow folds: brighter sheets between darker ones
+            // Fine rays: a few degrees apart, drifting slowly sideways, sharpened so most strips are dim between them.
+            var ray = 0.5 + 0.5 * Math.sin(az * 2.3 + 1.7 * Math.sin(az * 0.31 + tt * 0.4 + c.ph) + tt * 0.15);
+            ray = ray * ray * ray;
+            var tAlt = Math.min(88, bAlt + c.height * (0.62 + 0.24 * Math.sin(az * 0.11 + tt * 0.29 + c.ph) + 0.3 * ray));
+            var I = strength * c.bright * edge * fold * (0.45 + 0.75 * ray);
+            var B = screenAt(az, bAlt), T = screenAt(az, tAlt);
+            if (prevB && prevB.ok && B.ok && prevT.ok && T.ok && I + prevI > 0.01) {
+              var minX = Math.min(prevB.x, B.x, prevT.x, T.x), maxX = Math.max(prevB.x, B.x, prevT.x, T.x);
+              var minY = Math.min(prevB.y, B.y, prevT.y, T.y), maxY = Math.max(prevB.y, B.y, prevT.y, T.y);
+              if (maxX > 0 && minX < W && maxY > 0 && minY < H) {
+                var a = (I + prevI) / 2;
+                // Run the gradient square to this strip's own hem (not straight up the screen), so the bright lower
+                // edge follows a slanting curtain smoothly instead of breaking into steps from strip to strip.
+                var mx = (prevB.x + B.x) / 2, my = (prevB.y + B.y) / 2;
+                var tx = (prevT.x + T.x) / 2 - mx, ty = (prevT.y + T.y) / 2 - my;
+                var ex = B.x - prevB.x, ey = B.y - prevB.y, el = Math.hypot(ex, ey);
+                if (el > 0.5) {
+                  var nx = -ey / el, ny = ex / el, d = tx * nx + ty * ny;
+                  if (Math.abs(d) > 1) { tx = nx * d; ty = ny * d; }
+                }
+                var gr = ag.createLinearGradient(mx, my, mx + tx, my + ty);
+                gr.addColorStop(0, css(C.aurora, 0));
+                gr.addColorStop(0.035, css(C.aurora, 0.78 * a));     // the sharp bright lower hem
+                gr.addColorStop(0.2, css(C.aurora, 0.4 * a));
+                gr.addColorStop(0.5, css(C['aurora-cyan'], 0.19 * a));
+                gr.addColorStop(0.8, css(C['aurora-deep'], 0.08 * a));
+                gr.addColorStop(1, css(C['aurora-deep'], 0));
+                ag.fillStyle = gr;
+                ag.beginPath();
+                ag.moveTo(prevB.x, prevB.y);
+                ag.lineTo(B.x, B.y);
+                ag.lineTo(T.x, T.y);
+                ag.lineTo(prevT.x, prevT.y);
+                ag.closePath();
+                ag.fill();
+              }
+            }
+            prevB = B; prevT = T; prevI = I;
+          }
+        }
+        ag.globalCompositeOperation = 'source-over';
+        auroraSoftG.setTransform(1, 0, 0, 1, 0, 0);
+        auroraSoftG.clearRect(0, 0, cw, ch);
+        auroraSoftG.filter = 'blur(1px)';                       // about 2 screen pixels: soft, rays still read
+        auroraSoftG.drawImage(auroraCanvas, 0, 0);
+        auroraSoftG.filter = 'none';
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.drawImage(auroraSoft, 0, 0, W, H);
+        g.restore();
+      }
+
+      /* ---------------------------------------------------------------- the 2D horizon (fallback without WebGL)
+       * Laid out in degrees of azimuth and altitude and projected through the same camera as the sky. */
+
+      /* The far edge of the sea ice: a low, gentle line (degrees above the horizon). */
+      function lowRidge(az) {
+        var r = az * D2R;
+        return 0.18 + 0.1 * Math.sin(r * 3 + 0.4) + 0.06 * Math.sin(r * 7 + 1.3);
+      }
+      function cityRidge(az) {
+        var r = az * D2R;
+        return 1.4 + 0.8 * Math.sin(r * 2 + 1) + 0.4 * Math.sin(r * 9 + 0.2);
+      }
+      /* A band from a ridge line down to bottomAlt, filled, with an optional rim of light along its top. */
+      function drawBand(topFn, bottomAlt, step, from, to, fill, rim, rimAlpha) {
+        var runs = [], run = [];
+        for (var az = from; az <= to + 0.001; az += step) {
+          var top = screenAt(az, topFn(az)), bot = screenAt(az, typeof bottomAlt === 'function' ? bottomAlt(az) : bottomAlt);
+          if (top.ok && bot.ok) run.push([top, bot]);
+          else if (run.length) { runs.push(run); run = []; }
+        }
+        if (run.length) runs.push(run);
+        for (var r = 0; r < runs.length; r++) {
+          var pts = runs[r];
+          if (pts.length < 2) continue;
+          g.beginPath();
+          g.moveTo(pts[0][0].x, pts[0][0].y);
+          for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0].x, pts[i][0].y);
+          for (var j = pts.length - 1; j >= 0; j--) g.lineTo(pts[j][1].x, pts[j][1].y);
+          g.closePath();
+          g.fillStyle = fill;
+          g.fill();
+          if (rim && rimAlpha > 0.01) {
+            g.beginPath();
+            g.moveTo(pts[0][0].x, pts[0][0].y);
+            for (var k = 1; k < pts.length; k++) g.lineTo(pts[k][0].x, pts[k][0].y);
+            g.lineWidth = 1;
+            g.strokeStyle = css(rim, rimAlpha);
+            g.stroke();
+          }
+        }
+      }
+
+      function drawWorld(strength, dayK) {
+        if (yAtAlt(10) > H + 10) return;               // the horizon and everything on it is below the view
+        var pole = sky.lat > 80;
+        var dayMix = function (col, k) { return dayK > 0.01 ? mix(col, C.day, dayK * (k || 0.45)) : col; };
+        // The ground: snow, faintly lit by the aurora near the horizon, darkening toward your feet.
+        var near = dayMix(mix(pole ? C.snow : C['snow-far'], C.aurora, (pole ? 0.06 : 0.02) * strength));
+        var hy = Math.max(-10, horizonY);
+        if (hy < H + 10) {
+          var gr = g.createLinearGradient(0, horizonY, 0, Math.max(horizonY + 1, yAtAlt(-35)));
+          gr.addColorStop(0, css(near, 1));
+          gr.addColorStop(0.55, css(mix(near, C.ground, 0.3), 1));
+          gr.addColorStop(1, css(dayMix(mix(near, C.ground, 0.55)), 1));
+          g.fillStyle = gr;
+          g.fillRect(-10, hy, W + 20, H + 10 - hy);
+        }
+        if (!pole) {
+          drawBand(cityRidge, -1, 1, 0, 360, css(dayMix(mix(C['snow-far'], C.ground, 0.5)), 1), C.muted, 0.08);
+          return;
+        }
+        drawBand(lowRidge, -0.6, 1, 0, 360, css(dayMix(C['snow-far']), 1), C.aurora, 0.12 * strength + 0.03);
+      }
+
+      /* ---------------------------------------------------------------- the 3D world (world3d.js + Blender assets) */
+      var world3d = null;
+      function startWorld3d() {
+        if (world3d || assets3d < 2 || !alive || !window.THREE || !window.THREE.GLTFLoader) return;
+        world3d = window.POLAR_OBSERVATORY_WORLD3D.create(window.THREE, {
+          colours: C,
+          layout: { lowRidge: lowRidge }
+        });
+      }
+      ctx.cleanup(function () { if (world3d) world3d.dispose(); world3d = null; });
+
+      function drawWorld3d(strength) {
+        if (yAtAlt(12) > H + 10) return;                // looking up: the ground is out of view, so skip the GPU work
+        var frame3d = world3d.render({
+          r: cam.r, u: cam.u, f: cam.f, S: cam.S, W: W, H: H, insetB: insetB, dpr: dpr,
+          aurora: strength, storm: storm, haze: haze, moonDir: moonVec, moonLit: phase ? phase.lit : 0
+        });
+        g.drawImage(frame3d, 0, 0, W, H);
+        // A soft band of haze where the ice meets the sky, so the horizon melts away as it does in the Arctic.
+        var band = Math.max(18, cam.S * Math.tan(1.6 * D2R));
+        var hz = g.createLinearGradient(0, horizonY - band, 0, horizonY + band * 1.4);
+        var veil = mix(C['sky-horizon'], C.moonlight, 0.22);
+        hz.addColorStop(0, css(veil, 0));
+        hz.addColorStop(0.45, css(veil, 0.55 * (1 - storm * 0.5)));
+        hz.addColorStop(1, css(veil, 0));
+        g.fillStyle = hz;
+        g.fillRect(0, horizonY - band, W, band * 2.4);
+      }
+
       /* The sky itself. Shared by the screen and the poster (the poster asks for a clear sky). */
       function drawSky(poster) {
         updateCamera();
         sky.lst = wrap360(gmst(julian(sky.time)) + sky.lon);
         var hz = poster ? 0 : haze, st = poster ? 0 : storm;
         drawBackground(poster ? 0 : daylight);
+        var aur = auroraStrength(poster);
+        drawAurora(aur);
         drawGrid(C.grid, 0.32 * (1 - st * 0.7));
         var pole = horizon(0, sky.lat >= 0 ? Math.PI / 2 : -Math.PI / 2, sky.lst, sky.lat, [0, 0, 0]);
         var poleDist = Math.acos(clamp(pole[0] * cam.f[0] + pole[1] * cam.f[1] + pole[2] * cam.f[2], -1, 1)) * R2D;
@@ -1305,6 +1525,8 @@
         drawSun(poster ? 0 : st);
         drawMoon(st * 0.8);
         if (!poster) drawMeteors();
+        if (!poster && world3d && world3d.ready && !world3d.failed && sky.lat > 80) drawWorld3d(aur);
+        else drawWorld(aur, poster ? 0 : daylight);
         if (poster) return;
         drawWeather();
         if (chartMix > 0.01) {
@@ -1611,12 +1833,27 @@
         hintEl.classList.add('is-gone');
       }
 
-      var goZenith = false;
+      var goAlt = null;   // a glide to this altitude (90: Polaris overhead, ALT_HORIZON: the ice), or null
       var pointers = {};
       var drag = null;   // { id, x, y, startX, startY, t, moved }
       var pinch = null;  // { d, fov }
 
-      ctx.on(zenithBtn, 'click', function () { goZenith = true; view.vAz = 0; view.vAlt = 0; firstTouch(); });
+      ctx.on(lookBtn, 'click', function () {
+        goAlt = view.alt > 45 ? ALT_HORIZON : 90;
+        view.vAz = 0; view.vAlt = 0;
+        firstTouch();
+      });
+      /* The button offers the other view: the horizon while you face the sky, Polaris while you face the ice. */
+      var lookDown = true;
+      function markLook() {
+        var down = view.alt > 45;
+        if (down === lookDown) return;
+        lookDown = down;
+        var label = down ? 'Look down to the horizon' : 'Look straight up';
+        lookBtn.innerHTML = down ? ICON_HORIZON : ICON_ZENITH;
+        lookBtn.setAttribute('aria-label', label);
+        lookBtn.title = label;
+      }
 
       function pointerCount() { return Object.keys(pointers).length; }
 
@@ -1630,7 +1867,7 @@
         if (pointerCount() === 1) {
           drag = { id: e.pointerId, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, t: performance.now(), moved: false };
           view.vAz = 0; view.vAlt = 0;
-          goZenith = false;
+          goAlt = null;
         } else {
           var ids = Object.keys(pointers);
           var a = pointers[ids[0]], b = pointers[ids[1]];
@@ -1663,7 +1900,7 @@
             var dt = Math.max(1, now - drag.t) / 1000;
             var dAz = panAz(dx), dAlt = dy * degPerPx();
             view.az = wrap360(view.az + dAz);
-            view.alt = clamp(view.alt + dAlt, 5, 90);
+            view.alt = clamp(view.alt + dAlt, ALT_MIN, 90);
             // Smoothed release velocity, degrees per second.
             view.vAz = view.vAz * 0.6 + (dAz / dt) * 0.4;
             view.vAlt = view.vAlt * 0.6 + (dAlt / dt) * 0.4;
@@ -1713,8 +1950,8 @@
 
       function degPerPx() { return view.fov / Math.min(W, H); }
       function panAz(dx) {
-        // Near the zenith a sideways drag twists the eyepiece; nearer the horizon it turns you around.
-        return -dx * degPerPx() / Math.max(Math.cos(view.alt * D2R), 0.55);
+        // First person: a sideways drag always turns you round where you stand.
+        return -dx * degPerPx();
       }
 
       // Keyboard (only while the observatory has focus, never while typing). Escape is core's: never handled here.
@@ -1725,10 +1962,10 @@
         var step = view.fov * 0.04;
         var used = true;
         switch (e.key) {
-          case 'ArrowLeft': view.az = wrap360(view.az - step / Math.max(Math.cos(view.alt * D2R), 0.55)); break;
-          case 'ArrowRight': view.az = wrap360(view.az + step / Math.max(Math.cos(view.alt * D2R), 0.55)); break;
-          case 'ArrowUp': view.alt = clamp(view.alt + step, 5, 90); break;
-          case 'ArrowDown': view.alt = clamp(view.alt - step, 5, 90); break;
+          case 'ArrowLeft': view.az = wrap360(view.az - step); break;
+          case 'ArrowRight': view.az = wrap360(view.az + step); break;
+          case 'ArrowUp': view.alt = clamp(view.alt + step, ALT_MIN, 90); break;
+          case 'ArrowDown': view.alt = clamp(view.alt - step, ALT_MIN, 90); break;
           case '+': case '=': view.fovTarget = clamp(view.fovTarget / 1.15, FOV_MIN, FOV_MAX); break;
           case '-': case '_': view.fovTarget = clamp(view.fovTarget * 1.15, FOV_MIN, FOV_MAX); break;
           case 'o': case 'O': setChart(!chartOn); break;
@@ -1736,13 +1973,16 @@
           case ' ': if (e.target === root) setPlaying(!sky.playing); else used = false; break;
           default: used = false;
         }
-        if (used) { e.preventDefault(); goZenith = false; firstTouch(); }
+        if (used) { e.preventDefault(); goAlt = null; firstTouch(); }
       });
 
       /* ---------------------------------------------------------------- loop */
       ctx.frame(function (dt) {
         dt = Math.min(dt, 0.05);
         t += dt;
+        if (!calm) auroraT += dt;
+        if (!world3d && Date.now() - startedAt > 900) startWorld3d();
+        if (world3d && !world3d.ready && !world3d.failed) world3d.step();
         if (scrubTarget !== null) {
           // Ease toward the scrubber so dragging it feels smooth rather than steppy.
           sky.time += (scrubTarget - sky.time) * (1 - Math.exp(-dt * 14));
@@ -1760,16 +2000,16 @@
         if (!drag && !pinch) {
           if (Math.abs(view.vAz) > 0.01 || Math.abs(view.vAlt) > 0.01) {
             view.az = wrap360(view.az + view.vAz * dt);
-            view.alt = clamp(view.alt + view.vAlt * dt, 5, 90);
-            if (view.alt === 90 || view.alt === 5) view.vAlt = 0;
+            view.alt = clamp(view.alt + view.vAlt * dt, ALT_MIN, 90);
+            if (view.alt === 90 || view.alt === ALT_MIN) view.vAlt = 0;
             var decay = Math.exp(-dt * 3.2);
             view.vAz *= decay; view.vAlt *= decay;
           }
-          if (goZenith) {
-            var k2 = 1 - Math.exp(-dt * 6);
-            view.alt += (90 - view.alt) * k2;
+          if (goAlt !== null) {
+            var k2 = calm ? 1 : 1 - Math.exp(-dt * 5);    // reduced motion: cut straight to the view
+            view.alt += (goAlt - view.alt) * k2;
             view.fovTarget += (FOV_START - view.fovTarget) * k2;
-            if (90 - view.alt < 0.05) { view.alt = 90; goZenith = false; }
+            if (Math.abs(goAlt - view.alt) < 0.05) { view.alt = goAlt; goAlt = null; }
           }
         }
         if (move) {
@@ -1781,7 +2021,7 @@
           if (mk >= 1) { move = null; showPlace(); clearTrails(); }
         }
         view.fov += (view.fovTarget - view.fov) * (1 - Math.exp(-dt * 12));
-        zenithBtn.hidden = view.alt > 88 && Math.abs(view.fov - FOV_START) < 12;
+        markLook();
         if (!interacted && Date.now() - startedAt > 9000) { interacted = true; hintEl.classList.add('is-gone'); }
         draw();
         updateMeteors(dt);
