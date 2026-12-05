@@ -6,10 +6,12 @@
  *   - the northern lights: five curved ribbon meshes on a sphere around the eye, shaded on the GPU (emerald hem,
  *     fine vertical rays, a fade through glacier cyan to night blue). app.js adds this frame onto the sky behind
  *     the stars, so there is no per-strip canvas work and no blur on the CPU.
- *   - the world: rolling snow hills with wind drifts and jagged pressure ridges, an open bay of the Arctic Ocean
- *     (a water shader with moving ripples, Fresnel sheen and the aurora and Moon in it), tiered icebergs and pack
- *     ice, a polar bear on a floe by the ice edge, snow-dusted pines on a far ridge and the warm lantern of Santa's
- *     workshop. app.js draws this frame over the stars and under the weather.
+ *   - the world: an island of snow and ice about 400 m across, with you on a rise near its middle some 20 m above
+ *     the sea: rolling snow hills, wind drifts and a broken rock-and-ice shore. Around it the Arctic Ocean runs out
+ *     in every direction into the polar mist (a water shader with drifting ripples, Fresnel sheen, shore foam and
+ *     the aurora and Moon in it), with tiered icebergs and bobbing floes at every distance and snowy mountain
+ *     ranges far off in the haze. A polar bear walks the slope below you; spruce stand on a hill; the lantern of
+ *     Santa's workshop glows near the shore. app.js draws this frame over the stars and under the weather.
  * Everything is made here in code when the app opens (geometry, the ice and water textures, the shaders), except
  * the snow maps, which were baked in Blender (source/arctic.blender.py) and come from arctic-assets.js as WebP data
  * URIs. No fetch, so a double-clicked index.html works offline.
@@ -25,11 +27,23 @@
 
   var D2R = Math.PI / 180;
   var EYE = 1.7;
-  var GROUND = -EYE;                // the snow you stand on
-  var WATER = GROUND - 0.8;         // the sea: the ice edge stands 0.8 m above it
+  var GROUND = -EYE;                // the snow under your feet, on a rise near the middle of the island
+  var SEA = GROUND - 20;            // the sea: you stand about 20 m above it, so the ocean opens out below you
   var SKY_R = 5000;                 // the aurora hangs on this sphere around the eye
-  var BAY_S0 = 18;                  // the ice edge, metres ahead toward the open water
   var CURTAINS = 5;
+
+  // The island's coastline: a radius in metres for each angle (three.js atan2(z, x)), a sum of whole-number
+  // harmonics so it closes on itself. The water shader gets the same numbers, so its shore foam sits on the shore.
+  var COAST_R0 = 195;
+  var COAST = [[2, 26, 1.3], [3, 17, 0.4], [5, 10, 2.2], [7, 6, 4.1], [11, 4, 0.9], [17, 2.5, 3.3]];
+  function coastR(th) {
+    var r = COAST_R0;
+    for (var i = 0; i < COAST.length; i++) r += COAST[i][1] * Math.sin(COAST[i][0] * th + COAST[i][2]);
+    return r;
+  }
+  var COAST_GLSL = 'float coastR(float th) { return ' + COAST_R0.toFixed(1) + COAST.map(function (c) {
+    return ' + ' + c[1].toFixed(2) + ' * sin(' + c[0].toFixed(1) + ' * th + ' + c[2].toFixed(2) + ')';
+  }).join('') + '; }';
 
   function rng(seed) {
     var s = seed >>> 0;
@@ -81,51 +95,119 @@
 
   /* ---------------------------------------------------------------- shaders */
 
+  /* The northern lights. Each curtain is a ribbon that runs right round the sky (or across a span of it, away from
+     the Pole), with no ends to cut off. Its shape comes from noise, not sine waves: 3D value noise sampled on a
+     circle (so it closes on itself round the sky) with time as the third axis, domain-warped by more noise, so the
+     curtain snakes and folds unpredictably. Broad noise patches decide where it is lit: they drift sideways round
+     the sky and swell or fade, so one region blooms while another goes dark. Fine vertical rays slide and morph
+     inside the lit stretches. AURORA_NOISE is shared by the ribbons and by the small map the sea reflects. */
+  var AURORA_NOISE = [
+    'float ah(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+    'float avn(vec3 x) {',
+    '  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);',
+    '  return mix(mix(mix(ah(i), ah(i + vec3(1.0, 0.0, 0.0)), f.x), mix(ah(i + vec3(0.0, 1.0, 0.0)), ah(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),',
+    '             mix(mix(ah(i + vec3(0.0, 0.0, 1.0)), ah(i + vec3(1.0, 0.0, 1.0)), f.x), mix(ah(i + vec3(0.0, 1.0, 1.0)), ah(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);',
+    '}',
+    'float afbm(vec3 p) {',
+    '  float s = 0.0, a = 0.5;',
+    '  for (int i = 0; i < 3; i++) { s += a * avn(p); p = p * 2.03 + 17.3; a *= 0.5; }',
+    '  return s / 0.875;',
+    '}',
+    // x: height offset -1..1 (snaking), y: how lit this stretch is 0..1 (bloom), z: fold 0..1, w: ray reach 0..1
+    'vec4 auroraShape(float az, float t, float sd) {',
+    '  float a = radians(az);',
+    '  vec2 c = vec2(cos(a), sin(a));',
+    '  vec3 p = vec3(c * 1.9, t * 0.035 + sd);',
+    '  vec2 w = vec2(afbm(p + vec3(sd, 3.1, 0.0)), afbm(p + vec3(7.7, sd, 1.3))) - 0.5;',
+    '  float snake = afbm(vec3(c * 1.8 + w * 1.0, t * 0.05 + sd * 1.7)) * 2.0 - 1.0;',
+    '  float d = a + t * 0.012 + sd;',                                     // the lit patches drift round the sky
+    '  float bloom = smoothstep(0.36, 0.7, afbm(vec3(cos(d) * 1.7, sin(d) * 1.7, t * 0.022 + sd * 3.0)));',
+    '  float fold = afbm(vec3(c * 6.0 + w * 1.4, t * 0.09 + sd));',
+    '  float reach = afbm(vec3(c * 4.0, t * 0.06 + sd * 2.0));',
+    '  return vec4(snake, bloom, fold, reach);',
+    '}',
+    // periodic value noise: x wraps every N cells (once round the sky), y runs free (time)
+    'float pnoise(float x, float y, float N, float sd) {',
+    '  float i = floor(x), f = fract(x), j = floor(y), g = fract(y);',
+    '  f = f * f * (3.0 - 2.0 * f); g = g * g * (3.0 - 2.0 * g);',
+    '  float i0 = mod(i, N), i1 = mod(i + 1.0, N);',
+    '  return mix(mix(ah(vec3(i0, j, sd)), ah(vec3(i1, j, sd)), f), mix(ah(vec3(i0, j + 1.0, sd)), ah(vec3(i1, j + 1.0, sd)), f), g);',
+    '}'
+  ].join('\n');
+
   var AURORA_VERT = [
     'uniform float uAz0, uAz1, uBase, uAmp, uHeight, uPh, uT;',
     'varying float vAz;',
     'varying float vV;',
     'varying float vU;',
+    'varying vec4 vShape;',
     'const float D2R = 0.017453292519943295;',
+    AURORA_NOISE,
     'void main() {',
     '  float az = mix(uAz0, uAz1, uv.x);',
-    '  float wave = sin(az * 0.07 + uT * 0.22 + uPh) + 0.5 * sin(az * 0.19 - uT * 0.37 + uPh * 2.0);',
-    '  float rel = -0.14 + 1.34 * uv.y;',                              // a little below the hem, for its glow
-    '  float alt = min(89.0, uBase + uAmp * wave + uHeight * rel);',
+    '  vec4 sh = auroraShape(az, uT, uPh);',
+    '  float rel = -0.16 + 1.4 * uv.y;',                                  // a little below the hem, for its glow
+    '  float alt = min(89.0, uBase + uAmp * 2.4 * sh.x + uHeight * rel);',
     '  float ca = cos(alt * D2R);',
     '  vec3 d = vec3(sin(az * D2R) * ca, sin(alt * D2R), -cos(az * D2R) * ca);',
-    '  vAz = az; vV = rel; vU = uv.x;',
+    '  vAz = az; vV = rel; vU = uv.x; vShape = sh;',
     '  gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + d * ' + SKY_R.toFixed(1) + ', 1.0);',
     '}'
   ].join('\n');
 
-  // Per pixel: soft ends, slow folds, two scales of vertical rays (rays also reach higher), and the colour ramp of
-  // the old 2D curtains (a sharp bright hem, emerald, glacier cyan, night blue, nothing). Output is premultiplied
-  // and blended additively, so overlapping curtains add up like light.
+  // Per pixel: fine rays (two scales of periodic noise that slide and change), how high the light reaches, and the
+  // colour ramp: a soft glow under a luminous emerald hem, emerald rising into pale glacier cyan, then night blue
+  // dissolving to nothing. Everything fades smoothly to zero: below the hem, above the rays, along the curtain where
+  // it is unlit, and at the ends of a curtain that only spans part of the sky. Premultiplied, blended additively.
   var AURORA_FRAG = [
     'uniform vec3 uAur, uCyan, uDeep;',
-    'uniform float uI, uT, uPh;',
+    'uniform float uI, uT, uPh, uFull;',
     'varying float vAz;',
     'varying float vV;',
     'varying float vU;',
+    'varying vec4 vShape;',
+    AURORA_NOISE,
     'void main() {',
-    '  float az = vAz;',
-    '  float e = clamp(min(vU, 1.0 - vU) / 0.16, 0.0, 1.0); e = e * e * (3.0 - 2.0 * e);',
-    '  float fold = 0.5 + 0.5 * sin(az * 0.85 + uT * 1.1 + uPh * 3.0); fold = 0.4 + 0.6 * fold * fold;',
-    '  float r1 = 0.5 + 0.5 * sin(az * 2.3 + 1.7 * sin(az * 0.31 + uT * 0.4 + uPh) + uT * 0.15);',
-    '  float r2 = 0.5 + 0.5 * sin(az * 9.7 + 2.3 * sin(az * 0.9 - uT * 0.3 + uPh * 1.7) - uT * 0.45);',
-    '  float ray = r1 * r1 * r1 * 0.8 + pow(r2, 6.0) * 0.35;',
-    '  float top = 0.62 + 0.24 * sin(az * 0.11 + uT * 0.29 + uPh) + 0.3 * ray;',
+    '  float ends = uFull > 0.5 ? 1.0 : smoothstep(0.0, 0.22, min(vU, 1.0 - vU));',
+    '  float x = vAz / 360.0;',
+    '  float r1 = pnoise(x * 520.0 + uT * 0.55, uT * 0.32, 520.0, uPh);',
+    '  float r2 = pnoise(x * 140.0 - uT * 0.22, uT * 0.15 + 7.0, 140.0, uPh + 3.0);',
+    '  float ray = r1 * r1 * r1 * 0.65 + r2 * r2 * 0.5;',
+    '  float top = 0.5 + 0.4 * vShape.w + 0.32 * ray;',
     '  float s = vV / top;',
     '  float a; vec3 c;',
-    '  if (s < 0.0) { float g = clamp(1.0 + s / 0.12, 0.0, 1.0); a = 0.11 * g * g; c = uAur; }',
-    '  else if (s < 0.035) { a = mix(0.11, 0.78, s / 0.035); c = uAur; }',
-    '  else if (s < 0.2) { a = mix(0.78, 0.4, (s - 0.035) / 0.165); c = uAur; }',
-    '  else if (s < 0.5) { float k = (s - 0.2) / 0.3; a = mix(0.4, 0.19, k); c = mix(uAur, uCyan, k); }',
-    '  else if (s < 0.8) { float k = (s - 0.5) / 0.3; a = mix(0.19, 0.08, k); c = mix(uCyan, uDeep, k); }',
-    '  else { a = 0.08 * max(0.0, 1.0 - (s - 0.8) / 0.2); c = uDeep; }',
-    '  a = clamp(a * uI * e * fold * (0.45 + 0.75 * ray), 0.0, 1.0);',
+    '  if (s < 0.0) { float g = clamp(1.0 + s / 0.14, 0.0, 1.0); a = 0.08 * g * g * (3.0 - 2.0 * g); c = uAur; }',
+    '  else if (s < 0.09) { a = mix(0.08, 0.66, smoothstep(0.0, 0.09, s)); c = uAur; }',
+    '  else if (s < 0.22) { a = mix(0.66, 0.38, smoothstep(0.09, 0.22, s)); c = uAur; }',
+    '  else if (s < 0.55) { float k = smoothstep(0.22, 0.55, s); a = mix(0.38, 0.16, k); c = mix(uAur, uCyan, k); }',
+    '  else { float k = smoothstep(0.55, 1.0, s); a = mix(0.16, 0.0, k); c = mix(uCyan, uDeep, k); }',
+    '  float fold = 0.35 + 0.9 * vShape.z * vShape.z;',
+    '  a = clamp(a * uI * ends * vShape.y * fold * (0.4 + 0.85 * ray), 0.0, 1.0);',
     '  gl_FragColor = vec4(c * a, a);',
+    '}'
+  ].join('\n');
+
+  // The aurora map the sea reflects: one row per curtain, 256 azimuths. R: how brightly that stretch is lit (with
+  // the sky-wide activity), G: hem altitude / 90, B: height / 60. Same noise as the ribbons, so the reflections lie
+  // exactly under the light.
+  var AURORA_MAP_FRAG = [
+    'uniform float uT, uAct;',
+    'uniform vec4 uMA[' + CURTAINS + '];',
+    'uniform vec4 uMB[' + CURTAINS + '];',
+    AURORA_NOISE,
+    'void main() {',
+    '  int row = int(floor(gl_FragCoord.y));',
+    '  vec4 A = vec4(0.0), B = vec4(0.0);',
+    '  for (int k = 0; k < ' + CURTAINS + '; k++) { if (k == row) { A = uMA[k]; B = uMB[k]; } }',
+    '  if (B.w < 0.5) { gl_FragColor = vec4(0.0); return; }',
+    '  float az = (gl_FragCoord.x - 0.5) / 256.0 * 360.0;',
+    '  float aa = az;',
+    '  if (aa < A.x) aa += 360.0;',
+    '  float u = (aa - A.x) / (A.y - A.x);',
+    '  float ends = B.z > 0.5 ? 1.0 : (u > 0.0 && u < 1.0 ? smoothstep(0.0, 0.22, min(u, 1.0 - u)) : 0.0);',
+    '  vec4 sh = auroraShape(aa, uT, B.y);',
+    '  float lit = clamp(sh.y * ends * B.x * uAct * (0.35 + 0.9 * sh.z * sh.z), 0.0, 1.0);',
+    '  gl_FragColor = vec4(lit, clamp((A.z + A.w * 2.4 * sh.x) / 90.0, 0.0, 1.0), clamp(B.w / 60.0, 0.0, 1.0), 1.0);',
     '}'
   ].join('\n');
 
@@ -144,10 +226,10 @@
   var WATER_FRAG = [
     'uniform sampler2D uNormal;',
     'uniform float uT, uAurora, uMoonLit, uFogDensity;',
-    'uniform vec3 uDeep, uScatter, uSkyTop, uSkyLow, uAur, uMoonCol, uMoonDir, uFogColor;',
-    'uniform vec4 uCurA[' + CURTAINS + '];',
-    'uniform vec4 uCurB[' + CURTAINS + '];',
+    'uniform vec3 uDeep, uScatter, uSkyTop, uSkyLow, uAur, uMoonCol, uMoonDir, uFogColor, uFoam;',
+    'uniform sampler2D uAurMap;',
     'varying vec3 vW;',
+    COAST_GLSL,
     'void main() {',
     '  vec3 toEye = cameraPosition - vW;',
     '  float dist = length(toEye);',
@@ -169,23 +251,22 @@
     '  float alt = degrees(asin(clamp(ry, 0.0, 1.0)));',
     '  float aur = 0.0;',
     '  for (int i = 0; i < ' + CURTAINS + '; i++) {',
-    '    vec4 A = uCurA[i]; vec4 B = uCurB[i];',
-    '    if (B.w < 0.5) continue;',
-    '    float a = az;',
-    '    if (a < A.x) a += 360.0;',
-    '    if (a <= A.x || a >= A.y) continue;',
-    '    float u = (a - A.x) / (A.y - A.x);',
-    '    float e = smoothstep(0.0, 0.16, min(u, 1.0 - u));',
-    '    float base = A.z + B.x * (sin(a * 0.07 + uT * 0.22 + B.z) + 0.5 * sin(a * 0.19 - uT * 0.37 + B.z * 2.0));',
-    '    float ray = 0.5 + 0.5 * sin(a * 2.3 + 1.7 * sin(a * 0.31 + uT * 0.4 + B.z) + uT * 0.15);',
-    '    float h = (alt - base) / A.w;',
+    '    vec4 m = texture2D(uAurMap, vec2(az / 360.0, (float(i) + 0.5) / 8.0));',
+    '    if (m.r < 0.004) continue;',
+    '    float base = m.g * 90.0, h = (alt - base) / max(m.b * 60.0, 1.0);',
     '    float body = smoothstep(-0.04, 0.03, h) * (1.0 - smoothstep(0.05, 0.9, h));',
     '    float smear = exp(min(alt - base, 0.0) / 7.0) * 0.55;',
-    '    aur += e * B.y * (0.4 + 0.8 * ray * ray) * max(body, smear);',
+    '    aur += m.r * max(body, smear);',
     '  }',
     '  vec3 refl = sky + uAur * aur * uAurora * 0.75;',
     '  refl += uMoonCol * pow(max(dot(R, uMoonDir), 0.0), 400.0) * uMoonLit * 5.0;',
     '  vec3 col = mix(uDeep + uScatter * pow(ndv, 3.0) * 0.4, refl, fres);',
+    // Shore foam: a broken pale fringe where the swell meets the island, surging in and out.
+    '  float shore = length(vW.xz) - coastR(atan(vW.z, vW.x)) + 1.6;',
+    '  float fn = texture2D(uNormal, p / 2.3 + vec2(uT * 0.03, -uT * 0.02)).x;',
+    '  float surge = 0.5 + 0.5 * sin(uT * 0.9 - shore * 0.8);',
+    '  float foam = (1.0 - smoothstep(0.0, 3.0 + 4.0 * surge, shore)) * smoothstep(0.32, 0.66, fn + 0.22 * surge);',
+    '  col = mix(col, uFoam, clamp(foam, 0.0, 1.0) * 0.8);',
     '  float f = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);',
     '  gl_FragColor = vec4(mix(col, uFogColor, f), 1.0);',
     '}'
@@ -205,18 +286,63 @@
     '}'
   ].join('\n');
 
+  // Far mountains: their own mist, thick at the sea and thinning up the slopes, so the peaks rise out of the haze.
+  var MIST_VERT = '#include <project_vertex>\nvMistY = (modelMatrix * vec4(transformed, 1.0)).y;';
+  var MIST_FRAG = [
+    '#ifdef USE_FOG',
+    '  float mistK = clamp(uMist * mix(0.94, 0.62, smoothstep(' + SEA.toFixed(1) + ', ' + (SEA + 520).toFixed(1) + ', vMistY)), 0.0, 1.0);',
+    '  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mistK);',
+    '#endif'
+  ].join('\n');
+
+  // The lighthouse beam: a long cone of light, brightest at the lamp and soft at its edges, fading with distance.
+  var BEAM_VERT = [
+    'uniform float uLen;',
+    'varying float vAlong;',
+    'varying vec3 vNw;',
+    'varying vec3 vPw;',
+    'void main() {',
+    '  vAlong = position.x / uLen;',
+    '  vec4 w = modelMatrix * vec4(position, 1.0);',
+    '  vPw = w.xyz;',
+    '  vNw = normalize(mat3(modelMatrix) * normal);',
+    '  gl_Position = projectionMatrix * viewMatrix * w;',
+    '}'
+  ].join('\n');
+  var BEAM_FRAG = [
+    'uniform vec3 uCol;',
+    'uniform float uI;',
+    'varying float vAlong;',
+    'varying vec3 vNw;',
+    'varying vec3 vPw;',
+    'void main() {',
+    '  vec3 V = normalize(cameraPosition - vPw);',
+    '  float edge = pow(abs(dot(normalize(vNw), V)), 1.6);',
+    '  float a = uI * edge * pow(1.0 - clamp(vAlong, 0.0, 1.0), 1.7) * smoothstep(0.0, 0.03, vAlong);',
+    '  gl_FragColor = vec4(uCol * a, a);',
+    '}'
+  ].join('\n');
+
   /* ---------------------------------------------------------------- the world */
 
   function create(THREE, opts) {
     var C = opts.colours;               // palette name -> [r, g, b] 0..255
-    var L = opts.layout;                // shared with the 2D fallback: lowRidge(az), bayAz
+    var L = opts.layout || {};          // openAz: where app.js opens the view
     var A = window.POLAR_OBSERVATORY_ARCTIC;
-    var BAY = L.bayAz === undefined ? 235 : L.bayAz;
-    var bx = Math.sin(BAY * D2R), bz = -Math.cos(BAY * D2R);           // toward the open water
+    var OPEN = L.openAz === undefined ? 235 : L.openAz;               // kept low and clear, so the sea stays in view
     var world = { ready: false, auroraReady: false, failed: false, error: null };
     var renderer = null, auroraRenderer = null, scene = null, auroraScene = null, camera = null, envRT = null;
     var hemi = null, auroraLight = null, moonLight = null;
-    var auroraMeshes = [], waterMat = null, snowShader = null, bear = null, lantern = null;
+    var FONT = opts.font || 'serif';
+    var auroraMeshes = [], waterMat = null, snowShader = null, floes = [], mistU = { value: 1 };
+    var bear = null, cub = null, frost = [], fox = null, owl = null, whale = null, rings = [], herd = [], smoke = [];
+    var lamps = [], beams = null, owlFlight = -1, owlAz = 0;
+    var aurMap = null, aurMapMat = null, aurMapScene = null, aurMapCam = null;
+    var parked = null, team = null, pokeAsk = false, pokeT = null, bearClock = 0, lastAnimT = null;
+    var eveT0 = null, eveFlight = -1, eveAz = 0;
+
+    /* How active the whole display is right now: it wanders slowly between a quiet glow and a full storm. */
+    function auroraActivity(t) { return 0.62 + 0.38 * smooth01(0.5 + 0.75 * noise2(t * 0.03, 3.3, 777)); }
     var sparkT = { value: 0 };
     var maps = {};
     var owned = [];
@@ -277,79 +403,75 @@
       return g;
     }
 
-    /* ------------------------------------------------------------ the land: one height field */
+    /* ------------------------------------------------------------ the island: one height field */
 
-    /* > 0 inside the open water (roughly metres from the ice edge), < 0 on the ice. */
-    function bayEdge(x, z) {
-      var s = x * bx + z * bz, t = -x * bz + z * bx;
-      var w = 12 + 0.62 * Math.max(0, s - BAY_S0);
-      var grow = smooth01((s - BAY_S0 + 10) / 40);
-      var wob = (5 * noise2(x / 26, z / 26, 3) + 1.4 * noise2(x / 7, z / 7, 5)) * grow;
-      return Math.min(w - Math.abs(t), (s - BAY_S0) * 1.6) + wob;
+    var PINE_AZ = 285, PINE_R = 105;
+    var pineAt = at(PINE_AZ, PINE_R);
+    // Behind you (opposite the view you open on): a rise with a pine grove, Santa's cabin on a level plot, a
+    // trodden trail up to it from just behind where you stand, and reindeer grazing by the trees.
+    var BACK = (OPEN + 180) % 360;
+    var CABIN_AZ = BACK - 3, CABIN_R = 60;
+    var cabinAt = at(CABIN_AZ, CABIN_R), riseAt = at(BACK, 76);
+    var TRAIL = [at(BACK, 3), at(BACK + 3, 18), at(BACK - 1, 34), at(CABIN_AZ, CABIN_R - 7)];
+    var HERD = [[BACK + 24, 70, 0.3], [BACK + 33, 79, 2.1], [BACK + 17, 86, 4.4]];
+    var lastRock = 0, lastTrail = 99, padH = null;
+    function segDist(px, pz, a, b) {
+      var dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+      var t = l2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2)) : 0;
+      return Math.hypot(px - a[0] - dx * t, pz - a[1] - dz * t);
+    }
+    function trailDist(x, z) {
+      var d = 1e9;
+      for (var i = 0; i < TRAIL.length - 1; i++) d = Math.min(d, segDist(x, z, TRAIL[i], TRAIL[i + 1]));
+      return d;
     }
 
-    // Pressure ridges: arcs of jagged ice rubble where floes were pushed together.
-    var RIDGES = [
-      { az0: 285, az1: 410, r: 88, w: 10, h: 4.5, seed: 21 },
-      { az0: 105, az1: 192, r: 120, w: 12, h: 5.5, seed: 22 },
-      { az0: 20, az1: 95, r: 240, w: 16, h: 7, seed: 23 }
-    ];
-    var PINE_AZ = 280, PINE_R = 430;
-    var WORKSHOP_AZ = 196, WORKSHOP_R = 760;
-
-    function ridgeAt(x, z, r, az) {
-      var sum = 0;
-      for (var i = 0; i < RIDGES.length; i++) {
-        var R = RIDGES[i], a = az;
-        if (a < R.az0) a += 360;
-        if (a > R.az1) continue;
-        var u = (a - R.az0) / (R.az1 - R.az0);
-        var rr = R.r * (1 + 0.12 * noise2(a / 18, 0.5, R.seed));
-        var d = Math.abs(r - rr) / R.w;
-        if (d >= 1) continue;
-        var k = (1 - d) * (1 - d);
-        var jag = 0.5 + 0.5 * Math.abs(noise2(x / 2.2, z / 2.2, R.seed + 1)) + 0.3 * noise2(x / 6, z / 6, R.seed + 2);
-        sum += R.h * smooth01(Math.min(u, 1 - u) / 0.15) * k * jag;
-      }
-      return sum;
-    }
-    function pineHill(r, az) {
-      var dr = r - PINE_R, dt = angDiff(az, PINE_AZ) * D2R * PINE_R;
-      return 26 * Math.exp(-(dr * dr) / (2 * 90 * 90) - (dt * dt) / (2 * 150 * 150));
-    }
-    var lastRidge = 0;
-    function land(x, z) {
-      var r = Math.hypot(x, z), az = azOf(x, z);
-      var near = smooth01((r - 4) / 40);                                    // level where you stand
-      var fbm = 0.6 * noise2(x / 260, z / 260, 11) + 0.3 * noise2(x / 110, z / 110, 15) + 0.1 * noise2(x / 45, z / 45, 16);
-      var hills = 26 * smooth01((fbm + 0.05) / 0.6) * smooth01((r - 50) / 140) +            // rounded snow domes
-        0.9 * (0.5 + 0.5 * noise2(x / 14, z / 14, 12)) + 1.6 * (0.5 + 0.5 * noise2(x / 55, z / 55, 17));   // hummocks
-      var u = x * 0.819 + z * 0.574;                                         // wind from about 35 degrees
-      var drift = 0.5 * (0.5 + 0.5 * Math.sin(u / 6.5 + 1.8 * noise2(x / 40, z / 40, 13))) *
-        (0.6 + 0.4 * noise2(x / 90, z / 90, 14));
-      lastRidge = ridgeAt(x, z, r, az) * near;
-      return near * (hills + drift) + lastRidge + pineHill(r, az) + 0.0016 * Math.max(0, r - 250);
-    }
-    /* Height of the surface above GROUND (negative: under the sea). */
+    /* Height above GROUND (negative: toward and under the sea). A dome from your feet down to the shore, rolling
+       hills (kept low toward the view you open on), wind drifts, hummocks, a hill for the spruce, and a band of
+       broken rock and ice along the coast, which then drops into the sea. */
     function heightAt(x, z) {
-      var e = bayEdge(x, z);
-      var h = land(x, z) * (0.12 + 0.88 * smooth01(-e / 40)) + 0.25 * (1 - smooth01(-e / 3));   // low ice by the water
-      var inside = smooth01((e + 1.2) / (3.2 + Math.hypot(x, z) * 0.008));
-      return h + (WATER - GROUND - 7 - h) * inside;
+      var r = Math.hypot(x, z), az = azOf(x, z), R = coastR(Math.atan2(z, x)), d = r - R;
+      var u = Math.min(1.3, r / R);
+      // You stand on a small summit: the snow drops 2.5 m around you, then runs down in a gently concave slope to
+      // 1.2 m above the sea at the shore, so from the top you see all of it, the coast and the open water beyond.
+      var knoll = -2.5 * (1 - Math.exp(-r * r / (2 * 14 * 14)));
+      var dome = (SEA - GROUND + 1.2 + 2.5) * Math.pow(Math.sqrt(u * u + 0.0025) - 0.05, 0.85) / 0.958 + knoll;
+      var inland = smooth01(-d / 45);
+      var near = smooth01((r - 6) / 40);                                    // level where you stand
+      var away = smooth01((Math.abs(angDiff(az, OPEN)) - 30) / 25);        // 0 toward the view you open on
+      var fbm = 0.55 * noise2(x / 120, z / 120, 11) + 0.3 * noise2(x / 55, z / 55, 15) + 0.15 * noise2(x / 22, z / 22, 16);
+      var hills = 9 * smooth01((fbm + 0.08) / 0.62) * smooth01((r - 25) / 70) * inland * (0.1 + 0.9 * away);
+      var w = x * 0.819 + z * 0.574;                                        // drifts across a wind from about 35 degrees
+      var drift = 0.55 * (0.5 + 0.5 * Math.sin(w / 6.5 + 1.8 * noise2(x / 40, z / 40, 13))) * (0.6 + 0.4 * noise2(x / 90, z / 90, 14));
+      var hum = 0.9 * (0.5 + 0.5 * noise2(x / 12, z / 12, 12));
+      var px = x - pineAt[0], pz = z - pineAt[1];
+      var pineHill = 11 * Math.exp(-(px * px + pz * pz) / (2 * 45 * 45)) * inland;
+      var band = smooth01((d + 18) / 9) * (1 - smooth01((d - 3) / 4));     // the shore
+      lastRock = band * Math.max(0, noise2(x / 9, z / 9, 18) * 1.4 + 0.25);
+      var rocks = band * (1.8 * Math.pow(Math.max(0, noise2(x / 7, z / 7, 19)), 1.3) + 0.5 * lastRock);
+      var rx = x - riseAt[0], rz = z - riseAt[1];
+      var rise = 10 * Math.exp(-(rx * rx + rz * rz) / (2 * 46 * 46)) * inland * smooth01((r - 18) / 34);   // not under your feet
+      var land = dome + near * (hills + (drift + hum) * (0.35 + 0.65 * away)) + pineHill + rise + rocks;
+      var cx = x - cabinAt[0], cz = z - cabinAt[1], cd = cx * cx + cz * cz;       // the cabin's level plot
+      if (padH !== null && cd < 324) land += (padH - land) * (1 - smooth01((Math.sqrt(cd) - 9) / 9));
+      lastTrail = trailDist(x, z);                                              // the trodden trail
+      if (lastTrail < 2.4) land -= 0.14 * (1 - smooth01(lastTrail / 2.4));
+      return land + (SEA - GROUND - 6 - land) * smooth01((d + 4) / 10);   // the shore drops into the sea
     }
     world.heightAt = function (x, z) { return GROUND + heightAt(x, z); };
 
     function terrain() {
-      var SEG = 256, rings = [0], pos = [], uv = [], idx = [], ridge = [];
-      for (var rr = 1.5; rr < 3000; rr *= 1.03) rings.push(rr);
-      rings.push(3000);
+      var SEG = 288, rings = [0], pos = [], uv = [], idx = [], rock = [], trail = [];
+      for (var rr = 1.5; rr < 330; rr *= 1.024) rings.push(rr);
+      rings.push(330);
       rings.forEach(function (r, ri) {
         var count = ri === 0 ? 1 : SEG;
         for (var k = 0; k < count; k++) {
           var a = k / SEG * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
           pos.push(x, heightAt(x, z), z);
-          ridge.push(lastRidge);
-          uv.push(x / 7, -z / 7);                 // one snow tile every 7 m: ripples you can read at your feet
+          rock.push(lastRock);
+          trail.push(lastTrail);
+          uv.push(x / 8, -z / 8);                 // one snow tile every 8 m (about 50 across the island)
         }
       });
       for (var k = 0; k < SEG; k++) idx.push(0, 1 + k, 1 + (k + 1) % SEG);
@@ -366,14 +488,18 @@
         for (var q = 0; q < ia.length; q += 3) { var tmp = ia[q + 1]; ia[q + 1] = ia[q + 2]; ia[q + 2] = tmp; }
         g.computeVertexNormals();
       }
-      // Exposed blue ice on steep faces: the ice edge, ridge rubble, the flanks of the hills.
-      var n = g.attributes.normal, ice = col('ice-band'), colours = new Float32Array(n.count * 3);
+      // Blue ice on steep faces; dark rock breaking through along the shore.
+      var n = g.attributes.normal, ice = col('ice-band'), stone = col('rock'), packed = col('pbr-snow-shade');
+      var colours = new Float32Array(n.count * 3);
       for (var v = 0; v < n.count; v++) {
-        var steep = smooth01((0.94 - n.getY(v)) / 0.3);
-        var kk = Math.min(1, Math.max(steep * 0.8, Math.min(1, ridge[v] / 3) * 0.55));
-        colours[v * 3] = 1 + (ice.r - 1) * kk;
-        colours[v * 3 + 1] = 1 + (ice.g - 1) * kk;
-        colours[v * 3 + 2] = 1 + (ice.b - 1) * kk;
+        var steep = smooth01((0.92 - n.getY(v)) / 0.3);
+        var ki = steep * 0.75, kr = Math.min(1, rock[v]) * (0.35 + 0.65 * steep);
+        var cr = 1 + (ice.r - 1) * ki, cg = 1 + (ice.g - 1) * ki, cb = 1 + (ice.b - 1) * ki;
+        cr += (stone.r - cr) * kr; cg += (stone.g - cg) * kr; cb += (stone.b - cb) * kr;
+        var kt = (1 - smooth01(trail[v] / 2)) * 0.5;                               // packed snow on the trail
+        colours[v * 3] = cr + (packed.r - cr) * kt;
+        colours[v * 3 + 1] = cg + (packed.g - cg) * kt;
+        colours[v * 3 + 2] = cb + (packed.b - cb) * kt;
       }
       g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
       return g;
@@ -530,29 +656,61 @@
       return keep(g);
     }
 
-    /* Pack ice: irregular flat floes, snow on top and ice on the sides, all merged into one mesh (two groups). */
-    function floesGeometry(list) {
-      var top = [], topUv = [], side = [], sideUv = [];
-      list.forEach(function (f, n) {
-        var r = rng(500 + n), m = 8 + Math.floor(r() * 4), ring = [];
-        for (var i = 0; i < m; i++) {
-          var a = (i + r() * 0.5) / m * Math.PI * 2, rr = f.r * (0.7 + r() * 0.45);
-          ring.push([f.x + Math.cos(a) * rr, f.z + Math.sin(a) * rr]);
-        }
-        var yt = WATER + f.free, yb = WATER - 0.7;
-        for (var j = 0; j < m; j++) {
-          var p0 = ring[j], p1 = ring[(j + 1) % m];
-          top.push(f.x, yt, f.z, p1[0], yt, p1[1], p0[0], yt, p0[1]);
-          topUv.push(f.x / 7, -f.z / 7, p1[0] / 7, -p1[1] / 7, p0[0] / 7, -p0[1] / 7);
-          side.push(p0[0], yt, p0[1], p1[0], yt, p1[1], p0[0], yb, p0[1], p1[0], yt, p1[1], p1[0], yb, p1[1], p0[0], yb, p0[1]);
-          var u0 = j / m * f.r, u1 = (j + 1) / m * f.r;
-          sideUv.push(u0, 0.2, u1, 0.2, u0, 0, u1, 0.2, u1, 0, u0, 0);
-        }
-      });
+    /* A pack-ice floe of radius ~1: an irregular flat slab, snow on top and ice on the sides (two groups). The
+       floes are instances of three of these, scaled, turned and bobbing on the swell. */
+    function floeShape(seed) {
+      var r = rng(seed), m = 8 + Math.floor(r() * 4), ring = [], top = [], topUv = [], side = [], sideUv = [];
+      for (var i = 0; i < m; i++) {
+        var a = (i + r() * 0.5) / m * Math.PI * 2, rr = 0.7 + r() * 0.45;
+        ring.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+      }
+      var yt = 0.35, yb = -0.7;
+      for (var j = 0; j < m; j++) {
+        var p0 = ring[j], p1 = ring[(j + 1) % m];
+        top.push(0, yt, 0, p1[0], yt, p1[1], p0[0], yt, p0[1]);
+        topUv.push(0, 0, p1[0] * 0.6, -p1[1] * 0.6, p0[0] * 0.6, -p0[1] * 0.6);
+        side.push(p0[0], yt, p0[1], p1[0], yt, p1[1], p0[0], yb, p0[1], p1[0], yt, p1[1], p1[0], yb, p1[1], p0[0], yb, p0[1]);
+        var u0 = j / m * 2, u1 = (j + 1) / m * 2;
+        sideUv.push(u0, 0.15, u1, 0.15, u0, 0, u1, 0.15, u1, 0, u0, 0);
+      }
       var g = geometry(top.concat(side), topUv.concat(sideUv), null);
       g.addGroup(0, top.length / 3, 0);
       g.addGroup(top.length / 3, side.length / 3, 1);
       return g;
+    }
+
+    /* Far mountains: clusters of jagged low-poly peaks standing in the sea, snow on the gentler faces and dark rock
+       on the steep ones. [from azimuth, to azimuth, peaks, nearest, farthest] - sectors, not a ring around you. */
+    function mountainsGeometry() {
+      var RANGES = [[150, 194, 5, 3600, 5600], [266, 296, 4, 4200, 6000], [336, 368, 5, 3400, 5400], [68, 100, 4, 4400, 6200]];
+      var pos = [], cols = [], r = rng(606), snow = col('pbr-snow'), stone = col('rock'), n = 0;
+      var a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      RANGES.forEach(function (R) {
+        for (var i = 0; i < R[2]; i++, n++) {
+          var az = R[0] + (R[1] - R[0]) * (i + 0.2 + r() * 0.6) / R[2], d = R[3] + r() * (R[4] - R[3]);
+          var h = 200 + r() * 360, rad = h * (1.5 + r() * 0.9), lean = (r() - 0.5) * 0.35 * rad, seed = 700 + n * 7;
+          var cg = new THREE.ConeGeometry(rad, h, 11, 6), ng = cg.toNonIndexed();
+          cg.dispose();
+          var p = ng.attributes.position, base = at(az, d), first = pos.length;
+          for (var v = 0; v < p.count; v++) {
+            var x = p.getX(v), y = p.getY(v), z = p.getZ(v), t = y / h + 0.5;
+            var ang = Math.atan2(z, x), rr = Math.hypot(x, z);
+            rr *= 1 + 0.24 * noise2(Math.cos(ang) * 2.2 + seed, Math.sin(ang) * 2.2 + t * 3.1, seed);
+            var yy = t * h * (1 + 0.1 * noise2(Math.cos(ang) * 3 + t * 2, Math.sin(ang) * 3, seed + 1));
+            pos.push(base[0] + Math.cos(ang) * rr + lean * t, SEA - 25 + yy, base[1] + Math.sin(ang) * rr);
+          }
+          ng.dispose();
+          for (var q = first; q < pos.length; q += 9) {                 // colour each facet: snow or rock
+            a.set(pos[q], pos[q + 1], pos[q + 2]); b.set(pos[q + 3], pos[q + 4], pos[q + 5]); c.set(pos[q + 6], pos[q + 7], pos[q + 8]);
+            var ny = b.clone().sub(a).cross(c.clone().sub(a)).normalize().y;
+            var tf = ((a.y + b.y + c.y) / 3 - SEA) / h;
+            var isSnow = ny > 0.62 - 0.3 * tf + 0.12 * (hashI(q, n, 31) - 0.5);
+            var k = isSnow ? snow : stone;
+            for (var e = 0; e < 3; e++) cols.push(k.r, k.g, k.b);
+          }
+        }
+      });
+      return geometry(pos, null, null, cols);
     }
 
     /* A smooth closed body swept along a spine. keys rows: [along, a, b, r1, r2]. axis 'x': along = x, a = y,
@@ -582,9 +740,10 @@
       return geometry(pos, null, idx);
     }
 
-    /* The polar bear: long neck, small low-carried head, high hindquarters, heavy paws; mid-stride. Faces +x,
-       feet on y = 0, about 2.5 m nose to tail. The head and neck turn on their own pivot; the body breathes. */
-    function makeBear() {
+    /* The polar bear: long neck, small low-carried head, high hindquarters, heavy paws. Faces +x, feet on y = 0,
+       about 2.5 m nose to tail. The head turns on its own pivot, each leg swings from its own hip or shoulder, the
+       body breathes. hat: a low-poly Santa hat (the cub goes without). */
+    function makeBear(hat) {
       var fur = keep(new THREE.MeshStandardMaterial({ color: col('bear-fur'), roughness: 0.82, envMapIntensity: 0.85, emissive: col('bear-fur', 0.06) }));
       var dark = keep(new THREE.MeshStandardMaterial({ color: col('bear-nose'), roughness: 0.35 }));
       var group = new THREE.Group();
@@ -593,15 +752,14 @@
         [-0.48, 0.84, 0, 0.44, 0.38], [-0.14, 0.8, 0, 0.43, 0.375], [0.18, 0.8, 0, 0.43, 0.35], [0.4, 0.83, 0, 0.4, 0.31],
         [0.6, 0.85, 0, 0.28, 0.22], [0.7, 0.85, 0, 0.04, 0.04]
       ], 'x', 4, 18), fur);
-      group.add(body);
-      var head = new THREE.Group();
+      group.add(live(body));
+      var head = live(new THREE.Group());
       head.position.set(0.55, 0.86, 0);
-      var neck = new THREE.Mesh(loft([
+      head.add(new THREE.Mesh(loft([
         [-0.1, 0, 0, 0.02, 0.02], [-0.05, 0, 0, 0.27, 0.22], [0.2, -0.03, 0, 0.225, 0.185], [0.37, -0.06, 0, 0.19, 0.16],
         [0.51, -0.07, 0, 0.17, 0.145], [0.61, -0.08, 0, 0.15, 0.125], [0.71, -0.11, 0, 0.11, 0.095],
         [0.81, -0.125, 0, 0.085, 0.075], [0.88, -0.13, 0, 0.055, 0.05], [0.91, -0.13, 0, 0.01, 0.01]
-      ], 'x', 4, 16), fur);
-      head.add(neck);
+      ], 'x', 4, 16), fur));
       [[0.49, 0.07, 0.09], [0.49, 0.07, -0.09]].forEach(function (e) {
         var ear = new THREE.Mesh(keep(new THREE.SphereGeometry(0.045, 10, 8)), fur);
         ear.position.set(e[0], e[1], e[2]);
@@ -616,23 +774,24 @@
         eye.position.set(0.66, -0.035, z);
         head.add(eye);
       });
-      group.add(head);
-      // Legs, top (inside the body) to the ground. stride: how far the foot is ahead of the hip.
-      function leg(x, z, thick, stride, hind) {
+      if (hat) head.add(makeHat());
+      group.add(bake(head));
+      var legs = [];
+      function leg(x, z, hind) {
+        var top = hind ? 0.86 : 0.8;
         var k = hind
-          ? [[0.86, x + 0.04, z, 0.27, 0.2], [0.6, x, z, 0.2, 0.16], [0.34, x - 0.1 + stride * 0.6, z, 0.12, 0.11],
-            [0.13, x - 0.04 + stride, z, 0.11, 0.105], [0.05, x + 0.03 + stride, z, 0.16, 0.13], [0.005, x + 0.06 + stride, z, 0.145, 0.12],
-            [-0.002, x + 0.06 + stride, z, 0.02, 0.02]]
-          : [[0.8, x, z, 0.19 * thick, 0.15], [0.52, x + 0.02 + stride * 0.4, z, 0.155 * thick, 0.13],
-            [0.28, x + 0.02 + stride * 0.75, z, 0.12, 0.11], [0.12, x + 0.02 + stride, z, 0.115, 0.11],
-            [0.05, x + 0.08 + stride, z, 0.165, 0.13], [0.005, x + 0.1 + stride, z, 0.15, 0.12], [-0.002, x + 0.1 + stride, z, 0.02, 0.02]];
-        group.add(new THREE.Mesh(loft(k, 'y', 3, 12), fur));
+          ? [[0.86, x + 0.04, z, 0.27, 0.2], [0.6, x, z, 0.2, 0.16], [0.34, x - 0.1, z, 0.12, 0.11], [0.13, x - 0.04, z, 0.11, 0.105],
+            [0.05, x + 0.03, z, 0.16, 0.13], [0.005, x + 0.06, z, 0.145, 0.12], [-0.002, x + 0.06, z, 0.02, 0.02]]
+          : [[0.8, x, z, 0.19, 0.15], [0.52, x + 0.02, z, 0.155, 0.13], [0.28, x + 0.02, z, 0.12, 0.11], [0.12, x + 0.02, z, 0.115, 0.11],
+            [0.05, x + 0.08, z, 0.165, 0.13], [0.005, x + 0.1, z, 0.15, 0.12], [-0.002, x + 0.1, z, 0.02, 0.02]];
+        var pivot = live(new THREE.Group());
+        pivot.position.set(x, top, z);
+        pivot.add(new THREE.Mesh(loft(k.map(function (row) { return [row[0] - top, row[1] - x, row[2] - z, row[3], row[4]]; }), 'y', 3, 12), fur));
+        group.add(pivot);
+        legs.push(pivot);
       }
-      leg(0.42, 0.17, 1, 0.13, false);
-      leg(0.42, -0.17, 1, -0.07, false);
-      leg(-0.62, 0.19, 1, -0.08, true);
-      leg(-0.62, -0.19, 1, 0.1, true);
-      // A soft contact shadow so the bear stands on the floe instead of floating over it.
+      leg(0.42, 0.17, false); leg(0.42, -0.17, false); leg(-0.62, 0.19, true); leg(-0.62, -0.19, true);
+      // A soft contact shadow so the bear stands on the snow instead of floating over it.
       var shadow = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({
         color: col('ocean'), transparent: true, opacity: 0.45, depthWrite: false,
         alphaMap: radialTexture([[0, cssCol('pbr-snow')], [0.55, cssCol('pbr-snow', 0.47)], [1, cssCol('pbr-snow', 0)]])
@@ -641,7 +800,29 @@
       shadow.scale.set(2.9, 1.2, 1);
       shadow.position.set(-0.1, 0.015, 0);
       group.add(shadow);
-      return { group: group, body: body, head: head };
+      return { group: group, body: body, head: head, legs: legs };     // body stays its own mesh: it breathes
+    }
+
+    /* A floppy low-poly Santa hat: a cranberry cone bent back at the tip, an ivory fur band and a pom-pom. */
+    function makeHat() {
+      var red = mat('hat-red', { roughness: 0.75 }), trim = mat('hat-trim', { roughness: 0.95 });
+      var g = new THREE.Group();
+      var cone = keep(new THREE.ConeGeometry(0.125, 0.32, 10, 5));
+      cone.translate(0, 0.16, 0);
+      var p = cone.attributes.position;
+      for (var i = 0; i < p.count; i++) { var k = p.getY(i) / 0.32; p.setX(i, p.getX(i) - k * k * 0.17); p.setY(i, p.getY(i) - k * k * 0.05); }
+      cone.computeVertexNormals();
+      g.add(new THREE.Mesh(cone, red));
+      var band = mesh(new THREE.TorusGeometry(0.125, 0.04, 6, 16), trim);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = 0.02;
+      g.add(band);
+      var pom = mesh(new THREE.SphereGeometry(0.05, 8, 6), trim);
+      pom.position.set(-0.17, 0.27, 0);
+      g.add(pom);
+      g.position.set(0.47, 0.085, 0);
+      g.rotation.z = 0.22;
+      return g;
     }
 
     /* One snow-dusted spruce, about 7 m: a dark trunk and five drooping tiers whose upper faces carry snow. */
@@ -678,6 +859,381 @@
       return g;
     }
 
+    /* ------------------------------------------------------------ small helpers for the living things and places */
+
+    function mat(name, extra) {
+      var o = { color: col(name), roughness: 0.85 };
+      for (var k in extra) o[k] = extra[k];
+      return keep(new THREE.MeshStandardMaterial(o));
+    }
+    function mesh(geo, material) { return new THREE.Mesh(keep(geo), material); }
+    function V3(x, y, z) { return new THREE.Vector3(x, y, z); }
+    function rod(a, b, r, material) {                       // a thin tapered cylinder from point a to point b
+      var v = new THREE.Vector3().subVectors(b, a), len = v.length();
+      var m = mesh(new THREE.CylinderGeometry(r * 0.7, r, len, 5), material);
+      m.position.copy(a).addScaledVector(v, 0.5);
+      m.quaternion.setFromUnitVectors(V3(0, 1, 0), v.normalize());
+      return m;
+    }
+    /* Fewer draw calls: merge every static mesh under root into one mesh per material, in root's own space. Parts
+       marked live (legs, heads, wings, the lighthouse beams) are left alone, to be baked on their own if wanted. */
+    var bakeInv = new THREE.Matrix4(), bakeM = new THREE.Matrix4();
+    function live(o) { o.userData.live = true; return o; }
+    function bake(root) {
+      root.updateMatrixWorld(true);
+      bakeInv.copy(root.matrixWorld).invert();
+      var buckets = [], gone = [];
+      (function walk(node) {
+        node.children.forEach(function (o) {
+          if (o.userData.live) return;
+          if (o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material)) {
+            var g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+            g.applyMatrix4(bakeM.multiplyMatrices(bakeInv, o.matrixWorld));
+            var b = buckets.filter(function (x) { return x.m === o.material; })[0];
+            if (!b) buckets.push(b = { m: o.material, g: [] });
+            b.g.push(g);
+            gone.push(o);
+          }
+          walk(o);
+        });
+      })(root);
+      gone.forEach(function (o) { o.parent.remove(o); });
+      buckets.forEach(function (b) {
+        var withUv = b.g.every(function (g) { return !!g.attributes.uv; }), pos = [], nor = [], uv = [];
+        b.g.forEach(function (g) {
+          Array.prototype.push.apply(pos, g.attributes.position.array);
+          Array.prototype.push.apply(nor, g.attributes.normal.array);
+          if (withUv) Array.prototype.push.apply(uv, g.attributes.uv.array);
+          g.dispose();
+        });
+        var mg = keep(new THREE.BufferGeometry());
+        mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        mg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        if (withUv) mg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        root.add(new THREE.Mesh(mg, b.m));
+      });
+      return root;
+    }
+    function faceAz(obj, az) { obj.rotation.y = (90 - az) * D2R; }  // turn a model that faces +x toward azimuth az
+    function fan(points, material) {                        // a flat shape: a fan of triangles around points[0]
+      var pos = [];
+      for (var i = 1; i < points.length - 1; i++) pos.push.apply(pos, points[0].concat(points[i], points[i + 1]));
+      return new THREE.Mesh(geometry(pos, null, null), material);
+    }
+    var glowTex = {};
+    function glowSprite(name, size) {                       // a soft halo of light, for lanterns and lit windows
+      var tex = glowTex[name] || (glowTex[name] = radialTexture([[0, cssColA(name, 1)], [0.14, cssColA(name, 0.6)],
+        [0.45, cssColA(name, 0.12)], [1, cssColA(name, 0)]]));
+      var sp = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true, fog: false })));
+      sp.scale.set(size, size, 1);
+      return sp;
+    }
+    function puffSprite(name) {                             // a soft round puff of breath or smoke
+      var tex = glowTex['puff-' + name] || (glowTex['puff-' + name] = radialTexture([[0, cssColA(name, 0.9)], [0.45, cssColA(name, 0.4)], [1, cssColA(name, 0)]]));
+      return new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true, opacity: 0 })));
+    }
+    function woodTexture(logs) {                            // dark timber: round logs, or boards with grain
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      var g = cv.getContext('2d'), r = rng(logs ? 61 : 62), bands = logs ? 8 : 6, bh = 256 / bands;
+      g.fillStyle = cssCol('timber');
+      g.fillRect(0, 0, 256, 256);
+      for (var b = 0; b < bands; b++) {
+        var y0 = b * bh, gr = g.createLinearGradient(0, y0, 0, y0 + bh);
+        gr.addColorStop(0, cssColA('timber-dark', 0.85));
+        gr.addColorStop(0.18, cssColA('timber', 0));
+        gr.addColorStop(logs ? 0.55 : 0.85, cssColA('timber', 0));
+        gr.addColorStop(1, cssColA('timber-dark', logs ? 0.9 : 0.6));
+        g.fillStyle = gr;
+        g.fillRect(0, y0, 256, bh);
+        for (var i = 0; i < 12; i++) {
+          var yy = y0 + 3 + r() * (bh - 6), wob = r() * 1.6;
+          g.strokeStyle = cssColA('timber-dark', 0.2 + r() * 0.3);
+          g.lineWidth = 1;
+          g.beginPath();
+          g.moveTo(0, yy);
+          for (var x = 16; x <= 256; x += 16) g.lineTo(x, yy + Math.sin(x * 0.05 + i) * wob);
+          g.stroke();
+        }
+      }
+      return dataTexture(cv, true);
+    }
+    function windowTexture() {                              // four warm panes in a dark frame
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = 128;
+      var g = cv.getContext('2d'), gr = g.createRadialGradient(64, 72, 6, 64, 64, 92);
+      gr.addColorStop(0, cssCol('lantern'));
+      gr.addColorStop(1, cssCol('lantern', 0.55));
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 128, 128);
+      g.fillStyle = cssCol('timber-dark');
+      g.fillRect(0, 0, 128, 10); g.fillRect(0, 118, 128, 10); g.fillRect(0, 0, 10, 128); g.fillRect(118, 0, 10, 128);
+      g.fillRect(60, 0, 8, 128); g.fillRect(0, 60, 128, 8);
+      return dataTexture(cv, true);
+    }
+    function signTexture(text, point) {                     // a timber board with brass lettering; point: arrow end
+      var cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 128;
+      var g = cv.getContext('2d');
+      g.fillStyle = cssCol('timber');
+      g.fillRect(0, 0, 512, 128);
+      g.strokeStyle = cssCol('brass');
+      g.lineWidth = 5;
+      g.strokeRect(12, 12, 488, 104);
+      g.fillStyle = cssCol('brass');
+      g.font = '62px ' + FONT;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 256 - point * 22, 68);
+      if (point) {
+        var x = point > 0 ? 462 : 50;
+        g.beginPath();
+        g.moveTo(x + 26 * point, 64); g.lineTo(x - 4 * point, 38); g.lineTo(x - 4 * point, 90);
+        g.closePath();
+        g.fill();
+      }
+      return dataTexture(cv, true);
+    }
+
+    /* The arctic fox: small, white, a long bushy tail. Faces +x, 0.6 m long. Legs on pivots for a trot. */
+    function makeFox() {
+      var furM = mat('fox', { roughness: 0.9, envMapIntensity: 0.6, emissive: col('fox', 0.05) });
+      var dark = mat('bear-nose', { roughness: 0.5 });
+      var g = new THREE.Group();
+      g.add(new THREE.Mesh(loft([[-0.3, 0.36, 0, 0.02, 0.02], [-0.26, 0.37, 0, 0.1, 0.085], [-0.08, 0.36, 0, 0.125, 0.1],
+        [0.12, 0.37, 0, 0.12, 0.095], [0.24, 0.4, 0, 0.09, 0.075], [0.3, 0.42, 0, 0.02, 0.02]], 'x', 4, 12), furM));
+      var tail = live(new THREE.Group());
+      tail.position.set(-0.27, 0.38, 0);
+      tail.add(new THREE.Mesh(loft([[0.01, 0, 0, 0.03, 0.03], [-0.09, -0.02, 0, 0.08, 0.075], [-0.25, -0.07, 0, 0.11, 0.1],
+        [-0.41, -0.09, 0, 0.09, 0.085], [-0.51, -0.08, 0, 0.02, 0.02]], 'x', 4, 10), furM));
+      g.add(tail);
+      var head = live(new THREE.Group());
+      head.position.set(0.27, 0.45, 0);
+      var skull = mesh(new THREE.SphereGeometry(0.085, 10, 8), furM);
+      skull.scale.set(1.1, 0.9, 0.95);
+      head.add(skull);
+      var snout = mesh(new THREE.ConeGeometry(0.045, 0.13, 8), furM);
+      snout.rotation.z = -Math.PI / 2;
+      snout.position.set(0.11, -0.02, 0);
+      head.add(snout);
+      var nose = mesh(new THREE.SphereGeometry(0.015, 6, 5), dark);
+      nose.position.set(0.178, -0.02, 0);
+      head.add(nose);
+      [0.045, -0.045].forEach(function (z) {
+        var ear = mesh(new THREE.ConeGeometry(0.03, 0.08, 6), furM);
+        ear.position.set(-0.01, 0.085, z);
+        ear.rotation.x = z > 0 ? 0.3 : -0.3;
+        head.add(ear);
+      });
+      g.add(bake(head));
+      var legs = [];
+      [[0.17, 0.06], [0.17, -0.06], [-0.2, 0.07], [-0.2, -0.07]].forEach(function (l) {
+        var pv = live(new THREE.Group());
+        pv.position.set(l[0], 0.33, l[1]);
+        pv.add(new THREE.Mesh(loft([[0, 0, 0, 0.038, 0.034], [-0.17, 0.01, 0, 0.03, 0.028], [-0.3, 0, 0, 0.026, 0.025],
+          [-0.326, 0.02, 0, 0.03, 0.026], [-0.33, 0.02, 0, 0.005, 0.005]], 'y', 3, 8), furM));
+        g.add(pv);
+        legs.push(pv);
+      });
+      return { group: g, head: head, tail: tail, legs: legs };
+    }
+
+    /* A reindeer: brown body, pale neck, branching antlers. Faces +x, about 2 m long. The head and neck dip to
+       graze on their own pivot; legs swing for a few quiet steps. */
+    function makeReindeer() {
+      var hide = mat('reindeer', { roughness: 0.9, envMapIntensity: 0.4 }), pale = mat('reindeer-pale', { roughness: 0.95 });
+      var horn = mat('antler', { roughness: 0.8 });
+      var g = new THREE.Group();
+      g.add(new THREE.Mesh(loft([[-0.78, 1.12, 0, 0.02, 0.02], [-0.72, 1.14, 0, 0.2, 0.17], [-0.45, 1.12, 0, 0.32, 0.26],
+        [0.05, 1.1, 0, 0.34, 0.27], [0.42, 1.14, 0, 0.31, 0.24], [0.58, 1.18, 0, 0.05, 0.05]], 'x', 4, 14), hide));
+      var scut = mesh(new THREE.SphereGeometry(0.08, 8, 6), pale);
+      scut.position.set(-0.78, 1.2, 0);
+      g.add(scut);
+      var head = live(new THREE.Group());
+      head.position.set(0.44, 1.26, 0);
+      var neck = mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.66, 8), pale);
+      neck.geometry.translate(0, 0.33, 0);
+      neck.rotation.z = -0.72;
+      head.add(neck);
+      head.add(new THREE.Mesh(loft([[0.34, 0.5, 0, 0.02, 0.02], [0.38, 0.51, 0, 0.11, 0.09], [0.54, 0.46, 0, 0.1, 0.08],
+        [0.7, 0.39, 0, 0.065, 0.055], [0.77, 0.37, 0, 0.02, 0.02]], 'x', 4, 10), hide));
+      [1, -1].forEach(function (sd) {
+        var ear = mesh(new THREE.ConeGeometry(0.035, 0.13, 6), hide);
+        ear.position.set(0.4, 0.6, 0.08 * sd);
+        ear.rotation.x = 0.9 * sd;
+        head.add(ear);
+        var p0 = V3(0.42, 0.58, 0.05 * sd), p1 = V3(0.34, 0.86, 0.2 * sd), p2 = V3(0.26, 1.1, 0.3 * sd), p3 = V3(0.34, 1.3, 0.24 * sd);
+        head.add(rod(p0, p1, 0.028, horn), rod(p1, p2, 0.024, horn), rod(p2, p3, 0.02, horn),
+          rod(p1, V3(0.52, 1.0, 0.16 * sd), 0.016, horn), rod(p2, V3(0.42, 1.26, 0.38 * sd), 0.014, horn),
+          rod(p0.clone().add(V3(0.02, 0.06, 0)), V3(0.6, 0.72, 0.08 * sd), 0.014, horn));
+      });
+      g.add(bake(head));
+      var legs = [];
+      [[0.32, 0.13], [0.32, -0.13], [-0.5, 0.14], [-0.5, -0.14]].forEach(function (l) {
+        var pv = live(new THREE.Group());
+        pv.position.set(l[0], 0.95, l[1]);
+        pv.add(new THREE.Mesh(loft([[0, 0, 0, 0.085, 0.07], [-0.4, 0.01, 0, 0.055, 0.05], [-0.78, 0, 0, 0.04, 0.04],
+          [-0.82, 0, 0, 0.042, 0.042], [-0.83, 0, 0, 0.005, 0.005]], 'y', 3, 8), hide));
+        g.add(pv);
+        legs.push(pv);
+      });
+      bake(g);
+      return { group: g, head: head, legs: legs };
+    }
+
+    /* A snowy owl: round white body, big head, broad wings on shoulder pivots. Faces +x, ~1.9 m wingspan. */
+    function makeOwl() {
+      var white = mat('owl', { roughness: 0.9, side: THREE.DoubleSide, emissive: col('owl', 0.08) });
+      var dark = mat('bear-nose', { roughness: 0.5 });
+      var g = new THREE.Group();
+      var body = mesh(new THREE.SphereGeometry(0.2, 10, 8), white);
+      body.scale.set(1.5, 0.85, 0.9);
+      g.add(body);
+      var head = mesh(new THREE.SphereGeometry(0.15, 10, 8), white);
+      head.position.set(0.27, 0.07, 0);
+      g.add(head);
+      var beak = mesh(new THREE.ConeGeometry(0.025, 0.06, 5), dark);
+      beak.rotation.z = -Math.PI / 2;
+      beak.position.set(0.43, 0.05, 0);
+      g.add(beak);
+      var tail = fan([[-0.25, 0, 0], [-0.55, 0.02, 0.12], [-0.6, 0.02, 0], [-0.55, 0.02, -0.12]], white);
+      g.add(tail);
+      var wings = [1, -1].map(function (sd) {
+        var pv = live(new THREE.Group());
+        pv.position.set(0.04, 0.06, 0.12 * sd);
+        pv.add(fan([[0, 0, 0], [0.14, 0, 0], [0.2, 0, 0.36], [0.12, 0, 0.72], [-0.04, 0, 0.92], [-0.2, 0, 0.78], [-0.24, 0, 0.42], [-0.14, 0, 0]], white));
+        pv.scale.z = sd;
+        g.add(pv);
+        return pv;
+      });
+      bake(g);
+      g.scale.setScalar(1.3);
+      return { group: g, wings: wings };
+    }
+
+    /* A narwhal: a long dark back, tail flukes and a pale spiral tusk. Faces +x, about 7 m with the tusk. */
+    function makeNarwhal() {
+      var skin = mat('whale', { roughness: 0.4, envMapIntensity: 1.0 }), ivory = mat('tusk', { roughness: 0.5 });
+      var g = new THREE.Group();
+      g.add(new THREE.Mesh(loft([[-2.2, 0, 0, 0.02, 0.02], [-1.95, 0, 0, 0.16, 0.13], [-1.3, 0.02, 0, 0.4, 0.36],
+        [-0.2, 0.04, 0, 0.6, 0.55], [0.9, 0.04, 0, 0.56, 0.5], [1.65, 0.02, 0, 0.38, 0.34], [2.05, 0, 0, 0.16, 0.15],
+        [2.15, 0, 0, 0.02, 0.02]], 'x', 4, 14), skin));
+      var flukes = mat('whale', { roughness: 0.4, side: THREE.DoubleSide });
+      g.add(fan([[-2.0, 0, 0], [-2.55, 0, 0.6], [-2.3, 0, 0], [-2.55, 0, -0.6]], flukes));
+      var tusk = keep(new THREE.ConeGeometry(0.05, 2.4, 6));
+      tusk.rotateZ(-Math.PI / 2);
+      tusk.translate(2.15 + 1.2, 0.03, 0);
+      g.add(new THREE.Mesh(tusk, ivory));
+      bake(g);
+      g.scale.setScalar(1.5);
+      return { group: g };
+    }
+
+    /* Santa's sleigh, parked: curled brass runners, a dark-timber body, a cranberry seat, a stack of wrapped gifts
+       and a small lantern on the dash. Faces +x, about 3.3 m long. */
+    function makeSleigh() {
+      var wood = mat('timber', { map: woodTexture(false), roughness: 0.85 }), brass = mat('brass', { roughness: 0.35, metalness: 0.6 });
+      var seat = mat('hat-red', { roughness: 0.8 }), lit = keep(new THREE.MeshBasicMaterial({ color: col('lantern') }));
+      var g = new THREE.Group();
+      [0.62, -0.62].forEach(function (z) {
+        var pts = [V3(-1.55, 0.06, z), V3(1.1, 0.06, z), V3(1.55, 0.22, z), V3(1.75, 0.55, z), V3(1.62, 0.86, z), V3(1.42, 0.82, z)];
+        for (var i = 0; i < pts.length - 1; i++) g.add(rod(pts[i], pts[i + 1], 0.05, brass));
+        [-1.05, 0.75].forEach(function (x) { g.add(rod(V3(x, 0.06, z), V3(x, 0.55, z * 0.9), 0.04, brass)); });
+      });
+      var body = mesh(new THREE.BoxGeometry(2.6, 0.7, 1.45), wood);
+      body.position.set(-0.15, 0.88, 0);
+      g.add(body);
+      var dash = mesh(new THREE.BoxGeometry(0.55, 1.0, 1.45), wood);
+      dash.position.set(1.18, 1.1, 0);
+      dash.rotation.z = -0.55;
+      g.add(dash);
+      var back = mesh(new THREE.BoxGeometry(0.2, 0.95, 1.45), wood);
+      back.position.set(-1.38, 1.6, 0);
+      g.add(back);
+      var cushion = mesh(new THREE.BoxGeometry(0.95, 0.14, 1.3), seat);
+      cushion.position.set(-0.85, 1.3, 0);
+      g.add(cushion);
+      // Wrapped gifts behind the seat, each tied with a brass ribbon.
+      [[-1.0, 1.55, 0.3, 0.55, 'gift-a'], [-1.05, 1.6, -0.32, 0.6, 'gift-b'], [-0.95, 2.05, 0.02, 0.42, 'gift-c'], [-0.45, 1.5, -0.4, 0.38, 'gift-c']].forEach(function (b) {
+        var box = mesh(new THREE.BoxGeometry(b[3], b[3], b[3]), mat(b[4], { roughness: 0.7 }));
+        box.position.set(b[0], b[1], b[2]);
+        g.add(box);
+        var r1 = mesh(new THREE.BoxGeometry(b[3] + 0.02, b[3] + 0.02, 0.07), brass);
+        r1.position.copy(box.position);
+        g.add(r1);
+        var r2 = mesh(new THREE.BoxGeometry(0.07, b[3] + 0.02, b[3] + 0.02), brass);
+        r2.position.copy(box.position);
+        g.add(r2);
+      });
+      var post = mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.7, 5), brass);
+      post.position.set(1.32, 1.85, 0.6);
+      g.add(post);
+      var lamp = mesh(new THREE.BoxGeometry(0.16, 0.2, 0.16), lit);
+      lamp.position.set(1.32, 2.27, 0.6);
+      g.add(lamp);
+      var glow = glowSprite('lantern', 2.2);
+      glow.position.set(1.32, 2.27, 0.6);
+      g.add(glow);
+      lamps.push(glow);
+      return bake(g);
+    }
+
+    /* Christmas Eve: the sleigh and a team of eight in flight, a dark silhouette against the aurora, a tiny warm
+       red light out in front and a trail of golden stardust. Faces +x; the sleigh at the origin, the team ahead. */
+    function makeTeam() {
+      var dark = keep(new THREE.MeshBasicMaterial({ color: col('ground'), fog: false }));
+      var deer = new THREE.Group();
+      [[0, 0.95, 0, 1.5, 0.5, 0.4], [0.82, 1.32, 0, 0.36, 0.22, 0.22], [0.55, 1.15, 0, 0.5, 0.18, 0.18]].forEach(function (b) {
+        var m = mesh(new THREE.BoxGeometry(b[3], b[4], b[5]), dark);
+        m.position.set(b[0], b[1], b[2]);
+        if (b[3] === 0.5) m.rotation.z = 0.7;
+        deer.add(m);
+      });
+      [[0.55, 0.75, 0.95, 0.25], [0.5, 0.75, 0.7, 0.55], [-0.55, 0.75, -0.95, 0.25], [-0.5, 0.75, -0.75, 0.55]].forEach(function (l) {
+        deer.add(rod(V3(l[0], l[1], 0.12), V3(l[2], l[3] - 0.25, 0.12), 0.05, dark), rod(V3(l[0], l[1], -0.12), V3(l[2], l[3] - 0.25, -0.12), 0.05, dark));
+      });
+      [1, -1].forEach(function (sd) {
+        deer.add(rod(V3(0.8, 1.42, 0.06 * sd), V3(0.7, 1.85, 0.22 * sd), 0.03, dark), rod(V3(0.76, 1.62, 0.12 * sd), V3(0.95, 1.8, 0.2 * sd), 0.02, dark));
+      });
+      bake(deer);
+      var deerGeo = deer.children[0].geometry;
+      var g = new THREE.Group();
+      var herd = keep(new THREE.InstancedMesh(deerGeo, dark, 8));
+      herd.frustumCulled = false;
+      g.add(herd);
+      var sled = new THREE.Group();
+      [[0, 0.7, 0, 2.4, 0.7, 1.2], [1.1, 0.95, 0, 0.5, 0.8, 1.2], [-0.2, 0.18, 0, 3.0, 0.1, 1.1]].forEach(function (b) {
+        var m = mesh(new THREE.BoxGeometry(b[3], b[4], b[5]), dark);
+        m.position.set(b[0], b[1], b[2]);
+        sled.add(m);
+      });
+      var santa = mesh(new THREE.SphereGeometry(0.45, 8, 6), dark);
+      santa.position.set(-0.2, 1.35, 0);
+      sled.add(santa);
+      var sack = mesh(new THREE.SphereGeometry(0.55, 8, 6), dark);
+      sack.position.set(-0.95, 1.3, 0);
+      sled.add(sack);
+      sled.add(rod(V3(1.3, 1.0, 0), V3(13.2, 1.1, 0), 0.04, dark));          // the traces, up to the lead pair
+      g.add(bake(sled));
+      var nose = glowSprite('hat-red', 1.6);
+      nose.position.set(14.4, 1.25, 0);
+      g.add(nose);
+      var N = 150, dust = new THREE.BufferGeometry();
+      dust.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
+      var cols = new Float32Array(N * 4), gold = col('lantern');
+      for (var i = 0; i < N; i++) { cols[i * 4] = gold.r; cols[i * 4 + 1] = gold.g; cols[i * 4 + 2] = gold.b; cols[i * 4 + 3] = 0; }
+      dust.setAttribute('color', new THREE.Float32BufferAttribute(cols, 4));
+      keep(dust);
+      var stardust = new THREE.Points(dust, keep(new THREE.PointsMaterial({
+        size: 2.2, map: glowTex.lantern || radialTexture([[0, cssColA('lantern', 1)], [1, cssColA('lantern', 0)]]),
+        vertexColors: true, transparent: true, depthWrite: false, fog: false, sizeAttenuation: true
+      })));
+      stardust.frustumCulled = false;
+      var wrap = new THREE.Group();
+      wrap.add(g);
+      return { group: wrap, team: g, herd: herd, dust: stardust, n: N };
+    }
+
     /* ------------------------------------------------------------ the build, one step per frame */
     var steps = [
       function rendererAndAurora() {
@@ -687,6 +1243,15 @@
         renderer.toneMappingExposure = 1.0;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        // Software WebGL (no GPU): app.js starts the 3D layers at half resolution.
+        try {
+          var gl = renderer.getContext(), name = String(gl.getParameter(gl.RENDERER));
+          if (/webkit|mozilla/i.test(name)) {
+            var info = gl.getExtension('WEBGL_debug_renderer_info');
+            if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+          }
+          world.software = /swiftshader|llvmpipe|softpipe|software/i.test(name);
+        } catch (e) { world.software = false; }
         scene = new THREE.Scene();
         scene.fog = new THREE.FogExp2(col('sky-horizon').lerp(col('moonlight'), 0.18), 0.00055);   // the polar haze
         camera = new THREE.PerspectiveCamera(60, 1, 0.25, 9000);
@@ -697,12 +1262,12 @@
         auroraRenderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
         auroraRenderer.setClearColor(new THREE.Color(0, 0, 0), 0);
         auroraScene = new THREE.Scene();
-        var ribbon = keep(new THREE.PlaneGeometry(1, 1, 220, 12));
+        var ribbon = keep(new THREE.PlaneGeometry(1, 1, 360, 14));
         for (var i = 0; i < CURTAINS; i++) {
           var m = keep(new THREE.ShaderMaterial({
             uniforms: {
               uAz0: { value: 0 }, uAz1: { value: 1 }, uBase: { value: 20 }, uAmp: { value: 0 }, uHeight: { value: 20 },
-              uPh: { value: 0 }, uT: { value: 0 }, uI: { value: 0 },
+              uPh: { value: 0 }, uT: { value: 0 }, uI: { value: 0 }, uFull: { value: 1 },
               uAur: { value: raw('aurora') }, uCyan: { value: raw('aurora-cyan') }, uDeep: { value: raw('aurora-deep') }
             },
             vertexShader: AURORA_VERT,
@@ -733,7 +1298,9 @@
       },
 
       function environment() {
-        // A small night sky to reflect in ice and fur: dark zenith, emerald curtains above a dim horizon.
+        // A small night sky to reflect in ice and fur: dark zenith, emerald curtains above a dim horizon. (Skipped
+        // on software WebGL, where its blur passes would hold up the first frame for seconds.)
+        if (world.software) return;
         var ec = document.createElement('canvas');
         ec.width = 512; ec.height = 256;
         var eg = ec.getContext('2d');
@@ -773,12 +1340,12 @@
         hemi = new THREE.HemisphereLight(col('moonlight'), col('pbr-snow-shade', 0.3), 0.45);
         scene.add(hemi);
         auroraLight = new THREE.DirectionalLight(col('aurora'), 0.5);
-        auroraLight.position.copy(dir(BAY + 20, 30)).multiplyScalar(100);
+        auroraLight.position.copy(dir(OPEN + 20, 30)).multiplyScalar(100);
         scene.add(auroraLight);
         moonLight = new THREE.DirectionalLight(col('moonlight'), 0);
         scene.add(moonLight);
         var low = new THREE.DirectionalLight(col('moonlight'), 0.8);
-        low.position.copy(dir(BAY - 75, 9)).multiplyScalar(100);
+        low.position.copy(dir(OPEN - 75, 9)).multiplyScalar(100);
         scene.add(low);
       },
 
@@ -788,8 +1355,7 @@
       },
 
       function ground() {
-        // Snow hills, wind drifts and pressure ridges to the horizon, level where you stand, dropping at the ice
-        // edge into the bay. A radial mesh: fine near you, coarse far away.
+        // The island: a radial mesh, fine near you and coarser toward the shore and the sea bed just beyond it.
         var snowMat = keep(new THREE.MeshStandardMaterial(pbr('snow', 1, { envMapIntensity: 0.1, vertexColors: true })));
         snowMat.normalScale.set(1.15, 1.15);
         var sparkC = raw('moonlight');
@@ -804,30 +1370,21 @@
             .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SPARKLE_FRAG);
           snowShader = sh;
         };
+        padH = heightAt(cabinAt[0], cabinAt[1]);           // level the cabin's plot at the snow's own height there
         var groundMesh = new THREE.Mesh(terrain(), snowMat);
         groundMesh.position.y = GROUND;
         scene.add(groundMesh);
 
-        // The far edge of the ice 2.6 km out, open (at sea level) where the bay runs to the horizon.
-        var R = 2600, pos = [], uv = [], idx = [];
-        for (var i = 0; i <= 360; i++) {
-          var open = 1 - smooth01((Math.abs(angDiff(i, BAY)) - 30) / 6);
-          var y = GROUND + R * Math.tan(L.lowRidge(i) * D2R);
-          var top = dir(i, 0).multiplyScalar(R);
-          pos.push(top.x, y + (WATER - 1 - y) * open, top.z, top.x, GROUND - 4, top.z);
-          uv.push(i / 6, 1, i / 6, 0);
-          if (i < 360) { var k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-        }
-        var ridgeMat = keep(new THREE.MeshStandardMaterial(pbr('snow', 1, { side: THREE.DoubleSide, envMapIntensity: 0.4 })));
-        scene.add(new THREE.Mesh(geometry(pos, uv, idx), ridgeMat));
       },
 
       function sea() {
-        // The bay: a fan of water under the terrain, only where the ice opens (so no water shows through the land).
-        var pos = [], idx = [], A0 = BAY - 44, SEG = 48, rings = [];
-        for (var r = 12; r < 3300; r *= 1.1) rings.push(r);
+        // The Arctic Ocean: a disc around the island 7 km across, far beyond where the haze swallows it, so the
+        // sea simply fades into the sky with no edge. (Under the island it is hidden, well below the snow.)
+        var pos = [], idx = [], SEG = 160, rings = [];
+        for (var r = 50; r < 7000; r *= 1.07) rings.push(r);
+        rings.push(7000);
         rings.forEach(function (r) {
-          for (var j = 0; j <= SEG; j++) { var d = dir(A0 + 88 * j / SEG, 0); pos.push(d.x * r, WATER, d.z * r); }
+          for (var j = 0; j <= SEG; j++) { var d = dir(360 * j / SEG, 0); pos.push(d.x * r, SEA, d.z * r); }
         });
         for (var i = 0; i < rings.length - 1; i++) {
           for (var j = 0; j < SEG; j++) {
@@ -835,17 +1392,29 @@
             idx.push(a, b, c, b, d, c);                                           // facing up
           }
         }
-        var curA = [], curB = [];
-        for (var q = 0; q < CURTAINS; q++) { curA.push(new THREE.Vector4()); curB.push(new THREE.Vector4()); }
+        var mA = [], mB = [];
+        for (var q = 0; q < CURTAINS; q++) { mA.push(new THREE.Vector4()); mB.push(new THREE.Vector4()); }
+        aurMap = new THREE.WebGLRenderTarget(256, 8, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+        aurMap.texture.wrapS = THREE.RepeatWrapping;
+        aurMapMat = keep(new THREE.ShaderMaterial({
+          uniforms: { uT: { value: 0 }, uAct: { value: 1 }, uMA: { value: mA }, uMB: { value: mB } },
+          vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+          fragmentShader: AURORA_MAP_FRAG, depthTest: false, depthWrite: false
+        }));
+        aurMapScene = new THREE.Scene();
+        var quad = new THREE.Mesh(keep(new THREE.PlaneGeometry(2, 2)), aurMapMat);
+        quad.frustumCulled = false;
+        aurMapScene.add(quad);
+        aurMapCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
         waterMat = keep(new THREE.ShaderMaterial({
           uniforms: {
             uNormal: { value: maps['water-normal'] }, uT: { value: 0 }, uAurora: { value: 0 }, uMoonLit: { value: 0 },
-            uFogDensity: { value: 0.00055 },
+            uFogDensity: { value: 0.00045 },
             uDeep: { value: raw('ocean') }, uScatter: { value: raw('ocean-scatter') },
             uSkyTop: { value: raw('sky') }, uSkyLow: { value: rawMix('sky-horizon', 'moonlight', 0.12) },
             uAur: { value: raw('aurora') }, uMoonCol: { value: raw('moonlight') }, uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
-            uFogColor: { value: rawMix('sky-horizon', 'moonlight', 0.18) },
-            uCurA: { value: curA }, uCurB: { value: curB }
+            uFogColor: { value: rawMix('sky-horizon', 'moonlight', 0.18) }, uFoam: { value: raw('pbr-snow-shade', 0.85) },
+            uAurMap: { value: aurMap.texture }
           },
           vertexShader: WATER_VERT,
           fragmentShader: WATER_FRAG,
@@ -859,104 +1428,564 @@
       function ice() {
         var iceMat = keep(new THREE.MeshStandardMaterial(pbr('ice', 1, { flatShading: true, roughness: 1, envMapIntensity: 1.5 })));
         iceMat.normalScale.set(0.8, 0.8);
-        // Icebergs out in the bay: [azimuth, distance, width, height, tiers, turn]. The nearest is aground on the shore.
-        [[246, 230, 34, 32, 3, 1.9], [216, 340, 26, 18, 2, 0.4], [233, 700, 80, 52, 3, 3.1], [208, 560, 20, 44, 4, 1.2],
-          [259, 980, 60, 28, 2, 5.2], [224, 1400, 110, 40, 3, 0.9], [266, 150, 12, 8, 2, 2.4]].forEach(function (b, i) {
+        // Icebergs all around the island: [azimuth, distance, width, height, tiers, turn].
+        var bergs = [[226, 330, 30, 30, 3, 1.9], [250, 560, 55, 48, 3, 3.1], [212, 1300, 26, 52, 4, 1.2], [262, 1700, 90, 40, 3, 5.2],
+          [200, 650, 18, 14, 2, 0.4], [238, 2300, 120, 55, 3, 0.9], [300, 700, 40, 30, 3, 2.0], [345, 1100, 70, 40, 2, 4.4],
+          [20, 600, 30, 26, 3, 0.7], [70, 1400, 50, 60, 4, 2.6], [120, 800, 45, 28, 2, 1.5], [160, 1900, 80, 44, 3, 3.6]];
+        var placed = [], bergGroup = new THREE.Group();
+        bergs.forEach(function (b, i) {
           var m = new THREE.Mesh(bergGeometry(60 + i * 13, b[2], b[3], b[4]), iceMat);
           var p = at(b[0], b[1]);
-          m.position.set(p[0], WATER - 0.4, p[1]);
+          m.position.set(p[0], SEA - 0.4, p[1]);
           m.rotation.y = b[5];
-          scene.add(m);
+          bergGroup.add(m);
+          placed.push({ x: p[0], z: p[1], r: b[2] * 1.2 });
         });
-        // Pack ice: floes scattered over the bay, thicker near the edge; the bear's floe first.
+        scene.add(bake(bergGroup));
+        // Pack ice: floes all around the shore, thinning out to sea, each one riding the swell.
         var floeTop = keep(new THREE.MeshStandardMaterial(pbr('snow', 1, { envMapIntensity: 0.15 })));
-        var r = rng(404), list = [], bp = at(BAY - 8, 24);
-        list.push({ x: bp[0], z: bp[1], r: 3.6, free: 0.45 });
-        for (var tries = 0; list.length < 42 && tries < 900; tries++) {
-          var s = BAY_S0 + 6 + Math.pow(r(), 1.8) * 520, w = 12 + 0.62 * (s - BAY_S0);
-          var t = (r() * 2 - 1) * w * 0.85, fr = 1.2 + r() * (2 + s * 0.02);
-          var x = bx * s - bz * t, z = bz * s + bx * t;
-          if (bayEdge(x, z) < fr + 2.5) continue;
-          var clear = list.every(function (f) { return Math.hypot(f.x - x, f.z - z) > f.r + fr + 1.5; });
-          if (clear) list.push({ x: x, z: z, r: fr, free: 0.25 + r() * 0.25 });
+        var r = rng(404), shapes = [floeShape(501), floeShape(502), floeShape(503)], lists = [[], [], []], all = [];
+        for (var tries = 0; all.length < 78 && tries < 2000; tries++) {
+          var th = r() * Math.PI * 2, d = coastR(th) + 7 + Math.pow(r(), 1.7) * 650, fr = 1.5 + r() * (2.5 + d * 0.011);
+          var x = Math.cos(th) * d, z = Math.sin(th) * d;
+          var clear = all.concat(placed).every(function (f) { return Math.hypot(f.x - x, f.z - z) > f.r + fr + 1.5; });
+          if (!clear) continue;
+          var f = { x: x, z: z, r: fr, ys: 0.7 + r() * 0.6, rot: r() * Math.PI * 2, ph: r() * Math.PI * 2,
+            amp: 0.06 + r() * 0.1, w: 1.1 + r() * 0.7, tilt: 0.01 + r() * 0.025 };
+          all.push(f);
+          lists[all.length % 3].push(f);
         }
-        scene.add(new THREE.Mesh(floesGeometry(list), [floeTop, iceMat]));
-        world.bearFloe = list[0];
+        lists.forEach(function (list, i) {
+          var mesh = keep(new THREE.InstancedMesh(shapes[i], [floeTop, iceMat], list.length));
+          mesh.frustumCulled = false;
+          scene.add(mesh);
+          floes.push({ mesh: mesh, list: list });
+        });
+        bobFloes(0);
       },
 
-      function polarBear() {
-        bear = makeBear();
-        var f = world.bearFloe;
-        bear.group.position.set(f.x, WATER + f.free, f.z);
-        var heading = BAY - 8 + 180 - 70;                       // three-quarters on, walking along the ice edge
-        bear.group.rotation.y = (90 - heading) * D2R;
-        bear.yaw = 0;
-        scene.add(bear.group);
+      function mountains() {
+        var mat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, envMapIntensity: 0.25 }));
+        mat.onBeforeCompile = function (sh) {
+          sh.uniforms.uMist = mistU;
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vMistY;')
+            .replace('#include <project_vertex>', MIST_VERT);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMistY;\nuniform float uMist;')
+            .replace('#include <fog_fragment>', MIST_FRAG);
+        };
+        var m = new THREE.Mesh(mountainsGeometry(), mat);
+        m.frustumCulled = false;
+        scene.add(m);
       },
 
-      function pinesAndWorkshop() {
-        // A stand of spruce on the far ridge.
+      function bears() {
+        // The mother in her Santa hat and her cub, who follows a few steps behind on the same loop.
+        bear = makeBear(true);
+        cub = makeBear(false);
+        cub.group.scale.setScalar(0.55);
+        scene.add(bear.group, cub.group);
+        frost = [puffSprite('moonlight'), puffSprite('moonlight')];
+        frost.forEach(function (f) { scene.add(f); });
+      },
+
+      function pines() {
+        // Spruce on the hill to your right, and a grove around the cabin behind you.
         var pine = pineGeometry();
         var pineMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, envMapIntensity: 0.2 }));
-        var COUNT = 36, trees = keep(new THREE.InstancedMesh(pine, pineMat, COUNT)), r = rng(818), m4 = new THREE.Matrix4();
-        var q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-        for (var i = 0; i < COUNT; i++) {
-          var az = PINE_AZ + (r() - 0.5) * 28 * (0.4 + r() * 0.6), d = PINE_R + (r() - 0.5) * 140;
-          var p = at(az, d), s = 1.5 + r() * 0.9;
-          ps.set(p[0], world.heightAt(p[0], p[1]) - 0.3, p[1]);
-          q.setFromAxisAngle(up, r() * Math.PI * 2);
-          sc.set(s * (0.85 + r() * 0.3), s, s * (0.85 + r() * 0.3));
-          trees.setMatrixAt(i, m4.compose(ps, q, sc));
+        var spots = [], r = rng(818);
+        for (var i = 0; i < 16; i++) spots.push(at(PINE_AZ + (r() - 0.5) * 34 * (0.4 + r() * 0.6), PINE_R + (r() - 0.5) * 60).concat([1.1 + r() * 0.8]));
+        var herdAt = HERD.map(function (h) { return at(h[0], h[1]); });
+        for (var tries = 0; spots.length < 56 && tries < 800; tries++) {
+          var q = at(BACK - 30 + r() * 64, 50 + r() * 64);
+          if (Math.hypot(q[0] - cabinAt[0], q[1] - cabinAt[1]) < 13 || trailDist(q[0], q[1]) < 4) continue;
+          if (herdAt.some(function (h) { return Math.hypot(q[0] - h[0], q[1] - h[1]) < 7; })) continue;
+          spots.push(q.concat([1.0 + r() * 0.9]));
         }
+        var trees = keep(new THREE.InstancedMesh(pine, pineMat, spots.length)), m4 = new THREE.Matrix4();
+        var qq = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), up = V3(0, 1, 0);
+        spots.forEach(function (sp, k) {
+          ps.set(sp[0], world.heightAt(sp[0], sp[1]) - 0.3, sp[1]);
+          qq.setFromAxisAngle(up, r() * Math.PI * 2);
+          sc.set(sp[2] * (0.85 + r() * 0.3), sp[2], sp[2] * (0.85 + r() * 0.3));
+          trees.setMatrixAt(k, m4.compose(ps, qq, sc));
+        });
         trees.instanceMatrix.needsUpdate = true;
         trees.frustumCulled = false;
         scene.add(trees);
+      },
 
-        // Santa's workshop, far across the snow: a dark cabin, one lit window and the warm glow of its lantern. It
-        // stands at the farthest spot in its quarter that you can actually see (no hill between you and it).
-        var best = null;
-        for (var az = WORKSHOP_AZ - 12; az <= WORKSHOP_AZ + 4; az += 1) {
-          for (var dd = 250; dd <= 950; dd += 25) {
-            var c = at(az, dd), cy = world.heightAt(c[0], c[1]) + 3, seen = true;
-            if (cy < WATER + 0.5) continue;
-            for (var k = 1; k < 40 && seen; k++) {
-              var f = k / 40, sx = c[0] * f, sz = c[1] * f;
-              if (world.heightAt(sx, sz) > cy * f + 0.4) seen = false;
-            }
-            if (seen && (!best || dd > best.d)) best = { az: az, d: dd };
-          }
+      function front() {
+        var wood = mat('timber', { map: woodTexture(false), roughness: 0.9 }), snowTop = mat('pbr-snow', { roughness: 0.95 });
+        var brass = mat('brass', { roughness: 0.35, metalness: 0.6 }), dark = mat('timber-dark', { roughness: 0.9 });
+        var lit = keep(new THREE.MeshBasicMaterial({ color: col('lantern') }));
+        // The pier: from the shore rocks below you 34 m out over the water, angled so you see its length, with snow
+        // on its boards and a lantern at the end.
+        var PIER_AZ = OPEN - 16, u = at(PIER_AZ, 1), R = coastR(Math.atan2(u[1], u[0])), L = 40;
+        var start = at(PIER_AZ, R - 3), pier = new THREE.Group();
+        pier.position.set(start[0], SEA + 1.6, start[1]);
+        faceAz(pier, PIER_AZ + 35);
+        var deck = mesh(new THREE.BoxGeometry(L, 0.24, 2.6), wood);
+        deck.position.x = L / 2;
+        pier.add(deck);
+        var cover = mesh(new THREE.BoxGeometry(L - 0.6, 0.08, 2.1), snowTop);
+        cover.position.set(L / 2, 0.15, 0);
+        pier.add(cover);
+        var postGeo = keep(new THREE.CylinderGeometry(0.13, 0.16, 5, 6));
+        for (var i = 0; i < 10; i++) {
+          [1.2, -1.2].forEach(function (z) { var pp = new THREE.Mesh(postGeo, wood); pp.position.set(1 + i * 4, -2.3, z); pier.add(pp); });
         }
-        if (best) { WORKSHOP_AZ = best.az; WORKSHOP_R = best.d; }
-        var wp = at(WORKSHOP_AZ, WORKSHOP_R), wy = world.heightAt(wp[0], wp[1]);
-        var face = (90 - (WORKSHOP_AZ + 180)) * D2R;            // turn the front toward you
-        var cabinMat = keep(new THREE.MeshStandardMaterial({ color: col('pine-trunk'), roughness: 0.9 }));
-        var house = new THREE.Group();
-        var box = new THREE.Mesh(keep(new THREE.BoxGeometry(7, 4.2, 5.5)), cabinMat);
-        box.position.y = 2.1;
-        house.add(box);
-        var roof = new THREE.Mesh(keep(new THREE.ConeGeometry(5.4, 2.8, 4)), keep(new THREE.MeshStandardMaterial({ color: col('pbr-snow'), roughness: 0.9 })));
-        roof.position.y = 5.6;
-        roof.rotation.y = Math.PI / 4;
-        roof.scale.set(1.05, 1, 0.82);
-        house.add(roof);
-        var win = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.4, 1.1)), keep(new THREE.MeshBasicMaterial({ color: col('lantern'), fog: false })));
-        win.position.set(3.51, 2.2, 0);
-        win.rotation.y = Math.PI / 2;
-        house.add(win);
-        house.position.set(wp[0], wy - 0.2, wp[1]);
-        house.rotation.y = face;
-        scene.add(house);
-        lantern = new THREE.Sprite(keep(new THREE.SpriteMaterial({
-          map: radialTexture([[0, cssColA('lantern', 1)], [0.14, cssColA('lantern', 0.6)], [0.45, cssColA('lantern', 0.12)], [1, cssColA('lantern', 0)]]),
-          depthWrite: false, transparent: true, fog: false
+        var pole = mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.6, 6), dark);
+        pole.position.set(L - 0.6, 1.3, 1.0);
+        pier.add(pole);
+        var lamp = mesh(new THREE.BoxGeometry(0.28, 0.36, 0.28), lit);
+        lamp.position.set(L - 0.6, 2.75, 1.0);
+        pier.add(lamp);
+        var cap = mesh(new THREE.ConeGeometry(0.26, 0.22, 4), brass);
+        cap.position.set(L - 0.6, 3.04, 1.0);
+        cap.rotation.y = Math.PI / 4;
+        pier.add(cap);
+        var glow = glowSprite('lantern', 7);
+        glow.position.set(L - 0.6, 2.75, 1.0);
+        pier.add(glow);
+        lamps.push(glow);
+        scene.add(bake(pier));
+
+        // The lighthouse on a rocky islet out to sea: a white tower with a dark band, a glowing lamp room and two
+        // soft beams turning slowly through the mist.
+        var LH = at(OPEN + 27, 760), lh = new THREE.Group();
+        lh.position.set(LH[0], SEA, LH[1]);
+        var isle = new THREE.CylinderGeometry(10, 30, 16, 12, 3), ip = isle.attributes.position;
+        for (var v = 0; v < ip.count; v++) {
+          var x = ip.getX(v), y = ip.getY(v), z = ip.getZ(v), a = Math.atan2(z, x);
+          var k = 1 + 0.25 * noise2(Math.cos(a) * 2 + 5, Math.sin(a) * 2 + y * 0.12, 88);
+          ip.setXYZ(v, x * k, y + 1.5 * noise2(Math.cos(a) * 3, Math.sin(a) * 3 + 9, 89), z * k);
+        }
+        isle.computeVertexNormals();
+        var rockIsle = mesh(isle, mat('rock', { flatShading: true, roughness: 0.95 }));
+        rockIsle.position.y = 5;
+        lh.add(rockIsle);
+        var capSnow = mesh(new THREE.CylinderGeometry(10.5, 12.5, 1.4, 12), snowTop);
+        capSnow.position.y = 13.4;
+        lh.add(capSnow);
+        var white = mat('lighthouse', { roughness: 0.7 });
+        var tower = mesh(new THREE.CylinderGeometry(2.0, 2.9, 22, 16), white);
+        tower.position.y = 25;
+        lh.add(tower);
+        var band = mesh(new THREE.CylinderGeometry(2.45, 2.55, 2.6, 16), dark);
+        band.position.y = 25;
+        lh.add(band);
+        var gallery = mesh(new THREE.CylinderGeometry(3.0, 3.0, 0.4, 16), dark);
+        gallery.position.y = 36.2;
+        lh.add(gallery);
+        var room = mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.6, 12), lit);
+        room.position.y = 37.7;
+        lh.add(room);
+        var roof = mesh(new THREE.ConeGeometry(2.1, 2.0, 12), dark);
+        roof.position.y = 40;
+        lh.add(roof);
+        var halo = glowSprite('lantern', 26);
+        halo.position.y = 37.7;
+        lh.add(halo);
+        var beamGeo = keep(new THREE.ConeGeometry(16, 300, 20, 1, true));
+        beamGeo.rotateZ(Math.PI / 2);
+        beamGeo.translate(150, 0, 0);
+        var beamMat = keep(new THREE.ShaderMaterial({
+          uniforms: { uLen: { value: 300 }, uCol: { value: raw('lantern') }, uI: { value: 0.2 } },
+          vertexShader: BEAM_VERT, fragmentShader: BEAM_FRAG,
+          transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide
+        }));
+        beams = live(new THREE.Group());
+        beams.position.y = 37.7;
+        var b1 = new THREE.Mesh(beamGeo, beamMat), b2 = new THREE.Mesh(beamGeo, beamMat);
+        b2.rotation.y = Math.PI;
+        beams.add(b1, b2);
+        lh.add(beams);
+        scene.add(bake(lh));
+      },
+
+      function behind() {
+        var logs = mat('timber', { map: woodTexture(true), roughness: 0.9 }), dark = mat('timber-dark', { roughness: 0.9 });
+        var snow = mat('pbr-snow', { roughness: 0.95 }), stone = mat('rock', { roughness: 0.95, flatShading: true });
+        var brass = mat('brass', { roughness: 0.35, metalness: 0.6 });
+        var panes = keep(new THREE.MeshBasicMaterial({ map: windowTexture() }));
+        var lit = keep(new THREE.MeshBasicMaterial({ color: col('lantern') }));
+        // Santa's cabin: a dark-timber A-frame with snow on its steep roof, warm paned windows and a door facing
+        // you, its light spilling onto the snow, and woodsmoke rising from the chimney.
+        var cabin = new THREE.Group();
+        cabin.position.set(cabinAt[0], world.heightAt(cabinAt[0], cabinAt[1]), cabinAt[1]);
+        faceAz(cabin, (CABIN_AZ + 180) % 360);
+        var base = mesh(new THREE.BoxGeometry(10.4, 0.8, 10), stone);
+        base.position.y = 0;
+        cabin.add(base);
+        var HW = 4.7, HT = 7.6, A = Math.atan2(HT, HW), slope = Math.hypot(HW, HT);
+        [1, -1].forEach(function (sd) {
+          var slab = mesh(new THREE.BoxGeometry(10, 0.4, slope + 0.5), logs);
+          slab.rotation.x = sd * A;
+          slab.position.set(0, 0.4 + HT / 2, sd * HW / 2);
+          cabin.add(slab);
+          var cap = mesh(new THREE.BoxGeometry(10.3, 0.22, slope + 0.3), snow);
+          cap.rotation.x = sd * A;
+          cap.position.set(0, 0.4 + HT / 2 + Math.cos(A) * 0.3, sd * (HW / 2 + Math.sin(A) * 0.3));
+          cabin.add(cap);
+        });
+        [4.7, -4.7].forEach(function (x) {                 // the gable walls, front and back
+          var w = 4.5, top = 0.4 + 7.3;
+          var pos = x > 0 ? [x, 0.4, w, x, 0.4, -w, x, top, 0] : [x, 0.4, -w, x, 0.4, w, x, top, 0];
+          cabin.add(new THREE.Mesh(geometry(pos, [0, 0, 2.2, 0, 1.1, 1.8], null), logs));
+        });
+        function pane(w, h, y, z) {
+          var frame = mesh(new THREE.BoxGeometry(0.12, h + 0.26, w + 0.26), dark);
+          frame.position.set(4.72, y, z);
+          cabin.add(frame);
+          var glass = mesh(new THREE.PlaneGeometry(w, h), panes);
+          glass.position.set(4.8, y, z);
+          glass.rotation.y = Math.PI / 2;
+          cabin.add(glass);
+        }
+        pane(1.5, 1.7, 2.2, -2.15);
+        pane(1.5, 1.7, 2.2, 2.15);
+        pane(1.6, 1.4, 5.0, 0);
+        var door = mesh(new THREE.BoxGeometry(0.16, 2.3, 1.2), dark);
+        door.position.set(4.78, 1.55, 0);
+        cabin.add(door);
+        var doorLamp = mesh(new THREE.BoxGeometry(0.2, 0.28, 0.2), lit);
+        doorLamp.position.set(4.95, 3.0, 0.95);
+        cabin.add(doorLamp);
+        var doorGlow = glowSprite('lantern', 2.6);
+        doorGlow.position.set(5.0, 3.0, 0.95);
+        cabin.add(doorGlow);
+        lamps.push(doorGlow);
+        var chimney = mesh(new THREE.BoxGeometry(1.0, 3.2, 1.0), stone);
+        chimney.position.set(-2.2, 6.0, -1.7);
+        cabin.add(chimney);
+        var chimneyCap = mesh(new THREE.BoxGeometry(1.15, 0.18, 1.15), snow);
+        chimneyCap.position.set(-2.2, 7.68, -1.7);
+        cabin.add(chimneyCap);
+        // Warm light from the windows lying on the snow in front.
+        var spill = mesh(new THREE.PlaneGeometry(9, 8), keep(new THREE.MeshBasicMaterial({
+          map: radialTexture([[0, cssColA('lantern', 0.5)], [0.5, cssColA('lantern', 0.16)], [1, cssColA('lantern', 0)]]),
+          transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
         })));
-        var lp = at(WORKSHOP_AZ, WORKSHOP_R - 6);
-        lantern.position.set(lp[0], wy + 2.6, lp[1]);
-        lantern.scale.set(40, 40, 1);
-        scene.add(lantern);
+        spill.rotation.x = -Math.PI / 2;
+        spill.position.set(8.2, 0.45, 0);
+        cabin.add(spill);
+        for (var i = 0; i < 7; i++) {
+          var puff = puffSprite('smoke');
+          puff.position.set(-2.2, 7.8, -1.7);
+          cabin.add(puff);
+          smoke.push(puff);
+        }
+        scene.add(bake(cabin));
+
+        // Santa's sleigh, parked beside the cabin on ordinary December nights.
+        parked = makeSleigh();
+        var sp0 = cabin.localToWorld(V3(3.2, 0, 7.4)), sp1 = cabin.localToWorld(V3(6, 0, 7.0));
+        parked.position.set(sp0.x, world.heightAt(sp0.x, sp0.z), sp0.z);
+        faceAz(parked, azOf(sp1.x - sp0.x, sp1.z - sp0.z));
+        scene.add(parked);
+
+        // The North Pole signpost just behind where you stand, its boards turned toward you.
+        var sp = at(BACK, 9), sign = new THREE.Group();
+        sign.position.set(sp[0], world.heightAt(sp[0], sp[1]), sp[1]);
+        faceAz(sign, OPEN - 90);
+        var post = mesh(new THREE.BoxGeometry(0.2, 3.4, 0.2), dark);
+        post.position.y = 1.7;
+        sign.add(post);
+        var knob = mesh(new THREE.SphereGeometry(0.13, 10, 8), brass);
+        knob.position.y = 3.5;
+        sign.add(knob);
+        [['North Pole', 0, 3.0, 0, 0], ['Observatory', 1, 2.5, 0.62, 0.55], ['Workshop', -1, 2.02, -0.62, -0.5]].forEach(function (b) {
+          var arm = new THREE.Group();
+          arm.position.y = b[2];
+          arm.rotation.y = b[4];
+          var board = mesh(new THREE.BoxGeometry(1.5, 0.36, 0.06), logs);
+          board.position.set(b[3], 0, 0.14);                // in front of the post
+          arm.add(board);
+          [1, -1].forEach(function (sd) {                    // lettering on both faces, the arrow the same way round
+            var face = mesh(new THREE.PlaneGeometry(1.5, 0.36), keep(new THREE.MeshStandardMaterial({ map: signTexture(b[0], b[1] * sd), roughness: 0.85 })));
+            face.position.set(b[3], 0, 0.14 + 0.031 * sd);
+            if (sd < 0) face.rotation.y = Math.PI;
+            face.userData.live = true;                       // each has its own lettering: keep apart
+            arm.add(face);
+          });
+          sign.add(arm);
+        });
+        scene.add(bake(sign));
+
+        // Two brass post-lanterns lighting the trail up to the cabin.
+        [[TRAIL[1], 1.8], [TRAIL[2], -1.8]].forEach(function (L) {
+          var x = L[0][0] + L[1], z = L[0][1] + L[1] * 0.4, g = new THREE.Group();
+          g.position.set(x, world.heightAt(x, z), z);
+          var pole = mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.6, 6), dark);
+          pole.position.y = 0.8;
+          g.add(pole);
+          var box = mesh(new THREE.BoxGeometry(0.22, 0.3, 0.22), lit);
+          box.position.y = 1.75;
+          g.add(box);
+          var cap = mesh(new THREE.ConeGeometry(0.2, 0.2, 4), brass);
+          cap.position.y = 2.0;
+          cap.rotation.y = Math.PI / 4;
+          g.add(cap);
+          var halo = glowSprite('lantern', 3.4);
+          halo.position.y = 1.75;
+          g.add(halo);
+          lamps.push(halo);
+          scene.add(bake(g));
+        });
+      },
+
+      function wildlife() {
+        fox = makeFox();
+        scene.add(fox.group);
+        owl = makeOwl();
+        owl.group.visible = false;
+        scene.add(owl.group);
+        whale = makeNarwhal();
+        whale.group.visible = false;
+        scene.add(whale.group);
+        var ringGeo = keep(new THREE.RingGeometry(0.85, 1.0, 48));
+        for (var i = 0; i < 2; i++) {
+          var ring = new THREE.Mesh(ringGeo, keep(new THREE.MeshBasicMaterial({ color: col('pbr-snow-shade'), transparent: true, opacity: 0, depthWrite: false })));
+          ring.rotation.x = -Math.PI / 2;
+          ring.visible = false;
+          scene.add(ring);
+          rings.push(ring);
+        }
+        herd = HERD.map(function (h, k) {
+          var d = makeReindeer();
+          d.home = at(h[0], h[1]);
+          d.ph = h[2];
+          d.a0 = k * 2.1;
+          scene.add(d.group);
+          return d;
+        });
+        team = makeTeam();
+        team.group.visible = false;
+        team.dust.visible = false;
+        scene.add(team.group, team.dust);
+        var hidden = [owl.group, whale.group, team.group, team.dust].concat(rings, frost);
+        hidden.forEach(function (o) { o.visible = true; });
+        renderer.compile(scene, camera);
+        hidden.forEach(function (o) { o.visible = false; });
         world.ready = true;
       }
     ];
+
+    var bobM = new THREE.Matrix4(), bobQ = new THREE.Quaternion(), bobE = new THREE.Euler(), bobP = new THREE.Vector3(), bobS = new THREE.Vector3();
+    function bobFloes(t) {
+      floes.forEach(function (F) {
+        F.list.forEach(function (f, i) {
+          var ph = t * f.w + f.ph;
+          bobP.set(f.x, SEA + f.amp * Math.sin(ph), f.z);
+          bobQ.setFromEuler(bobE.set(f.tilt * Math.sin(ph + 1.3), f.rot, f.tilt * Math.cos(ph * 0.8)));
+          bobS.set(f.r, f.ys, f.r);
+          F.mesh.setMatrixAt(i, bobM.compose(bobP, bobQ, bobS));
+        });
+        F.mesh.instanceMatrix.needsUpdate = true;
+      });
+    }
+
+    /* ------------------------------------------------------------ animation: everything is a function of s.t, the
+       app's animation clock, so it all holds still under reduced motion (the narwhal and the owl stay away). */
+    /* A click at normalised device coordinates (x, y in -1..1): 'bear' if it lands on the mother bear. */
+    var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), bearSphere = new THREE.Sphere();
+    world.pick = function (x, y) {
+      if (!world.ready || !bear) return null;
+      ndc.set(x, y);
+      ray.setFromCamera(ndc, camera);
+      bearSphere.center.copy(bear.group.position).add(tmpB.set(0, 0.85, 0));
+      bearSphere.radius = 1.7;
+      return ray.ray.intersectsSphere(bearSphere) ? 'bear' : null;
+    };
+    world.pokeBear = function () { pokeAsk = true; };
+    var tmpB = new THREE.Vector3();
+    var EVE_EVERY = 34, EVE_LEN = 18;
+    /* Is anything flying overhead (so the world must be drawn even while you look straight up)? */
+    world.skyBusy = function (t, eve) {
+      if (world.owlAt(t)) return true;
+      return !!eve;
+    };
+
+    var OWL_START = 12, OWL_EVERY = 34, OWL_LEN = 9;
+    world.owlAt = function (t) {
+      var k = Math.floor((t - OWL_START) / OWL_EVERY);
+      return k >= 0 && t - OWL_START - k * OWL_EVERY < OWL_LEN;
+    };
+    var BEAR_C = at(OPEN - 6, 46), BEAR_E1 = at(OPEN + 90, 1), BEAR_E2 = at(OPEN, 1);
+    var FOX_C = at(OPEN + 52, 30), FOX_E1 = at(OPEN + 142, 1), FOX_E2 = at(OPEN + 52, 1);
+    var tmpA = new THREE.Vector3();
+    function loopPoint(c, e1, e2, A, B, th, weave) {
+      var w = weave ? weave * Math.sin(th * 5) : 0;
+      return [c[0] + e1[0] * A * Math.cos(th) + e2[0] * (B * Math.sin(th) + w), c[1] + e1[1] * A * Math.cos(th) + e2[1] * (B * Math.sin(th) + w)];
+    }
+    function walkLoop(model, c, e1, e2, A, B, dist, weave) {   // put a walker at arc length dist on its loop
+      var R = Math.sqrt((A * A + B * B) / 2), th = dist / R;
+      var p = loopPoint(c, e1, e2, A, B, th, weave), q = loopPoint(c, e1, e2, A, B, th + 0.01, weave);
+      model.group.position.set(p[0], world.heightAt(p[0], p[1]), p[1]);
+      faceAz(model.group, azOf(q[0] - p[0], q[1] - p[1]));
+    }
+    function swing(legs, ph, amp, offs) { for (var i = 0; i < legs.length; i++) legs[i].rotation.z = amp * Math.sin(ph + offs[i]); }
+    var WALK = [Math.PI / 2, Math.PI * 1.5, 0, Math.PI], TROT = [0, Math.PI, Math.PI, 0];
+
+    function animate(s) {
+      var t = s.t, calm = !!s.calm, i;
+      // The mother bear walks her loop for 15 s, then stops for 6 to look around and breathe out a little frost.
+      // Click her and she stops, turns to look at you, gives a small nod and puffs a cloud of frosty breath.
+      var dt = lastAnimT === null ? 0 : Math.max(0, Math.min(0.1, t - lastAnimT));
+      lastAnimT = t;
+      if (pokeAsk) { pokeT = t; pokeAsk = false; }
+      var pk = pokeT === null ? -1 : t - pokeT, poked = pokeT !== null && (calm || pk < 4.4);
+      if (!poked) bearClock += dt;
+      var bt = bearClock;
+      var cyc = Math.floor(bt / 21), ct = bt - cyc * 21, walking = ct < 15 && !poked, pt = ct - 15;
+      var dist = (cyc * 15 + Math.min(ct, 15)) * 0.5, ph = dist / 1.5 * Math.PI * 2;
+      walkLoop(bear, BEAR_C, BEAR_E1, BEAR_E2, 13, 5, dist, 0);
+      swing(bear.legs, ph, walking ? 0.32 : 0, WALK);
+      bear.body.position.y = walking ? 0.025 * Math.sin(ph * 2) : 0;
+      var breathe = Math.sin(t * 1.35);
+      bear.body.scale.set(1, 1 + 0.014 * breathe, 1 + 0.018 * breathe);
+      bear.head.rotation.y = walking ? 0.1 * Math.sin(t * 0.5) : ct < 15 ? 0 : 0.75 * Math.sin(pt * 0.85);
+      bear.head.rotation.z = walking ? -0.04 + 0.03 * Math.sin(ph) : ct < 15 ? -0.02 : -0.02 + 0.1 * Math.sin(pt * 0.6);
+      if (poked) {
+        bear.group.updateMatrixWorld(true);
+        var eye = bear.group.worldToLocal(tmpB.set(0, 0, 0));          // you, in the bear's own frame
+        var look = Math.max(-1.25, Math.min(1.25, Math.atan2(-(eye.z), eye.x - 0.55)));
+        var k = calm ? 1 : smooth01(pk / 0.6) * (1 - smooth01((pk - 3.6) / 0.8));
+        bear.head.rotation.y += (look - bear.head.rotation.y) * k;
+        bear.head.rotation.z = calm ? -0.02 : -0.02 - 0.2 * Math.sin(Math.PI * Math.max(0, Math.min(1, (pk - 0.8) / 0.7)));
+      }
+      bear.group.updateMatrixWorld(true);
+      bear.head.localToWorld(tmpA.set(1.0, -0.1, 0));
+      frost.forEach(function (f, k) {
+        var a = poked ? pk - (1.7 + k * 0.9) : pt - (1.0 + k * 2.4);
+        if ((walking && !poked) || (!poked && ct < 15) || calm || a < 0 || a > 2.2) { f.visible = false; return; }
+        var u = a / 2.2;
+        f.visible = true;
+        f.position.set(tmpA.x, tmpA.y + 0.3 * u, tmpA.z);
+        f.scale.setScalar(0.18 + 0.6 * u);
+        f.material.opacity = 0.32 * Math.sin(Math.PI * Math.min(1, u * 1.3));
+      });
+      // The cub trots the same loop 3.4 m behind, on shorter, quicker legs.
+      var cd = dist - 3.4, cph = cd / 0.8 * Math.PI * 2;
+      walkLoop(cub, BEAR_C, BEAR_E1, BEAR_E2, 13, 5, cd, 0);
+      swing(cub.legs, cph, walking ? 0.4 : 0, WALK);
+      cub.body.position.y = walking ? 0.03 * Math.sin(cph * 2) : 0;
+      cub.head.rotation.y = walking ? 0.15 * Math.sin(t * 0.9) : 0.4 * Math.sin(pt * 1.3 + 1);
+      cub.head.rotation.z = walking ? 0 : 0.05 * Math.sin(pt * 2);
+
+      // The fox trots an S-shaped loop along the rise to your right.
+      var fd = t * 1.4, fph = fd / 0.55 * Math.PI * 2;
+      walkLoop(fox, FOX_C, FOX_E1, FOX_E2, 14, 4, fd, 1.0);
+      swing(fox.legs, fph, 0.5, TROT);
+      fox.tail.rotation.y = 0.2 * Math.sin(fph * 0.5);
+      fox.head.rotation.z = 0.05 * Math.sin(fph * 2);
+
+      // The snowy owl: now and then it crosses whatever part of the sky you are facing, flapping and gliding.
+      var ok = Math.floor((t - OWL_START) / OWL_EVERY), ol = t - OWL_START - ok * OWL_EVERY;
+      var flying = !calm && ok >= 0 && ol < OWL_LEN;
+      owl.group.visible = flying;
+      if (flying) {
+        if (owlFlight !== ok) { owlFlight = ok; owlAz = azOf(s.f[0], -s.f[1]); }
+        var way = ok % 2 ? 1 : -1, u = ol / OWL_LEN, oaz = owlAz + way * (u - 0.5) * 110, op = at(oaz, 40);
+        owl.group.position.set(op[0], 9 + 6 * Math.sin(Math.PI * u), op[1]);
+        faceAz(owl.group, oaz + way * 90);
+        var flap = (ol % 2.6) < 1.5 ? 0.7 * Math.sin(ol * Math.PI * 2 * 2.4) : 0.1;
+        owl.wings[0].rotation.x = -flap;
+        owl.wings[1].rotation.x = flap;
+      }
+
+      // The narwhal surfaces between the icebergs every 16-22 s, its rings spreading where it rises and dives.
+      var best = null, wk = Math.floor((t - 6) / 19);
+      for (var j = Math.max(0, wk - 1); j <= wk; j++) {
+        var st = 6 + j * 19 + 1.5 * (hashI(j, 3, 91) * 2 - 1);
+        if (t - st >= 0 && t - st < 11) best = { j: j, l: t - st };
+      }
+      var wc = null, whead = 0;
+      if (best && !calm) {
+        wc = at(OPEN - 10 + 22 * hashI(best.j, 1, 92), 250 + 80 * hashI(best.j, 2, 93));
+        whead = OPEN + (hashI(best.j, 4, 94) > 0.5 ? 90 : -90) + 30 * (hashI(best.j, 5, 95) - 0.5);
+      }
+      var wp = best ? best.l / 7.5 : 0, wf = at(whead, 1);
+      whale.group.visible = !!wc && wp < 1;
+      if (whale.group.visible) {
+        var off = (wp - 0.5) * 10;
+        whale.group.position.set(wc[0] + wf[0] * off, SEA - 2.6 + 3.0 * Math.sin(Math.PI * wp), wc[1] + wf[1] * off);
+        faceAz(whale.group, whead);
+        whale.group.rotation.z = 0.42 * Math.cos(Math.PI * wp);
+      }
+      rings.forEach(function (ring, k) {
+        var born = k === 0 ? 0.14 : 0.8, age = wc ? best.l - born * 7.5 : -1;
+        ring.visible = age >= 0 && age < 3.5;
+        if (!ring.visible) return;
+        var o = (born - 0.5) * 10;
+        ring.position.set(wc[0] + wf[0] * o, SEA + 0.04, wc[1] + wf[1] * o);
+        ring.scale.setScalar(1.5 + age * 3.2);
+        ring.material.opacity = 0.4 * (1 - age / 3.5);
+      });
+
+      // Reindeer graze (head down five seconds, up to look around four), and every third time take a few steps.
+      herd.forEach(function (d) {
+        var tt = t + d.ph * 7, c9 = Math.floor(tt / 9), c = tt - c9 * 9, block = c9 % 3;
+        var frac = block === 0 ? 0 : block === 1 ? Math.max(0, Math.min(1, (c - 5.5) / 2.5)) : 1;
+        var walked = (Math.floor(c9 / 3) + frac) * 1.6, ang = d.a0 + walked / 3;
+        var px = d.home[0] + Math.cos(ang) * 3, pz = d.home[1] + Math.sin(ang) * 3;
+        d.group.position.set(px, world.heightAt(px, pz), pz);
+        faceAz(d.group, azOf(-Math.sin(ang), Math.cos(ang)));
+        d.head.rotation.z = -1.0 * smooth01(c / 0.8) * (1 - smooth01((c - 4.2) / 1.0));
+        d.head.rotation.y = c > 5.2 ? 0.3 * Math.sin(tt * 0.7) : 0;
+        swing(d.legs, (c - 5.5) * Math.PI * 2 * 1.2, block === 1 && frac > 0 && frac < 1 ? 0.35 : 0, WALK);
+      });
+
+      // Woodsmoke from the cabin chimney, lanterns flickering, the lighthouse turning.
+      for (i = 0; i < smoke.length; i++) {
+        var a = (t / 7 + i / smoke.length) % 1;
+        smoke[i].position.set(-2.2 - a * 1.6, 7.8 + a * 6, -1.7 + 0.4 * Math.sin(a * 5 + i));
+        smoke[i].scale.setScalar(0.7 + a * 2.8);
+        smoke[i].material.opacity = 0.3 * Math.sin(Math.PI * a) * (1 - 0.3 * a);
+      }
+      for (i = 0; i < lamps.length; i++) lamps[i].material.opacity = 0.82 + 0.18 * Math.sin(t * 7.3 + i) * Math.sin(t * 3.1 + i * 2);
+      beams.rotation.y = 1.2 + t * 0.42;
+
+      // Christmas Eve: the parked sleigh is gone, and every half minute the team crosses the sky you are facing.
+      var eve = !!s.eve;
+      parked.visible = !eve;
+      if (eve && eveT0 === null) { eveT0 = t; eveFlight = -1; }
+      if (!eve) eveT0 = null;
+      var el = eve ? t - eveT0 - 1.2 : -1, ek = Math.floor(el / EVE_EVERY), eu = (el - ek * EVE_EVERY) / EVE_LEN;
+      var flying2 = eve && (calm || (el >= 0 && eu < 1));
+      team.group.visible = team.dust.visible = flying2;
+      if (flying2) {
+        if (calm) { ek = 0; eu = 0.5; eveAz = OPEN; }
+        else if (eveFlight !== ek) { eveFlight = ek; eveAz = azOf(s.f[0], -s.f[1]); }
+        var way2 = ek % 2 ? -1 : 1;
+        var teamAt = function (u) {                             // a gentle rising and falling arc, 200 m out
+          var az = eveAz + way2 * (u - 0.5) * 110, alt = 18 + 13 * Math.sin(Math.PI * u);
+          var p2 = at(az, 200);
+          return [p2[0], 200 * Math.tan(alt * D2R), p2[1], az];
+        };
+        var P0 = teamAt(eu), P1 = teamAt(eu + 0.004);
+        team.team.position.set(P0[0], P0[1], P0[2]);
+        team.team.scale.setScalar(2.2);
+        team.team.lookAt(P1[0], P1[1], P1[2]);
+        team.team.rotateY(-Math.PI / 2);                       // the model faces +x; lookAt aims +z
+        for (i = 0; i < 8; i++) {
+          var row = Math.floor(i / 2), bob = calm ? 0 : 0.18 * Math.sin(t * 9 + i * 1.3);
+          bobP.set(4.2 + row * 2.5, bob, (i % 2 ? 0.7 : -0.7));
+          team.herd.setMatrixAt(i, bobM.compose(bobP, bobQ.identity(), bobS.set(1, 1, 1)));
+        }
+        team.herd.instanceMatrix.needsUpdate = true;
+        // Golden stardust: a trail of fine sparks behind the sleigh, drifting down and fading.
+        var pa = team.dust.geometry.attributes.position, ca = team.dust.geometry.attributes.color;
+        for (i = 0; i < team.n; i++) {
+          var lag = i / team.n, P = teamAt(Math.max(0, eu - lag * 0.16));
+          var jx = (hashI(i, 1, 51) - 0.5) * 4 * lag, jz = (hashI(i, 2, 52) - 0.5) * 4 * lag;
+          pa.setXYZ(i, P[0] + jx, P[1] + 0.8 - lag * 7 - (calm ? 0 : 0.8 * Math.sin(t * 2 + i)) * lag, P[2] + jz);
+          ca.setW(i, eu - lag * 0.16 < 0 ? 0 : 0.85 * (1 - lag) * (0.5 + 0.5 * hashI(i, Math.floor(t * 6), 53)));
+        }
+        pa.needsUpdate = true;
+        ca.needsUpdate = true;
+      }
+    }
 
     var next = 0;
     world.step = function () {
@@ -1001,7 +2030,9 @@
         if (!c) continue;
         var u = mesh.material.uniforms;
         u.uAz0.value = c.az0; u.uAz1.value = c.az1; u.uBase.value = c.base; u.uAmp.value = c.amp;
-        u.uHeight.value = c.height; u.uPh.value = c.ph; u.uT.value = s.t; u.uI.value = s.aurora * c.bright;
+        u.uHeight.value = c.height; u.uPh.value = c.ph; u.uT.value = s.t;
+        u.uI.value = s.aurora * c.bright * auroraActivity(s.t);
+        u.uFull.value = c.az1 - c.az0 >= 359.9 ? 1 : 0;
       }
       auroraRenderer.render(auroraScene, camera);
       return auroraRenderer.domElement;
@@ -1012,7 +2043,8 @@
       aim(s, renderer, 2);
       var a = s.aurora, t = s.t;
       hemi.intensity = 0.48 + 0.08 * a;
-      auroraLight.intensity = 0.09 * a * (0.8 + 0.2 * Math.sin(t * 0.6) * Math.sin(t * 0.23 + 1));
+      var act = auroraActivity(t);
+      auroraLight.intensity = 0.12 * a * act;                    // green bounce on the snow follows the display
       var moonUp = s.moonDir && s.moonDir[2] > 0.01;
       if (moonUp) {
         moonLight.position.copy(toT(s.moonDir)).multiplyScalar(100);
@@ -1020,8 +2052,10 @@
       } else {
         moonLight.intensity = 0;
       }
-      scene.fog.density = 0.00055 * (1 + 4 * s.storm + 1.5 * s.haze);
+      scene.fog.density = 0.00045 * (1 + 4 * s.storm + 1.5 * s.haze);
+      mistU.value = 1 + 0.6 * s.haze + 1.2 * s.storm;
       sparkT.value = t;
+      bobFloes(t);
 
       var u = waterMat.uniforms, cs = s.curtains || [];
       u.uT.value = t;
@@ -1029,18 +2063,20 @@
       u.uFogDensity.value = scene.fog.density;
       u.uMoonLit.value = moonUp ? 0.25 + s.moonLit : 0;
       if (moonUp) u.uMoonDir.value.copy(toT(s.moonDir)).normalize();
+      // Redraw the aurora map the sea reflects, from the same noise and the same moment as the ribbons.
+      var mu = aurMapMat.uniforms;
+      mu.uT.value = t;
+      mu.uAct.value = act;
       for (var i = 0; i < CURTAINS; i++) {
         var c = cs[i];
-        if (c) { u.uCurA.value[i].set(c.az0, c.az1, c.base, c.height); u.uCurB.value[i].set(c.amp, c.bright, c.ph, 1); }
-        else u.uCurB.value[i].w = 0;
+        if (c) { mu.uMA.value[i].set(c.az0, c.az1, c.base, c.amp); mu.uMB.value[i].set(c.bright, c.ph, c.az1 - c.az0 >= 359.9 ? 1 : 0, c.height); }
+        else mu.uMB.value[i].set(0, 0, 0, 0);
       }
+      renderer.setRenderTarget(aurMap);
+      renderer.render(aurMapScene, aurMapCam);
+      renderer.setRenderTarget(null);
 
-      // The bear breathes slowly and now and then turns its head to look along the ice, or at you.
-      var breathe = Math.sin(t * 1.35);
-      bear.body.scale.set(1, 1 + 0.014 * breathe, 1 + 0.018 * breathe);
-      bear.head.rotation.y = 0.32 * Math.sin(t * 0.21) + 0.12 * Math.sin(t * 0.57 + 2) + 0.18;
-      bear.head.rotation.z = -0.06 + 0.05 * Math.sin(t * 0.33 + 1);
-      lantern.material.opacity = 0.85 + 0.15 * Math.sin(t * 7.3) * Math.sin(t * 3.1);
+      animate(s);
 
       renderer.render(scene, camera);
       return renderer.domElement;
@@ -1051,6 +2087,7 @@
       owned.forEach(function (o) { if (o && o.dispose) o.dispose(); });
       owned = [];
       if (envRT) envRT.dispose();
+      if (aurMap) aurMap.dispose();
       [renderer, auroraRenderer].forEach(function (r) { if (r) { r.dispose(); r.forceContextLoss(); } });
       renderer = auroraRenderer = scene = auroraScene = camera = null;
       auroraMeshes = [];

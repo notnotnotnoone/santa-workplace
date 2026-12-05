@@ -41,6 +41,25 @@
   --obs-pine: #14302b;
   --obs-pine-trunk: #2a211b;
   --obs-lantern: #ffc368;
+  --obs-rock: #2b3038;
+  /* Part 2: the bears' Santa hat (a deep cranberry, asked for by name), timber, wildlife, smoke, the lighthouse. */
+  --obs-hat-red: #b3343f;
+  --obs-hat-trim: #f2efe6;
+  --obs-timber: #4a3527;
+  --obs-timber-dark: #21160f;
+  --obs-whale: #26313b;
+  --obs-tusk: #e9e1cc;
+  --obs-fox: #ece9e0;
+  --obs-owl: #f4f2ec;
+  --obs-reindeer: #5f4b3c;
+  --obs-reindeer-pale: #cfc4b2;
+  --obs-antler: #cbbb9f;
+  --obs-smoke: #a3aebb;
+  --obs-lighthouse: #e7e9ec;
+  /* The parked sleigh's wrapped gifts. */
+  --obs-gift-a: #8e2c3a;
+  --obs-gift-b: #2c4a6e;
+  --obs-gift-c: #e9e1cc;
   --obs-feather: rgba(4, 6, 15, 0.5);
 
   position: relative;
@@ -292,7 +311,8 @@
 }
 
 /* The chart overlay is optical: on, it glows the ice colour of the etched lines. */
-.app-polar-observatory .po-trails[aria-pressed="true"] {
+.app-polar-observatory .po-trails[aria-pressed="true"],
+.app-polar-observatory .po-sound[aria-pressed="true"] {
   border-color: var(--obs-brass);
   background: var(--obs-brass-faint);
   color: var(--obs-ivory);
