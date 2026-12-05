@@ -427,46 +427,43 @@
             '<section id="ex-1" class="st-exhibit st-exhibit--scale" data-exhibit="1">' +
               '<div class="st-hero-spread">' +
                 '<header class="st-exhibit-head is-revealed">' +
-                  '<p class="st-eyebrow">01 / Workshop Telemetry</p>' +
+                  '<p class="st-eyebrow">01 — Workshop Telemetry</p>' +
                   '<h1 class="st-title">Built in one weekend</h1>' +
-                  '<p class="st-subtitle">Active sprint hours across parallel AI agents and total tokens processed, with overnight idle gaps cleanly collapsed.</p>' +
+                  '<p class="st-subtitle">Total tokens processed across every AI session in the sprint, ranked by volume or ordered as they ran.</p>' +
                 '</header>' +
                 '<div class="st-hero-numeral-wrap">' +
                   '<div class="st-hero-numeral">0</div>' +
-                  '<div class="st-hero-numeral-caption">Total Tokens Processed</div>' +
+                  '<div class="st-hero-numeral-caption">Total tokens processed</div>' +
                 '</div>' +
               '</div>' +
               '<div class="st-ledger-strip st-scale-ledger"></div>' +
               '<div class="st-viz-open">' +
                 '<div class="st-viz-meta">' +
-                  '<span>LED Swarm Matrix · Parallel Agents &amp; Token Contour per Active Hour</span>' +
-                  '<div class="st-viz-legend">' +
-                    '<span><i class="st-legend-dot st-legend-dot--gold"></i>Peak Swarm</span>' +
-                    '<span><i class="st-legend-dot st-legend-dot--accent"></i>Active Agents</span>' +
-                    '<span><i class="st-legend-dot st-legend-dot--ink"></i>Token Contour</span>' +
-                  '</div>' +
+                  '<span>Tokens used per session</span>' +
+                  '<div class="st-viz-actions st-scale-actions"></div>' +
                 '</div>' +
                 '<div class="st-scale-canvas-wrap"><canvas class="st-canvas st-scale-canvas"></canvas></div>' +
               '</div>' +
             '</section>' +
             '<section id="ex-2" class="st-exhibit st-exhibit--swarm" data-exhibit="2">' +
-              '<div class="st-swarm-sticky">' +
+              '<div class="st-swarm-flow">' +
                 '<div class="st-swarm-top">' +
                   '<header class="st-exhibit-head">' +
-                    '<p class="st-eyebrow">02 / Parallel Hive Mind</p>' +
-                    '<h2 class="st-title">One origin, branching outward</h2>' +
-                    '<p class="st-subtitle">Scroll to grow the neural dendrogram from a single origin into model trunks, root sessions, and subagent twigs.</p>' +
+                    '<p class="st-eyebrow">02 — Parallel Sessions</p>' +
+                    '<h2 class="st-title">When every chat ran</h2>' +
+                    '<p class="st-subtitle">Each chat opens and ends at its own timestamp from left to right, with subagents branching off their parent session and overnight gaps collapsed.</p>' +
                   '</header>' +
-                  '<div class="st-roster-bar"></div>' +
+                  '<div class="st-viz-actions st-swarm-actions"></div>' +
                 '</div>' +
+                '<div class="st-roster-bar"></div>' +
                 '<div class="st-swarm-canvas-wrap"><canvas class="st-canvas st-swarm-canvas"></canvas></div>' +
               '</div>' +
             '</section>' +
             '<section id="ex-3" class="st-exhibit st-exhibit--engine" data-exhibit="3">' +
               '<header class="st-exhibit-head">' +
-                '<p class="st-eyebrow">03 / Autonomous Engine</p>' +
+                '<p class="st-eyebrow">03 — Autonomous Engine</p>' +
                 '<h2 class="st-title">Every autonomous action</h2>' +
-                '<p class="st-subtitle">Raw operation counts rendered directly as a 240-slat proportional optical matrix — hover any row or slat to spotlight its exact share.</p>' +
+                '<p class="st-subtitle">Raw operation counts rendered directly as a 240-slat proportional matrix — hover any row or slat to isolate its share.</p>' +
               '</header>' +
               '<div class="st-engine-grid">' +
                 '<div class="st-engine-left">' +
@@ -477,16 +474,16 @@
                   '<div class="st-engine-ledger"></div>' +
                 '</div>' +
                 '<div class="st-engine-right">' +
-                  '<div class="st-viz-meta"><span>240-Slat Optical Unit Matrix</span><span class="st-slat-unit-ratio"></span></div>' +
+                  '<div class="st-viz-meta"><span>240-slat proportional matrix</span><span class="st-slat-unit-ratio"></span></div>' +
                   '<div class="st-slat-matrix-wrap"><canvas class="st-canvas st-slat-canvas"></canvas></div>' +
-                  '<div class="st-slat-caption"><span>Hover slats or rows to isolate operation type</span><span>20 × 12 proportional array</span></div>' +
+                  '<div class="st-slat-caption"><span>Hover slats or rows to isolate operation type</span><span>20 × 12 array</span></div>' +
                 '</div>' +
               '</div>' +
             '</section>' +
             '<section id="ex-4" class="st-exhibit st-exhibit--codebase" data-exhibit="4">' +
               '<div class="st-codebase-top">' +
                 '<header class="st-exhibit-head">' +
-                  '<p class="st-eyebrow">04 / The Codebase</p>' +
+                  '<p class="st-eyebrow">04 — The Codebase</p>' +
                   '<h2 class="st-title">Creation and architecture</h2>' +
                   '<p class="st-subtitle">Hairline architectural commit skyline and proportional directory ledger with iteration edit-heat pips.</p>' +
                 '</header>' +
@@ -496,11 +493,11 @@
               '<div class="st-codebase-stage">' +
                 '<div class="st-beat st-beat--skyline is-active">' +
                   '<div class="st-viz-meta">' +
-                    '<span>Commit Skyline · +Added Stems, -Deleted Ticks &amp; Cumulative Net Contour</span>' +
+                    '<span>Commit skyline — additions, deletions, and cumulative net lines</span>' +
                     '<div class="st-viz-legend">' +
                       '<span><i class="st-legend-dot st-legend-dot--teal"></i>Added</span>' +
                       '<span><i class="st-legend-dot st-legend-dot--coral"></i>Deleted</span>' +
-                      '<span><i class="st-legend-dot st-legend-dot--accent"></i>Net Contour</span>' +
+                      '<span><i class="st-legend-dot st-legend-dot--accent"></i>Net contour</span>' +
                     '</div>' +
                   '</div>' +
                   '<div class="st-skyline-wrap"><canvas class="st-canvas st-skyline-canvas"></canvas></div>' +
@@ -514,7 +511,7 @@
             '</section>' +
             '<section id="ex-5" class="st-exhibit st-exhibit--credits" data-exhibit="5">' +
               '<header class="st-exhibit-head">' +
-                '<p class="st-eyebrow">05 / Credits</p>' +
+                '<p class="st-eyebrow">05 — Credits</p>' +
                 '<h2 class="st-title">The humans behind it</h2>' +
                 '<p class="st-subtitle">Directed, reviewed, and shipped by the team behind Santa\'s Workplace.</p>' +
               '</header>' +
@@ -640,21 +637,48 @@
             });
           }
 
-          charts.mountSwarmMatrixChart(root.querySelector('.st-scale-canvas'), tooltipEl, sctx, data);
+          var tokChartApi = charts.mountSessionTokensChart(root.querySelector('.st-scale-canvas'), tooltipEl, sctx, data);
+          var scaleActions = root.querySelector('.st-scale-actions');
+          scaleActions.innerHTML = '';
+          var tokSortBtn = comp.createInkButton('Sort: Top tokens', function () {
+            var mode = tokChartApi.toggleSort();
+            tokSortBtn.textContent = mode === 'time' ? 'Sort: Chronological' : 'Sort: Top tokens';
+            tokSortBtn.classList.toggle('is-active', mode === 'time');
+            playClickSound();
+          });
+          scaleActions.appendChild(tokSortBtn);
+          if (tokChartApi.totalCount > 10) {
+            var tokAllBtn = comp.createInkButton('Show all ' + tokChartApi.totalCount + ' sessions', function () {
+              var showingAll = tokChartApi.toggleShowAll();
+              tokAllBtn.textContent = showingAll ? 'Show top 10' : ('Show all ' + tokChartApi.totalCount + ' sessions');
+              tokAllBtn.classList.toggle('is-active', showingAll);
+              playClickSound();
+            });
+            scaleActions.appendChild(tokAllBtn);
+          }
 
-          // Exhibit 2: Non-Crossing 3-Tier Organic Dendrogram Brain Map + Inline Model Chips
-          var brainApi = charts.mountBrainMap(root.querySelector('.st-swarm-canvas'), tooltipEl, sctx, data);
+          // Exhibit 2: Independent Left-to-Right Session Timeline + Branching Subagents (dynamic height)
+          var timelineApi = charts.mountParallelTimeline(root.querySelector('.st-swarm-canvas'), tooltipEl, sctx, data);
+          var swarmActions = root.querySelector('.st-swarm-actions');
+          swarmActions.innerHTML = '';
+          var subToggleBtn = comp.createInkButton('Subagents: Expanded', function () {
+            var expanded = timelineApi.toggleSubagents();
+            subToggleBtn.textContent = expanded ? 'Subagents: Expanded' : 'Subagents: Grouped';
+            subToggleBtn.classList.toggle('is-active', !expanded);
+            playClickSound();
+          });
+          swarmActions.appendChild(subToggleBtn);
+
           var rosterBar = root.querySelector('.st-roster-bar');
           rosterBar.innerHTML = '';
           var selectedModelId = null;
 
-          function syncModelFilter(hoverId) {
-            var activeId = hoverId || selectedModelId;
-            brainApi.setModelFilter(activeId);
+          function syncModelFilter() {
+            timelineApi.setModelFilter(selectedModelId);
             rosterBar.querySelectorAll('.st-roster-chip').forEach(function (chip) {
               var id = chip.dataset.modelId;
               chip.classList.toggle('is-selected', selectedModelId === id);
-              chip.classList.toggle('is-dimmed', !!activeId && activeId !== id);
+              chip.classList.toggle('is-dimmed', !!selectedModelId && selectedModelId !== id);
             });
           }
 
@@ -670,12 +694,10 @@
             pct.className = 'st-roster-pct';
             pct.textContent = m.sharePct.toFixed(0) + '%';
             chip.appendChild(sw); chip.appendChild(roll); chip.appendChild(pct);
-            sctx.on(chip, 'mouseenter', function () { syncModelFilter(m.id); });
-            sctx.on(chip, 'mouseleave', function () { syncModelFilter(null); });
             sctx.on(chip, 'click', function () {
               selectedModelId = selectedModelId === m.id ? null : m.id;
               playClickSound();
-              syncModelFilter(null);
+              syncModelFilter();
             });
             rosterBar.appendChild(chip);
           });
@@ -850,50 +872,38 @@
               '<div class="st-postmark"><span>Santa\'s Workplace</span><span>' + data.credits.colophon.sprintRangeLabel + '</span></div>' +
             '</div>';
 
-          // Continuous Scroll: chapter rail, GradientASCII mood morphing, Exhibit 2 Brain Map growth
+          // Continuous Scroll: chapter rail + continuous scrollable ASCII paper sheet
           var exhibits = Array.prototype.slice.call(root.querySelectorAll('.st-exhibit'));
           var indexBtns = Array.prototype.slice.call(root.querySelectorAll('.st-index-btn'));
+          var stageEl = root.querySelector('.st-stage');
 
-          function onScroll() {
+          function syncScrollAndPaper() {
             var sr = scrollEl.getBoundingClientRect();
             var vh = sr.height || window.innerHeight;
+            var st = scrollEl.scrollTop;
             var activeIdx = 0;
+            var centersPx = [];
 
             exhibits.forEach(function (ex, idx) {
               var er = ex.getBoundingClientRect();
               var relTop = er.top - sr.top;
-              if (relTop < vh * 0.96) {
-                var hd = ex.querySelector('.st-exhibit-head');
-                if (hd) hd.classList.add('is-revealed');
-              }
               if (relTop <= vh * 0.36) activeIdx = idx;
+              centersPx.push(st + relTop + er.height * 0.5);
             });
 
             indexBtns.forEach(function (b, idx) {
               b.classList.toggle('is-active', idx === activeIdx);
             });
 
-            // Smoothly morph GradientASCII shape (0=horizon, 1=pinch, 2=rise, 3=horizon, 4=eclipse)
-            var moodVal = activeIdx;
-            if (activeIdx < exhibits.length - 1) {
-              var curR = exhibits[activeIdx].getBoundingClientRect();
-              var passed = clamp((sr.top - curR.top) / Math.max(1, curR.height), 0, 1);
-              if (passed > 0.65) moodVal = activeIdx + (passed - 0.65) / 0.35;
-            }
-            asciiApi.setScrollMood(moodVal);
-
-            // Exhibit 2 Brain Map smooth growth on scroll
-            var ex2 = exhibits[1];
-            if (ex2) {
-              var r2 = ex2.getBoundingClientRect();
-              var span = Math.max(1, r2.height - vh);
-              var p2 = clamp((sr.top - r2.top) / span, 0, 1);
-              brainApi.setProgress(0.22 + p2 * 0.78);
-            }
+            asciiApi.setScrollPaper(st, centersPx);
           }
 
-          sctx.on(scrollEl, 'scroll', onScroll, { passive: true });
-          onScroll();
+          var stageRo = new ResizeObserver(syncScrollAndPaper);
+          stageRo.observe(stageEl);
+          sctx.cleanup(function () { stageRo.disconnect(); });
+
+          sctx.on(scrollEl, 'scroll', syncScrollAndPaper, { passive: true });
+          syncScrollAndPaper();
         }
 
         function syncDataBtn() {

@@ -1,11 +1,12 @@
 /*
  * apps/sprint-telemetry/components.js
  * Zero-dependency vanilla ports of Daniel's handpicked elements:
- *   1. GradientASCII (React Bits) -> Vivid full-viewport WebGL2 ASCII atmospheric field
- *      with scroll-morphed shapes (horizon -> pinch -> rise -> horizon -> eclipse),
- *      cursor scramble trail, and click decode wave across the entire app.
+ *   1. GradientASCII (React Bits) -> One continuous, scrollable living ASCII "paper sheet"
+ *      that travels seamlessly with page scroll through distinct light formations
+ *      (horizon -> pinch -> rise -> horizon -> eclipse), with gentle drift,
+ *      cursor scramble trail, and click decode wave.
  *   2. InfiniteSpiral (React Bits)-> Sleek translucent hairline specimen carousel.
- *   3. Editorial craft primitives -> Rolling labels, clean fade+rise headings, hairline buttons.
+ *   3. Editorial craft primitives -> Rolling labels, clean headings, hairline buttons.
  */
 (function () {
   'use strict';
@@ -82,10 +83,10 @@
   }
 
   /* ========================================================================
-   * 1. GradientASCII (Vivid Full-Viewport WebGL2 Atmospheric Field)
-   *    Smoothly morphs across 4 light sculptures as the user scrolls:
-   *      0 = horizon (Ex1), 1 = pinch (Ex2), 2 = rise (Ex3),
-   *      0 = deep horizon (Ex4), 3 = eclipse (Ex5)
+   * 1. GradientASCII — One Continuous Scrollable Sheet of Living Paper
+   *    Every formation (horizon, pinch, rise, drift, eclipse) is anchored
+   *    at its own vertical coordinate along the tall document sheet, so
+   *    scrolling moves smoothly down the paper while the light gently lives.
    * ====================================================================== */
 
   var GA_VERT = [
@@ -110,8 +111,9 @@
     '#version 300 es',
     'precision highp float;',
     'precision highp int;',
-    'uniform float uAspect, uTime, uScale, uSoftness, uFlow, uRadius, uIntro, uFrame, uShapeMix, uDim;',
-    'uniform int uShapeA, uShapeB, uCount, uClickEffect;',
+    'uniform float uAspect, uTime, uScale, uSoftness, uFlow, uRadius, uIntro, uFrame, uScrollVh;',
+    'uniform float uCenters[5];',
+    'uniform int uCount, uClickEffect;',
     'uniform vec3 uRamp[8];',
     'uniform vec2 uSeed;',
     'uniform vec4 uTrail[24];',
@@ -134,93 +136,79 @@
     '    -0.0041960863*l - 0.7034186147*m + 1.7076147010*s);',
     '}',
     'vec3 encode(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }',
-    'vec3 shapeHorizon(vec2 p, float time, out float order){',
+    'float fHorizon(vec2 p, float time){',
     '  float span = 0.5 * max(uAspect, 1.0);',
     '  float x = p.x / span;',
-    '  float arch = -0.34 - 0.14 * x * x + 0.025 * sin(time * 0.55);',
-    '  float soft = mix(0.10, 0.28, uSoftness);',
-    '  float edge = p.y - arch;',
-    '  float rim = 0.52 * smoothstep(-soft, 0.42, edge);',
-    '  vec2 sun = vec2(0.16 * sin(time * 0.28) * span + 0.18 * span, 0.46);',
-    '  float spread = length((p - sun) / vec2(0.96 * span, 0.84));',
-    '  float sky = mix(0.62, 1.0, smoothstep(0.18, 0.96, spread));',
-    '  float amb = 0.24 + 0.14 * noise(p * 1.4 + vec2(time * 0.08, -time * 0.05));',
-    '  order = clamp(edge * 1.2, 0.0, 1.0);',
-    '  return vec3(max(rim, amb), max(sky, amb), smoothstep(0.14, 0.62, edge));',
+    '  float arch = -0.18 - 0.14 * x * x + 0.02 * sin(time * 0.5);',
+    '  float dy = p.y - arch;',
+    '  float band = exp(-pow((dy - 0.16) / 0.36, 2.0)) * 0.78;',
+    '  float env = exp(-pow(p.y / 0.75, 2.0));',
+    '  return band * env;',
     '}',
-    'vec3 shapePinch(vec2 p, float time, out float order){',
+    'float fPinch(vec2 p, float time){',
     '  float span = 0.5 * max(uAspect, 0.75);',
     '  float x = p.x / span;',
-    '  float sway = 0.03 * sin(x * 1.6 + time * 0.45);',
-    '  float breathe = 1.0 + 0.06 * sin(time * 0.7);',
-    '  float width = (0.19 + 0.25 * x * x) * breathe * mix(0.9, 1.25, uSoftness);',
+    '  float sway = 0.03 * sin(x * 1.5 + time * 0.45);',
+    '  float width = (0.16 + 0.22 * x * x) * (1.0 + 0.05 * sin(time * 0.65));',
     '  float y = abs(p.y - sway) / width;',
-    '  float t = exp(-pow(y, 2.0)) * (0.48 + 0.52 * exp(-x * x * 1.4));',
-    '  float amb = 0.16 + 0.12 * noise(p * 1.3 - vec2(time * 0.06, time * 0.07));',
-    '  t = max(t, amb);',
-    '  order = clamp(abs(p.y - sway) * 2.2 + abs(x) * 0.3, 0.0, 1.0);',
-    '  return vec3(t, t, 0.0);',
+    '  return exp(-pow(y, 2.0)) * (0.46 + 0.54 * exp(-x * x * 1.3)) * 0.84;',
     '}',
-    'vec3 shapeRise(vec2 p, float time, out float order){',
+    'float fRise(vec2 p, float time){',
     '  float wide = max(uAspect, 0.9);',
-    '  vec2 center = vec2(0.14 * wide + 0.06 * sin(time * 0.4) * wide, -0.62);',
-    '  vec2 radius = vec2(0.95 * wide, 0.78 * (1.0 + 0.04 * sin(time * 0.7)));',
-    '  float d = length((p - center) / radius);',
-    '  float soft = mix(0.65, 1.15, uSoftness);',
-    '  float t = clamp(pow(clamp(1.0 - d, 0.0, 1.0), soft) * 1.32, 0.0, 1.0);',
-    '  float amb = 0.16 + 0.12 * noise(p * 1.5 + vec2(0.0, -time * 0.09));',
-    '  t = max(t, amb);',
-    '  order = clamp((d - 0.18) * 1.25, 0.0, 1.0);',
-    '  return vec3(t, t, 0.0);',
+    '  vec2 c = vec2(0.18 * wide + 0.05 * sin(time * 0.38) * wide, -0.22);',
+    '  float d = length((p - c) / vec2(0.86 * wide, 0.62));',
+    '  return clamp(pow(clamp(1.0 - d, 0.0, 1.0), 0.95) * 0.95, 0.0, 1.0);',
     '}',
-    'vec3 shapeEclipse(vec2 p, float time, out float order){',
-    '  float fit = min(1.0, uAspect * 1.25);',
-    '  float r = 0.25 * fit * (1.0 + 0.018 * sin(time * 0.65));',
-    '  float d = length(p - vec2(0.0, 0.04));',
+    'float fDiagonal(vec2 p, float time){',
+    '  float span = 0.5 * max(uAspect, 1.0);',
+    '  float x = p.x / span;',
+    '  float ridge = p.y - (0.18 * x + 0.03 * sin(x * 2.0 - time * 0.4));',
+    '  return exp(-pow(ridge / 0.26, 2.0)) * exp(-pow(p.y / 0.78, 2.0)) * 0.78;',
+    '}',
+    'float fEclipse(vec2 p, float time){',
+    '  float fit = min(1.0, uAspect * 1.2);',
+    '  float r = 0.25 * fit * (1.0 + 0.015 * sin(time * 0.6));',
+    '  float d = length(p);',
     '  float ring = exp(-pow((d - r) / (0.095 * fit), 2.0)) * 0.92;',
-    '  float outer = exp(-max(d - r, 0.0) / (0.36 * fit)) * 0.62 * smoothstep(r * 0.72, r * 1.05, d);',
-    '  float t = clamp(max(ring, outer), 0.12, 1.0);',
-    '  order = clamp((d - r) * 2.1, 0.0, 1.0);',
-    '  return vec3(t, t, 0.0);',
-    '}',
-    'vec3 evalShape(int idx, vec2 p, float time, out float order){',
-    '  if (idx == 1) return shapePinch(p, time, order);',
-    '  if (idx == 2) return shapeRise(p, time, order);',
-    '  if (idx == 3) return shapeEclipse(p, time, order);',
-    '  return shapeHorizon(p, time, order);',
+    '  float outer = exp(-max(d - r, 0.0) / (0.34 * fit)) * 0.54 * smoothstep(r * 0.75, r * 1.05, d);',
+    '  return clamp(max(ring, outer), 0.0, 1.0);',
     '}',
     'vec4 tone(float t){',
-    '  float x = smoothstep(0.08, 1.0, t) * float(uCount - 1);',
+    '  float x = smoothstep(0.06, 1.0, t) * float(uCount - 1);',
     '  int index = int(floor(x));',
-    '  return vec4(mix(uRamp[index], uRamp[min(index + 1, uCount - 1)], fract(x)), smoothstep(0.0, 0.28, t));',
+    '  return vec4(mix(uRamp[index], uRamp[min(index + 1, uCount - 1)], fract(x)), smoothstep(0.0, 0.26, t));',
     '}',
     'void main(){',
-    '  vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);',
+    '  vec2 screenP = (vUv - 0.5) * vec2(uAspect, 1.0);',
+    '  float docY = uScrollVh + (1.0 - vUv.y);',
     '  float time = uTime;',
-    '  vec2 q = p / uScale;',
-    '  vec2 warp = vec2(noise(q*1.45 + uSeed + vec2(0.0, time*0.18)), noise(q*1.45 + uSeed.yx + vec2(4.3, -time*0.16))) - 0.5;',
-    '  q += warp * uFlow * 0.24;',
-    '  float ordA = 0.0, ordB = 0.0;',
-    '  vec3 sA = evalShape(uShapeA, q, time, ordA);',
-    '  vec3 sB = evalShape(uShapeB, q, time, ordB);',
-    '  vec3 shape = mix(sA, sB, uShapeMix);',
-    '  float order = mix(ordA, ordB, uShapeMix);',
-    '  float reveal = smoothstep(order * 0.65, order * 0.65 + 0.35, uIntro);',
+    '  vec2 worldQ = vec2(screenP.x, -docY) / uScale;',
+    '  vec2 warp = vec2(noise(worldQ*1.35 + uSeed + vec2(0.0, time*0.14)), noise(worldQ*1.35 + uSeed.yx + vec2(4.3, -time*0.12))) - 0.5;',
+    '  vec2 wOff = warp * uFlow * 0.20;',
+    '  float wx = screenP.x + wOff.x;',
+    '  float wy = docY - wOff.y;',
+    '  float amb = 0.16 + 0.14 * noise(vec2(wx * 1.15, wy * 1.05) + vec2(time * 0.06, -time * 0.04));',
+    '  float s0 = fHorizon(vec2(wx, uCenters[0] - wy), time);',
+    '  float s1 = fPinch(vec2(wx, uCenters[1] - wy), time);',
+    '  float s2 = fRise(vec2(wx, uCenters[2] - wy), time);',
+    '  float s3 = fDiagonal(vec2(wx, uCenters[3] - wy), time);',
+    '  float s4 = fEclipse(vec2(wx, uCenters[4] - wy), time);',
+    '  float fieldVal = clamp(max(amb, max(s0, max(s1, max(s2, max(s3, s4))))), 0.0, 1.0);',
+    '  float reveal = clamp(uIntro, 0.0, 1.0);',
     '  float scramble = 0.0;',
     '  for (int i = 0; i < 24; i++){',
     '    vec4 point = uTrail[i];',
     '    if (point.z <= 0.0) continue;',
-    '    vec2 d = p - point.xy;',
+    '    vec2 d = screenP - point.xy;',
     '    scramble = max(scramble, point.z * exp(-dot(d, d) / (uRadius * uRadius)));',
     '  }',
     '  for (int i = 0; i < 4; i++){',
     '    vec4 c = uClicks[i];',
     '    if (c.w <= 0.0) continue;',
-    '    float d = length(p - c.xy);',
+    '    float d = length(screenP - c.xy);',
     '    if (uClickEffect == 1) scramble = max(scramble, exp(-pow((d - c.z * 0.78) / 0.055, 2.0)) * c.w);',
     '  }',
-    '  vec2 t = clamp(shape.xy * uDim * mix(0.65, 1.0, reveal), 0.0, 1.0);',
-    '  vec4 mixed = mix(tone(t.x), tone(t.y), shape.z);',
+    '  vec4 mixed = tone(fieldVal * mix(0.72, 1.0, reveal));',
     '  vec3 color = encode(labToRgb(mixed.rgb));',
     '  float alpha = mixed.a * reveal;',
     '  float dither = (hash12(gl_FragCoord.xy + uFrame * 13.7) - 0.5) / 255.0;',
@@ -232,7 +220,7 @@
   var GA_GLYPHS = [
     'uniform sampler2D uField, uAux, uAtlas;',
     'uniform vec2 uResolution, uCell, uOffset, uAtlasGrid;',
-    'uniform float uCount, uDensity, uOpacity, uFlicker, uDepth, uGlyphTime, uSeedValue;',
+    'uniform float uCount, uDensity, uOpacity, uFlicker, uDepth, uGlyphTime, uSeedValue, uScrollPx;',
     GA_COMMON,
     'float sampleGlyph(float index, vec2 local, vec2 coord, float soft){',
     '  float column = mod(index, uAtlasGrid.x);',
@@ -243,18 +231,20 @@
     '  return textureGrad(uAtlas, atlasUv, dFdx(continuous) * scale, dFdy(continuous) * scale).a;',
     '}',
     'vec4 glyphAt(vec2 px){',
-    '  vec2 coord = (px - uOffset) / uCell;',
+    '  vec2 paperPx = vec2(px.x, px.y - uScrollPx);',
+    '  vec2 coord = (paperPx - uOffset) / uCell;',
     '  vec2 cell = floor(coord);',
     '  vec2 local = coord - cell;',
-    '  vec2 uv = clamp(((cell + 0.5) * uCell + uOffset) / uResolution, vec2(0.0), vec2(1.0));',
+    '  vec2 screenCellPx = (cell + 0.5) * uCell + uOffset + vec2(0.0, uScrollPx);',
+    '  vec2 uv = clamp(screenCellPx / uResolution, vec2(0.0), vec2(1.0));',
     '  vec4 field = texture(uField, uv);',
     '  vec4 aux = texture(uAux, uv);',
     '  float value = dot(field.rgb, vec3(0.2126, 0.7152, 0.0722));',
     '  float pick = hash12(cell + uSeedValue * 7.31);',
     '  float level = hash12(cell * 1.73 + 4.1 + uSeedValue);',
-    '  float tick = floor(uGlyphTime * 7.0 + level * 7.0);',
-    '  float wobble = (hash12(cell * 2.31 + tick * 17.7) - 0.5) * uFlicker * 0.35 + (level - 0.5) * 0.1;',
-    '  float tone = clamp(pow(value, 0.72) + wobble, 0.0, 1.0);',
+    '  float tick = floor(uGlyphTime * 6.0 + level * 7.0);',
+    '  float wobble = (hash12(cell * 2.31 + tick * 17.7) - 0.5) * uFlicker * 0.32 + (level - 0.5) * 0.1;',
+    '  float tone = clamp(pow(value, 0.75) + wobble, 0.0, 1.0);',
     '  float index = floor(tone * (uCount - 1.0) + 0.5);',
     '  float decode = max(aux.g, 1.0 - aux.r);',
     '  if (decode > 0.02){',
@@ -262,12 +252,12 @@
     '    if (hash12(cell * 3.7 + frame * 5.3) < decode * 1.25) index = 1.0 + floor(hash12(cell + frame * 1.37) * (uCount - 1.0));',
     '  }',
     '  float present = step(pick, uDensity * mix(1.0, 0.48 + tone * 0.9, 0.52));',
-    '  float cutoff = smoothstep(0.015, 0.075, value);',
+    '  float cutoff = smoothstep(0.015, 0.07, value);',
     '  float focus = step(hash12(cell * 0.71 + 9.2 + uSeedValue), uDepth);',
-    '  float coverage = sampleGlyph(index, local, coord, focus * 1.15);',
+    '  float coverage = sampleGlyph(index, local, coord, focus * 1.1);',
     '  float alpha = uOpacity * present * cutoff * coverage * mix(1.0, 0.45 + 0.55 * level, 0.45) * (1.0 - focus * 0.4);',
-    '  vec3 light = field.rgb * 0.88 + vec3(0.08) * field.a;',
-    '  return vec4(light * alpha, 0.8 * field.a * alpha);',
+    '  vec3 light = field.rgb * 0.85 + vec3(0.06) * field.a;',
+    '  return vec4(light * alpha, 0.76 * field.a * alpha);',
     '}'
   ].join('\n');
 
@@ -300,7 +290,7 @@
     '  vec4 halo = texture(uHalo, vUv) * uGlow;',
     '  vec4 color = base + glyph + halo;',
     '  float grain = (hash12(gl_FragCoord.xy + uFrame * vec2(17.0, 59.0)) + hash12(gl_FragCoord.xy * 1.31 + uFrame * 7.0) - 1.0) * uGrain;',
-    '  color.rgb += grain * (0.25 + clamp(color.a, 0.0, 1.0)) * 0.42;',
+    '  color.rgb += grain * (0.25 + clamp(color.a, 0.0, 1.0)) * 0.36;',
     '  color.a = clamp(color.a, 0.0, 1.0);',
     '  color.rgb = clamp(color.rgb, 0.0, color.a);',
     '  outColor = color;',
@@ -380,13 +370,12 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-    // Rich Syne-poster polar-teal -> glacier-cyan -> ice-mist OKLab ramp
     var ramp = new Float32Array(24);
     var paletteColors = [
-      ctx.token('--st-ascii-0') || '#0c2330',
-      ctx.token('--st-ascii-1') || '#174f63',
-      ctx.token('--st-ascii-2') || '#43b3c4',
-      ctx.token('--st-ascii-3') || '#d4f3f8'
+      ctx.token('--st-ascii-0') || '#091b25',
+      ctx.token('--st-ascii-1') || '#113e4f',
+      ctx.token('--st-ascii-2') || '#2c8a9b',
+      ctx.token('--st-ascii-3') || '#79cad7'
     ];
     paletteColors.forEach(function (c, i) {
       var lab = toLab(parseCssColor(c));
@@ -395,25 +384,30 @@
 
     var reduce = ctx.env.reducedMotion;
     var view = { width: 1, height: 1, ratio: 1 };
-    var weatherCfg = { speed: 0.72, flow: 0.55, flicker: 0.2, opacity: 0.9 };
+    var weatherCfg = { speed: 0.55, flow: 0.48, flicker: 0.14, opacity: 0.78 };
     var trailData = new Float32Array(24 * 4), clickData = new Float32Array(4 * 4);
     var trail = [], clicks = [];
-    var time = 0, glyphTime = 0, introClock = reduce ? 1 : 0.62, frameSeed = 0, grainClock = 0;
+    var time = 0, glyphTime = 0, introClock = reduce ? 1 : 0.78, frameSeed = 0, grainClock = 0;
     var visible = true, disposed = false;
 
-    // Scroll mood sequence: Ex1 horizon(0) -> Ex2 pinch(1) -> Ex3 rise(2) -> Ex4 horizon(0) -> Ex5 eclipse(3)
-    var shapeStops = [0, 1, 2, 0, 3];
-    var dimStops = [0.98, 0.78, 0.88, 0.74, 0.96];
-    var targetMood = 0, currentMood = 0;
+    // Paper scroll state: scroll position in pixels & document-space centers (in viewport-heights)
+    var scrollTopPx = 0;
+    var centersVh = new Float32Array([0.42, 1.45, 2.55, 3.55, 4.6]);
 
     function setWeather(mode) {
-      if (mode === 'blizzard') { weatherCfg.speed = 1.15; weatherCfg.flow = 0.85; weatherCfg.flicker = 0.28; }
-      else if (mode === 'snow') { weatherCfg.speed = 0.9; weatherCfg.flow = 0.65; weatherCfg.flicker = 0.24; }
-      else { weatherCfg.speed = 0.72; weatherCfg.flow = 0.55; weatherCfg.flicker = 0.2; }
+      if (mode === 'blizzard') { weatherCfg.speed = 0.95; weatherCfg.flow = 0.72; weatherCfg.flicker = 0.22; }
+      else if (mode === 'snow') { weatherCfg.speed = 0.72; weatherCfg.flow = 0.58; weatherCfg.flicker = 0.18; }
+      else { weatherCfg.speed = 0.55; weatherCfg.flow = 0.48; weatherCfg.flicker = 0.14; }
     }
 
-    function setScrollMood(val) {
-      targetMood = clamp(val || 0, 0, shapeStops.length - 1);
+    function setScrollPaper(topPx, sectionCenterPxList) {
+      scrollTopPx = Math.max(0, topPx || 0);
+      var vh = Math.max(1, view.height);
+      if (Array.isArray(sectionCenterPxList) && sectionCenterPxList.length >= 5) {
+        for (var i = 0; i < 5; i++) {
+          centersVh[i] = sectionCenterPxList[i] / vh;
+        }
+      }
     }
 
     function bindGlyphs(prog, w, h) {
@@ -427,22 +421,19 @@
       gl.uniform2f(u.uOffset, (w - Math.ceil(w / cellW) * cellW) / 2, (h - Math.ceil(h / cellH) * cellH) / 2);
       gl.uniform2f(u.uAtlasGrid, COLS, ROWS);
       gl.uniform1f(u.uCount, charList.length);
-      gl.uniform1f(u.uDensity, 0.82);
+      gl.uniform1f(u.uDensity, 0.78);
       gl.uniform1f(u.uOpacity, weatherCfg.opacity);
       gl.uniform1f(u.uFlicker, reduce ? 0 : weatherCfg.flicker);
       gl.uniform1f(u.uDepth, 0.08);
       gl.uniform1f(u.uGlyphTime, glyphTime);
       gl.uniform1f(u.uSeedValue, 2.0);
+      gl.uniform1f(u.uScrollPx, scrollTopPx * view.ratio);
     }
 
     function draw() {
       if (disposed || gl.isContextLost()) return;
       var aspect = view.width / Math.max(1, view.height);
-      var iA = Math.floor(currentMood);
-      var iB = Math.min(shapeStops.length - 1, iA + 1);
-      var mixT = currentMood - iA;
-      var smoothMix = mixT * mixT * (3 - 2 * mixT);
-      var dimVal = dimStops[iA] + (dimStops[iB] - dimStops[iA]) * smoothMix;
+      var scrollVh = scrollTopPx / Math.max(1, view.height);
 
       gl.bindVertexArray(vao);
       gl.disable(gl.BLEND);
@@ -454,14 +445,12 @@
       var fu = fieldProg.uniforms;
       gl.uniform1f(fu.uAspect, aspect);
       gl.uniform1f(fu.uTime, time);
-      gl.uniform1i(fu.uShapeA, shapeStops[iA]);
-      gl.uniform1i(fu.uShapeB, shapeStops[iB]);
-      gl.uniform1f(fu.uShapeMix, smoothMix);
-      gl.uniform1f(fu.uDim, dimVal);
+      gl.uniform1f(fu.uScrollVh, scrollVh);
+      gl.uniform1fv(fu.uCenters, centersVh);
       gl.uniform3fv(fu.uRamp, ramp);
       gl.uniform1i(fu.uCount, paletteColors.length);
-      gl.uniform1f(fu.uScale, 1.08);
-      gl.uniform1f(fu.uSoftness, 0.58);
+      gl.uniform1f(fu.uScale, 1.12);
+      gl.uniform1f(fu.uSoftness, 0.6);
       gl.uniform1f(fu.uFlow, weatherCfg.flow);
       gl.uniform2f(fu.uSeed, 3.17, 1.91);
       gl.uniform4fv(fu.uTrail, trailData);
@@ -500,9 +489,9 @@
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, haloA.textures[0]);
       gl.uniform1i(cu.uHalo, 3);
-      gl.uniform1f(cu.uGlow, 0.24);
-      gl.uniform1f(cu.uGradient, 0.72);
-      gl.uniform1f(cu.uGrain, 0.08);
+      gl.uniform1f(cu.uGlow, 0.2);
+      gl.uniform1f(cu.uGradient, 0.68);
+      gl.uniform1f(cu.uGrain, 0.06);
       gl.uniform1f(cu.uFrame, frameSeed);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -554,13 +543,11 @@
       if (disposed || !visible || document.hidden) return;
       var dt = clamp(rawDt, 0.001, 0.05);
       if (!reduce) {
-        time += dt * weatherCfg.speed * 0.55;
-        glyphTime += dt * 0.45;
+        time += dt * weatherCfg.speed * 0.5;
+        glyphTime += dt * 0.38;
         introClock = Math.min(1, introClock + dt / 0.85);
-        currentMood += (targetMood - currentMood) * (1 - Math.exp(-dt * 5.5));
       } else {
         introClock = 1;
-        currentMood = targetMood;
       }
       grainClock += dt;
       if (!reduce && grainClock > 1 / 24) { grainClock = 0; frameSeed = (frameSeed + 1) % 97; }
@@ -597,11 +584,11 @@
       if (lose) lose.loseContext();
     });
 
-    return { setWeather: setWeather, setScrollMood: setScrollMood };
+    return { setWeather: setWeather, setScrollPaper: setScrollPaper };
   }
 
   function createGradientASCIIFallback(canvas, container, ctx) {
-    var c2d = canvas.getContext('2d'), glyphs = ' .:=+xX0S8#@', visible = true, t = 0;
+    var c2d = canvas.getContext('2d'), glyphs = ' .:=+xX0S8#@', visible = true, t = 0, scrollPx = 0;
     function resize() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(container.clientWidth * dpr));
@@ -616,20 +603,20 @@
       if (!ctx.env.reducedMotion) t += dt * 0.4;
       var w = canvas.width, h = canvas.height;
       c2d.clearRect(0, 0, w, h);
-      c2d.fillStyle = ctx.token('--st-ascii-2') || '#43b3c4';
+      c2d.fillStyle = ctx.token('--st-ascii-2') || '#2c8a9b';
       c2d.font = '14px monospace';
       for (var y = 18; y < h; y += 18) {
         for (var x = 18; x < w; x += 18) {
-          var v = 0.5 + 0.5 * Math.sin(x * 0.015 + t) * Math.cos(y * 0.02 - t * 0.7);
+          var v = 0.5 + 0.5 * Math.sin(x * 0.015 + t) * Math.cos((y + scrollPx) * 0.018 - t * 0.6);
           if (v < 0.25) continue;
-          c2d.globalAlpha = (v - 0.25) * 0.65;
+          c2d.globalAlpha = (v - 0.25) * 0.55;
           c2d.fillText(glyphs[Math.min(glyphs.length - 1, Math.floor(v * glyphs.length))], x, y);
         }
       }
       c2d.globalAlpha = 1;
     });
     ctx.cleanup(function () { ro.disconnect(); io.disconnect(); });
-    return { setWeather: function () {}, setScrollMood: function () {} };
+    return { setWeather: function () {}, setScrollPaper: function (top) { scrollPx = top || 0; } };
   }
 
   /* ========================================================================
@@ -716,22 +703,11 @@
   }
 
   /* ========================================================================
-   * 3. Editorial Craft Primitives (Rolling Labels, Fade+Rise, Hairline Buttons)
+   * 3. Editorial Craft Primitives (Rolling Labels, Hairline Buttons)
    * ====================================================================== */
 
-  function mountRevealHeading(headEl, ctx) {
-    if (ctx.env.reducedMotion) {
-      headEl.classList.add('is-revealed');
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      if (entries.some(function (e) { return e.isIntersecting; })) {
-        headEl.classList.add('is-revealed');
-        io.disconnect();
-      }
-    }, { threshold: 0.08 });
-    io.observe(headEl);
-    ctx.cleanup(function () { io.disconnect(); });
+  function mountRevealHeading(headEl) {
+    headEl.classList.add('is-revealed');
   }
 
   function createRollingLabel(text) {
