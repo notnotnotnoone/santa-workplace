@@ -1,0 +1,65 @@
+/*
+ * core/desk3d/picking.js: Pick up. Daniel-owned.
+ * enablePicking(sceneApi, objectsApi): the pointer turns into a hand over an Object (or its label), and a click
+ * opens that Object's App. The ray tests the whole scene and the nearest hit decides, so anything in front of an
+ * Object (a Decoration, another Object) blocks it; Decorations and the room carry no slotId, so they never pick.
+ * Hover is tested at most once per frame, when the pointer moved or the head is still turning (it eases after the
+ * pointer stops); a click is tested at once, with the camera as it is at that moment.
+ */
+(function () {
+  'use strict';
+
+  function enablePicking(sceneApi, objectsApi) {
+    var canvas = sceneApi.renderer.domElement;
+    var raycaster = new THREE.Raycaster();
+    var ndc = new THREE.Vector2();
+    var hits = [];
+    var pointer = { x: 0, y: 0, inside: false, moved: false }; // the last hover position over the canvas
+    var hovering = false;
+    var TURNING = 1e-4; // radians: a head turn smaller than this since the last test doesn't re-test hover
+    var tested = { yaw: 0, pitch: 0 };
+
+    /* The Object under a viewport point, or null. */
+    function objectAt(clientX, clientY) {
+      var r = canvas.getBoundingClientRect();
+      ndc.set((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      sceneApi.camera.updateMatrixWorld();
+      raycaster.setFromCamera(ndc, sceneApi.camera);
+      hits.length = 0;
+      raycaster.intersectObject(sceneApi.scene, true, hits);
+      var id = hits.length ? hits[0].object.userData.slotId : null;
+      return id ? objectsApi.byId(id) : null;
+    }
+
+    function setHover(on) {
+      if (on === hovering) return;
+      hovering = on;
+      canvas.style.cursor = on ? 'pointer' : '';
+    }
+
+    canvas.addEventListener('pointermove', function (e) {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.inside = pointer.moved = true;
+    });
+    canvas.addEventListener('pointerleave', function () { pointer.inside = false; setHover(false); });
+    sceneApi.onFrame(function () {
+      var rot = sceneApi.camera.rotation;
+      var turned = Math.abs(rot.y - tested.yaw) > TURNING || Math.abs(rot.x - tested.pitch) > TURNING;
+      if (!pointer.inside || !(pointer.moved || turned)) return;
+      pointer.moved = false;
+      tested.yaw = rot.y;
+      tested.pitch = rot.x;
+      setHover(!!objectAt(pointer.x, pointer.y));
+    });
+
+    canvas.addEventListener('click', function (e) {
+      var mesh = objectAt(e.clientX, e.clientY);
+      if (!mesh) return;
+      setHover(false); // the stage covers the canvas now; no stale hand when the App is put down
+      NOEL.open(mesh.userData.slotId);
+    });
+  }
+
+  NOEL.desk3d.enablePicking = enablePicking;
+})();
