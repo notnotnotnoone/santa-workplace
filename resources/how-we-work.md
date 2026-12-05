@@ -9,18 +9,20 @@ A skimmable, plain-English version of the project's docs. For exact technical ru
 Every app lives in **one GitHub issue** from first idea to merge. The issue's `stage:*` label shows where it is:
 
 1. **Idea (`stage:idea`) — You:** File an *App idea* issue (3–5 paragraphs: what it is, the 5-second wow, how it feels, how it connects to the desk). No code yet.
-2. **Plan (`stage:plan`) — Daniel:** Replies on your issue with direction, look & feel, connections, and scope. (Template: [`docs/templates/plan.md`](../docs/templates/plan.md))
-3. **Spec (`stage:spec`) — You + Agent:** Use **Superpowers** (`obra/superpowers`) with your agent to turn Daniel's plan into a consistent spec comment, listing the **human-picked elements** you chose from [`resources/README.md`](README.md) (aim for ~10% of the app from high-quality libraries, with **exact placement** for each, or a good reason if fewer fits). Daniel approves (`stage:approved`) or asks for edits (`stage:changes`). (Template: [`docs/templates/spec.md`](../docs/templates/spec.md))
+2. **Brief (`stage:brief`) — Daniel:** Replies on your issue with direction, look & feel, connections, and scope. (Template: [`docs/templates/brief.md`](../docs/templates/brief.md))
+3. **Spec (`stage:spec`) — You + Agent:** Use **Superpowers** (`obra/superpowers`) with your agent (`superpowers:brainstorming`, required) to turn Daniel's brief into a consistent spec comment, listing the **human-picked elements** you chose from [`resources/README.md`](README.md) (aim for ~10% of the app from high-quality libraries, with **exact placement** for each, or a good reason if fewer fits). Daniel approves (`stage:approved`) or asks for edits (`stage:changes`). (Template: [`docs/templates/spec.md`](../docs/templates/spec.md))
 4. **Build (`stage:building`) — You + Agent:** Only start after `stage:approved`.
    - Open a small **Slot PR** (`slot/<id>`) adding your line to `core/manifest.js` (plus any add-only contract keys or `vendor/` libs).
    - Once merged, open your **App PR** (`app/<id>`) building inside `apps/<id>/`.
 5. **Final Pass (`stage:final-pass`) — Daniel:** Design sync, polish, and merge to `main`.
 
+Words: **Brief** = Daniel's direction comment. **Spec** = the builder's design comment. **Plan** = the agent's private step-by-step build list (superpowers). Before building, your agent writes that plan with `superpowers:writing-plans`; it stays private to the build unless you want to share it.
+
 ---
 
 ## 2. Desk Vocabulary (Speak the Same Language)
 
-Use these exact words in issues, plans, and specs (full glossary in [`CONTEXT.md`](../CONTEXT.md)):
+Use these exact words in issues, briefs, and specs (full glossary in [`CONTEXT.md`](../CONTEXT.md)):
 
 - **Desk**: The 3D home screen seen from Santa's chair at eye height. *(Not "desktop" or "landing page".)*
 - **Seat**: The fixed camera viewpoint. Your head turns a few degrees with the mouse, never orbiting around the table.

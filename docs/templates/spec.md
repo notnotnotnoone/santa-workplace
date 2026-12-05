@@ -1,6 +1,6 @@
 ## Spec (builder)
 
-Plan being followed: (link the plan comment)
+Brief being followed: (link the brief comment)
 
 **What it does.** The behaviours, screen by screen or state by state.
 
@@ -20,7 +20,7 @@ exact names and shapes.
 
 **Libraries.** Anything to add under `vendor/` (classic or UMD builds only, license included), or "none".
 
-**Slot.** `id`, title, kind (App / Toy / Gadget), `mobile` flag. Matches the plan.
+**Slot.** `id`, title, kind (App / Toy / Gadget), `mobile` flag. Matches the brief.
 
 **Files.** Everything lives in `apps/<id>/`. List any exceptions.
 

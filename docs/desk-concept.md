@@ -72,7 +72,7 @@ So design for **full screen at any size**:
 
 ### Describe your Object
 
-In your idea, plan and spec, say what kind of Object it is (App, Toy or Gadget) and fill in the **Object**
+In your idea, brief and spec, say what kind of Object it is (App, Toy or Gadget) and fill in the **Object**
 section: what it physically is on Santa's desk and roughly how big.
 
 - **App:** you describe the Object and **Daniel builds the 3D model**. Models are medium-poly with placeholder
@@ -81,7 +81,7 @@ section: what it physically is on Santa's desk and roughly how big.
 
 ### Toys and Gadgets: pitch them, don't build them
 
-You can pitch a Toy or a Gadget (in the idea, plan and spec). **Don't build one yet**: there is no Toy/Gadget
+You can pitch a Toy or a Gadget (in the idea, brief and spec). **Don't build one yet**: there is no Toy/Gadget
 API. When it exists, this doc and the real docs will say so.
 
 ## App design rules (in effect now)

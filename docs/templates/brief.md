@@ -1,4 +1,4 @@
-## Plan (Daniel)
+## Brief (Daniel)
 
 **Verdict:** go / go with changes / not now
 
@@ -21,4 +21,4 @@ Who builds the model: Daniel for an App, the teammate for a Toy or Gadget.
 
 **Slot.** `id`, title, kind (App / Toy / Gadget), `mobile`.
 
-_Next: the builder writes the spec as a comment on this issue (template: docs/templates/spec.md), then labels it `stage:spec`._
+_Next: the builder reads this brief and writes the spec as a comment on this issue (with superpowers:brainstorming, template: docs/templates/spec.md), then labels it `stage:spec`._

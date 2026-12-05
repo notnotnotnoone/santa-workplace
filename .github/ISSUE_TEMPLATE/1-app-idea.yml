@@ -8,7 +8,7 @@ body:
       value: |
         **Stage 1 of 5.** Pitch it in 3-5 paragraphs, as if it had to win the competition on its own.
         The desk is becoming a 3D scene (not built yet): see docs/desk-concept.md. Toys and Gadgets can be pitched, not built yet.
-        Next Daniel writes a **plan** (as a comment here), then you write the **spec**.
+        Next Daniel writes a **brief** (as a comment here), then you write the **spec**.
         See CONTRIBUTING.md for the full loop.
   - type: input
     id: name
