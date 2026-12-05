@@ -18,6 +18,17 @@
   --obs-cloud: rgba(14, 23, 39, 0.78);
   --obs-vignette: rgba(1, 2, 6, 0.72);
   --obs-shadow: rgba(2, 4, 9, 0.9);
+  /* Northern lights: emerald lower edges fading through glacier cyan into night blue (no violet). */
+  --obs-aurora: #3fe3a2;
+  --obs-aurora-cyan: #74d8e8;
+  --obs-aurora-deep: #0f3550;
+  /* The 2D horizon (fallback without WebGL). */
+  --obs-snow: #24364d;
+  --obs-snow-far: #152234;
+  /* Physically based snow for the 3D ground (baked into textures by source/arctic.blender.py). */
+  --obs-pbr-snow: #eef3f9;
+  --obs-pbr-snow-shade: #b8c8dc;
+  --obs-moonlight: #c9d8ee;
   --obs-feather: rgba(4, 6, 15, 0.5);
 
   position: relative;
@@ -330,7 +341,7 @@
   font-style: italic;
   color: var(--obs-muted);
   white-space: nowrap;
-  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+  transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out);
 }
 
 .app-polar-observatory .po-hint.is-gone {
@@ -382,7 +393,7 @@
 }
 
 .app-polar-observatory.is-touch .po-jump {
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .app-polar-observatory .po-jump[aria-pressed="true"] {
@@ -473,13 +484,14 @@
   opacity: 0;
   transform: translate3d(var(--x, 0px), var(--y, 0px), 0) scale(0.97);
   transform-origin: var(--origin, left top);
-  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);   /* closing: quick */
   will-change: transform;
 }
 
 .app-polar-observatory .po-readout.is-open {
   opacity: 1;
   transform: translate3d(var(--x, 0px), var(--y, 0px), 0) scale(1);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);   /* opening: a touch slower */
 }
 
 .app-polar-observatory .po-readout.is-tracking {
