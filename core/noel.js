@@ -5,7 +5,7 @@
  * the app loader, and the per-window `ctx` every app receives in mount().
  *
  * Classic script on purpose: the whole OS must run from a double-clicked index.html.
- * Load order (see index.html): noel.js -> contract.js -> manifest.js -> windows.js -> desk.js -> boot.js
+ * Load order (see index.html): noel.js -> contract.js -> manifest.js -> audio.js -> windows.js -> desk.js -> boot.js
  */
 (function () {
   'use strict';
@@ -101,10 +101,20 @@
   var running = {}; // id -> { win, ctx, dispose }
   var hooks = {};   // core-internal notifications (not part of the app contract)
 
+  var KINDS = ['app', 'toy', 'gadget'];
+  var SPOT = /^[a-zA-Z][a-zA-Z0-9]*$/;
+
   function defineSlots(list) {
     list.forEach(function (slot) {
       if (!/^[a-z][a-z0-9-]*$/.test(slot.id)) return fail('slot id "' + slot.id + '" must be kebab-case');
       if (slotById[slot.id]) return fail('slot "' + slot.id + '" is defined twice');
+      if (slot.kind === undefined) slot.kind = 'app';
+      if (KINDS.indexOf(slot.kind) === -1) {
+        return fail('slot "' + slot.id + '" has kind "' + slot.kind + '"; use app, toy or gadget');
+      }
+      if (slot.spot !== undefined && !(typeof slot.spot === 'string' && SPOT.test(slot.spot))) {
+        return fail('slot "' + slot.id + '" has spot "' + slot.spot + '"; use a plain name such as app1 or sideLeft');
+      }
       slot.status = 'loading';
       slots.push(slot);
       slotById[slot.id] = slot;
@@ -247,6 +257,20 @@
         close: function () { if (alive) close(id); }
       }
     };
+
+    /* Sound: lazy, so an app that never touches ctx.audio never creates the shared context. */
+    var audio = null;
+    Object.defineProperty(ctx, 'audio', {
+      enumerable: true,
+      get: function () {
+        if (!audio && alive) {
+          var made = NOEL.audio.outputFor(id);
+          track(made.dispose);
+          audio = { context: made.output.context, output: made.output };
+        }
+        return audio;
+      }
+    });
 
     function dispose() {
       if (!alive) return;
