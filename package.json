@@ -4,9 +4,14 @@
   "description": "Santa's computer: a desk full of apps under the northern lights.",
   "scripts": {
     "check": "node tools/check.mjs",
-    "pack": "node tools/pack.mjs"
+    "pack": "node tools/pack.mjs",
+    "vendor": "node tools/vendor.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "@fontsource/caveat": "5.3.0",
+    "esbuild": "0.28.2",
+    "gsap": "3.15.1",
+    "playwright": "^1.65.2",
+    "three": "0.187.0"
   }
 }

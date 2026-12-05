@@ -232,6 +232,18 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
     await page.close();
     continue;
   }
+  const vendor = await page.evaluate(() => ({
+    three: typeof THREE === 'object' && typeof THREE.WebGLRenderer === 'function',
+    addons: ['RoundedBoxGeometry', 'GLTFLoader', 'EffectComposer', 'RenderPass', 'BokehPass', 'OutputPass', 'RoomEnvironment']
+      .filter((n) => typeof (window.THREE && THREE[n]) !== 'function'),
+    gsap: typeof gsap === 'object' && typeof gsap.timeline === 'function',
+    font: typeof NOEL_FONTS === 'object' && /^data:font\/woff2;base64,/.test(NOEL_FONTS.caveat || ''),
+  }));
+  if (!vendor.three) fail(`vendor @ ${vp.name}`, 'THREE is not loaded');
+  if (vendor.addons.length) fail(`vendor @ ${vp.name}`, `THREE is missing add-ons: ${vendor.addons.join(', ')}`);
+  if (!vendor.gsap) fail(`vendor @ ${vp.name}`, 'gsap is not loaded');
+  if (!vendor.font) fail(`vendor @ ${vp.name}`, 'NOEL_FONTS.caveat is not a woff2 data URL');
+
   await sleep(2600); // let the sky fade in
 
   const overflow = await page.evaluate(() => ({
