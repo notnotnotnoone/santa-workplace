@@ -713,18 +713,33 @@
       }
       ctx.on(chartBtn, 'click', function () { setChart(!chartOn); firstTouch(); });
 
-      /* ---------------------------------------------------------------- star trails (an off-screen layer) */
+      /* ---------------------------------------------------------------- star trails (an off-screen layer)
+       * Trails live in sky coordinates, not screen pixels. trailSpanDeg is how far the sky has turned since the
+       * trails were switched on (it only grows while the sky is playing, up to TRAIL_SPAN_MAX). Each bright star's
+       * trail is the arc of its own declination circle that it swept through in that span, so it is projected
+       * through the same camera as the stars and stays locked to them when you pan or zoom. */
+      var TRAIL_SPAN_MAX = 55;
+      var TRAIL_SEGS = 14;
+      var TRAIL_MAG = 3.3;
       var trailCanvas = document.createElement('canvas');
       var trailG = trailCanvas.getContext('2d');
       var trailKey = '';
-      var trailFade = 0;
+      var trailSpanDeg = 0;
+      var trailLastLst = null;
+      var trailStars = null;             // star indexes, grouped by colour bucket
+      var trailPts = null;               // projected arc points: x, y, ok for every star and segment end
       var trailInks = [];
       for (var ti = 0; ti < SPRITES; ti++) {
         var tk = ti / (SPRITES - 1);
-        trailInks.push(css(tk < 0.35 ? mix(C.ice, C.ivory, tk / 0.35) : mix(C.ivory, C.amber, (tk - 0.35) / 0.65), 0.55));
+        trailInks.push(css(tk < 0.35 ? mix(C.ice, C.ivory, tk / 0.35) : mix(C.ivory, C.amber, (tk - 0.35) / 0.65), 1));
       }
 
-      function clearTrails() { trailG.clearRect(0, 0, trailCanvas.width, trailCanvas.height); trailKey = ''; }
+      function clearTrails() {
+        trailSpanDeg = 0;
+        trailLastLst = null;
+        trailKey = '';
+        trailG.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+      }
 
       function setTrails(on) {
         trailsOn = on;
@@ -734,27 +749,75 @@
       }
       ctx.on(trailsBtn, 'click', function () { setTrails(!trailsOn); firstTouch(); });
 
-      /* Each frame: fade the layer a little, then add the stars' current positions. The screen only blits it. */
-      function updateTrails(dt) {
-        if (!trailsOn || !cat) return;
-        var key = [Math.round(view.az * 10), Math.round(view.alt * 10), Math.round(view.fov * 10), W, H, Math.round(sky.lat * 100)].join(',');
-        if (key !== trailKey) { trailG.clearRect(0, 0, trailCanvas.width, trailCanvas.height); trailKey = key; }
-        if (!sky.playing) return;
-        trailFade += dt;
-        if (trailFade > 0.2) {
-          trailG.globalCompositeOperation = 'destination-out';
-          trailG.fillStyle = css(C.sky, 0.05);
-          trailG.fillRect(0, 0, trailCanvas.width, trailCanvas.height);
-          trailG.globalCompositeOperation = 'source-over';
-          trailFade = 0;
+      /* Grow the span by however far the sky turned since last frame (forward only, and only while playing). */
+      function advanceTrails() {
+        if (!trailsOn) return;
+        if (trailLastLst !== null && sky.playing && !move && scrubTarget === null) {
+          var d = ((sky.lst - trailLastLst + 540) % 360) - 180;
+          if (d > 0 && d < 30) trailSpanDeg = Math.min(TRAIL_SPAN_MAX, trailSpanDeg + d);
         }
+        trailLastLst = sky.lst;
+      }
+
+      /* Project every trail arc through the current camera. Redrawn only when the sky or the camera changed. */
+      function renderTrails() {
+        if (!trailStars) {
+          trailStars = [];
+          for (var bkt = 0; bkt < SPRITES; bkt++) trailStars.push([]);
+          for (var si = 0; si < N; si++) if (magA[si] <= TRAIL_MAG) trailStars[sprIdx[si]].push(si);
+          trailPts = new Float32Array(N * (TRAIL_SEGS + 1) * 3);
+        }
+        var key = [sky.lst.toFixed(4), view.az.toFixed(3), view.alt.toFixed(3), view.fov.toFixed(3), sky.lat.toFixed(3),
+          W, H, dpr, trailSpanDeg.toFixed(3)].join(',');
+        if (key === trailKey) return;
+        trailKey = key;
+        trailG.setTransform(1, 0, 0, 1, 0, 0);
+        trailG.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+        if (trailSpanDeg < 0.05) return;
+
+        var phi = sky.lat * D2R, sp = Math.sin(phi), cp = Math.cos(phi);
+        var lstR = sky.lst * D2R, span = trailSpanDeg * D2R;
+        var v = [0, 0, 0];
+        for (var b = 0; b < SPRITES; b++) {
+          var list = trailStars[b];
+          for (var n = 0; n < list.length; n++) {
+            var i = list[n];
+            for (var k = 0; k <= TRAIL_SEGS; k++) {
+              // Where the star was span*(k/SEGS) ago: same declination, hour angle smaller by that much.
+              var Hh = lstR - raA[i] - span * (k / TRAIL_SEGS);
+              var cH = Math.cos(Hh);
+              v[0] = -cosDec[i] * Math.sin(Hh);
+              v[1] = cp * sinDec[i] - sp * cosDec[i] * cH;
+              v[2] = sp * sinDec[i] + cp * cosDec[i] * cH;
+              var o = (i * (TRAIL_SEGS + 1) + k) * 3;
+              var pp = project(v);
+              trailPts[o] = pp.x; trailPts[o + 1] = pp.y;
+              trailPts[o + 2] = v[2] > -0.005 && pp.z > -0.2 ? 1 : 0;
+            }
+          }
+        }
+
+        // One stroke per colour bucket per segment ring: the alpha tapers toward the tail.
         trailG.setTransform(dpr, 0, 0, dpr, 0, 0);
-        for (var i = 0; i < N; i++) {
-          if (magA[i] > 3.6 || !visible(i)) continue;
-          var r = Math.max(0.6, radA[i] * 0.45);
-          trailG.fillStyle = trailInks[sprIdx[i]];
-          trailG.fillRect(px[i] - r, py[i] - r, r * 2, r * 2);
+        trailG.lineCap = 'round';
+        trailG.lineWidth = 1.25;
+        for (var seg = 0; seg < TRAIL_SEGS; seg++) {
+          trailG.globalAlpha = 0.6 * Math.pow(1 - (seg + 0.5) / TRAIL_SEGS, 1.3);
+          for (var b2 = 0; b2 < SPRITES; b2++) {
+            var lst2 = trailStars[b2];
+            if (!lst2.length) continue;
+            trailG.beginPath();
+            for (var m = 0; m < lst2.length; m++) {
+              var o1 = (lst2[m] * (TRAIL_SEGS + 1) + seg) * 3, o2 = o1 + 3;
+              if (!trailPts[o1 + 2] || !trailPts[o2 + 2]) continue;
+              trailG.moveTo(trailPts[o1], trailPts[o1 + 1]);
+              trailG.lineTo(trailPts[o2], trailPts[o2 + 1]);
+            }
+            trailG.strokeStyle = trailInks[b2];
+            trailG.stroke();
+          }
         }
+        trailG.globalAlpha = 1;
         trailG.setTransform(1, 0, 0, 1, 0, 0);
       }
 
@@ -1099,18 +1162,6 @@
         }
       }
 
-      function drawReticle() {
-        var x = cam.cx, y = cam.cy, a = 9, gap = 4;
-        g.beginPath();
-        g.moveTo(x - a - gap, y); g.lineTo(x - gap, y);
-        g.moveTo(x + gap, y); g.lineTo(x + a + gap, y);
-        g.moveTo(x, y - a - gap); g.lineTo(x, y - gap);
-        g.moveTo(x, y + gap); g.lineTo(x, y + a + gap);
-        g.lineWidth = 1;
-        g.strokeStyle = css(C.brass, 0.45);
-        g.stroke();
-      }
-
       function focusFigure() {
         var sel = picked || hover;
         if (!sel) return -1;
@@ -1241,6 +1292,8 @@
           projectStars();
           drawFigures(focus, 'brass', 1 - st * 0.85);
           if (!poster && trailsOn) {
+            advanceTrails();
+            renderTrails();
             g.save();
             g.setTransform(1, 0, 0, 1, 0, 0);
             g.globalAlpha = (1 - st * 0.8) * (1 - daylight);
@@ -1263,7 +1316,6 @@
           if (picked && picked.kind === 'star' && visible(picked.i)) drawMarker(picked.i, true);
           if (hover && hover.kind === 'star' && (!picked || picked.i !== hover.i || picked.kind !== 'star')) drawMarker(hover.i, false);
         }
-        drawReticle();
       }
 
       function draw() {
@@ -1732,7 +1784,6 @@
         zenithBtn.hidden = view.alt > 88 && Math.abs(view.fov - FOV_START) < 12;
         if (!interacted && Date.now() - startedAt > 9000) { interacted = true; hintEl.classList.add('is-gone'); }
         draw();
-        updateTrails(dt);
         updateMeteors(dt);
       });
 
