@@ -1,10 +1,11 @@
 /*
  * apps/sprint-telemetry/components.js
- * Zero-dependency vanilla ports of Daniel's 4 handpicked elements:
- *   1. GradientASCII (React Bits) -> Full-viewport WebGL2 ASCII atmospheric backdrop
- *   2. MicroSlats (React Bits)    -> Calm, integrated raw WebGL2 signal ribbon (no ogl)
- *   3. InfiniteSpiral (React Bits)-> Clean dark-Ink specimen carousel with drag & scroll
- *   4. Elias Craft Primitives (21st.dev) -> Rolling rail labels, clean fade+rise headings, tactile buttons
+ * Zero-dependency vanilla ports of Daniel's handpicked elements:
+ *   1. GradientASCII (React Bits) -> Vivid full-viewport WebGL2 ASCII atmospheric field
+ *      with scroll-morphed shapes (horizon -> pinch -> rise -> horizon -> eclipse),
+ *      cursor scramble trail, and click decode wave across the entire app.
+ *   2. InfiniteSpiral (React Bits)-> Sleek translucent hairline specimen carousel.
+ *   3. Editorial craft primitives -> Rolling labels, clean fade+rise headings, hairline buttons.
  */
 (function () {
   'use strict';
@@ -81,7 +82,10 @@
   }
 
   /* ========================================================================
-   * 1. GradientASCII (Full-Viewport WebGL2 Atmospheric Field)
+   * 1. GradientASCII (Vivid Full-Viewport WebGL2 Atmospheric Field)
+   *    Smoothly morphs across 4 light sculptures as the user scrolls:
+   *      0 = horizon (Ex1), 1 = pinch (Ex2), 2 = rise (Ex3),
+   *      0 = deep horizon (Ex4), 3 = eclipse (Ex5)
    * ====================================================================== */
 
   var GA_VERT = [
@@ -106,8 +110,8 @@
     '#version 300 es',
     'precision highp float;',
     'precision highp int;',
-    'uniform float uAspect, uTime, uScale, uSoftness, uFlow, uRadius, uIntro, uFrame;',
-    'uniform int uCount, uClickEffect;',
+    'uniform float uAspect, uTime, uScale, uSoftness, uFlow, uRadius, uIntro, uFrame, uShapeMix, uDim;',
+    'uniform int uShapeA, uShapeB, uCount, uClickEffect;',
     'uniform vec3 uRamp[8];',
     'uniform vec2 uSeed;',
     'uniform vec4 uTrail[24];',
@@ -130,26 +134,78 @@
     '    -0.0041960863*l - 0.7034186147*m + 1.7076147010*s);',
     '}',
     'vec3 encode(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4))-0.055, step(0.0031308, c)); }',
-    'vec3 fullField(vec2 p, float time){',
-    '  float n1 = noise(p * 1.1 + vec2(time * 0.08, -time * 0.06));',
-    '  float n2 = noise(p * 2.2 - vec2(time * 0.05, time * 0.09) + 3.7);',
-    '  float band = 0.24 + 0.56 * smoothstep(0.18, 0.85, n1 * 0.65 + n2 * 0.35);',
-    '  float ridge = 0.30 + 0.50 * (1.0 - abs(sin(p.y * 2.4 + n1 * 2.1 + time * 0.12)));',
-    '  return vec3(band, ridge, smoothstep(0.25, 0.85, n2));',
+    'vec3 shapeHorizon(vec2 p, float time, out float order){',
+    '  float span = 0.5 * max(uAspect, 1.0);',
+    '  float x = p.x / span;',
+    '  float arch = -0.34 - 0.14 * x * x + 0.025 * sin(time * 0.55);',
+    '  float soft = mix(0.10, 0.28, uSoftness);',
+    '  float edge = p.y - arch;',
+    '  float rim = 0.52 * smoothstep(-soft, 0.42, edge);',
+    '  vec2 sun = vec2(0.16 * sin(time * 0.28) * span + 0.18 * span, 0.46);',
+    '  float spread = length((p - sun) / vec2(0.96 * span, 0.84));',
+    '  float sky = mix(0.62, 1.0, smoothstep(0.18, 0.96, spread));',
+    '  float amb = 0.24 + 0.14 * noise(p * 1.4 + vec2(time * 0.08, -time * 0.05));',
+    '  order = clamp(edge * 1.2, 0.0, 1.0);',
+    '  return vec3(max(rim, amb), max(sky, amb), smoothstep(0.14, 0.62, edge));',
+    '}',
+    'vec3 shapePinch(vec2 p, float time, out float order){',
+    '  float span = 0.5 * max(uAspect, 0.75);',
+    '  float x = p.x / span;',
+    '  float sway = 0.03 * sin(x * 1.6 + time * 0.45);',
+    '  float breathe = 1.0 + 0.06 * sin(time * 0.7);',
+    '  float width = (0.19 + 0.25 * x * x) * breathe * mix(0.9, 1.25, uSoftness);',
+    '  float y = abs(p.y - sway) / width;',
+    '  float t = exp(-pow(y, 2.0)) * (0.48 + 0.52 * exp(-x * x * 1.4));',
+    '  float amb = 0.16 + 0.12 * noise(p * 1.3 - vec2(time * 0.06, time * 0.07));',
+    '  t = max(t, amb);',
+    '  order = clamp(abs(p.y - sway) * 2.2 + abs(x) * 0.3, 0.0, 1.0);',
+    '  return vec3(t, t, 0.0);',
+    '}',
+    'vec3 shapeRise(vec2 p, float time, out float order){',
+    '  float wide = max(uAspect, 0.9);',
+    '  vec2 center = vec2(0.14 * wide + 0.06 * sin(time * 0.4) * wide, -0.62);',
+    '  vec2 radius = vec2(0.95 * wide, 0.78 * (1.0 + 0.04 * sin(time * 0.7)));',
+    '  float d = length((p - center) / radius);',
+    '  float soft = mix(0.65, 1.15, uSoftness);',
+    '  float t = clamp(pow(clamp(1.0 - d, 0.0, 1.0), soft) * 1.32, 0.0, 1.0);',
+    '  float amb = 0.16 + 0.12 * noise(p * 1.5 + vec2(0.0, -time * 0.09));',
+    '  t = max(t, amb);',
+    '  order = clamp((d - 0.18) * 1.25, 0.0, 1.0);',
+    '  return vec3(t, t, 0.0);',
+    '}',
+    'vec3 shapeEclipse(vec2 p, float time, out float order){',
+    '  float fit = min(1.0, uAspect * 1.25);',
+    '  float r = 0.25 * fit * (1.0 + 0.018 * sin(time * 0.65));',
+    '  float d = length(p - vec2(0.0, 0.04));',
+    '  float ring = exp(-pow((d - r) / (0.095 * fit), 2.0)) * 0.92;',
+    '  float outer = exp(-max(d - r, 0.0) / (0.36 * fit)) * 0.62 * smoothstep(r * 0.72, r * 1.05, d);',
+    '  float t = clamp(max(ring, outer), 0.12, 1.0);',
+    '  order = clamp((d - r) * 2.1, 0.0, 1.0);',
+    '  return vec3(t, t, 0.0);',
+    '}',
+    'vec3 evalShape(int idx, vec2 p, float time, out float order){',
+    '  if (idx == 1) return shapePinch(p, time, order);',
+    '  if (idx == 2) return shapeRise(p, time, order);',
+    '  if (idx == 3) return shapeEclipse(p, time, order);',
+    '  return shapeHorizon(p, time, order);',
     '}',
     'vec4 tone(float t){',
-    '  float x = smoothstep(0.12, 1.0, t) * float(uCount - 1);',
+    '  float x = smoothstep(0.08, 1.0, t) * float(uCount - 1);',
     '  int index = int(floor(x));',
-    '  return vec4(mix(uRamp[index], uRamp[min(index + 1, uCount - 1)], fract(x)), smoothstep(0.0, 0.35, t));',
+    '  return vec4(mix(uRamp[index], uRamp[min(index + 1, uCount - 1)], fract(x)), smoothstep(0.0, 0.28, t));',
     '}',
     'void main(){',
     '  vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);',
     '  float time = uTime;',
     '  vec2 q = p / uScale;',
-    '  vec2 warp = vec2(noise(q*1.4 + uSeed + vec2(0.0, time*0.2)), noise(q*1.4 + uSeed.yx + vec2(4.3, -time*0.18))) - 0.5;',
-    '  q += warp * uFlow * 0.22;',
-    '  vec3 shape = fullField(q, time);',
-    '  float reveal = clamp(uIntro, 0.0, 1.0);',
+    '  vec2 warp = vec2(noise(q*1.45 + uSeed + vec2(0.0, time*0.18)), noise(q*1.45 + uSeed.yx + vec2(4.3, -time*0.16))) - 0.5;',
+    '  q += warp * uFlow * 0.24;',
+    '  float ordA = 0.0, ordB = 0.0;',
+    '  vec3 sA = evalShape(uShapeA, q, time, ordA);',
+    '  vec3 sB = evalShape(uShapeB, q, time, ordB);',
+    '  vec3 shape = mix(sA, sB, uShapeMix);',
+    '  float order = mix(ordA, ordB, uShapeMix);',
+    '  float reveal = smoothstep(order * 0.65, order * 0.65 + 0.35, uIntro);',
     '  float scramble = 0.0;',
     '  for (int i = 0; i < 24; i++){',
     '    vec4 point = uTrail[i];',
@@ -161,9 +217,9 @@
     '    vec4 c = uClicks[i];',
     '    if (c.w <= 0.0) continue;',
     '    float d = length(p - c.xy);',
-    '    if (uClickEffect == 1) scramble = max(scramble, exp(-pow((d - c.z * 0.75) / 0.06, 2.0)) * c.w);',
+    '    if (uClickEffect == 1) scramble = max(scramble, exp(-pow((d - c.z * 0.78) / 0.055, 2.0)) * c.w);',
     '  }',
-    '  vec2 t = clamp(shape.xy * mix(0.7, 1.0, reveal), 0.0, 1.0);',
+    '  vec2 t = clamp(shape.xy * uDim * mix(0.65, 1.0, reveal), 0.0, 1.0);',
     '  vec4 mixed = mix(tone(t.x), tone(t.y), shape.z);',
     '  vec3 color = encode(labToRgb(mixed.rgb));',
     '  float alpha = mixed.a * reveal;',
@@ -198,20 +254,20 @@
     '  float level = hash12(cell * 1.73 + 4.1 + uSeedValue);',
     '  float tick = floor(uGlyphTime * 7.0 + level * 7.0);',
     '  float wobble = (hash12(cell * 2.31 + tick * 17.7) - 0.5) * uFlicker * 0.35 + (level - 0.5) * 0.1;',
-    '  float tone = clamp(pow(value, 0.75) + wobble, 0.0, 1.0);',
+    '  float tone = clamp(pow(value, 0.72) + wobble, 0.0, 1.0);',
     '  float index = floor(tone * (uCount - 1.0) + 0.5);',
     '  float decode = max(aux.g, 1.0 - aux.r);',
     '  if (decode > 0.02){',
     '    float frame = floor(uGlyphTime * 18.0);',
     '    if (hash12(cell * 3.7 + frame * 5.3) < decode * 1.25) index = 1.0 + floor(hash12(cell + frame * 1.37) * (uCount - 1.0));',
     '  }',
-    '  float present = step(pick, uDensity * mix(1.0, 0.45 + tone * 0.9, 0.55));',
-    '  float cutoff = smoothstep(0.02, 0.09, value);',
+    '  float present = step(pick, uDensity * mix(1.0, 0.48 + tone * 0.9, 0.52));',
+    '  float cutoff = smoothstep(0.015, 0.075, value);',
     '  float focus = step(hash12(cell * 0.71 + 9.2 + uSeedValue), uDepth);',
-    '  float coverage = sampleGlyph(index, local, coord, focus * 1.1);',
-    '  float alpha = uOpacity * present * cutoff * coverage * mix(1.0, 0.4 + 0.6 * level, 0.5) * (1.0 - focus * 0.45);',
-    '  vec3 light = field.rgb * 0.65 + vec3(0.04) * field.a;',
-    '  return vec4(light * alpha, 0.65 * field.a * alpha);',
+    '  float coverage = sampleGlyph(index, local, coord, focus * 1.15);',
+    '  float alpha = uOpacity * present * cutoff * coverage * mix(1.0, 0.45 + 0.55 * level, 0.45) * (1.0 - focus * 0.4);',
+    '  vec3 light = field.rgb * 0.88 + vec3(0.08) * field.a;',
+    '  return vec4(light * alpha, 0.8 * field.a * alpha);',
     '}'
   ].join('\n');
 
@@ -244,7 +300,7 @@
     '  vec4 halo = texture(uHalo, vUv) * uGlow;',
     '  vec4 color = base + glyph + halo;',
     '  float grain = (hash12(gl_FragCoord.xy + uFrame * vec2(17.0, 59.0)) + hash12(gl_FragCoord.xy * 1.31 + uFrame * 7.0) - 1.0) * uGrain;',
-    '  color.rgb += grain * (0.25 + clamp(color.a, 0.0, 1.0)) * 0.4;',
+    '  color.rgb += grain * (0.25 + clamp(color.a, 0.0, 1.0)) * 0.42;',
     '  color.a = clamp(color.a, 0.0, 1.0);',
     '  color.rgb = clamp(color.rgb, 0.0, color.a);',
     '  outColor = color;',
@@ -300,7 +356,7 @@
 
     var fieldTarget = makeTarget(2), haloA = makeTarget(1), haloB = makeTarget(1);
 
-    var chars = opts.characters || ' .:|+=xX08#';
+    var chars = opts.characters || ' .:=+xX0S8#@';
     var charList = chars.split('').filter(function (c, i, a) { return a.indexOf(c) === i && c !== '\n' && c !== '\r'; });
     if (!charList.length) charList.push(' ');
     var ATLAS_W = 60, ATLAS_H = 100, COLS = Math.min(16, charList.length), ROWS = Math.ceil(charList.length / COLS);
@@ -324,12 +380,13 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
+    // Rich Syne-poster polar-teal -> glacier-cyan -> ice-mist OKLab ramp
     var ramp = new Float32Array(24);
     var paletteColors = [
-      ctx.token('--st-bg') || '#0b0d14',
-      ctx.token('--st-raised-2') || '#232938',
-      ctx.token('--st-slat-base') || '#2b5468',
-      ctx.token('--st-accent') || '#8fd8e2'
+      ctx.token('--st-ascii-0') || '#0c2330',
+      ctx.token('--st-ascii-1') || '#174f63',
+      ctx.token('--st-ascii-2') || '#43b3c4',
+      ctx.token('--st-ascii-3') || '#d4f3f8'
     ];
     paletteColors.forEach(function (c, i) {
       var lab = toLab(parseCssColor(c));
@@ -338,21 +395,30 @@
 
     var reduce = ctx.env.reducedMotion;
     var view = { width: 1, height: 1, ratio: 1 };
-    var weatherCfg = { speed: 0.45, flow: 0.45, flicker: 0.14, opacity: 0.72 };
+    var weatherCfg = { speed: 0.72, flow: 0.55, flicker: 0.2, opacity: 0.9 };
     var trailData = new Float32Array(24 * 4), clickData = new Float32Array(4 * 4);
     var trail = [], clicks = [];
-    var time = 0, glyphTime = 0, introClock = 1, frameSeed = 0, grainClock = 0;
+    var time = 0, glyphTime = 0, introClock = reduce ? 1 : 0.62, frameSeed = 0, grainClock = 0;
     var visible = true, disposed = false;
 
+    // Scroll mood sequence: Ex1 horizon(0) -> Ex2 pinch(1) -> Ex3 rise(2) -> Ex4 horizon(0) -> Ex5 eclipse(3)
+    var shapeStops = [0, 1, 2, 0, 3];
+    var dimStops = [0.98, 0.78, 0.88, 0.74, 0.96];
+    var targetMood = 0, currentMood = 0;
+
     function setWeather(mode) {
-      if (mode === 'blizzard') { weatherCfg.speed = 0.85; weatherCfg.flow = 0.78; weatherCfg.flicker = 0.25; }
-      else if (mode === 'snow') { weatherCfg.speed = 0.65; weatherCfg.flow = 0.58; weatherCfg.flicker = 0.18; }
-      else { weatherCfg.speed = 0.45; weatherCfg.flow = 0.45; weatherCfg.flicker = 0.14; }
+      if (mode === 'blizzard') { weatherCfg.speed = 1.15; weatherCfg.flow = 0.85; weatherCfg.flicker = 0.28; }
+      else if (mode === 'snow') { weatherCfg.speed = 0.9; weatherCfg.flow = 0.65; weatherCfg.flicker = 0.24; }
+      else { weatherCfg.speed = 0.72; weatherCfg.flow = 0.55; weatherCfg.flicker = 0.2; }
+    }
+
+    function setScrollMood(val) {
+      targetMood = clamp(val || 0, 0, shapeStops.length - 1);
     }
 
     function bindGlyphs(prog, w, h) {
       var u = prog.uniforms;
-      var cellH = 16 * view.ratio, cellW = cellH * (ATLAS_W / ATLAS_H);
+      var cellH = 17 * view.ratio, cellW = cellH * (ATLAS_W / ATLAS_H);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fieldTarget.textures[0]); gl.uniform1i(u.uField, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, fieldTarget.textures[1]); gl.uniform1i(u.uAux, 1);
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(u.uAtlas, 2);
@@ -361,17 +427,23 @@
       gl.uniform2f(u.uOffset, (w - Math.ceil(w / cellW) * cellW) / 2, (h - Math.ceil(h / cellH) * cellH) / 2);
       gl.uniform2f(u.uAtlasGrid, COLS, ROWS);
       gl.uniform1f(u.uCount, charList.length);
-      gl.uniform1f(u.uDensity, 0.72);
+      gl.uniform1f(u.uDensity, 0.82);
       gl.uniform1f(u.uOpacity, weatherCfg.opacity);
       gl.uniform1f(u.uFlicker, reduce ? 0 : weatherCfg.flicker);
-      gl.uniform1f(u.uDepth, 0.1);
+      gl.uniform1f(u.uDepth, 0.08);
       gl.uniform1f(u.uGlyphTime, glyphTime);
-      gl.uniform1f(u.uSeedValue, 1.0);
+      gl.uniform1f(u.uSeedValue, 2.0);
     }
 
     function draw() {
       if (disposed || gl.isContextLost()) return;
       var aspect = view.width / Math.max(1, view.height);
+      var iA = Math.floor(currentMood);
+      var iB = Math.min(shapeStops.length - 1, iA + 1);
+      var mixT = currentMood - iA;
+      var smoothMix = mixT * mixT * (3 - 2 * mixT);
+      var dimVal = dimStops[iA] + (dimStops[iB] - dimStops[iA]) * smoothMix;
+
       gl.bindVertexArray(vao);
       gl.disable(gl.BLEND);
 
@@ -382,14 +454,18 @@
       var fu = fieldProg.uniforms;
       gl.uniform1f(fu.uAspect, aspect);
       gl.uniform1f(fu.uTime, time);
+      gl.uniform1i(fu.uShapeA, shapeStops[iA]);
+      gl.uniform1i(fu.uShapeB, shapeStops[iB]);
+      gl.uniform1f(fu.uShapeMix, smoothMix);
+      gl.uniform1f(fu.uDim, dimVal);
       gl.uniform3fv(fu.uRamp, ramp);
       gl.uniform1i(fu.uCount, paletteColors.length);
-      gl.uniform1f(fu.uScale, 1.15);
-      gl.uniform1f(fu.uSoftness, 0.65);
+      gl.uniform1f(fu.uScale, 1.08);
+      gl.uniform1f(fu.uSoftness, 0.58);
       gl.uniform1f(fu.uFlow, weatherCfg.flow);
       gl.uniform2f(fu.uSeed, 3.17, 1.91);
       gl.uniform4fv(fu.uTrail, trailData);
-      gl.uniform1f(fu.uRadius, 0.10);
+      gl.uniform1f(fu.uRadius, 0.11);
       gl.uniform4fv(fu.uClicks, clickData);
       gl.uniform1i(fu.uClickEffect, 1);
       gl.uniform1f(fu.uIntro, introClock);
@@ -424,9 +500,9 @@
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, haloA.textures[0]);
       gl.uniform1i(cu.uHalo, 3);
-      gl.uniform1f(cu.uGlow, 0.16);
-      gl.uniform1f(cu.uGradient, 0.55);
-      gl.uniform1f(cu.uGrain, 0.06);
+      gl.uniform1f(cu.uGlow, 0.24);
+      gl.uniform1f(cu.uGradient, 0.72);
+      gl.uniform1f(cu.uGrain, 0.08);
       gl.uniform1f(cu.uFrame, frameSeed);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -461,16 +537,34 @@
       if (trail.length > 24) trail.length = 24;
     }, { passive: true });
 
+    ctx.on(window, 'pointerdown', function (e) {
+      if (reduce) return;
+      var p = locate(e);
+      if (!p.inside) return;
+      clicks.unshift({ x: p.x, y: p.y, age: 0 });
+      if (clicks.length > 4) clicks.length = 4;
+    }, { passive: true });
+
     var ro = new ResizeObserver(resize); ro.observe(container);
     var io = new IntersectionObserver(function (entries) { visible = entries.some(function (en) { return en.isIntersecting; }); });
     io.observe(container);
 
     resize();
-    ctx.frame(function (dt) {
+    ctx.frame(function (rawDt) {
       if (disposed || !visible || document.hidden) return;
-      if (!reduce) { time += dt * weatherCfg.speed * 0.5; glyphTime += dt * 0.35; }
+      var dt = clamp(rawDt, 0.001, 0.05);
+      if (!reduce) {
+        time += dt * weatherCfg.speed * 0.55;
+        glyphTime += dt * 0.45;
+        introClock = Math.min(1, introClock + dt / 0.85);
+        currentMood += (targetMood - currentMood) * (1 - Math.exp(-dt * 5.5));
+      } else {
+        introClock = 1;
+        currentMood = targetMood;
+      }
       grainClock += dt;
       if (!reduce && grainClock > 1 / 24) { grainClock = 0; frameSeed = (frameSeed + 1) % 97; }
+
       trail.forEach(function (pt) { pt.age += dt; });
       while (trail.length && trail[trail.length - 1].age > 0.7) trail.pop();
       for (var i = 0; i < 24; i++) {
@@ -478,6 +572,15 @@
         if (!pt) { trailData[i * 4 + 2] = 0; continue; }
         var k = 1 - pt.age / 0.7;
         trailData.set([pt.x, pt.y, k * k, 0], i * 4);
+      }
+
+      clicks.forEach(function (c) { c.age += dt; });
+      while (clicks.length && clicks[clicks.length - 1].age > 1.2) clicks.pop();
+      for (var j = 0; j < 4; j++) {
+        var cl = clicks[j];
+        if (!cl) { clickData[j * 4 + 3] = 0; continue; }
+        var t = cl.age / 1.2;
+        clickData.set([cl.x, cl.y, t, 1 - t], j * 4);
       }
       draw();
     });
@@ -494,11 +597,11 @@
       if (lose) lose.loseContext();
     });
 
-    return { setWeather: setWeather };
+    return { setWeather: setWeather, setScrollMood: setScrollMood };
   }
 
   function createGradientASCIIFallback(canvas, container, ctx) {
-    var c2d = canvas.getContext('2d'), glyphs = ' .:|+=*#', visible = true, t = 0;
+    var c2d = canvas.getContext('2d'), glyphs = ' .:=+xX0S8#@', visible = true, t = 0;
     function resize() {
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(container.clientWidth * dpr));
@@ -507,298 +610,36 @@
     var ro = new ResizeObserver(resize); ro.observe(container);
     var io = new IntersectionObserver(function (entries) { visible = entries.some(function (e) { return e.isIntersecting; }); });
     io.observe(container); resize();
-    ctx.frame(function (dt) {
+    ctx.frame(function (rawDt) {
       if (!visible || !c2d) return;
+      var dt = clamp(rawDt, 0.001, 0.05);
       if (!ctx.env.reducedMotion) t += dt * 0.4;
       var w = canvas.width, h = canvas.height;
       c2d.clearRect(0, 0, w, h);
-      c2d.fillStyle = ctx.token('--st-slat-base') || '#2b5468';
+      c2d.fillStyle = ctx.token('--st-ascii-2') || '#43b3c4';
       c2d.font = '14px monospace';
       for (var y = 18; y < h; y += 18) {
         for (var x = 18; x < w; x += 18) {
           var v = 0.5 + 0.5 * Math.sin(x * 0.015 + t) * Math.cos(y * 0.02 - t * 0.7);
-          if (v < 0.3) continue;
-          c2d.globalAlpha = (v - 0.3) * 0.55;
+          if (v < 0.25) continue;
+          c2d.globalAlpha = (v - 0.25) * 0.65;
           c2d.fillText(glyphs[Math.min(glyphs.length - 1, Math.floor(v * glyphs.length))], x, y);
         }
       }
       c2d.globalAlpha = 1;
     });
     ctx.cleanup(function () { ro.disconnect(); io.disconnect(); });
-    return { setWeather: function () {} };
+    return { setWeather: function () {}, setScrollMood: function () {} };
   }
 
   /* ========================================================================
-   * 2. MicroSlats (Calm Integrated Raw WebGL2 Telemetry Ribbon)
-   * ====================================================================== */
-
-  var MS_PASS_VERT = '#version 300 es\nin vec2 position;\nvoid main(){ gl_Position = vec4(position, 0.0, 1.0); }';
-  var MS_FLUID_VERT = [
-    '#version 300 es', 'in vec2 position; uniform vec2 uTexel;', 'out vec2 vUv, vL, vR, vT, vB;',
-    'void main(){ vUv = position*0.5+0.5; vL=vUv-vec2(uTexel.x,0.0); vR=vUv+vec2(uTexel.x,0.0); vT=vUv+vec2(0.0,uTexel.y); vB=vUv-vec2(0.0,uTexel.y); gl_Position = vec4(position,0.0,1.0); }'
-  ].join('\n');
-  var MS_HEAD = '#version 300 es\nprecision highp float;\nin vec2 vUv, vL, vR, vT, vB;\nout vec4 fragColor;\n';
-  var MS_SPLAT = MS_HEAD + 'uniform sampler2D uTarget; uniform float uAspect, uRadius; uniform vec2 uPoint; uniform vec3 uValue;\nvoid main(){ vec2 d=vUv-uPoint; d.x*=uAspect; fragColor=vec4(texture(uTarget,vUv).xyz+uValue*exp(-dot(d,d)/uRadius),1.0); }';
-  var MS_DIV = MS_HEAD + 'uniform sampler2D uVelocity;\nvoid main(){ vec2 m=texture(uVelocity,vUv).xy; float l=vL.x<0.0?-m.x:texture(uVelocity,vL).x, r=vR.x>1.0?-m.x:texture(uVelocity,vR).x, t=vT.y>1.0?-m.y:texture(uVelocity,vT).y, b=vB.y<0.0?-m.y:texture(uVelocity,vB).y; fragColor=vec4(0.5*(r-l+t-b),0.0,0.0,1.0); }';
-  var MS_PRESS = MS_HEAD + 'uniform sampler2D uPressure, uDivergence;\nvoid main(){ fragColor=vec4((texture(uPressure,vL).x+texture(uPressure,vR).x+texture(uPressure,vT).x+texture(uPressure,vB).x-texture(uDivergence,vUv).x)*0.25,0.0,0.0,1.0); }';
-  var MS_PROJ = MS_HEAD + 'uniform sampler2D uPressure, uVelocity;\nvoid main(){ fragColor=vec4(texture(uVelocity,vUv).xy-vec2(texture(uPressure,vR).x-texture(uPressure,vL).x,texture(uPressure,vT).x-texture(uPressure,vB).x),0.0,1.0); }';
-  var MS_ADV = MS_HEAD + 'uniform sampler2D uVelocity, uSource; uniform vec2 uTexel; uniform float uDt, uFade;\nvoid main(){ vec2 from=vUv-uDt*texture(uVelocity,vUv).xy*uTexel; fragColor=texture(uSource,from)/(1.0+uFade*uDt); }';
-  var MS_SCALE = MS_HEAD + 'uniform sampler2D uSource; uniform float uValue;\nvoid main(){ fragColor=texture(uSource,vUv)*uValue; }';
-
-  var MS_FIELD = [
-    '#version 300 es', 'precision highp float;',
-    'uniform vec2 uSize, uOrigin, uSlat, uFluidTexel; uniform vec4 uGrid;',
-    'uniform float uTime, uFluid, uInk; uniform sampler2D tVelocity, tInk; out vec4 fragColor;',
-    'void main(){',
-    '  vec2 cell = floor(gl_FragCoord.xy);',
-    '  float row = uGrid.y - 1.0 - cell.y;',
-    '  vec2 center = uOrigin + vec2(cell.x, row) * uGrid.zw + uSlat * 0.5;',
-    '  float u = clamp(center.x / uSize.x, 0.0, 1.0);',
-    '  float v = clamp(center.y / uSize.y, 0.0, 1.0);',
-    '  float ink = 0.0;',
-    '  if (uFluid > 0.5){',
-    '    vec2 fuv = clamp(vec2(u, 1.0 - v), 0.0, 1.0);',
-    '    ink = texture(tInk, fuv).x;',
-    '  }',
-    '  float wave = 0.5 + 0.5 * sin(u * 18.0 - uTime * 1.4 + sin(u * 7.0 + uTime * 0.5));',
-    '  float glow = 1.0 - exp(-max(ink, 0.0) * uInk * 1.8);',
-    '  float light = clamp(0.28 + wave * 0.42 + glow * 0.55, 0.18, 1.0);',
-    '  float span = clamp(0.32 + wave * 0.58 + glow * 0.35, 0.16, 1.0);',
-    '  fragColor = vec4(light, span, clamp(glow * 1.15, 0.0, 1.0), 0.5);',
-    '}'
-  ].join('\n');
-
-  var MS_SLAT = [
-    '#version 300 es', 'precision highp float;',
-    'uniform sampler2D tField; uniform vec2 uSize, uOrigin, uSlat; uniform vec4 uGrid, uBackground;',
-    'uniform float uDpr, uRound; uniform vec3 uColor, uGlintColor; out vec4 fragColor;',
-    'float pill(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r; }',
-    'void main(){',
-    '  vec2 p = vec2(gl_FragCoord.x, uSize.y * uDpr - gl_FragCoord.y) / uDpr;',
-    '  vec2 local = p - uOrigin;',
-    '  vec2 cell = floor(local / uGrid.zw);',
-    '  vec4 bg = vec4(uBackground.rgb * uBackground.a, uBackground.a);',
-    '  vec4 slat = vec4(0.0);',
-    '  if (cell.x >= 0.0 && cell.y >= 0.0 && cell.x < uGrid.x && cell.y < uGrid.y){',
-    '    vec4 f = texelFetch(tField, ivec2(int(cell.x), int(uGrid.y - 1.0 - cell.y)), 0);',
-    '    vec2 off = local - cell * uGrid.zw - uSlat * 0.5;',
-    '    vec2 hs = vec2(uSlat.x * 0.5, uSlat.y * 0.5 * f.g);',
-    '    float r = uRound * min(hs.x, hs.y);',
-    '    float alpha = clamp(0.5 - pill(off, hs, r) * uDpr, 0.0, 1.0) * f.r;',
-    '    slat = vec4(mix(uColor, uGlintColor, f.b) * alpha, alpha);',
-    '  }',
-    '  fragColor = slat + bg * (1.0 - slat.a);',
-    '}'
-  ].join('\n');
-
-  function createMicroSlats(container, ctx) {
-    var canvas = document.createElement('canvas');
-    canvas.style.display = 'block'; canvas.style.width = '100%'; canvas.style.height = '100%';
-    canvas.setAttribute('aria-hidden', 'true');
-    container.appendChild(canvas);
-
-    var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
-    if (!gl) return createMicroSlatsFallback(canvas, container, ctx);
-
-    var vao = gl.createVertexArray(), vbo = gl.createBuffer();
-    gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-
-    function makeProg(vert, frag) {
-      var p = linkProgram(gl, vert, frag);
-      if (!p) return null;
-      var loc = gl.getAttribLocation(p.program, 'position');
-      if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0); }
-      return p;
-    }
-
-    var fieldProg = makeProg(MS_PASS_VERT, MS_FIELD), slatProg = makeProg(MS_PASS_VERT, MS_SLAT);
-    var splatProg = makeProg(MS_FLUID_VERT, MS_SPLAT), divProg = makeProg(MS_FLUID_VERT, MS_DIV);
-    var pressProg = makeProg(MS_FLUID_VERT, MS_PRESS), projProg = makeProg(MS_FLUID_VERT, MS_PROJ);
-    var advProg = makeProg(MS_FLUID_VERT, MS_ADV), scaleProg = makeProg(MS_FLUID_VERT, MS_SCALE);
-    var progs = [fieldProg, slatProg, splatProg, divProg, pressProg, projProg, advProg, scaleProg];
-    if (progs.some(function (p) { return !p; })) {
-      progs.forEach(function (p) { if (p) gl.deleteProgram(p.program); });
-      return createMicroSlatsFallback(canvas, container, ctx);
-    }
-
-    function createRT(w, h, filter, isFloat) {
-      var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      if (isFloat) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
-      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      var fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      return { tex: tex, fb: fb, w: w, h: h };
-    }
-    function freeRT(rt) { if (rt) { gl.deleteFramebuffer(rt.fb); gl.deleteTexture(rt.tex); } }
-
-    var hasFloat = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-    var blankTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, blankTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
-
-    var fieldRT = createRT(1, 1, gl.NEAREST, false), fluid = null, fluidTexel = [1 / 64, 1 / 24];
-    function buildFluid(w, h) {
-      if (!hasFloat) return;
-      var fw = 96, fh = Math.max(12, Math.round(96 * (h / Math.max(1, w))));
-      if (fluid && fluid.w === fw && fluid.h === fh) return;
-      if (fluid) [fluid.vel.r, fluid.vel.w, fluid.ink.r, fluid.ink.w, fluid.press.r, fluid.press.w, fluid.div].forEach(freeRT);
-      function pair() { return { r: createRT(fw, fh, gl.LINEAR, true), w: createRT(fw, fh, gl.LINEAR, true), swap: function () { var t = this.r; this.r = this.w; this.w = t; } }; }
-      fluid = { w: fw, h: fh, vel: pair(), ink: pair(), press: pair(), div: createRT(fw, fh, gl.LINEAR, true) };
-      fluidTexel = [1 / fw, 1 / fh];
-    }
-
-    function runPass(prog, rt, setup) {
-      gl.useProgram(prog.program);
-      if (rt) { gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fb); gl.viewport(0, 0, rt.w, rt.h); }
-      else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); }
-      if (prog.uniforms.uTexel) gl.uniform2f(prog.uniforms.uTexel, fluidTexel[0], fluidTexel[1]);
-      setup(prog.uniforms);
-      gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    }
-    function bindTex(u, tex, loc) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, u); }
-
-    var baseColor = parseCssColor(ctx.token('--st-slat-base') || '#2b5468').slice(0, 3);
-    var glintColor = parseCssColor(ctx.token('--st-accent') || '#8fd8e2').slice(0, 3);
-    var bgColor = parseCssColor(ctx.token('--st-card') || '#11141c');
-
-    var width = 1, height = 1, dpr = 1, visible = true, disposed = false, time = 0, fluidUntil = 0;
-    var splats = [], pointer = { x: 0, y: 0, tracked: false };
-
-    function resize() {
-      width = Math.max(1, container.clientWidth); height = Math.max(1, container.clientHeight);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.round(width * dpr)); canvas.height = Math.max(1, Math.round(height * dpr));
-      buildFluid(width, height);
-    }
-
-    function splatAt(u, v, du, dv, inkVal, rad) {
-      if (!fluid) return;
-      runPass(splatProg, fluid.vel.w, function (un) {
-        bindTex(0, fluid.vel.r.tex, un.uTarget); gl.uniform1f(un.uAspect, width / Math.max(1, height));
-        gl.uniform2f(un.uPoint, u, v); gl.uniform3f(un.uValue, du * 4200, dv * 4200, 0); gl.uniform1f(un.uRadius, rad);
-      }); fluid.vel.swap();
-      runPass(splatProg, fluid.ink.w, function (un) {
-        bindTex(0, fluid.ink.r.tex, un.uTarget); gl.uniform1f(un.uAspect, width / Math.max(1, height));
-        gl.uniform2f(un.uPoint, u, v); gl.uniform3f(un.uValue, inkVal, 0, 0); gl.uniform1f(un.uRadius, rad);
-      }); fluid.ink.swap();
-    }
-
-    function pulseBurst(normX, intensity) {
-      if (!fluid || ctx.env.reducedMotion) return;
-      splats.push([clamp(normX, 0.04, 0.96), 0.5, 0, 0.025, 0.45 * (intensity || 1), 0.015]);
-      fluidUntil = performance.now() + 2400;
-    }
-
-    ctx.on(window, 'pointermove', function (e) {
-      if (!fluid || ctx.env.reducedMotion) return;
-      var r = container.getBoundingClientRect();
-      var x = e.clientX - r.left, y = e.clientY - r.top;
-      if (x < 0 || y < 0 || x > r.width || y > r.height) { pointer.tracked = false; return; }
-      if (pointer.tracked) {
-        splats.push([x / r.width, 1 - y / r.height, (x - pointer.x) / r.height, (pointer.y - y) / r.height, 0.2, 0.012]);
-        fluidUntil = performance.now() + 2400;
-      }
-      pointer.x = x; pointer.y = y; pointer.tracked = true;
-    }, { passive: true });
-
-    var ro = new ResizeObserver(resize); ro.observe(container);
-    var io = new IntersectionObserver(function (entries) { visible = entries.some(function (en) { return en.isIntersecting; }); });
-    io.observe(container);
-    resize();
-
-    ctx.frame(function (dt) {
-      if (disposed || !visible || document.hidden) return;
-      if (!ctx.env.reducedMotion) time += dt * 0.65;
-      if (fluid && splats.length) { splats.splice(0).forEach(function (sp) { splatAt(sp[0], sp[1], sp[2], sp[3], sp[4], sp[5]); }); }
-      var fluidActive = fluid && performance.now() < fluidUntil;
-      if (fluidActive) {
-        runPass(divProg, fluid.div, function (un) { bindTex(0, fluid.vel.r.tex, un.uVelocity); });
-        runPass(scaleProg, fluid.press.w, function (un) { bindTex(0, fluid.press.r.tex, un.uSource); gl.uniform1f(un.uValue, 0.75); }); fluid.press.swap();
-        for (var i = 0; i < 8; i++) {
-          runPass(pressProg, fluid.press.w, function (un) { bindTex(0, fluid.press.r.tex, un.uPressure); bindTex(1, fluid.div.tex, un.uDivergence); });
-          fluid.press.swap();
-        }
-        runPass(projProg, fluid.vel.w, function (un) { bindTex(0, fluid.press.r.tex, un.uPressure); bindTex(1, fluid.vel.r.tex, un.uVelocity); }); fluid.vel.swap();
-        runPass(advProg, fluid.vel.w, function (un) { bindTex(0, fluid.vel.r.tex, un.uVelocity); bindTex(1, fluid.vel.r.tex, un.uSource); gl.uniform1f(un.uDt, dt); gl.uniform1f(un.uFade, 1.4); }); fluid.vel.swap();
-        runPass(advProg, fluid.ink.w, function (un) { bindTex(0, fluid.vel.r.tex, un.uVelocity); bindTex(1, fluid.ink.r.tex, un.uSource); gl.uniform1f(un.uDt, dt); gl.uniform1f(un.uFade, 1.0); }); fluid.ink.swap();
-      }
-
-      var slatW = 6, slatH = 18, gap = 3, pitchX = slatW + gap, pitchY = slatH + gap;
-      var cols = Math.min(1024, Math.ceil((width + gap) / pitchX) + 1);
-      var rows = Math.min(256, Math.ceil((height + gap) / pitchY) + 1);
-      var ox = (width - (cols * pitchX - gap)) / 2, oy = (height - (rows * pitchY - gap)) / 2;
-      if (fieldRT.w !== cols || fieldRT.h !== rows) { freeRT(fieldRT); fieldRT = createRT(cols, rows, gl.NEAREST, false); }
-
-      runPass(fieldProg, fieldRT, function (un) {
-        gl.uniform2f(un.uSize, width, height); gl.uniform4f(un.uGrid, cols, rows, pitchX, pitchY);
-        gl.uniform2f(un.uOrigin, ox, oy); gl.uniform2f(un.uSlat, slatW, slatH); gl.uniform1f(un.uTime, time);
-        gl.uniform1f(un.uFluid, fluidActive ? 1.0 : 0.0);
-        bindTex(0, fluidActive ? fluid.vel.r.tex : blankTex, un.tVelocity);
-        bindTex(1, fluidActive ? fluid.ink.r.tex : blankTex, un.tInk);
-        gl.uniform2f(un.uFluidTexel, fluidTexel[0], fluidTexel[1]); gl.uniform1f(un.uInk, 1.4);
-      });
-
-      runPass(slatProg, null, function (un) {
-        bindTex(0, fieldRT.tex, un.tField); gl.uniform2f(un.uSize, width, height); gl.uniform1f(un.uDpr, dpr);
-        gl.uniform4f(un.uGrid, cols, rows, pitchX, pitchY); gl.uniform2f(un.uOrigin, ox, oy); gl.uniform2f(un.uSlat, slatW, slatH);
-        gl.uniform1f(un.uRound, 0.7);
-        gl.uniform3f(un.uColor, baseColor[0], baseColor[1], baseColor[2]);
-        gl.uniform3f(un.uGlintColor, glintColor[0], glintColor[1], glintColor[2]);
-        gl.uniform4f(un.uBackground, bgColor[0], bgColor[1], bgColor[2], 1.0);
-      });
-    });
-
-    ctx.cleanup(function () {
-      disposed = true; ro.disconnect(); io.disconnect(); freeRT(fieldRT);
-      if (fluid) [fluid.vel.r, fluid.vel.w, fluid.ink.r, fluid.ink.w, fluid.press.r, fluid.press.w, fluid.div].forEach(freeRT);
-      gl.deleteTexture(blankTex); gl.deleteBuffer(vbo); gl.deleteVertexArray(vao);
-      progs.forEach(function (p) { gl.deleteProgram(p.program); });
-      var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
-    });
-    return { pulseBurst: pulseBurst };
-  }
-
-  function createMicroSlatsFallback(canvas, container, ctx) {
-    var c2d = canvas.getContext('2d'), visible = true, t = 0;
-    function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.round(container.clientWidth * dpr));
-      canvas.height = Math.max(1, Math.round(container.clientHeight * dpr));
-    }
-    var ro = new ResizeObserver(resize); ro.observe(container);
-    var io = new IntersectionObserver(function (entries) { visible = entries.some(function (e) { return e.isIntersecting; }); });
-    io.observe(container); resize();
-    ctx.frame(function (dt) {
-      if (!visible || !c2d) return;
-      if (!ctx.env.reducedMotion) t += dt * 0.7;
-      var w = canvas.width, h = canvas.height;
-      c2d.fillStyle = ctx.token('--st-card') || '#11141c';
-      c2d.fillRect(0, 0, w, h);
-      c2d.fillStyle = ctx.token('--st-slat-base') || '#2b5468';
-      for (var y = 8; y < h - 8; y += 22) {
-        for (var x = 8; x < w - 8; x += 12) {
-          var v = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(x * 0.025 - t));
-          c2d.fillRect(x, y + (16 - 16 * v) / 2, 6, 16 * v);
-        }
-      }
-    });
-    ctx.cleanup(function () { ro.disconnect(); io.disconnect(); });
-    return { pulseBurst: function () {} };
-  }
-
-  /* ========================================================================
-   * 3. InfiniteSpiral (Clean Dark-Ink Specimen Carousel, Zero Overlap)
+   * 2. InfiniteSpiral (Translucent Hairline Specimen Carousel)
    * ====================================================================== */
 
   function createInfiniteSpiral(container, ctx, scrollEl, items) {
     container.innerHTML = '<div class="st-spiral__stage" role="list" aria-label="Sprint highlight plates"></div>';
     var stage = container.querySelector('.st-spiral__stage');
-    var cardW = 196, cardH = 168, spacingX = 216;
+    var cardW = 210, cardH = 152, spacingX = 232;
     var cards = items.map(function (item) {
       var el = document.createElement('div');
       el.className = 'st-spiral__item';
@@ -807,7 +648,7 @@
       el.setAttribute('role', 'listitem');
       el.innerHTML =
         '<div class="st-plate-top"><span>' + item.index + '</span><span>' + item.category + '</span></div>' +
-        '<div><div class="st-plate-title">' + item.title + '</div><div class="st-plate-val">' + item.value + '</div></div>' +
+        '<div><div class="st-plate-val">' + item.value + '</div><div class="st-plate-title">' + item.title + '</div></div>' +
         '<div class="st-plate-sub">' + item.subline + '</div>';
       stage.appendChild(el);
       return el;
@@ -847,9 +688,10 @@
     ctx.on(container, 'pointerup', stopDrag);
     ctx.on(container, 'pointercancel', stopDrag);
 
-    ctx.frame(function (dt) {
+    ctx.frame(function (rawDt) {
       if (!visible) return;
-      var desired = (!ctx.env.reducedMotion && !dragging && !hovered) ? 0.22 : 0;
+      var dt = clamp(rawDt, 0.001, 0.05);
+      var desired = (!ctx.env.reducedMotion && !dragging && !hovered) ? 0.2 : 0;
       autoSpeed += (desired - autoSpeed) * (1 - Math.exp(-dt * 7));
       targetProgress += autoSpeed * dt;
       progress += (targetProgress - progress) * (1 - Math.exp(-dt * (dragging ? 20 : 10)));
@@ -859,9 +701,9 @@
         var offset = ((i - progress + half) % count + count) % count - half;
         var dist = Math.abs(offset);
         var x = offset * spacingX;
-        var z = -dist * 45;
+        var z = -dist * 48;
         var scale = Math.max(0.84, 1 - dist * 0.06);
-        var opacity = clamp(1 - Math.max(0, dist - 2.1) * 0.65, 0, 1);
+        var opacity = clamp(1 - Math.max(0, dist - 2.15) * 0.65, 0, 1);
 
         var card = cards[i];
         card.style.transform = 'translate(-50%,-50%) translate3d(' + x.toFixed(1) + 'px,0,' + z.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
@@ -874,7 +716,7 @@
   }
 
   /* ========================================================================
-   * 4. Elias Editorial Craft Primitives (Clean Fade+Rise, Rolling Labels, Buttons)
+   * 3. Editorial Craft Primitives (Rolling Labels, Fade+Rise, Hairline Buttons)
    * ====================================================================== */
 
   function mountRevealHeading(headEl, ctx) {
@@ -887,7 +729,7 @@
         headEl.classList.add('is-revealed');
         io.disconnect();
       }
-    }, { threshold: 0.1 });
+    }, { threshold: 0.08 });
     io.observe(headEl);
     ctx.cleanup(function () { io.disconnect(); });
   }
@@ -912,7 +754,6 @@
 
   window.__NOEL_ST_COMPONENTS = {
     createGradientASCII: createGradientASCII,
-    createMicroSlats: createMicroSlats,
     createInfiniteSpiral: createInfiniteSpiral,
     mountRevealHeading: mountRevealHeading,
     createRollingLabel: createRollingLabel,
