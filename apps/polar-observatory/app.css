@@ -120,7 +120,7 @@
   display: grid;
   gap: 5px;
   justify-items: end;
-  max-width: calc(100% - 112px);
+  max-width: calc(100% - 190px);       /* never into core's top-left put-down corner (150 x 64) */
   text-align: right;
   text-shadow: 0 1px 2px var(--obs-shadow), 0 0 10px var(--obs-shadow);
 }
@@ -578,12 +578,12 @@
 /* ------------------------------------------------------------------ poster sheet */
 .app-polar-observatory .po-sheet {
   position: absolute;
-  top: 50%;
+  top: calc(50% + 28px);              /* its top edge stays below core's put-down corner even on short screens */
   left: 50%;
   display: grid;
   gap: 12px;
   width: min(380px, calc(100% - 32px));
-  max-height: calc(100% - 96px);
+  max-height: calc(100% - 160px);
   overflow: auto;
   padding: 20px 22px;
   background: var(--obs-panel-solid);
@@ -669,6 +669,12 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.app-polar-observatory .po-text-btn.is-saved {
+  border-color: var(--obs-brass);
+  background: var(--obs-brass-faint);
+  color: var(--obs-brass);
 }
 
 .app-polar-observatory .po-text-btn {

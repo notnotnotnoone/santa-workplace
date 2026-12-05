@@ -23,7 +23,9 @@
  *
  * Star and constellation data: catalog.js (licences and credits in its header), loaded once with a classic
  * <script> tag so it works from file://. Colours come from the palette in app.css through ctx.token().
- * Core owns Escape and the top-left corner (putting the App down): this app binds neither.
+ * Core owns the top-left corner and Escape (putting the App down; on the 3D desk its "Put down" control can be as
+ * wide as 150 px, so nothing of ours ever enters the top-left 150 x 64). The one exception: Escape while the poster
+ * sheet is open closes just the sheet, with preventDefault so neither desk also puts the App down.
  */
 (function () {
   'use strict';
@@ -55,7 +57,7 @@
   var ALT_OPEN = 20;            // ...looking out and up: the island falling to the sea below, the aurora overhead. Also where
                                 // "look down to the horizon" settles.
   var NEAR = 0.02;              // anything closer to the eye plane than this is behind you
-  var CORNER = { w: 80, h: 64 }; // core's put-down control lives here
+  var CORNER = { w: 150, h: 64 }; // core's put-down control lives here ("<- Put down Esc" on the 3D desk)
   var DEC_START = Date.UTC(2026, 11, 1);
   var DEC_END = Date.UTC(2027, 0, 1);
   var SOLSTICE = Date.UTC(2026, 11, 21, 20, 50);   // December solstice 2026, 20:50 UTC
@@ -1893,8 +1895,15 @@
         if (!alive) return;
         sheetMsg.textContent = message;
         saveBtn.disabled = false;
-        saveBtn.textContent = 'Save again';
+        // A brief "Saved" on the button itself: the 3D desk has no toasts yet, so the sheet confirms it too.
+        saveBtn.textContent = 'Saved';
+        saveBtn.classList.add('is-saved');
+        ctx.timeout(function () {
+          saveBtn.classList.remove('is-saved');
+          saveBtn.textContent = 'Save again';
+        }, 1800);
         cancelBtn.textContent = 'Done';
+        chime(0.8);
         ctx.events.emit('desk:notify', { title: 'Poster saved', body: sky.place + ', ' + formatDate(sky.time, sky.utc) });
       }
 
@@ -2173,7 +2182,16 @@
         return -dx * degPerPx();
       }
 
-      // Keyboard (only while the observatory has focus, never while typing). Escape is core's: never handled here.
+      // Escape while the poster sheet is open closes only the sheet. Capture phase on window, so it runs before the
+      // classic desk's listener (document, bubble); the 3D desk decides after the key's dispatch and sees
+      // preventDefault. With no sheet open Escape is left alone, and core puts the App down.
+      ctx.on(window, 'keydown', function (e) {
+        if (e.key !== 'Escape' || e.isComposing || !posterOpen) return;
+        e.preventDefault();
+        closePoster();
+      }, true);
+
+      // Keyboard (only while the observatory has focus, never while typing). Escape is core's, apart from the above.
       ctx.on(root, 'keydown', function (e) {
         if (e.metaKey || e.ctrlKey || e.altKey || posterOpen) return;
         var tag = e.target && e.target.tagName;
