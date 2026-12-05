@@ -1,31 +1,33 @@
 /*
  * apps/sprint-telemetry/app.css
- * Workshop Telemetry — Unslopped Ink Dark Editorial & Precision Exhibit
- * Credit: unslop methodology by Damir Sokolovsky (@heydamir), CC BY 4.0.
- * Palette defined once on .app-sprint-telemetry; every selector scoped under .app-sprint-telemetry.
+ * Workshop Telemetry — Borderless Polar Specimen & Editorial Scroll Exhibit
+ * Palette defined ONCE on .app-sprint-telemetry; every selector scoped under .app-sprint-telemetry.
  */
 .app-sprint-telemetry {
-  --st-rail: #07080d;
-  --st-bg: #0b0d14;
-  --st-card: #11141c;
-  --st-raised: #1a1e28;
-  --st-raised-2: #232938;
-  --st-raised-3: #2d364a;
-  --st-ink: #eef0f5;
-  --st-ink-2: #a3a9b8;
-  --st-ink-3: #7a8296;
-  --st-ink-inv: #07080d;
-  --st-line: #1d212e;
-  --st-line-strong: #2c3345;
+  --st-bg: #070c11;
+  --st-veil: #091219;
+  --st-ink: #f2f7f9;
+  --st-ink-2: #b4c8d1;
+  --st-ink-3: #6f8a96;
+  --st-ink-inv: #061017;
 
-  --st-accent: #8fd8e2;
-  --st-teal: #4cc38a;
-  --st-gold: #e6c47a;
-  --st-coral: #e56b6f;
-  --st-slate: #7e97b8;
-  --st-silver: #c2cad8;
-  --st-slat-base: #2b5468;
-  --st-shadow: rgba(0, 0, 0, 0.48);
+  --st-line: rgba(190, 232, 240, 0.14);
+  --st-line-strong: rgba(190, 232, 240, 0.30);
+  --st-glass: rgba(8, 17, 24, 0.52);
+  --st-glass-strong: rgba(7, 14, 20, 0.82);
+
+  --st-ascii-0: #0b2430;
+  --st-ascii-1: #165468;
+  --st-ascii-2: #46bccb;
+  --st-ascii-3: #d8f6fa;
+
+  --st-accent: #7ce8f2;
+  --st-teal: #4ad4a0;
+  --st-gold: #f0c975;
+  --st-coral: #ee7478;
+  --st-slate: #7ea3c4;
+  --st-silver: #cedbe3;
+  --st-shadow: rgba(2, 7, 11, 0.62);
 
   --st-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -47,12 +49,12 @@
   box-sizing: border-box;
 }
 
-/* Full-app continuous GradientASCII background behind all 5 exhibits */
+/* Vivid full-viewport GradientASCII background across the ENTIRE site */
 .app-sprint-telemetry .st-bg-ascii {
   position: absolute;
   inset: 0;
   z-index: 0;
-  opacity: 0.24;
+  opacity: 0.84;
   pointer-events: none;
 }
 
@@ -62,121 +64,141 @@
   height: 100%;
 }
 
-.app-sprint-telemetry .st-scroll {
-  position: relative;
+/* Whisper-thin Syne-poster perimeter registration frame */
+.app-sprint-telemetry .st-frame-hairline {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid var(--st-line);
+  pointer-events: none;
+  z-index: 25;
+}
+
+/* Subtle localized readability scrim (keeps ASCII glowing across the full viewport) */
+.app-sprint-telemetry .st-vignette {
+  position: absolute;
+  inset: 0;
   z-index: 1;
-  width: 100%;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: var(--st-line-strong) transparent;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 48%,
+      color-mix(in oklab, var(--st-bg) 32%, transparent) 0%,
+      color-mix(in oklab, var(--st-bg) 48%, transparent) 100%);
 }
 
-/* ---------------------------------------------------------- Studio Shell */
-
-.app-sprint-telemetry .st-shell {
-  display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  min-height: 100%;
-}
-
-.app-sprint-telemetry .st-rail {
-  position: sticky;
-  top: 0;
-  height: 100cqh;
-  max-height: 100cqh;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 20px 16px;
-  background: color-mix(in oklab, var(--st-rail) 90%, transparent);
-  border-right: 1px solid var(--st-line);
-  backdrop-filter: blur(10px);
-  z-index: 20;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.app-sprint-telemetry .st-rail::-webkit-scrollbar {
-  display: none;
-}
-
-.app-sprint-telemetry .st-rail-top {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.app-sprint-telemetry .st-brand {
-  display: flex;
+/* Floating top-right controls (top-left stays 100% clear for Put down) */
+.app-sprint-telemetry .st-topbar {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  z-index: 30;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 8px;
+  gap: 10px;
 }
 
-.app-sprint-telemetry .st-brand-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--st-ink);
-  letter-spacing: 0;
-}
-
-.app-sprint-telemetry .st-brand-tag {
+.app-sprint-telemetry .st-sprint-dates {
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--st-ink-3);
-}
-
-/* Navigation: 36px rows, 4px gap, sentence case */
-.app-sprint-telemetry .st-chapters {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 0;
-  border-top: 1px solid var(--st-line);
-  border-bottom: 1px solid var(--st-line);
-}
-
-.app-sprint-telemetry .st-chapter-btn {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  width: 100%;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+  letter-spacing: 0.04em;
   color: var(--st-ink-2);
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 400;
-  text-align: left;
-  cursor: pointer;
-  transition: color 160ms ease, background-color 160ms ease, transform 120ms ease;
+  padding-right: 6px;
 }
 
-.app-sprint-telemetry .st-chapter-btn:active {
-  transform: scale(0.97);
-}
-
-.app-sprint-telemetry .st-chapter-btn.is-active {
-  color: var(--st-ink);
-  font-weight: 500;
-  background: var(--st-raised);
-}
-
-.app-sprint-telemetry .st-chapter-num {
+.app-sprint-telemetry .st-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--st-line-strong);
+  border-radius: 999px;
+  background: var(--st-glass);
+  backdrop-filter: blur(8px);
+  color: var(--st-ink-2);
   font-family: var(--font-mono);
   font-size: 11px;
-  color: var(--st-ink-3);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease, transform 120ms ease;
 }
 
-.app-sprint-telemetry .st-chapter-btn.is-active .st-chapter-num {
+.app-sprint-telemetry .st-pill-btn:active {
+  transform: scale(0.96);
+}
+
+.app-sprint-telemetry .st-pill-btn.is-on {
+  border-color: var(--st-accent);
   color: var(--st-accent);
+  background: color-mix(in oklab, var(--st-accent) 12%, var(--st-glass));
+}
+
+.app-sprint-telemetry .st-pill-btn--gold.is-on {
+  border-color: var(--st-gold);
+  color: var(--st-gold);
+  background: color-mix(in oklab, var(--st-gold) 12%, var(--st-glass));
+}
+
+/* Floating borderless left-margin vertical chapter index (zero opaque sidebar!) */
+.app-sprint-telemetry .st-index-rail {
+  position: absolute;
+  left: 26px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-sprint-telemetry .st-index-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--st-ink-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 180ms ease;
+}
+
+.app-sprint-telemetry .st-index-tick {
+  width: 14px;
+  height: 1px;
+  background: var(--st-line-strong);
+  transition: width 240ms var(--st-ease), background-color 180ms ease;
+}
+
+.app-sprint-telemetry .st-index-btn.is-active .st-index-tick {
+  width: 28px;
+  background: var(--st-accent);
+}
+
+.app-sprint-telemetry .st-index-btn.is-active {
+  color: var(--st-ink);
+}
+
+.app-sprint-telemetry .st-index-num {
+  letter-spacing: 0.06em;
+}
+
+.app-sprint-telemetry .st-index-name {
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--st-glass-strong);
+  border: 1px solid var(--st-line-strong);
+  color: var(--st-ink);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 180ms ease, transform 200ms var(--st-ease);
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 /* Rolling hover label */
@@ -199,117 +221,342 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .app-sprint-telemetry .st-chapter-btn:hover {
+  .app-sprint-telemetry .st-index-btn:hover {
     color: var(--st-ink);
-    background: color-mix(in oklab, var(--st-raised) 55%, transparent);
   }
-  .app-sprint-telemetry .st-chapter-btn:hover .st-roll > span:first-child,
-  .app-sprint-telemetry .st-roster-item:hover .st-roll > span:first-child {
+  .app-sprint-telemetry .st-index-btn:hover .st-index-name {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .app-sprint-telemetry .st-index-btn:hover .st-roll > span:first-child,
+  .app-sprint-telemetry .st-roster-chip:hover .st-roll > span:first-child {
     transform: translateY(-100%);
   }
-  .app-sprint-telemetry .st-chapter-btn:hover .st-roll > span + span,
-  .app-sprint-telemetry .st-roster-item:hover .st-roll > span + span {
+  .app-sprint-telemetry .st-index-btn:hover .st-roll > span + span,
+  .app-sprint-telemetry .st-roster-chip:hover .st-roll > span + span {
     transform: translateY(0);
+  }
+  .app-sprint-telemetry .st-pill-btn:hover {
+    border-color: var(--st-ink-2);
+    color: var(--st-ink);
+  }
+  .app-sprint-telemetry .st-ink-btn:hover {
+    border-color: var(--st-ink);
+    color: var(--st-ink);
+  }
+  .app-sprint-telemetry .st-ink-btn.is-active:hover {
+    border-color: var(--st-accent);
+    color: var(--st-ink-inv);
   }
 }
 
-/* Active Exhibit Rail Readout */
-.app-sprint-telemetry .st-rail-readout {
+/* ---------------------------------------------------------- Main Scroll Canvas */
+
+.app-sprint-telemetry .st-scroll {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+
+.app-sprint-telemetry .st-stage {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 56px 0 112px;
+}
+
+.app-sprint-telemetry .st-exhibit {
+  position: relative;
+  padding: 64px 0 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.app-sprint-telemetry .st-exhibit + .st-exhibit {
+  border-top: 1px solid var(--st-line);
+}
+
+/* Always crisp & legible headings (never hidden behind scroll opacity) */
+.app-sprint-telemetry .st-exhibit-head {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.app-sprint-telemetry .st-rail-section-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--st-ink-3);
-  padding: 0 4px;
-}
-
-.app-sprint-telemetry .st-kv-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.app-sprint-telemetry .st-kv {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px;
-  border-bottom: 1px solid var(--st-line);
-}
-
-.app-sprint-telemetry .st-kv-k {
-  font-size: 12px;
-  color: var(--st-ink-3);
-}
-
-.app-sprint-telemetry .st-kv-v {
+.app-sprint-telemetry .st-eyebrow {
+  margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--st-ink);
-  text-align: right;
-}
-
-.app-sprint-telemetry .st-kv-v--accent {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--st-accent);
 }
 
-.app-sprint-telemetry .st-rail-panel {
-  display: none;
-  flex-direction: column;
-  gap: 10px;
+.app-sprint-telemetry .st-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(2rem, 3.6cqw, 3.35rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--st-ink);
+  text-shadow: 0 2px 24px var(--st-shadow);
 }
 
-.app-sprint-telemetry .st-rail-panel.is-active {
-  display: flex;
+.app-sprint-telemetry .st-subtitle {
+  margin: 0;
+  max-width: 58ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--st-ink-2);
 }
 
-/* Model Roster Filter List */
-.app-sprint-telemetry .st-roster {
+/* Minimal hairline button (zero heavy fills) */
+.app-sprint-telemetry .st-ink-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--st-line-strong);
+  border-radius: 999px;
+  background: var(--st-glass-strong);
+  color: var(--st-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 100ms ease;
+}
+
+.app-sprint-telemetry .st-ink-btn:active {
+  transform: scale(0.96);
+}
+
+.app-sprint-telemetry .st-ink-btn.is-active {
+  border-color: var(--st-accent);
+  background: var(--st-accent);
+  color: var(--st-ink-inv);
+  font-weight: 600;
+}
+
+/* Borderless hairline chart header (no card box!) */
+.app-sprint-telemetry .st-viz-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--st-line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--st-ink-2);
+  flex-wrap: wrap;
+}
+
+.app-sprint-telemetry .st-viz-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--st-ink-3);
+}
+
+.app-sprint-telemetry .st-legend-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.app-sprint-telemetry .st-legend-dot--accent { background: var(--st-accent); }
+.app-sprint-telemetry .st-legend-dot--gold { background: var(--st-gold); }
+.app-sprint-telemetry .st-legend-dot--teal { background: var(--st-teal); }
+.app-sprint-telemetry .st-legend-dot--coral { background: var(--st-coral); }
+.app-sprint-telemetry .st-legend-dot--ink { background: var(--st-ink); }
+
+.app-sprint-telemetry .st-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------------------------------------------------------- Exhibit 01: Monumental Scale + LED Swarm Matrix */
+
+.app-sprint-telemetry .st-exhibit--scale {
+  min-height: 100cqh;
+  justify-content: space-between;
+  padding-top: 64px;
+  padding-bottom: 36px;
+  gap: 24px;
+}
+
+.app-sprint-telemetry .st-hero-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 32px;
+}
+
+.app-sprint-telemetry .st-hero-numeral-wrap {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
   gap: 4px;
 }
 
-.app-sprint-telemetry .st-roster-item {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
+.app-sprint-telemetry .st-hero-numeral {
+  font-family: var(--font-mono);
+  font-size: clamp(3.4rem, 7.6cqw, 6.6rem);
+  font-weight: 400;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
   color: var(--st-ink);
-  font-size: 12px;
-  text-align: left;
+  text-shadow: 0 4px 36px var(--st-shadow);
+}
+
+.app-sprint-telemetry .st-hero-numeral-caption {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--st-accent);
+}
+
+/* Borderless hairline stat ledger — ZERO rounded boxes! */
+.app-sprint-telemetry .st-ledger-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--st-line-strong);
+  border-bottom: 1px solid var(--st-line);
+}
+
+.app-sprint-telemetry .st-ledger-cell {
+  padding: 16px 18px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.app-sprint-telemetry .st-ledger-cell + .st-ledger-cell {
+  padding-left: 20px;
+  border-left: 1px solid var(--st-line);
+}
+
+.app-sprint-telemetry .st-ledger-val {
+  font-family: var(--font-mono);
+  font-size: clamp(1.25rem, 2.2cqw, 1.85rem);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--st-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sprint-telemetry .st-ledger-val--accent {
+  color: var(--st-accent);
+}
+
+.app-sprint-telemetry .st-ledger-val--gold {
+  color: var(--st-gold);
+}
+
+.app-sprint-telemetry .st-ledger-key {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--st-ink-3);
+}
+
+.app-sprint-telemetry .st-viz-open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-sprint-telemetry .st-scale-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(230px, 38cqh, 340px);
+}
+
+/* ---------------------------------------------------------- Exhibit 02: Non-Crossing Organic Brain Map */
+
+.app-sprint-telemetry .st-exhibit--swarm {
+  min-height: 180cqh;
+  padding: 0;
+}
+
+.app-sprint-telemetry .st-swarm-sticky {
+  position: sticky;
+  top: 0;
+  height: 100cqh;
+  padding: 58px 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.app-sprint-telemetry .st-swarm-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.app-sprint-telemetry .st-roster-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.app-sprint-telemetry .st-roster-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--st-line);
+  border-radius: 999px;
+  background: var(--st-glass);
+  backdrop-filter: blur(6px);
+  color: var(--st-ink);
+  font-size: 11px;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, transform 120ms ease;
+  transition: border-color 160ms ease, opacity 160ms ease, background-color 160ms ease;
 }
 
-.app-sprint-telemetry .st-roster-item:active {
-  transform: scale(0.97);
-}
-
-.app-sprint-telemetry .st-roster-item.is-selected {
-  background: var(--st-raised);
+.app-sprint-telemetry .st-roster-chip.is-selected {
   border-color: var(--st-accent);
+  background: color-mix(in oklab, var(--st-accent) 15%, var(--st-glass));
 }
 
-.app-sprint-telemetry .st-roster-item.is-dimmed {
-  opacity: 0.4;
+.app-sprint-telemetry .st-roster-chip.is-dimmed {
+  opacity: 0.34;
 }
 
-.app-sprint-telemetry .st-roster-swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+.app-sprint-telemetry .st-swatch {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .app-sprint-telemetry .st-swatch--cyan { background: var(--st-accent); }
@@ -319,338 +566,99 @@
 .app-sprint-telemetry .st-swatch--slate { background: var(--st-slate); }
 .app-sprint-telemetry .st-swatch--silver { background: var(--st-silver); }
 
-.app-sprint-telemetry .st-roster-meta {
+.app-sprint-telemetry .st-roster-pct {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10px;
   color: var(--st-ink-3);
-  white-space: nowrap;
-}
-
-.app-sprint-telemetry .st-rail-foot {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--st-line);
-}
-
-.app-sprint-telemetry .st-sprint-dates {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--st-ink-3);
-}
-
-.app-sprint-telemetry .st-rail-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.app-sprint-telemetry .st-sound-btn,
-.app-sprint-telemetry .st-data-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--st-line-strong);
-  border-radius: 6px;
-  background: var(--st-card);
-  color: var(--st-ink-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, transform 120ms ease;
-}
-
-.app-sprint-telemetry .st-sound-btn:active,
-.app-sprint-telemetry .st-data-btn:active {
-  transform: scale(0.97);
-}
-
-.app-sprint-telemetry .st-sound-btn.is-on {
-  border-color: var(--st-accent);
-  color: var(--st-accent);
-}
-
-.app-sprint-telemetry .st-data-btn.is-on {
-  border-color: var(--st-gold);
-  color: var(--st-gold);
-}
-
-/* ---------------------------------------------------------- Stage & Exhibits */
-
-.app-sprint-telemetry .st-stage {
-  min-width: 0;
-  max-width: 1280px;
-}
-
-.app-sprint-telemetry .st-exhibit {
-  position: relative;
-  padding: 28px 36px 40px;
-  border-bottom: 1px solid var(--st-line);
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.app-sprint-telemetry .st-exhibit-head {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.app-sprint-telemetry .st-eyebrow {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--st-accent);
-}
-
-.app-sprint-telemetry .st-title {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  color: var(--st-ink);
-}
-
-.app-sprint-telemetry .st-subtitle {
-  margin: 0;
-  max-width: 64ch;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--st-ink-2);
-}
-
-/* ---------------------------------------------------------- Exhibit 1: Scale & Swarm Activity */
-
-.app-sprint-telemetry .st-exhibit--scale {
-  min-height: 100cqh;
-  justify-content: space-between;
-  padding-top: 28px;
-  padding-bottom: 28px;
-}
-
-.app-sprint-telemetry .st-scale-metrics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.app-sprint-telemetry .st-big-metric {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--st-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--st-card) 86%, transparent);
-}
-
-.app-sprint-telemetry .st-big-val {
-  font-family: var(--font-mono);
-  font-size: clamp(1.1rem, 1.9cqw, 1.7rem);
-  font-weight: 500;
-  line-height: 1.15;
-  color: var(--st-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.app-sprint-telemetry .st-big-val--accent {
-  color: var(--st-accent);
-}
-
-.app-sprint-telemetry .st-big-label {
-  font-size: 12px;
-  color: var(--st-ink-3);
-}
-
-.app-sprint-telemetry .st-chart-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--st-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--st-card) 88%, transparent);
-  overflow: hidden;
-}
-
-.app-sprint-telemetry .st-chart-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--st-line);
-  font-size: 12px;
-  color: var(--st-ink-2);
-}
-
-.app-sprint-telemetry .st-chart-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--st-ink-3);
-}
-
-.app-sprint-telemetry .st-legend-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  margin-right: 6px;
-}
-
-.app-sprint-telemetry .st-legend-dot--accent { background: var(--st-accent); }
-.app-sprint-telemetry .st-legend-dot--slate { background: var(--st-slate); }
-.app-sprint-telemetry .st-legend-dot--teal { background: var(--st-teal); }
-.app-sprint-telemetry .st-legend-dot--coral { background: var(--st-coral); }
-.app-sprint-telemetry .st-legend-dot--gold { background: var(--st-gold); }
-
-.app-sprint-telemetry .st-scale-canvas-wrap {
-  position: relative;
-  width: 100%;
-  height: clamp(240px, 42cqh, 360px);
-}
-
-.app-sprint-telemetry .st-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ---------------------------------------------------------- Exhibit 2: Branching Hive Mind */
-
-.app-sprint-telemetry .st-exhibit--swarm {
-  min-height: 185cqh;
-  padding: 0;
-}
-
-.app-sprint-telemetry .st-swarm-sticky {
-  position: sticky;
-  top: 0;
-  height: 100cqh;
-  padding: 28px 36px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  overflow: hidden;
-}
-
-.app-sprint-telemetry .st-swarm-stage {
-  position: relative;
-  flex: 1;
-  min-height: 360px;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--st-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--st-card) 90%, transparent);
-  overflow: hidden;
 }
 
 .app-sprint-telemetry .st-swarm-canvas-wrap {
   position: relative;
   flex: 1;
   width: 100%;
-  min-height: 320px;
+  min-height: 360px;
+  border-top: 1px solid var(--st-line);
+  border-bottom: 1px solid var(--st-line);
 }
 
-/* ---------------------------------------------------------- Exhibit 3: Autonomous Engine Raw Stats + MicroSlats */
+/* ---------------------------------------------------------- Exhibit 03: Autonomous Engine + 240-Slat Matrix */
 
-.app-sprint-telemetry .st-engine-card {
+.app-sprint-telemetry .st-engine-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.92fr) minmax(0, 1.35fr);
+  gap: 44px;
+  align-items: stretch;
+  border-top: 1px solid var(--st-line-strong);
+  padding-top: 28px;
+}
+
+.app-sprint-telemetry .st-engine-left {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--st-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--st-card) 90%, transparent);
-  overflow: hidden;
+  justify-content: space-between;
+  gap: 24px;
 }
 
-.app-sprint-telemetry .st-engine-hero {
+.app-sprint-telemetry .st-engine-total-block {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--st-line);
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .app-sprint-telemetry .st-engine-total {
   font-family: var(--font-mono);
-  font-size: clamp(2rem, 3.6vw, 3rem);
-  font-weight: 500;
+  font-size: clamp(3rem, 6cqw, 5.2rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
   color: var(--st-accent);
-  line-height: 1;
+  text-shadow: 0 4px 32px var(--st-shadow);
 }
 
 .app-sprint-telemetry .st-engine-total-label {
-  font-size: 13px;
-  color: var(--st-ink-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--st-ink-3);
 }
 
-.app-sprint-telemetry .st-engine-rows {
+.app-sprint-telemetry .st-engine-ledger {
   display: flex;
   flex-direction: column;
-  padding: 8px 24px 16px;
+  border-top: 1px solid var(--st-line);
 }
 
 .app-sprint-telemetry .st-engine-row {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) 88px 60px;
+  grid-template-columns: 10px minmax(0, 1fr) auto 52px;
   align-items: center;
-  gap: 16px;
-  height: 40px;
+  gap: 12px;
+  height: 44px;
   border-bottom: 1px solid var(--st-line);
+  cursor: pointer;
+  transition: opacity 160ms ease, padding-left 180ms var(--st-ease);
 }
 
-.app-sprint-telemetry .st-engine-row:last-child {
-  border-bottom: 0;
+.app-sprint-telemetry .st-engine-row.is-focused {
+  padding-left: 6px;
+}
+
+.app-sprint-telemetry .st-engine-row.is-dimmed {
+  opacity: 0.36;
 }
 
 .app-sprint-telemetry .st-engine-name {
   font-size: 13px;
   color: var(--st-ink);
-}
-
-.app-sprint-telemetry .st-engine-bar-track {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--st-raised);
+  white-space: nowrap;
   overflow: hidden;
-}
-
-.app-sprint-telemetry .st-engine-bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  background: var(--st-slate);
-  transform-origin: left center;
-  transform: scaleX(0);
-  transition: transform 0.6s var(--st-ease);
-}
-
-.app-sprint-telemetry .st-engine-row.is-top .st-engine-bar-fill {
-  background: var(--st-accent);
-}
-
-.app-sprint-telemetry .st-engine-rows.is-revealed .st-engine-bar-fill {
-  transform: scaleX(1);
+  text-overflow: ellipsis;
 }
 
 .app-sprint-telemetry .st-engine-val {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--st-ink);
   text-align: right;
@@ -658,49 +666,42 @@
 
 .app-sprint-telemetry .st-engine-pct {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   color: var(--st-ink-3);
   text-align: right;
 }
 
-.app-sprint-telemetry .st-slats-ribbon {
-  position: relative;
-  height: 92px;
-  width: 100%;
-  border-top: 1px solid var(--st-line);
-  background: var(--st-card);
+.app-sprint-telemetry .st-engine-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.app-sprint-telemetry .st-slats-layer {
+.app-sprint-telemetry .st-slat-matrix-wrap {
   position: relative;
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 300px;
 }
 
-.app-sprint-telemetry .st-slats-hint {
-  position: absolute;
-  right: 16px;
-  bottom: 8px;
+.app-sprint-telemetry .st-slat-caption {
+  display: flex;
+  justify-content: space-between;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--st-ink-3);
-  pointer-events: none;
+  padding-top: 6px;
+  border-top: 1px solid var(--st-line);
 }
 
-/* ---------------------------------------------------------- Exhibit 4: Codebase */
+/* ---------------------------------------------------------- Exhibit 04: Codebase Skyline & Directory Blueprint */
 
 .app-sprint-telemetry .st-codebase-top {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   flex-wrap: wrap;
-}
-
-.app-sprint-telemetry .st-codebase-stats {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
 }
 
 .app-sprint-telemetry .st-beat-tabs {
@@ -708,530 +709,518 @@
   gap: 8px;
 }
 
+.app-sprint-telemetry .st-ledger-strip--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .app-sprint-telemetry .st-codebase-stage {
   position: relative;
-  min-height: 400px;
-  border: 1px solid var(--st-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--st-card) 90%, transparent);
-  overflow: hidden;
+  min-height: 390px;
 }
 
 .app-sprint-telemetry .st-beat {
   display: none;
   flex-direction: column;
-  height: 440px;
+  gap: 14px;
 }
 
 .app-sprint-telemetry .st-beat.is-active {
   display: flex;
 }
 
-.app-sprint-telemetry .st-river-wrap {
+.app-sprint-telemetry .st-skyline-wrap {
   position: relative;
-  flex: 1;
   width: 100%;
+  height: clamp(290px, 44cqh, 390px);
 }
 
-.app-sprint-telemetry .st-treemap-toolbar {
+/* Directory Strata Beam + Edit-Heat File Ledger */
+.app-sprint-telemetry .st-bp-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--st-line);
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-.app-sprint-telemetry .st-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   flex-wrap: wrap;
-  color: var(--st-ink-3);
 }
 
-.app-sprint-telemetry .st-crumb-btn {
-  border: 0;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--st-accent);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  cursor: pointer;
+.app-sprint-telemetry .st-bp-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
-.app-sprint-telemetry .st-tree-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.85fr);
-  flex: 1;
-  min-height: 0;
-}
-
-.app-sprint-telemetry .st-treemap-canvas {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-right: 1px solid var(--st-line);
-}
-
-.app-sprint-telemetry .st-tile {
-  position: absolute;
-  border: 1px solid var(--st-bg);
-  padding: 8px 10px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
-  user-select: none;
-}
-
-.app-sprint-telemetry .st-tile--lvl1 { background: var(--st-card); }
-.app-sprint-telemetry .st-tile--lvl2 { background: var(--st-raised); }
-.app-sprint-telemetry .st-tile--lvl3 { background: var(--st-raised-2); }
-.app-sprint-telemetry .st-tile--lvl4 { background: var(--st-raised-3); }
-
-.app-sprint-telemetry .st-tile--hot {
-  border-left: 3px solid var(--st-accent);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .app-sprint-telemetry .st-tile:hover {
-    border-color: var(--st-ink-2);
-    z-index: 4;
-  }
-}
-
-.app-sprint-telemetry .st-tile-name {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--st-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.app-sprint-telemetry .st-tile-meta {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--st-ink-3);
-  white-space: nowrap;
-}
-
-.app-sprint-telemetry .st-tile--hot .st-tile-meta {
-  color: var(--st-accent);
-}
-
-.app-sprint-telemetry .st-tree-table {
-  display: flex;
-  flex-direction: column;
-  padding: 12px 16px;
-  overflow-y: auto;
-  gap: 4px;
-}
-
-.app-sprint-telemetry .st-tree-table-head {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--st-ink-2);
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--st-line);
-}
-
-.app-sprint-telemetry .st-tree-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 52px;
+.app-sprint-telemetry .st-bp-actions {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  border-bottom: 1px solid var(--st-line);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
 }
 
-.app-sprint-telemetry .st-tree-row-name {
+.app-sprint-telemetry .st-strata-beam {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  gap: 3px;
+}
+
+.app-sprint-telemetry .st-strata-seg {
+  position: relative;
+  height: 100%;
+  min-width: 6px;
+  border: 1px solid var(--st-line-strong);
+  background: var(--st-glass);
+  color: var(--st-ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+}
+
+.app-sprint-telemetry .st-strata-seg::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--st-accent);
+}
+
+.app-sprint-telemetry .st-strata-seg--teal::before { background: var(--st-teal); }
+.app-sprint-telemetry .st-strata-seg--gold::before { background: var(--st-gold); }
+.app-sprint-telemetry .st-strata-seg--slate::before { background: var(--st-slate); }
+.app-sprint-telemetry .st-strata-seg--silver::before { background: var(--st-silver); }
+.app-sprint-telemetry .st-strata-seg--coral::before { background: var(--st-coral); }
+
+.app-sprint-telemetry .st-strata-seg.is-selected {
+  border-color: var(--st-accent);
+  background: color-mix(in oklab, var(--st-accent) 18%, var(--st-glass));
+}
+
+.app-sprint-telemetry .st-strata-seg.is-dimmed {
+  opacity: 0.34;
+}
+
+.app-sprint-telemetry .st-strata-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sprint-telemetry .st-file-ledger {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--st-line);
+  max-height: 310px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--st-line-strong) transparent;
+}
+
+.app-sprint-telemetry .st-file-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.35fr) minmax(90px, 1fr) 74px 118px;
+  align-items: center;
+  gap: 16px;
+  height: 38px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--st-line);
+  transition: background-color 140ms ease;
+}
+
+.app-sprint-telemetry .st-file-row:hover {
+  background: color-mix(in oklab, var(--st-accent) 7%, transparent);
+}
+
+.app-sprint-telemetry .st-file-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
   color: var(--st-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.app-sprint-telemetry .st-tree-row-ln {
+.app-sprint-telemetry .st-file-dir {
   color: var(--st-ink-3);
-  text-align: right;
 }
 
-.app-sprint-telemetry .st-tree-row-ed {
-  color: var(--st-accent);
-  text-align: right;
+.app-sprint-telemetry .st-file-scale {
+  position: relative;
+  height: 2px;
+  background: var(--st-line);
 }
 
-/* ---------------------------------------------------------- Exhibit 5: The Humans Behind It */
-
-.app-sprint-telemetry .st-poster-roll {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.app-sprint-telemetry .st-file-scale-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--st-accent);
 }
 
-.app-sprint-telemetry .st-human-credit {
-  display: grid;
-  grid-template-columns: 48px minmax(160px, 1fr) auto;
-  align-items: center;
-  gap: 20px;
-  padding: 20px 24px;
-  border: 1px solid var(--st-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--st-card) 92%, transparent);
-}
-
-.app-sprint-telemetry .st-human-monogram {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  border: 1px solid var(--st-line-strong);
-  background: var(--st-raised);
-  color: var(--st-accent);
+.app-sprint-telemetry .st-file-lines {
   font-family: var(--font-mono);
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 12px;
+  color: var(--st-ink-2);
+  text-align: right;
 }
 
-.app-sprint-telemetry .st-human-info {
+.app-sprint-telemetry .st-heat-pips {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--st-ink-3);
+}
+
+.app-sprint-telemetry .st-pip {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--st-accent);
+  opacity: 0.7;
+}
+
+.app-sprint-telemetry .st-pip--hot {
+  background: var(--st-gold);
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------- Exhibit 05: Monumental Cinema Credits over Eclipse */
+
+.app-sprint-telemetry .st-exhibit--credits {
+  min-height: 100cqh;
+  justify-content: space-between;
+  gap: 36px;
+  padding-bottom: 56px;
+}
+
+.app-sprint-telemetry .st-credits-roll {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  border-top: 1px solid var(--st-line-strong);
+}
+
+.app-sprint-telemetry .st-human-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) auto;
+  align-items: end;
+  gap: 28px;
+  padding: 26px 0 24px;
+  border-bottom: 1px solid var(--st-line);
+}
+
+.app-sprint-telemetry .st-human-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .app-sprint-telemetry .st-human-name {
   margin: 0;
-  font-size: 24px;
+  font-size: clamp(2.1rem, 4.4cqw, 3.8rem);
   font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
   color: var(--st-ink);
-  line-height: 1.15;
+  text-shadow: 0 4px 28px var(--st-shadow);
 }
 
 .app-sprint-telemetry .st-human-role {
   margin: 0;
-  font-size: 13px;
-  color: var(--st-ink-3);
-}
-
-.app-sprint-telemetry .st-human-bar {
-  margin-top: 6px;
-  width: min(240px, 100%);
-  height: 4px;
-  border-radius: 2px;
-  background: var(--st-raised);
-  overflow: hidden;
-}
-
-.app-sprint-telemetry .st-human-bar-fill {
-  height: 100%;
-  background: var(--st-accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--st-accent);
 }
 
 .app-sprint-telemetry .st-human-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(84px, auto));
-  gap: 16px 24px;
+  grid-template-columns: repeat(4, minmax(76px, auto));
+  gap: 24px;
+  text-align: right;
 }
 
 .app-sprint-telemetry .st-human-stat-v {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: clamp(1.05rem, 1.6cqw, 1.35rem);
   font-weight: 500;
   color: var(--st-ink);
 }
 
 .app-sprint-telemetry .st-human-stat-k {
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--st-ink-3);
+  margin-top: 3px;
 }
 
-/* InfiniteSpiral Strip (clean dark Ink plates, zero overlap) */
+.app-sprint-telemetry .st-human-rule {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--st-accent);
+  opacity: 0.72;
+}
+
+/* Sleek Translucent InfiniteSpiral Strip */
 .app-sprint-telemetry .st-spiral {
   position: relative;
+  height: 184px;
   width: 100%;
-  height: 236px;
   overflow: hidden;
-  border: 1px solid var(--st-line);
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--st-card) 86%, transparent);
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, var(--st-ink) 10%, var(--st-ink) 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, var(--st-ink) 10%, var(--st-ink) 90%, transparent 100%);
+}
+
+.app-sprint-telemetry .st-spiral:active {
+  cursor: grabbing;
 }
 
 .app-sprint-telemetry .st-spiral__stage {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  perspective: 900px;
 }
 
 .app-sprint-telemetry .st-spiral__item {
   position: absolute;
-  top: 50%;
   left: 50%;
+  top: 50%;
+  padding: 14px 16px;
+  border: 1px solid var(--st-line-strong);
+  background: var(--st-glass);
+  backdrop-filter: blur(10px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 16px;
-  border: 1px solid var(--st-line-strong);
-  border-radius: 8px;
-  background: var(--st-raised);
-  color: var(--st-ink);
-  box-shadow: 0 12px 28px var(--st-shadow);
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  will-change: transform, opacity;
   user-select: none;
+  will-change: transform, opacity;
 }
 
 .app-sprint-telemetry .st-plate-top {
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--st-ink-3);
-}
-
-.app-sprint-telemetry .st-plate-title {
-  font-size: 13px;
-  color: var(--st-ink-2);
-  margin-bottom: 4px;
 }
 
 .app-sprint-telemetry .st-plate-val {
   font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 500;
   color: var(--st-accent);
+  line-height: 1.1;
+}
+
+.app-sprint-telemetry .st-plate-title {
+  font-size: 12px;
+  color: var(--st-ink);
+  margin-top: 3px;
 }
 
 .app-sprint-telemetry .st-plate-sub {
   font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--st-ink-3);
+  font-size: 10px;
+  color: var(--st-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Colophon */
+/* Minimal Editorial Colophon */
 .app-sprint-telemetry .st-colophon {
-  padding-top: 20px;
-  border-top: 1px solid var(--st-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--st-line);
   flex-wrap: wrap;
+}
+
+.app-sprint-telemetry .st-colophon-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--st-ink-3);
+  margin-bottom: 6px;
 }
 
 .app-sprint-telemetry .st-colophon-models {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--st-ink-2);
-  margin-top: 4px;
+  line-height: 1.5;
 }
 
-.app-sprint-telemetry .st-colophon-stamps {
-  display: flex;
+.app-sprint-telemetry .st-colophon-mark {
+  display: inline-flex;
   align-items: center;
   gap: 12px;
 }
 
-.app-sprint-telemetry .st-wax-seal {
+.app-sprint-telemetry .st-monogram {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--st-accent);
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  border: 1px solid var(--st-line-strong);
-  background: var(--st-raised);
-  color: var(--st-accent);
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--st-accent);
 }
 
 .app-sprint-telemetry .st-postmark {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  gap: 2px;
   font-family: var(--font-mono);
   font-size: 11px;
+  color: var(--st-ink-2);
+}
+
+.app-sprint-telemetry .st-postmark span:last-child {
   color: var(--st-ink-3);
 }
 
-/* ---------------------------------------------------------- Clean Control Buttons */
-
-.app-sprint-telemetry .st-ink-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--st-line-strong);
-  border-radius: 6px;
-  background: var(--st-card);
-  color: var(--st-ink-2);
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
-}
-
-.app-sprint-telemetry .st-ink-btn:active {
-  transform: scale(0.97);
-}
-
-.app-sprint-telemetry .st-ink-btn.is-active {
-  border-color: var(--st-accent);
-  background: var(--st-accent);
-  color: var(--st-ink-inv);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .app-sprint-telemetry .st-ink-btn:not(.is-active):hover {
-    color: var(--st-ink);
-    border-color: var(--st-ink-3);
-    background: var(--st-raised);
-  }
-}
-
-/* ---------------------------------------------------------- Tooltip */
+/* ---------------------------------------------------------- Floating Precision Tooltip */
 
 .app-sprint-telemetry .st-tooltip {
   position: fixed;
-  z-index: 40;
+  z-index: 60;
+  pointer-events: none;
   max-width: 280px;
-  padding: 10px 12px;
+  padding: 10px 13px;
   border: 1px solid var(--st-line-strong);
-  border-radius: 6px;
-  background: var(--st-card);
-  box-shadow: 0 12px 28px var(--st-shadow);
+  background: var(--st-glass-strong);
+  backdrop-filter: blur(12px);
   color: var(--st-ink);
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 1.45;
-  pointer-events: none;
+  font-size: 11px;
+  line-height: 1.5;
+  box-shadow: 0 12px 30px var(--st-shadow);
   opacity: 0;
-  transform: scale(0.96);
-  transition: opacity 120ms ease-out, transform 120ms ease-out;
+  transform: translateY(4px);
+  transition: opacity 120ms ease, transform 120ms ease;
 }
 
 .app-sprint-telemetry .st-tooltip.is-visible {
   opacity: 1;
-  transform: scale(1);
+  transform: translateY(0);
 }
 
 .app-sprint-telemetry .st-tooltip-title {
   color: var(--st-accent);
-  font-weight: 500;
-  margin-bottom: 4px;
+  font-weight: 600;
+  margin-bottom: 3px;
 }
 
-/* ---------------------------------------------------------- Responsive */
+/* ---------------------------------------------------------- Responsive (Compact Laptop & Phone) */
 
-@media (max-width: 1080px) {
-  .app-sprint-telemetry .st-scale-metrics,
-  .app-sprint-telemetry .st-codebase-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (max-width: 960px) {
+  .app-sprint-telemetry .st-stage {
+    padding: 0 28px 0 80px;
   }
-  .app-sprint-telemetry .st-tree-split {
-    grid-template-columns: minmax(0, 1fr);
+  .app-sprint-telemetry .st-hero-spread {
+    grid-template-columns: 1fr;
+    gap: 16px;
   }
-  .app-sprint-telemetry .st-treemap-canvas {
-    min-height: 260px;
-    border-right: 0;
-    border-bottom: 1px solid var(--st-line);
+  .app-sprint-telemetry .st-hero-numeral-wrap {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .app-sprint-telemetry .st-engine-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .app-sprint-telemetry .st-human-row {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .app-sprint-telemetry .st-human-stats {
+    text-align: left;
   }
 }
 
 @media (max-width: 760px) {
-  .app-sprint-telemetry .st-shell {
-    grid-template-columns: minmax(0, 1fr);
+  .app-sprint-telemetry .st-frame-hairline {
+    inset: 8px;
   }
-  .app-sprint-telemetry .st-rail {
-    position: sticky;
-    top: 0;
-    height: auto;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 46px 12px 10px;
-    border-right: 0;
-    border-bottom: 1px solid var(--st-line);
-    gap: 8px;
+  .app-sprint-telemetry .st-index-rail {
+    display: none;
   }
-  .app-sprint-telemetry .st-brand,
-  .app-sprint-telemetry .st-rail-readout,
+  .app-sprint-telemetry .st-topbar {
+    top: 14px;
+    right: 14px;
+    gap: 6px;
+  }
   .app-sprint-telemetry .st-sprint-dates {
     display: none;
   }
-  .app-sprint-telemetry .st-rail-top {
-    flex-direction: row;
-    align-items: center;
-    overflow-x: auto;
-  }
-  .app-sprint-telemetry .st-chapters {
-    flex-direction: row;
-    border: 0;
-    padding: 0;
-    gap: 4px;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .app-sprint-telemetry .st-chapter-btn {
-    flex: 0 0 auto;
-    grid-template-columns: auto auto;
-    width: auto;
-    height: 30px;
-    white-space: nowrap;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-  .app-sprint-telemetry .st-rail-foot {
-    border: 0;
-    padding: 0;
-    flex-direction: row;
-    justify-content: flex-end;
+  .app-sprint-telemetry .st-stage {
+    padding: 0 18px;
   }
   .app-sprint-telemetry .st-exhibit {
-    padding: 24px 16px 32px;
+    padding: 58px 0 44px;
+    gap: 20px;
+  }
+  .app-sprint-telemetry .st-ledger-strip,
+  .app-sprint-telemetry .st-ledger-strip--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-sprint-telemetry .st-ledger-cell:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .app-sprint-telemetry .st-ledger-cell:nth-child(n + 3) {
+    border-top: 1px solid var(--st-line);
   }
   .app-sprint-telemetry .st-exhibit--swarm {
-    min-height: auto;
-    padding: 24px 16px 32px;
+    min-height: 0;
   }
   .app-sprint-telemetry .st-swarm-sticky {
     position: relative;
     height: auto;
-    padding: 0;
+    padding: 58px 0 36px;
   }
-  .app-sprint-telemetry .st-scale-metrics,
-  .app-sprint-telemetry .st-codebase-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .app-sprint-telemetry .st-swarm-canvas-wrap {
+    height: 400px;
   }
-  .app-sprint-telemetry .st-engine-row {
-    grid-template-columns: 120px minmax(0, 1fr) 64px 48px;
-    gap: 8px;
+  .app-sprint-telemetry .st-file-row {
+    grid-template-columns: minmax(0, 1fr) 62px 86px;
+    gap: 10px;
   }
-  .app-sprint-telemetry .st-human-credit {
-    grid-template-columns: 48px minmax(0, 1fr);
+  .app-sprint-telemetry .st-file-scale {
+    display: none;
   }
   .app-sprint-telemetry .st-human-stats {
-    grid-column: 1 / -1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
@@ -1239,10 +1228,12 @@
   .app-sprint-telemetry .st-scroll {
     scroll-behavior: auto;
   }
-  .app-sprint-telemetry .st-exhibit-head,
-  .app-sprint-telemetry .st-engine-bar-fill {
-    transition-duration: 0ms;
+  .app-sprint-telemetry .st-exhibit-head {
     opacity: 1;
     transform: none;
+    transition: none;
+  }
+  .app-sprint-telemetry .st-roll > span {
+    transition: none;
   }
 }

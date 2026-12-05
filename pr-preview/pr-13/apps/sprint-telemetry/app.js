@@ -1,6 +1,6 @@
 /*
  * apps/sprint-telemetry/app.js
- * Workshop Telemetry — Unslopped Full-Screen Sprint Exhibit
+ * Workshop Telemetry — Borderless Full-Screen Polar Specimen & Scroll Exhibit
  */
 (function () {
   'use strict';
@@ -30,6 +30,12 @@
   function fmtInt(n) { return Math.round(n || 0).toLocaleString('en-US'); }
   function fmtUsd(n) { return '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+  function fmtShortTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00 ', ' ');
+  }
+
   function prettyModelName(raw) {
     var s = String(raw || 'Frontier Model');
     if (/claude-opus-5-5/i.test(s)) return 'Claude Opus 5.5';
@@ -39,6 +45,26 @@
     if (/gemini-4-neon-high/i.test(s)) return 'Gemini 4 Neon High';
     if (/gemini-4-neon-medium/i.test(s)) return 'Gemini 4 Neon';
     return s.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
+  function cleanSessionLabel(rawLabel, isSub, seqNum, startIso) {
+    var s = String(rawLabel || '').trim();
+    var wtMatch = s.match(/worktree:\s*([^)]+)\)?/i);
+    if (wtMatch && wtMatch[1]) {
+      var rawSlug = wtMatch[1].split('/').pop();
+      var slug = rawSlug.replace(/-[0-9a-f]{5,8}$/i, '').replace(/[-_]+/g, ' ').trim();
+      var title = slug.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      if (/^santa\s*workplace$/i.test(title)) {
+        var tFallback = fmtShortTime(startIso);
+        return (isSub ? 'Subagent #' : 'Branch #') + String(seqNum).padStart(2, '0') + (tFallback ? (' · ' + tFallback) : '');
+      }
+      return isSub ? (title + ' · Sub ' + seqNum) : title;
+    }
+    var generic = /^(santa[-_ ]?workplace|products\/santa[-_ ]?workplace)$/i.test(s);
+    if (!generic && s.length > 0) return s;
+    var tStr = fmtShortTime(startIso);
+    var prefix = isSub ? ('Subagent #' + String(seqNum).padStart(2, '0')) : ('Session #' + String(seqNum).padStart(2, '0'));
+    return tStr ? (prefix + ' · ' + tStr) : prefix;
   }
 
   function buildTreeFromFiles(files) {
@@ -103,18 +129,18 @@
     });
 
     var tracks = [
-      { id: 'm1', parentId: null, modelId: 'claude-opus-5-5', label: '3D Desk & Aurora Sky', startIso: hr(1), endIso: hr(10), tokens: 245000000, equivalentUsd: 210.4, actionCount: 840 },
-      { id: 'm2', parentId: 'm1', modelId: 'claude-sonnet-5-5', label: 'Shader & Blotter Labels', startIso: hr(3), endIso: hr(8), tokens: 88000000, equivalentUsd: 64.2, actionCount: 410 },
-      { id: 'm3', parentId: null, modelId: 'claude-opus-5-5', label: 'Polar Observatory', startIso: hr(4), endIso: hr(11), tokens: 268000000, equivalentUsd: 224.8, actionCount: 920 },
-      { id: 'm4', parentId: 'm3', modelId: 'gemini-4-hydrogen-medium', label: 'Star Catalog & Export', startIso: hr(6), endIso: hr(11), tokens: 74000000, equivalentUsd: 49.5, actionCount: 380 },
-      { id: 'm5', parentId: null, modelId: 'claude-opus-5-5', label: 'Sleigh Sim Physics', startIso: hr(18), endIso: hr(27), tokens: 215000000, equivalentUsd: 186.0, actionCount: 790 },
-      { id: 'm6', parentId: 'm5', modelId: 'claude-haiku-5-5', label: 'Collision & Wind Tests', startIso: hr(20), endIso: hr(26), tokens: 32000000, equivalentUsd: 14.4, actionCount: 310 },
-      { id: 'm7', parentId: null, modelId: 'claude-sonnet-5-5', label: 'Workshop Radio Synth', startIso: hr(19), endIso: hr(28), tokens: 112000000, equivalentUsd: 88.4, actionCount: 540 },
-      { id: 'm8', parentId: null, modelId: 'gemini-4-neon-medium', label: 'Telemetry Gallery', startIso: hr(21), endIso: hr(30), tokens: 124000000, equivalentUsd: 96.2, actionCount: 680 },
-      { id: 'm9', parentId: 'm8', modelId: 'gemini-4-hydrogen-medium', label: 'Brain Map & Treemap', startIso: hr(23), endIso: hr(29), tokens: 68000000, equivalentUsd: 44.6, actionCount: 410 },
-      { id: 'm10', parentId: 'm8', modelId: 'claude-haiku-5-5', label: 'Playwright Visual QA', startIso: hr(25), endIso: hr(30), tokens: 24000000, equivalentUsd: 11.2, actionCount: 290 },
-      { id: 'm11', parentId: null, modelId: 'claude-opus-5-5', label: 'Gift Ledger & Routing', startIso: hr(22), endIso: hr(30), tokens: 138000000, equivalentUsd: 118.5, actionCount: 610 },
-      { id: 'm12', parentId: 'm11', modelId: 'claude-sonnet-5-5', label: 'Touch & Phone Layout', startIso: hr(26), endIso: hr(30), tokens: 32000000, equivalentUsd: 40.4, actionCount: 280 }
+      { id: 'm1', parentId: null, modelId: 'claude-opus-5-5', label: '3D Desk & Aurora Sky', displayLabel: '3D Desk & Aurora Sky', startIso: hr(1), endIso: hr(10), tokens: 245000000, equivalentUsd: 210.4, actionCount: 840 },
+      { id: 'm2', parentId: 'm1', modelId: 'claude-sonnet-5-5', label: 'Shader & Blotter Labels', displayLabel: 'Shader & Blotter', startIso: hr(3), endIso: hr(8), tokens: 88000000, equivalentUsd: 64.2, actionCount: 410 },
+      { id: 'm3', parentId: null, modelId: 'claude-opus-5-5', label: 'Polar Observatory', displayLabel: 'Polar Observatory', startIso: hr(4), endIso: hr(11), tokens: 268000000, equivalentUsd: 224.8, actionCount: 920 },
+      { id: 'm4', parentId: 'm3', modelId: 'gemini-4-hydrogen-medium', label: 'Star Catalog & Export', displayLabel: 'Star Catalog', startIso: hr(6), endIso: hr(11), tokens: 74000000, equivalentUsd: 49.5, actionCount: 380 },
+      { id: 'm5', parentId: null, modelId: 'claude-opus-5-5', label: 'Sleigh Sim Physics', displayLabel: 'Sleigh Sim Physics', startIso: hr(18), endIso: hr(27), tokens: 215000000, equivalentUsd: 186.0, actionCount: 790 },
+      { id: 'm6', parentId: 'm5', modelId: 'claude-haiku-5-5', label: 'Collision & Wind Tests', displayLabel: 'Collision Tests', startIso: hr(20), endIso: hr(26), tokens: 32000000, equivalentUsd: 14.4, actionCount: 310 },
+      { id: 'm7', parentId: null, modelId: 'claude-sonnet-5-5', label: 'Workshop Radio Synth', displayLabel: 'Workshop Radio Synth', startIso: hr(19), endIso: hr(28), tokens: 112000000, equivalentUsd: 88.4, actionCount: 540 },
+      { id: 'm8', parentId: null, modelId: 'gemini-4-neon-medium', label: 'Telemetry Gallery', displayLabel: 'Telemetry Gallery', startIso: hr(21), endIso: hr(30), tokens: 124000000, equivalentUsd: 96.2, actionCount: 680 },
+      { id: 'm9', parentId: 'm8', modelId: 'gemini-4-hydrogen-medium', label: 'Brain Map & Skyline', displayLabel: 'Brain Map & Skyline', startIso: hr(23), endIso: hr(29), tokens: 68000000, equivalentUsd: 44.6, actionCount: 410 },
+      { id: 'm10', parentId: 'm8', modelId: 'claude-haiku-5-5', label: 'Playwright Visual QA', displayLabel: 'Playwright QA', startIso: hr(25), endIso: hr(30), tokens: 24000000, equivalentUsd: 11.2, actionCount: 290 },
+      { id: 'm11', parentId: null, modelId: 'claude-opus-5-5', label: 'Gift Ledger & Routing', displayLabel: 'Gift Ledger', startIso: hr(22), endIso: hr(30), tokens: 138000000, equivalentUsd: 118.5, actionCount: 610 },
+      { id: 'm12', parentId: 'm11', modelId: 'claude-sonnet-5-5', label: 'Touch & Phone Layout', displayLabel: 'Touch & Mobile', startIso: hr(26), endIso: hr(30), tokens: 32000000, equivalentUsd: 40.4, actionCount: 280 }
     ];
 
     var milestones = [
@@ -238,13 +264,19 @@
       };
     });
 
+    var rootCounter = 0, subCounter = 0;
     var tracks = (sw.sessions || sw.tracks || []).map(function (s, idx) {
+      var parentId = s.parentSessionId || s.parentId || null;
+      var seq = parentId ? (++subCounter) : (++rootCounter);
+      var startIso = s.start || s.startIso;
+      var rawLabel = s.workspaceLabel || s.label || '';
       return {
         id: s.id || ('s-' + idx),
-        parentId: s.parentSessionId || s.parentId || null,
+        parentId: parentId,
         modelId: s.primaryModel || s.modelId || (models[0] && models[0].id) || 'claude-opus-5-5',
-        label: s.workspaceLabel || s.label || ('Session ' + (idx + 1)),
-        startIso: s.start || s.startIso,
+        label: rawLabel || ('Session ' + seq),
+        displayLabel: cleanSessionLabel(rawLabel, !!parentId, seq, startIso),
+        startIso: startIso,
         endIso: s.end || s.endIso,
         tokens: s.totalTokens || s.tokens || 0,
         equivalentUsd: s.costUSD || s.equivalentUsd || 0,
@@ -256,7 +288,7 @@
       return {
         ts: m.timestamp || m.ts,
         type: (m.type === 'pr_merged' || m.type === 'pr') ? 'pr' : 'commit',
-        ref: m.prNumber ? ('#' + m.prNumber) : (m.hash || m.ref || ''),
+        ref: m.prNumber ? ('#' + m.prNumber) : (m.hash || m.ref || '').slice(0, 7),
         title: m.label || m.title || '',
         author: m.contributorId || m.author || 'team'
       };
@@ -366,89 +398,131 @@
           var osc = ac.createOscillator(), gain = ac.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(1180, now);
-          osc.frequency.exponentialRampToValueAtTime(320, now + 0.028);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.026);
           gain.gain.setValueAtTime(0.05, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
           osc.connect(gain); gain.connect(audioCtxRef.output);
-          osc.start(now); osc.stop(now + 0.036);
+          osc.start(now); osc.stop(now + 0.034);
         } catch (e) { /* audio unavailable */ }
       }
 
       root.innerHTML =
         '<div class="st-bg-ascii" aria-hidden="true"></div>' +
+        '<div class="st-vignette" aria-hidden="true"></div>' +
+        '<div class="st-frame-hairline" aria-hidden="true"></div>' +
+        '<header class="st-topbar">' +
+          '<span class="st-sprint-dates"></span>' +
+          '<button type="button" class="st-pill-btn st-pill-btn--gold st-data-btn" aria-pressed="false">Data: Live</button>' +
+          '<button type="button" class="st-pill-btn st-sound-btn" aria-pressed="false">Sound: Off</button>' +
+        '</header>' +
+        '<nav class="st-index-rail" aria-label="Exhibits">' +
+          '<button type="button" class="st-index-btn is-active" data-target="ex-1"><span class="st-index-tick"></span><span class="st-index-num">01</span><span class="st-index-name">Scale</span></button>' +
+          '<button type="button" class="st-index-btn" data-target="ex-2"><span class="st-index-tick"></span><span class="st-index-num">02</span><span class="st-index-name">Hive Mind</span></button>' +
+          '<button type="button" class="st-index-btn" data-target="ex-3"><span class="st-index-tick"></span><span class="st-index-num">03</span><span class="st-index-name">Actions</span></button>' +
+          '<button type="button" class="st-index-btn" data-target="ex-4"><span class="st-index-tick"></span><span class="st-index-num">04</span><span class="st-index-name">Codebase</span></button>' +
+          '<button type="button" class="st-index-btn" data-target="ex-5"><span class="st-index-tick"></span><span class="st-index-num">05</span><span class="st-index-name">Credits</span></button>' +
+        '</nav>' +
         '<div class="st-scroll">' +
-          '<div class="st-shell">' +
-            '<aside class="st-rail" aria-label="Telemetry index and readouts">' +
-              '<div class="st-rail-top">' +
-                '<div class="st-brand"><span class="st-brand-name">Workshop Telemetry</span><span class="st-brand-tag">2026</span></div>' +
-                '<nav class="st-chapters" aria-label="Exhibits">' +
-                  '<button type="button" class="st-chapter-btn is-active" data-target="ex-1"><span class="st-chapter-num">01</span><span class="st-chap-label">Scale</span></button>' +
-                  '<button type="button" class="st-chapter-btn" data-target="ex-2"><span class="st-chapter-num">02</span><span class="st-chap-label">Hive Mind</span></button>' +
-                  '<button type="button" class="st-chapter-btn" data-target="ex-3"><span class="st-chapter-num">03</span><span class="st-chap-label">Actions</span></button>' +
-                  '<button type="button" class="st-chapter-btn" data-target="ex-4"><span class="st-chapter-num">04</span><span class="st-chap-label">Codebase</span></button>' +
-                  '<button type="button" class="st-chapter-btn" data-target="ex-5"><span class="st-chapter-num">05</span><span class="st-chap-label">Credits</span></button>' +
-                '</nav>' +
-                '<div class="st-rail-readout"></div>' +
-              '</div>' +
-              '<div class="st-rail-foot">' +
-                '<span class="st-sprint-dates"></span>' +
-                '<div class="st-rail-controls">' +
-                  '<button type="button" class="st-data-btn" aria-pressed="false">Data: Live</button>' +
-                  '<button type="button" class="st-sound-btn" aria-pressed="false">Sound: Off</button>' +
+          '<main class="st-stage">' +
+            '<section id="ex-1" class="st-exhibit st-exhibit--scale" data-exhibit="1">' +
+              '<div class="st-hero-spread">' +
+                '<header class="st-exhibit-head is-revealed">' +
+                  '<p class="st-eyebrow">01 / Workshop Telemetry</p>' +
+                  '<h1 class="st-title">Built in one weekend</h1>' +
+                  '<p class="st-subtitle">Active sprint hours across parallel AI agents and total tokens processed, with overnight idle gaps cleanly collapsed.</p>' +
+                '</header>' +
+                '<div class="st-hero-numeral-wrap">' +
+                  '<div class="st-hero-numeral">0</div>' +
+                  '<div class="st-hero-numeral-caption">Total Tokens Processed</div>' +
                 '</div>' +
               '</div>' +
-            '</aside>' +
-            '<main class="st-stage">' +
-              '<section id="ex-1" class="st-exhibit st-exhibit--scale" data-exhibit="1">' +
-                '<header class="st-exhibit-head"><p class="st-eyebrow">01 · The Scale</p><h1 class="st-title">Built in one weekend</h1><p class="st-subtitle">Active sprint hours across parallel AI agents and total tokens processed, with overnight idle gaps collapsed.</p></header>' +
-                '<div class="st-scale-metrics"></div>' +
-                '<div class="st-chart-card">' +
-                  '<div class="st-chart-head"><span>Parallel agents &amp; token volume per active hour</span><div class="st-chart-legend"><span><i class="st-legend-dot st-legend-dot--accent"></i>Peak Agents</span><span><i class="st-legend-dot st-legend-dot--slate"></i>Active Agents</span></div></div>' +
-                  '<div class="st-scale-canvas-wrap"><canvas class="st-canvas st-scale-canvas"></canvas></div>' +
-                '</div>' +
-              '</section>' +
-              '<section id="ex-2" class="st-exhibit st-exhibit--swarm" data-exhibit="2">' +
-                '<div class="st-swarm-sticky">' +
-                  '<header class="st-exhibit-head"><p class="st-eyebrow">02 · Parallel Hive Mind</p><h2 class="st-title">One origin, branching outward</h2><p class="st-subtitle">Scroll to grow every agent session and subagent branch out from the sprint origin across compressed active time.</p></header>' +
-                  '<div class="st-swarm-stage">' +
-                    '<div class="st-chart-head"><span>Session &amp; subagent branch tree</span><span class="st-swarm-filter-status">All models</span></div>' +
-                    '<div class="st-swarm-canvas-wrap"><canvas class="st-canvas st-swarm-canvas"></canvas></div>' +
+              '<div class="st-ledger-strip st-scale-ledger"></div>' +
+              '<div class="st-viz-open">' +
+                '<div class="st-viz-meta">' +
+                  '<span>LED Swarm Matrix · Parallel Agents &amp; Token Contour per Active Hour</span>' +
+                  '<div class="st-viz-legend">' +
+                    '<span><i class="st-legend-dot st-legend-dot--gold"></i>Peak Swarm</span>' +
+                    '<span><i class="st-legend-dot st-legend-dot--accent"></i>Active Agents</span>' +
+                    '<span><i class="st-legend-dot st-legend-dot--ink"></i>Token Contour</span>' +
                   '</div>' +
                 '</div>' +
-              '</section>' +
-              '<section id="ex-3" class="st-exhibit st-exhibit--engine" data-exhibit="3">' +
-                '<header class="st-exhibit-head"><p class="st-eyebrow">03 · Autonomous Engine</p><h2 class="st-title">Every autonomous action</h2><p class="st-subtitle">Raw operation counts across file reads, edits, test runs, git operations, browser checks, and spawned subagents.</p></header>' +
-                '<div class="st-engine-card">' +
-                  '<div class="st-engine-hero"><div><div class="st-engine-total"></div><div class="st-engine-total-label">Total autonomous tool calls across the sprint</div></div></div>' +
-                  '<div class="st-engine-rows"></div>' +
-                  '<div class="st-slats-ribbon"><div class="st-slats-layer"></div><span class="st-slats-hint">Move cursor across the signal ribbon</span></div>' +
+                '<div class="st-scale-canvas-wrap"><canvas class="st-canvas st-scale-canvas"></canvas></div>' +
+              '</div>' +
+            '</section>' +
+            '<section id="ex-2" class="st-exhibit st-exhibit--swarm" data-exhibit="2">' +
+              '<div class="st-swarm-sticky">' +
+                '<div class="st-swarm-top">' +
+                  '<header class="st-exhibit-head">' +
+                    '<p class="st-eyebrow">02 / Parallel Hive Mind</p>' +
+                    '<h2 class="st-title">One origin, branching outward</h2>' +
+                    '<p class="st-subtitle">Scroll to grow the neural dendrogram from a single origin into model trunks, root sessions, and subagent twigs.</p>' +
+                  '</header>' +
+                  '<div class="st-roster-bar"></div>' +
                 '</div>' +
-              '</section>' +
-              '<section id="ex-4" class="st-exhibit st-exhibit--codebase" data-exhibit="4">' +
-                '<div class="st-codebase-top">' +
-                  '<header class="st-exhibit-head"><p class="st-eyebrow">04 · The Codebase</p><h2 class="st-title">Creation and architecture</h2><p class="st-subtitle">Per-commit code additions, deletions, and source file hotspots across the repository.</p></header>' +
-                  '<div class="st-beat-tabs"></div>' +
-                '</div>' +
-                '<div class="st-codebase-stats"></div>' +
-                '<div class="st-codebase-stage">' +
-                  '<div class="st-beat st-beat--river is-active">' +
-                    '<div class="st-chart-head"><span>Commit additions, deletions &amp; net surviving lines</span><div class="st-chart-legend"><span><i class="st-legend-dot st-legend-dot--teal"></i>Added</span><span><i class="st-legend-dot st-legend-dot--coral"></i>Deleted</span><span><i class="st-legend-dot st-legend-dot--accent"></i>Net lines</span></div></div>' +
-                    '<div class="st-river-wrap"><canvas class="st-canvas st-river-canvas"></canvas></div>' +
+                '<div class="st-swarm-canvas-wrap"><canvas class="st-canvas st-swarm-canvas"></canvas></div>' +
+              '</div>' +
+            '</section>' +
+            '<section id="ex-3" class="st-exhibit st-exhibit--engine" data-exhibit="3">' +
+              '<header class="st-exhibit-head">' +
+                '<p class="st-eyebrow">03 / Autonomous Engine</p>' +
+                '<h2 class="st-title">Every autonomous action</h2>' +
+                '<p class="st-subtitle">Raw operation counts rendered directly as a 240-slat proportional optical matrix — hover any row or slat to spotlight its exact share.</p>' +
+              '</header>' +
+              '<div class="st-engine-grid">' +
+                '<div class="st-engine-left">' +
+                  '<div class="st-engine-total-block">' +
+                    '<div class="st-engine-total">0</div>' +
+                    '<div class="st-engine-total-label">Total autonomous tool calls</div>' +
                   '</div>' +
-                  '<div class="st-beat st-beat--tree">' +
-                    '<div class="st-treemap-toolbar"><div class="st-breadcrumbs"></div><div class="st-tree-actions"></div></div>' +
-                    '<div class="st-tree-split"><div class="st-treemap-canvas"></div><div class="st-tree-table"></div></div>' +
-                  '</div>' +
+                  '<div class="st-engine-ledger"></div>' +
                 '</div>' +
-              '</section>' +
-              '<section id="ex-5" class="st-exhibit st-exhibit--credits" data-exhibit="5">' +
-                '<header class="st-exhibit-head"><p class="st-eyebrow">05 · Credits</p><h2 class="st-title">The humans behind it</h2><p class="st-subtitle">Directed, reviewed, and shipped by the team behind Santa\'s Workplace.</p></header>' +
-                '<div class="st-poster-roll"></div>' +
-                '<div class="st-spiral" aria-label="Interactive sprint highlight plates"></div>' +
-                '<footer class="st-colophon"></footer>' +
-              '</section>' +
-            '</main>' +
-          '</div>' +
+                '<div class="st-engine-right">' +
+                  '<div class="st-viz-meta"><span>240-Slat Optical Unit Matrix</span><span class="st-slat-unit-ratio"></span></div>' +
+                  '<div class="st-slat-matrix-wrap"><canvas class="st-canvas st-slat-canvas"></canvas></div>' +
+                  '<div class="st-slat-caption"><span>Hover slats or rows to isolate operation type</span><span>20 × 12 proportional array</span></div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+            '<section id="ex-4" class="st-exhibit st-exhibit--codebase" data-exhibit="4">' +
+              '<div class="st-codebase-top">' +
+                '<header class="st-exhibit-head">' +
+                  '<p class="st-eyebrow">04 / The Codebase</p>' +
+                  '<h2 class="st-title">Creation and architecture</h2>' +
+                  '<p class="st-subtitle">Hairline architectural commit skyline and proportional directory ledger with iteration edit-heat pips.</p>' +
+                '</header>' +
+                '<div class="st-beat-tabs"></div>' +
+              '</div>' +
+              '<div class="st-ledger-strip st-ledger-strip--5 st-codebase-ledger"></div>' +
+              '<div class="st-codebase-stage">' +
+                '<div class="st-beat st-beat--skyline is-active">' +
+                  '<div class="st-viz-meta">' +
+                    '<span>Commit Skyline · +Added Stems, -Deleted Ticks &amp; Cumulative Net Contour</span>' +
+                    '<div class="st-viz-legend">' +
+                      '<span><i class="st-legend-dot st-legend-dot--teal"></i>Added</span>' +
+                      '<span><i class="st-legend-dot st-legend-dot--coral"></i>Deleted</span>' +
+                      '<span><i class="st-legend-dot st-legend-dot--accent"></i>Net Contour</span>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="st-skyline-wrap"><canvas class="st-canvas st-skyline-canvas"></canvas></div>' +
+                '</div>' +
+                '<div class="st-beat st-beat--blueprint">' +
+                  '<div class="st-bp-toolbar"><div class="st-bp-filters"></div><div class="st-bp-actions"></div></div>' +
+                  '<div class="st-strata-beam" role="group" aria-label="Proportional directory size breakdown"></div>' +
+                  '<div class="st-file-ledger" role="list" aria-label="Source file ledger"></div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+            '<section id="ex-5" class="st-exhibit st-exhibit--credits" data-exhibit="5">' +
+              '<header class="st-exhibit-head">' +
+                '<p class="st-eyebrow">05 / Credits</p>' +
+                '<h2 class="st-title">The humans behind it</h2>' +
+                '<p class="st-subtitle">Directed, reviewed, and shipped by the team behind Santa\'s Workplace.</p>' +
+              '</header>' +
+              '<div class="st-credits-roll"></div>' +
+              '<div class="st-spiral" aria-label="Interactive sprint highlight plates"></div>' +
+              '<footer class="st-colophon"></footer>' +
+            '</section>' +
+          '</main>' +
         '</div>' +
         '<div class="st-tooltip" role="status" aria-live="polite"></div>';
 
@@ -491,9 +565,14 @@
         var useMock = !liveRaw;
         var liveData = normalizeTelemetry(liveRaw);
 
-        root.querySelectorAll('.st-chapter-btn').forEach(function (btn) {
-          var lbl = btn.querySelector('.st-chap-label');
-          if (lbl) lbl.replaceWith(comp.createRollingLabel(lbl.textContent));
+        // Wire floating vertical chapter index with rolling labels
+        root.querySelectorAll('.st-index-btn').forEach(function (btn) {
+          var lbl = btn.querySelector('.st-index-name');
+          if (lbl) {
+            var roll = comp.createRollingLabel(lbl.textContent);
+            lbl.textContent = '';
+            lbl.appendChild(roll);
+          }
           ctx.on(btn, 'click', function () {
             var target = root.querySelector('#' + btn.dataset.target);
             if (target) {
@@ -507,9 +586,8 @@
           comp.mountRevealHeading(head, ctx);
         });
 
-        // Full-viewport continuous GradientASCII background & calm MicroSlats ribbon
+        // Full-viewport vivid GradientASCII background (scroll-morphed across all 5 exhibits)
         var asciiApi = comp.createGradientASCII(root.querySelector('.st-bg-ascii'), ctx);
-        var slatsApi = comp.createMicroSlats(root.querySelector('.st-slats-layer'), ctx);
         asciiApi.setWeather(ctx.state.get('world.weather') || 'clear');
         ctx.state.watch('world.weather', function (w) { asciiApi.setWeather(w || 'clear'); });
 
@@ -523,252 +601,229 @@
 
           root.querySelector('.st-sprint-dates').textContent = data.credits.colophon.sprintRangeLabel;
 
-          // Side-rail readouts
-          var railHost = root.querySelector('.st-rail-readout');
-          function kvHtml(k, v, cls) {
-            return '<div class="st-kv"><span class="st-kv-k">' + k + '</span><span class="st-kv-v ' + (cls || '') + '">' + v + '</span></div>';
-          }
-          railHost.innerHTML =
-            '<div class="st-rail-panel is-active" data-rail="1">' +
-              '<div class="st-rail-section-label">Scale summary</div>' +
-              '<div class="st-kv-list">' +
-                kvHtml('Tokens processed', fmtCompact(data.scale.totalTokens), 'st-kv-v--accent') +
-                kvHtml('API value equiv', fmtUsd(data.scale.equivalentApiValueUsd)) +
-                kvHtml('Agent compute', data.scale.agentComputeHours.toFixed(1) + ' hrs') +
-                kvHtml('Lines written', fmtInt(data.scale.totalLinesWritten)) +
-                kvHtml('Peak parallel', String(data.scale.peakParallelAgents)) +
-              '</div>' +
-            '</div>' +
-            '<div class="st-rail-panel" data-rail="2">' +
-              '<div class="st-rail-section-label">Swarm &amp; model roster</div>' +
-              '<div class="st-kv-list">' +
-                kvHtml('Agent compute', data.swarm.agentComputeHours.toFixed(1) + ' hrs', 'st-kv-v--accent') +
-                kvHtml('Calendar span', data.swarm.calendarHours.toFixed(1) + ' hrs') +
-                kvHtml('Max simultaneous', String(data.swarm.maxSimultaneousAgents)) +
-              '</div>' +
-              '<div class="st-rail-section-label">Filter by model</div>' +
-              '<div class="st-roster"></div>' +
-            '</div>' +
-            '<div class="st-rail-panel" data-rail="3">' +
-              '<div class="st-rail-section-label">Autonomous actions</div>' +
-              '<div class="st-kv-list">' +
-                kvHtml('Total actions', fmtInt(data.engine.totalAutonomousActions), 'st-kv-v--accent') +
-                kvHtml('Files read', fmtInt(data.engine.filesRead)) +
-                kvHtml('Files edited', fmtInt(data.engine.filesEdited)) +
-                kvHtml('Terminal &amp; tests', fmtInt(data.engine.terminalAndTestCommands)) +
-                kvHtml('Subagents', fmtInt(data.engine.subagentsSpawned)) +
-              '</div>' +
-            '</div>' +
-            '<div class="st-rail-panel" data-rail="4">' +
-              '<div class="st-rail-section-label">Codebase</div>' +
-              '<div class="st-kv-list">' +
-                kvHtml('Lines added', '+' + fmtInt(data.codebase.linesAdded), 'st-kv-v--accent') +
-                kvHtml('Lines deleted', '-' + fmtInt(data.codebase.linesDeleted)) +
-                kvHtml('Net surviving', fmtInt(data.codebase.netSurvivingLines)) +
-                kvHtml('Files / Commits', fmtInt(data.codebase.totalFiles) + ' / ' + fmtInt(data.codebase.totalCommits)) +
-                kvHtml('Most iterated', data.codebase.mostRewrittenFile.path) +
-              '</div>' +
-            '</div>' +
-            '<div class="st-rail-panel" data-rail="5">' +
-              '<div class="st-rail-section-label">Credits</div>' +
-              '<div class="st-kv-list">' +
-                kvHtml('Humans', String(data.credits.humans.length)) +
-                kvHtml('Models used', String(data.credits.colophon.models.length), 'st-kv-v--accent') +
-              '</div>' +
-            '</div>';
+          // Exhibit 1: Colossal Hero Numeral + Borderless 4-Cell Hairline Ledger + LED Matrix
+          var heroNumEl = root.querySelector('.st-hero-numeral');
+          var ledgerEl = root.querySelector('.st-scale-ledger');
+          ledgerEl.innerHTML = '';
 
-          // Exhibit 1: 5 Headline Stats + Static Swarm Overview Chart
-          var metricsEl = root.querySelector('.st-scale-metrics');
-          metricsEl.innerHTML = '';
-          var bigSpecs = [
-            { label: 'Tokens processed', target: data.scale.totalTokens, fmt: fmtCompact, accent: true },
-            { label: 'Equivalent API value', target: data.scale.equivalentApiValueUsd, fmt: fmtUsd, accent: false },
-            { label: 'Agent compute hours', target: data.scale.agentComputeHours, fmt: function (v) { return v.toFixed(1) + 'h'; }, accent: false },
-            { label: 'Lines written', target: data.scale.totalLinesWritten, fmt: fmtInt, accent: false },
-            { label: 'Peak parallel agents', target: data.scale.peakParallelAgents, fmt: fmtInt, accent: true }
+          var scaleSpecs = [
+            { key: 'Equivalent API value', target: data.scale.equivalentApiValueUsd, fmt: fmtUsd, cls: '' },
+            { key: 'Agent compute hours', target: data.scale.agentComputeHours, fmt: function (v) { return v.toFixed(1) + ' hrs'; }, cls: '' },
+            { key: 'Lines written', target: data.scale.totalLinesWritten, fmt: fmtInt, cls: 'st-ledger-val--accent' },
+            { key: 'Peak parallel agents', target: data.scale.peakParallelAgents, fmt: fmtInt, cls: 'st-ledger-val--gold' }
           ];
-          var valEls = bigSpecs.map(function (sp) {
-            var box = document.createElement('div');
-            box.className = 'st-big-metric';
+          var valEls = scaleSpecs.map(function (sp) {
+            var cell = document.createElement('div');
+            cell.className = 'st-ledger-cell';
             var v = document.createElement('div');
-            v.className = 'st-big-val' + (sp.accent ? ' st-big-val--accent' : '');
+            v.className = 'st-ledger-val ' + sp.cls;
             v.textContent = sctx.env.reducedMotion ? sp.fmt(sp.target) : sp.fmt(0);
-            var l = document.createElement('div');
-            l.className = 'st-big-label';
-            l.textContent = sp.label;
-            box.appendChild(v); box.appendChild(l);
-            metricsEl.appendChild(box);
+            var k = document.createElement('div');
+            k.className = 'st-ledger-key';
+            k.textContent = sp.key;
+            cell.appendChild(v); cell.appendChild(k);
+            ledgerEl.appendChild(cell);
             return v;
           });
-          if (!sctx.env.reducedMotion) {
+
+          if (sctx.env.reducedMotion) {
+            heroNumEl.textContent = fmtCompact(data.scale.totalTokens);
+          } else {
             var countClock = 0;
-            var stopCount = sctx.frame(function (dt) {
-              countClock += Math.max(0.008, dt);
-              var p = Math.max(0, Math.min(1, countClock / 0.75));
+            var stopCount = sctx.frame(function (rawDt) {
+              countClock += clamp(rawDt, 0.008, 0.05);
+              var p = clamp(countClock / 0.78, 0, 1);
               var ease = 1 - Math.pow(1 - p, 3);
-              bigSpecs.forEach(function (sp, idx) { valEls[idx].textContent = sp.fmt(sp.target * ease); });
+              heroNumEl.textContent = fmtCompact(data.scale.totalTokens * ease);
+              scaleSpecs.forEach(function (sp, idx) { valEls[idx].textContent = sp.fmt(sp.target * ease); });
               if (p >= 1) stopCount();
             });
           }
-          charts.mountSwarmOverviewChart(root.querySelector('.st-scale-canvas'), tooltipEl, sctx, data);
 
-          // Exhibit 2: Branching Hive Mind Tree + Model Roster Filter
-          var hiveApi = charts.mountHiveMindTree(root.querySelector('.st-swarm-canvas'), tooltipEl, sctx, data);
-          var rosterEl = root.querySelector('.st-roster');
-          var filterStatus = root.querySelector('.st-swarm-filter-status');
+          charts.mountSwarmMatrixChart(root.querySelector('.st-scale-canvas'), tooltipEl, sctx, data);
+
+          // Exhibit 2: Non-Crossing 3-Tier Organic Dendrogram Brain Map + Inline Model Chips
+          var brainApi = charts.mountBrainMap(root.querySelector('.st-swarm-canvas'), tooltipEl, sctx, data);
+          var rosterBar = root.querySelector('.st-roster-bar');
+          rosterBar.innerHTML = '';
           var selectedModelId = null;
 
-          function syncRosterFilter(hoverId) {
+          function syncModelFilter(hoverId) {
             var activeId = hoverId || selectedModelId;
-            hiveApi.setModelFilter(activeId);
-            rosterEl.querySelectorAll('.st-roster-item').forEach(function (row) {
-              var id = row.dataset.modelId;
-              row.classList.toggle('is-selected', selectedModelId === id);
-              row.classList.toggle('is-dimmed', !!activeId && activeId !== id);
+            brainApi.setModelFilter(activeId);
+            rosterBar.querySelectorAll('.st-roster-chip').forEach(function (chip) {
+              var id = chip.dataset.modelId;
+              chip.classList.toggle('is-selected', selectedModelId === id);
+              chip.classList.toggle('is-dimmed', !!activeId && activeId !== id);
             });
-            var found = data.swarm.models.find(function (m) { return m.id === activeId; });
-            filterStatus.textContent = found ? ('Focused: ' + found.name) : 'All models';
           }
 
           data.swarm.models.forEach(function (m) {
-            var btn = document.createElement('button');
-            btn.type = 'button'; btn.className = 'st-roster-item'; btn.dataset.modelId = m.id;
-            var sw = document.createElement('span'); sw.className = 'st-roster-swatch st-swatch--' + m.colorSlot;
+            var chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'st-roster-chip';
+            chip.dataset.modelId = m.id;
+            var sw = document.createElement('span');
+            sw.className = 'st-swatch st-swatch--' + m.colorSlot;
             var roll = comp.createRollingLabel(m.name);
-            var meta = document.createElement('span'); meta.className = 'st-roster-meta';
-            meta.textContent = m.sharePct.toFixed(0) + '%';
-            btn.appendChild(sw); btn.appendChild(roll); btn.appendChild(meta);
-            sctx.on(btn, 'mouseenter', function () { syncRosterFilter(m.id); });
-            sctx.on(btn, 'mouseleave', function () { syncRosterFilter(null); });
-            sctx.on(btn, 'click', function () {
+            var pct = document.createElement('span');
+            pct.className = 'st-roster-pct';
+            pct.textContent = m.sharePct.toFixed(0) + '%';
+            chip.appendChild(sw); chip.appendChild(roll); chip.appendChild(pct);
+            sctx.on(chip, 'mouseenter', function () { syncModelFilter(m.id); });
+            sctx.on(chip, 'mouseleave', function () { syncModelFilter(null); });
+            sctx.on(chip, 'click', function () {
               selectedModelId = selectedModelId === m.id ? null : m.id;
-              playClickSound(); syncRosterFilter(null);
+              playClickSound();
+              syncModelFilter(null);
             });
-            rosterEl.appendChild(btn);
+            rosterBar.appendChild(chip);
           });
 
-          // Exhibit 3: Raw Autonomous Action Stats + Integrated MicroSlats Ribbon
+          // Exhibit 3: Raw Operation Ledger + Bi-Directional 240-Slat Optical Unit Matrix
           root.querySelector('.st-engine-total').textContent = fmtInt(data.engine.totalAutonomousActions);
-          var rowsEl = root.querySelector('.st-engine-rows');
-          rowsEl.innerHTML = '';
-          var actionCats = [
-            { label: 'Terminal & test runs', val: data.engine.terminalAndTestCommands },
-            { label: 'Files edited', val: data.engine.filesEdited },
-            { label: 'Files read & searched', val: data.engine.filesRead },
-            { label: 'Git operations', val: data.engine.gitOps },
-            { label: 'Subagents spawned', val: data.engine.subagentsSpawned },
-            { label: 'Browser checks', val: data.engine.browserChecks }
-          ].filter(function (c) { return c.val > 0; }).sort(function (a, b) { return b.val - a.val; });
+          root.querySelector('.st-slat-unit-ratio').textContent = '1 slat ≈ ' + (data.engine.totalAutonomousActions / 240).toFixed(1) + ' ops';
 
-          var maxAction = Math.max(1, actionCats[0] ? actionCats[0].val : 1);
+          var actionCats = [
+            { label: 'Terminal & test runs', val: data.engine.terminalAndTestCommands, colorSlot: 'cyan' },
+            { label: 'Files edited', val: data.engine.filesEdited, colorSlot: 'teal' },
+            { label: 'Files read & searched', val: data.engine.filesRead, colorSlot: 'gold' },
+            { label: 'Git operations', val: data.engine.gitOps, colorSlot: 'slate' },
+            { label: 'Subagents spawned', val: data.engine.subagentsSpawned, colorSlot: 'coral' },
+            { label: 'Browser checks', val: data.engine.browserChecks, colorSlot: 'silver' }
+          ].filter(function (c) { return c.val > 0; });
+          var catSum = actionCats.reduce(function (s, c) { return s + c.val; }, 0);
+          var otherOps = Math.max(0, (data.engine.totalAutonomousActions || 0) - catSum);
+          if (otherOps > 0) actionCats.push({ label: 'Other tool calls', val: otherOps, colorSlot: 'silver' });
+          actionCats.sort(function (a, b) { return b.val - a.val; });
+
+          var engineLedger = root.querySelector('.st-engine-ledger');
+          engineLedger.innerHTML = '';
           var totAction = Math.max(1, data.engine.totalAutonomousActions);
-          actionCats.forEach(function (cat, idx) {
-            var row = document.createElement('div');
-            row.className = 'st-engine-row' + (idx === 0 ? ' is-top' : '');
-            var pctFill = Math.round((cat.val / maxAction) * 100);
-            var pctShare = ((cat.val / totAction) * 100).toFixed(1) + '%';
-            row.innerHTML =
-              '<span class="st-engine-name"></span>' +
-              '<div class="st-engine-bar-track"><div class="st-engine-bar-fill" style="width:' + pctFill + '%"></div></div>' +
-              '<span class="st-engine-val">' + fmtInt(cat.val) + '</span>' +
-              '<span class="st-engine-pct">' + pctShare + '</span>';
-            row.children[0].textContent = cat.label;
-            sctx.on(row, 'mouseenter', function () {
-              slatsApi.pulseBurst((idx + 0.5) / actionCats.length, 1.1);
+          var rowEls = [];
+
+          function highlightActionCat(idx) {
+            rowEls.forEach(function (el, i) {
+              el.classList.toggle('is-focused', idx === i);
+              el.classList.toggle('is-dimmed', idx !== -1 && idx !== i);
             });
-            rowsEl.appendChild(row);
-          });
-          rowsEl.classList.remove('is-revealed');
-          if (sctx.env.reducedMotion) {
-            rowsEl.classList.add('is-revealed');
-          } else {
-            var eio = new IntersectionObserver(function (entries) {
-              if (entries.some(function (e) { return e.isIntersecting; })) {
-                rowsEl.classList.add('is-revealed'); eio.disconnect();
-              }
-            }, { threshold: 0.15 });
-            eio.observe(rowsEl);
-            sctx.cleanup(function () { eio.disconnect(); });
           }
 
-          // Exhibit 4: Raw Codebase Stats + Commit Waterfall + Ink Treemap
-          var cbStatsEl = root.querySelector('.st-codebase-stats');
-          cbStatsEl.innerHTML = '';
-          [
-            { label: 'Lines added', val: '+' + fmtInt(data.codebase.linesAdded), accent: true },
-            { label: 'Lines deleted', val: '-' + fmtInt(data.codebase.linesDeleted), accent: false },
-            { label: 'Net surviving', val: fmtInt(data.codebase.netSurvivingLines), accent: false },
-            { label: 'Files / Commits', val: fmtInt(data.codebase.totalFiles) + ' / ' + fmtInt(data.codebase.totalCommits), accent: false },
-            { label: 'Most iterated (' + data.codebase.mostRewrittenFile.edits + 'x)', val: data.codebase.mostRewrittenFile.path.split('/').pop(), accent: true }
-          ].forEach(function (sp) {
-            var box = document.createElement('div');
-            box.className = 'st-big-metric';
-            box.innerHTML = '<div class="st-big-val' + (sp.accent ? ' st-big-val--accent' : '') + '"></div><div class="st-big-label"></div>';
-            box.children[0].textContent = sp.val;
-            box.children[1].textContent = sp.label;
-            cbStatsEl.appendChild(box);
+          var slatApi = charts.mountActionSlatMatrix(
+            root.querySelector('.st-slat-canvas'),
+            tooltipEl,
+            sctx,
+            actionCats,
+            totAction,
+            highlightActionCat
+          );
+
+          actionCats.forEach(function (cat, idx) {
+            var row = document.createElement('div');
+            row.className = 'st-engine-row';
+            var pctShare = ((cat.val / totAction) * 100).toFixed(1) + '%';
+            row.innerHTML =
+              '<span class="st-swatch st-swatch--' + cat.colorSlot + '"></span>' +
+              '<span class="st-engine-name"></span>' +
+              '<span class="st-engine-val">' + fmtInt(cat.val) + '</span>' +
+              '<span class="st-engine-pct">' + pctShare + '</span>';
+            row.children[1].textContent = cat.label;
+            sctx.on(row, 'mouseenter', function () {
+              highlightActionCat(idx);
+              slatApi.setFocus(idx);
+            });
+            sctx.on(row, 'mouseleave', function () {
+              highlightActionCat(-1);
+              slatApi.setFocus(-1);
+            });
+            engineLedger.appendChild(row);
+            rowEls.push(row);
           });
 
-          charts.mountCommitWaterfall(root.querySelector('.st-river-canvas'), tooltipEl, sctx, data);
-          var treeApi = charts.mountRepoTreemap(
-            root.querySelector('.st-treemap-canvas'),
-            root.querySelector('.st-breadcrumbs'),
-            root.querySelector('.st-tree-table'),
+          // Exhibit 4: Borderless 5-Cell Codebase Ledger + Commit Skyline + Directory Blueprint
+          var cbLedger = root.querySelector('.st-codebase-ledger');
+          cbLedger.innerHTML = '';
+          [
+            { key: 'Lines added', val: '+' + fmtInt(data.codebase.linesAdded), cls: 'st-ledger-val--accent' },
+            { key: 'Lines deleted', val: '-' + fmtInt(data.codebase.linesDeleted), cls: '' },
+            { key: 'Net surviving', val: fmtInt(data.codebase.netSurvivingLines), cls: '' },
+            { key: 'Files / Commits', val: fmtInt(data.codebase.totalFiles) + ' / ' + fmtInt(data.codebase.totalCommits), cls: '' },
+            { key: 'Most iterated (' + data.codebase.mostRewrittenFile.edits + '×)', val: data.codebase.mostRewrittenFile.path.split('/').pop(), cls: 'st-ledger-val--gold' }
+          ].forEach(function (sp) {
+            var cell = document.createElement('div');
+            cell.className = 'st-ledger-cell';
+            cell.innerHTML = '<div class="st-ledger-val ' + sp.cls + '"></div><div class="st-ledger-key"></div>';
+            cell.children[0].textContent = sp.val;
+            cell.children[1].textContent = sp.key;
+            cbLedger.appendChild(cell);
+          });
+
+          charts.mountCommitSkyline(root.querySelector('.st-skyline-canvas'), tooltipEl, sctx, data);
+          var bpApi = charts.mountDirectoryBlueprint(
+            root.querySelector('.st-strata-beam'),
+            root.querySelector('.st-bp-filters'),
+            root.querySelector('.st-file-ledger'),
             tooltipEl,
             sctx,
             data,
             playClickSound
           );
 
-          var beatRiverEl = root.querySelector('.st-beat--river');
-          var beatTreeEl = root.querySelector('.st-beat--tree');
+          var beatSkyline = root.querySelector('.st-beat--skyline');
+          var beatBlueprint = root.querySelector('.st-beat--blueprint');
           var beatTabsEl = root.querySelector('.st-beat-tabs');
           beatTabsEl.innerHTML = '';
-          function setBeat(which) {
-            var isTree = which === 'tree';
-            beatRiverEl.classList.toggle('is-active', !isTree);
-            beatTreeEl.classList.toggle('is-active', isTree);
-            btnRiver.classList.toggle('is-active', !isTree);
-            btnTree.classList.toggle('is-active', isTree);
-          }
-          var btnRiver = comp.createInkButton('Commit history', function () { playClickSound(); setBeat('river'); });
-          var btnTree = comp.createInkButton('Repository map', function () { playClickSound(); setBeat('tree'); });
-          btnRiver.classList.add('is-active');
-          beatTabsEl.appendChild(btnRiver);
-          beatTabsEl.appendChild(btnTree);
 
-          var treeActionsEl = root.querySelector('.st-tree-actions');
-          treeActionsEl.innerHTML = '';
+          function setBeat(which) {
+            var isBp = which === 'blueprint';
+            beatSkyline.classList.toggle('is-active', !isBp);
+            beatBlueprint.classList.toggle('is-active', isBp);
+            btnSkyline.classList.toggle('is-active', !isBp);
+            btnBlueprint.classList.toggle('is-active', isBp);
+          }
+          var btnSkyline = comp.createInkButton('Commit skyline', function () { playClickSound(); setBeat('skyline'); });
+          var btnBlueprint = comp.createInkButton('Directory blueprint', function () { playClickSound(); setBeat('blueprint'); });
+          btnSkyline.classList.add('is-active');
+          beatTabsEl.appendChild(btnSkyline);
+          beatTabsEl.appendChild(btnBlueprint);
+
+          var bpActions = root.querySelector('.st-bp-actions');
+          bpActions.innerHTML = '';
+          var sortBtn = comp.createInkButton('Sort: Size', function () {
+            var mode = bpApi.toggleSort();
+            sortBtn.textContent = mode === 'edits' ? 'Sort: Edits' : 'Sort: Size';
+            sortBtn.classList.toggle('is-active', mode === 'edits');
+            playClickSound();
+          });
           var vendorBtn = comp.createInkButton('Include vendor', function () {
-            var hidden = treeApi.toggleVendor();
+            var hidden = bpApi.toggleVendor();
             vendorBtn.textContent = hidden ? 'Include vendor' : 'Hide vendor';
             vendorBtn.classList.toggle('is-active', !hidden);
             playClickSound();
           });
-          treeActionsEl.appendChild(vendorBtn);
+          bpActions.appendChild(sortBtn);
+          bpActions.appendChild(vendorBtn);
 
-          // Exhibit 5: Monumental Humans Credits + InfiniteSpiral Strip + Colophon
-          var rollEl = root.querySelector('.st-poster-roll');
+          // Exhibit 5: Monumental A24 / Keynote Cinema Credits over GradientASCII Eclipse
+          var rollEl = root.querySelector('.st-credits-roll');
           rollEl.innerHTML = '';
           var maxWords = Math.max(1, Math.max.apply(null, data.credits.humans.map(function (h) { return h.humanWordsTyped || 1; })));
           data.credits.humans.forEach(function (h) {
             var row = document.createElement('article');
-            row.className = 'st-human-credit';
-            var initials = String(h.name || 'SW').slice(0, 2).toUpperCase();
-            var barPct = Math.max(8, Math.round((h.humanWordsTyped / maxWords) * 100));
+            row.className = 'st-human-row';
+            var rulePct = Math.max(10, Math.round((h.humanWordsTyped / maxWords) * 100));
             row.innerHTML =
-              '<div class="st-human-monogram">' + initials + '</div>' +
-              '<div class="st-human-info">' +
+              '<div class="st-human-identity">' +
                 '<h3 class="st-human-name"></h3>' +
                 '<p class="st-human-role"></p>' +
-                '<div class="st-human-bar"><div class="st-human-bar-fill" style="width:' + barPct + '%"></div></div>' +
               '</div>' +
               '<div class="st-human-stats">' +
                 '<div><div class="st-human-stat-v">' + fmtInt(h.commits) + '</div><div class="st-human-stat-k">Commits</div></div>' +
                 '<div><div class="st-human-stat-v">' + fmtInt(h.prsMerged) + '</div><div class="st-human-stat-k">PRs merged</div></div>' +
                 '<div><div class="st-human-stat-v">' + fmtInt(h.humanWordsTyped) + '</div><div class="st-human-stat-k">Words directed</div></div>' +
                 '<div><div class="st-human-stat-v">' + h.activeHours.toFixed(1) + 'h</div><div class="st-human-stat-k">Active hours</div></div>' +
-              '</div>';
+              '</div>' +
+              '<div class="st-human-rule" style="width:' + rulePct + '%"></div>';
             row.querySelector('.st-human-name').textContent = h.name;
             row.querySelector('.st-human-role').textContent = h.role;
             rollEl.appendChild(row);
@@ -779,49 +834,61 @@
             { index: '02/06', category: 'Swarm', title: 'Peak parallel', value: String(data.swarm.maxSimultaneousAgents) + ' agents', subline: data.swarm.agentComputeHours.toFixed(1) + 'h compute' },
             { index: '03/06', category: 'Actions', title: 'Autonomous ops', value: fmtInt(data.engine.totalAutonomousActions), subline: fmtInt(data.engine.terminalAndTestCommands) + ' test runs' },
             { index: '04/06', category: 'Codebase', title: 'Net surviving', value: fmtInt(data.codebase.netSurvivingLines) + ' ln', subline: fmtInt(data.codebase.totalFiles) + ' files' },
-            { index: '05/06', category: 'Hotspot', title: 'Most iterated', value: data.codebase.mostRewrittenFile.edits + 'x edits', subline: data.codebase.mostRewrittenFile.path },
+            { index: '05/06', category: 'Hotspot', title: 'Most iterated', value: data.codebase.mostRewrittenFile.edits + '× edits', subline: data.codebase.mostRewrittenFile.path },
             { index: '06/06', category: 'Humans', title: 'Words directed', value: fmtInt(data.credits.humans.reduce(function (s, h) { return s + h.humanWordsTyped; }, 0)), subline: data.credits.colophon.sprintRangeLabel }
           ];
           comp.createInfiniteSpiral(root.querySelector('.st-spiral'), sctx, scrollEl, spiralItems);
 
           var colophonEl = root.querySelector('.st-colophon');
           colophonEl.innerHTML =
-            '<div><div class="st-rail-section-label">AI model roster</div>' +
+            '<div><div class="st-colophon-label">AI Model Roster</div>' +
             '<div class="st-colophon-models">' +
               data.credits.colophon.models.map(function (m) { return '<span>' + m + '</span>'; }).join(' · ') +
             '</div></div>' +
-            '<div class="st-colophon-stamps">' +
-              '<div class="st-wax-seal" aria-hidden="true">SW</div>' +
+            '<div class="st-colophon-mark">' +
+              '<div class="st-monogram" aria-hidden="true">SW</div>' +
               '<div class="st-postmark"><span>Santa\'s Workplace</span><span>' + data.credits.colophon.sprintRangeLabel + '</span></div>' +
             '</div>';
 
-          // Continuous scroll: active chapter + Exhibit 2 Brain Map growth
+          // Continuous Scroll: chapter rail, GradientASCII mood morphing, Exhibit 2 Brain Map growth
           var exhibits = Array.prototype.slice.call(root.querySelectorAll('.st-exhibit'));
-          var chapterBtns = Array.prototype.slice.call(root.querySelectorAll('.st-chapter-btn'));
-          var railPanels = Array.prototype.slice.call(root.querySelectorAll('.st-rail-panel'));
+          var indexBtns = Array.prototype.slice.call(root.querySelectorAll('.st-index-btn'));
 
           function onScroll() {
-            var st = scrollEl.scrollTop;
-            var vh = scrollEl.clientHeight || window.innerHeight;
-            var mid = st + vh * 0.42;
+            var sr = scrollEl.getBoundingClientRect();
+            var vh = sr.height || window.innerHeight;
+            var activeIdx = 0;
 
-            var activeIdx = '1';
-            exhibits.forEach(function (ex) {
-              if (ex.offsetTop < st + vh * 0.92) {
+            exhibits.forEach(function (ex, idx) {
+              var er = ex.getBoundingClientRect();
+              var relTop = er.top - sr.top;
+              if (relTop < vh * 0.96) {
                 var hd = ex.querySelector('.st-exhibit-head');
                 if (hd) hd.classList.add('is-revealed');
               }
-              if (mid >= ex.offsetTop && mid < ex.offsetTop + ex.offsetHeight) activeIdx = ex.dataset.exhibit;
+              if (relTop <= vh * 0.36) activeIdx = idx;
             });
 
-            chapterBtns.forEach(function (b) { b.classList.toggle('is-active', b.dataset.target === 'ex-' + activeIdx); });
-            railPanels.forEach(function (p) { p.classList.toggle('is-active', p.dataset.rail === activeIdx); });
+            indexBtns.forEach(function (b, idx) {
+              b.classList.toggle('is-active', idx === activeIdx);
+            });
 
+            // Smoothly morph GradientASCII shape (0=horizon, 1=pinch, 2=rise, 3=horizon, 4=eclipse)
+            var moodVal = activeIdx;
+            if (activeIdx < exhibits.length - 1) {
+              var curR = exhibits[activeIdx].getBoundingClientRect();
+              var passed = clamp((sr.top - curR.top) / Math.max(1, curR.height), 0, 1);
+              if (passed > 0.65) moodVal = activeIdx + (passed - 0.65) / 0.35;
+            }
+            asciiApi.setScrollMood(moodVal);
+
+            // Exhibit 2 Brain Map smooth growth on scroll
             var ex2 = exhibits[1];
             if (ex2) {
-              var span = Math.max(1, ex2.offsetHeight - vh);
-              var p2 = clamp((st - ex2.offsetTop) / span, 0, 1);
-              hiveApi.setProgress(0.18 + p2 * 0.82);
+              var r2 = ex2.getBoundingClientRect();
+              var span = Math.max(1, r2.height - vh);
+              var p2 = clamp((sr.top - r2.top) / span, 0, 1);
+              brainApi.setProgress(0.22 + p2 * 0.78);
             }
           }
 
