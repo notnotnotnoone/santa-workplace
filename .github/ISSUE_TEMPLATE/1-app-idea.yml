@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         **Stage 1 of 5.** Pitch it in 3-5 paragraphs, as if it had to win the competition on its own.
-        Next the Architect writes a **plan** (as a comment here), then you write the **spec**.
+        Next Daniel writes a **plan** (as a comment here), then you write the **spec**.
         See CONTRIBUTING.md for the full loop.
   - type: input
     id: name

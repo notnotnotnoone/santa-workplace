@@ -1,4 +1,4 @@
-/* core/boot.js: starts the OS. Architect-owned. */
+/* core/boot.js: starts the OS. Daniel-owned. */
 (function () {
   'use strict';
 

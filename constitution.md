@@ -1,8 +1,8 @@
 # Santa's Workplace — Constitution
 
 The law of this repo. Every human and every agent works under it. Distilled from the
-2026-12-04 meta-brainstorm (the Architect keeps the transcript locally in `docs/reference/`, which is not published)
-and the grilling session that followed. Only the Architect amends it.
+2026-12-04 meta-brainstorm (Daniel keeps the transcript locally in `docs/reference/`, which is not published)
+and the grilling session that followed. Only Daniel amends it.
 
 > Working name: **Santa's Workplace**. Public name: TBD.
 
@@ -24,31 +24,31 @@ and the grilling session that followed. Only the Architect amends it.
    browser testing. Never plan around "is this hard to code".
 2. **The real bottlenecks** are the only things worth engineering for:
    - **Taste:** restraint, anti-slop, one cohesive product, not feature soup.
-   - **The game of telephone:** intent lost between the Architect's head, an issue, and parallel agents.
-   - **Cohesion and review speed:** the Architect is the single quality gate.
+   - **The game of telephone:** intent lost between Daniel's head, an issue, and parallel agents.
+   - **Cohesion and review speed:** Daniel is the single quality gate.
    - **Single points of failure:** any app can slip, so nothing load-bearing depends on one person's app.
 3. **Award-worthy beats big.** Design and usability outweigh raw novelty. One polished app beats
    three loud ones. Kill generic AI Christmas slop on sight (purple gradients, emoji, red/green
    gradients, clutter).
 4. **Win the first five seconds.** On load, something moves, reacts, and invites a click. No walls of
    text, no "click to enter" splash.
-5. **Your review attention sets the pace, not hours.** The clock is the Architect's review bandwidth and the team's
+5. **Your review attention sets the pace, not hours.** The clock is Daniel's review bandwidth and the team's
    rate limits, not lines of code.
 
 ## 3. People and roles
 
 | Who | Role |
 | --- | --- |
-| **Architect** (repo owner) | Owns the core, the look, and the roster. **Sole reviewer.** Writes the **plan** for every app, approves or returns every spec, does the final design pass and merges. Works on the desk whenever the review queue is empty. |
+| **Daniel** (repo owner) | Owns the core, the look, and the roster. **Sole reviewer.** Writes the **plan** for every app, approves or returns every spec, does the final design pass and merges. Works on the desk whenever the review queue is empty. |
 | **Jeramy** | Builds apps. Has the most AI capacity, so gets the heaviest apps (3D, simulations, games). |
 | **Gretsky** | Builds apps. |
 | **Kherion** | Builds apps. Starts with self-contained apps that nothing else depends on. |
 
 The team is four people who know each other, so the rules favour trust and speed over bureaucracy: the
-safety net is the check, the preview link, and the Architect's review, not a wall of permissions.
+safety net is the check, the preview link, and Daniel's review, not a wall of permissions.
 Everyone can pitch ideas and write specs (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-**Reject or hijack.** A pull request merges at 100% or not at all. The Architect either leaves a
+**Reject or hijack.** A pull request merges at 100% or not at all. Daniel either leaves a
 precise review comment (the author's agent reads it with `gh` and fixes it) or checks out the branch and
 finishes it personally. Nothing below the bar lands on `main`.
 
@@ -61,12 +61,12 @@ One GitHub issue per app, from pitch to merge. Its **stage label** says where it
 | # | Stage | Who | What happens | Label |
 | --- | --- | --- | --- | --- |
 | 1 | **Idea** | teammate | Files an *App idea*: 3-5 paragraphs, no code. | `stage:idea` |
-| 2 | **Plan** | Architect | Writes the **plan** as a comment: direction, the wow, look and feel, connections, scope. Not a spec. [Template](docs/templates/plan.md). | `stage:plan` |
-| 3 | **Spec** | teammate | Writes the **spec** as a comment, with their agent, from the plan. The Architect approves it or sends it back. [Template](docs/templates/spec.md). | `stage:spec` → `stage:approved` / `stage:changes` |
+| 2 | **Plan** | Daniel | Writes the **plan** as a comment: direction, the wow, look and feel, connections, scope. Not a spec. [Template](docs/templates/plan.md). | `stage:plan` |
+| 3 | **Spec** | teammate | Writes the **spec** as a comment, with their agent, from the plan. Daniel approves it or sends it back. [Template](docs/templates/spec.md). | `stage:spec` → `stage:approved` / `stage:changes` |
 | 4 | **Build** | teammate | A **slot PR** (manifest line, any contract additions, vendor libs), then the **app PR** on `app/<id>`. | `stage:building` |
-| 5 | **Final pass** | Architect | Design sync and polish, possibly taking the branch over, then merge. | `stage:final-pass` |
+| 5 | **Final pass** | Daniel | Design sync and polish, possibly taking the branch over, then merge. | `stage:final-pass` |
 
-Nothing is built before its spec is approved. If a spec keeps bouncing, the Architect may rewrite it.
+Nothing is built before its spec is approved. If a spec keeps bouncing, Daniel may rewrite it.
 
 ### Rules of the flow
 
@@ -85,9 +85,9 @@ Nothing is built before its spec is approved. If a spec keeps bouncing, the Arch
   - add libraries to `vendor/<name>/` as classic or UMD builds, license kept;
   - put core or tooling fixes in a **separate `core/<topic>` PR** that does one thing, never bundled with an app;
   - leave the look (`core/tokens.css`, the desk chrome and its feel), `constitution.md`, `AGENTS.md` and
-    `.github/**` to the Architect, and ask first when in doubt.
+    `.github/**` to Daniel, and ask first when in doubt.
 - **The safety net never moves.** Everything lands through a pull request that passes `npm run check` and is
-  approved by the Architect, who may ask for an out-of-bounds change to be reworked, split, or dropped.
+  approved by Daniel, who may ask for an out-of-bounds change to be reworked, split, or dropped.
 
 ## 5. Technical law
 
@@ -114,7 +114,7 @@ hosted URL.
 - Apps read state, watch state, set **only the keys they own**, emit and listen to declared events,
   all through the `ctx` handed to `mount()`. Anything undeclared logs a `[NOEL]` error and fails
   `npm run check`.
-- **Only the Architect edits the contract**, and **changes only ever add things**: never rename or reshape something an
+- **Only Daniel edits the contract**, and **changes only ever add things**: never rename or reshape something an
   app already uses.
 - Apps never touch other apps' DOM, globals, or storage.
 
@@ -135,16 +135,16 @@ hosted URL.
 - **References** (pick selectively, never all at once): a dark aurora product hero (soft teal curtains,
   restrained glass panels), and print gradients: *Harbor dawn*, *Fuji morning* (contour bands),
   *Tottori dunes* (mezzotint grain), the last three available as `--gradient-*` tokens.
-- **The desk is a first pass.** The Architect develops it over time; apps never depend on its internals.
+- **The desk is a first pass.** Daniel develops it over time; apps never depend on its internals.
 - **The core owns all window chrome:** desk, windows, title bars, launchers, toasts. Apps paint **only
   inside their window's content area**.
 - **The style variable names are frozen; their values are not.** Apps use only the role-named variables in
   `core/tokens.css` (`--surface`, `--ink`, `--accent`, `--font-display`, ...). **No raw colour values in
-  app CSS** (checked). When the Architect restyles the desk, every app picks up the new look for free.
+  app CSS** (checked). When Daniel restyles the desk, every app picks up the new look for free.
 - Canvas and WebGL apps read colours at runtime with `ctx.token('--accent')`.
 - **No emoji in the UI.** Use inline SVG.
 - **21st.dev components** are ported to zero-dependency vanilla HTML/CSS/JS, wired to the style variables, and
-  kept in `core/ui/` (owned by the Architect, reusable by everyone).
+  kept in `core/ui/` (owned by Daniel, reusable by everyone).
 - All CSS in an app is scoped under `.app-<id>` (checked).
 
 ## 7. Phones and the audience
@@ -165,10 +165,10 @@ hosted URL.
   projector sizes, opens every app, and fails on: console errors, uncaught exceptions, `[NOEL]`
   contract violations, any network request, page overflow, cleanup leaks, raw colours or unscoped
   selectors in app CSS, `import`/`export`/`fetch` anywhere. It saves screenshots to `.check/`.
-- **`main` is protected:** changes arrive only through pull requests, need the Architect's approval, and `check` must pass.
+- **`main` is protected:** changes arrive only through pull requests, need Daniel's approval, and `check` must pass.
 - **Every pull request gets a live preview** (`/pr-preview/pr-N/` on GitHub Pages), so a review takes
   ten seconds on a phone.
-- **Feature freeze:** before submission the Architect calls a freeze. After it, only fixes, polish, and testing on a slow
+- **Feature freeze:** before submission Daniel calls a freeze. After it, only fixes, polish, and testing on a slow
   laptop by double-clicking. Anything not merged is dropped from the submission.
 
 ## 9. The stage (top 8)

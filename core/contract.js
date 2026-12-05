@@ -1,5 +1,5 @@
 /*
- * core/contract.js: the ONLY channel between apps. Architect-owned.
+ * core/contract.js: the ONLY channel between apps. Daniel-owned.
  *
  * Every shared state key and every event lives here. Rules:
  *   - Each state key has exactly one `owner` (an app id, or "core"). Only the owner may set it.

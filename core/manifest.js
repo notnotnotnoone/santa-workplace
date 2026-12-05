@@ -1,5 +1,5 @@
 /*
- * core/manifest.js: the app roster. Architect-owned.
+ * core/manifest.js: the app roster. Daniel-owned.
  *
  * The roster grows one app at a time: register the slot here on `main` FIRST,
  * then open the issue. App branches never edit this file.

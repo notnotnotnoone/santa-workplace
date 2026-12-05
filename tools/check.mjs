@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * tools/check.mjs: the quality gate. Architect-owned.
+ * tools/check.mjs: the quality gate. Daniel-owned.
  *
  *   npm run check                 whole OS
  *   npm run check -- --app <id>   one app
@@ -105,7 +105,7 @@ const slotIds = [...manifestSrc.matchAll(/\bid\s*:\s*['"`]([a-z0-9-]+)['"`]/g)].
 for (const id of appIds) {
   if (ONLY && id !== ONLY) continue;
   const dir = path.join(appsDir, id);
-  if (!slotIds.includes(id)) fail(`apps/${id}`, 'has no slot in core/manifest.js. The Architect registers slots on main first');
+  if (!slotIds.includes(id)) fail(`apps/${id}`, 'has no slot in core/manifest.js. Daniel registers slots on main first');
   const js = path.join(dir, 'app.js');
   const css = path.join(dir, 'app.css');
   if (!fs.existsSync(js)) { fail(`apps/${id}`, 'missing app.js'); continue; }

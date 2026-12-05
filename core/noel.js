@@ -1,5 +1,5 @@
 /*
- * core/noel.js: the kernel. Architect-owned.
+ * core/noel.js: the kernel. Daniel-owned.
  *
  * Defines window.NOEL: the contract (declared state + events), the app registry,
  * the app loader, and the per-window `ctx` every app receives in mount().
@@ -114,7 +114,7 @@
   function registerApp(def) {
     if (!def || !def.id) return fail('registerApp() needs an id');
     var slot = slotById[def.id];
-    if (!slot) return fail('app "' + def.id + '" has no slot in core/manifest.js. Ask the Architect to register it');
+    if (!slot) return fail('app "' + def.id + '" has no slot in core/manifest.js. Ask Daniel to register it');
     if (apps[def.id]) return fail('app "' + def.id + '" registered twice');
     if (typeof def.mount !== 'function') return fail('app "' + def.id + '" has no mount(root, ctx)');
     apps[def.id] = def;

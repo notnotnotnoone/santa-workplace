@@ -1,4 +1,4 @@
-## Plan (Architect)
+## Plan (Daniel)
 
 **Verdict:** go / go with changes / not now
 

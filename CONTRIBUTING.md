@@ -13,13 +13,13 @@ understand the loop well enough to point it in the right direction.
 | **`main`** | The official version of the project. What's on `main` is what's live on the website. Nobody edits it directly. |
 | **Branch** | Your own parallel copy of `main` where you build one thing (`app/sleigh-sim`). You can't break anyone else's work on a branch. |
 | **Issue** | A to-do card on GitHub: an app idea, a bug, or a fully specced task. Each has a number (`#12`). |
-| **Pull request (PR)** | "Please merge my branch into `main`." The Architect reviews it, then merges it or asks for changes. |
+| **Pull request (PR)** | "Please merge my branch into `main`." Daniel reviews it, then merges it or asks for changes. |
 
 That's the whole system: **issue → branch → pull request → review → merged to `main` → live.**
 
 ## 2. One-time setup (10 minutes)
 
-1. Make a GitHub account at github.com and send your username to the Architect. You'll get an invite;
+1. Make a GitHub account at github.com and send your username to Daniel. You'll get an invite;
    accept it from the email or from github.com/notifications.
 2. Install **Git** (git-scm.com), **Node.js 22** (nodejs.org), and the **GitHub CLI** (cli.github.com).
 3. Sign in: open a terminal and run `gh auth login`, then choose GitHub.com → HTTPS → log in with a browser.
@@ -44,15 +44,15 @@ it is.
 | # | Stage | Who | What happens |
 | --- | --- | --- | --- |
 | 1 | **Idea** | you | **Issues → New issue → App idea.** 3-5 paragraphs: what it is, the five-second wow, how it feels, how it connects to the desk. No code, no file structure. |
-| 2 | **Plan** | the Architect | Replies on your issue with a **plan**: direction, look and feel, connections, scope. It is not a spec. |
-| 3 | **Spec** | you | You and your agent write the **spec** as a comment, from the plan ([template](docs/templates/spec.md)). Label it `stage:spec`. The Architect approves it (`stage:approved`) or sends it back (`stage:changes`). |
+| 2 | **Plan** | Daniel | Replies on your issue with a **plan**: direction, look and feel, connections, scope. It is not a spec. |
+| 3 | **Spec** | you | You and your agent write the **spec** as a comment, from the plan ([template](docs/templates/spec.md)). Label it `stage:spec`. Daniel approves it (`stage:approved`) or sends it back (`stage:changes`). |
 | 4 | **Build** | you | Only after approval. Slot PR, then the app PR (below). |
-| 5 | **Final pass** | the Architect | Design sync and polish (may take your branch over), then merge. |
+| 5 | **Final pass** | Daniel | Design sync and polish (may take your branch over), then merge. |
 
 Paste this to your agent for stage 3:
 
 > Read AGENTS.md and constitution.md. Then run `gh issue view N --comments` for issue #**N**, read the
-> Architect's plan, and write the spec using docs/templates/spec.md. Post it as a comment with
+> Daniel's plan, and write the spec using docs/templates/spec.md. Post it as a comment with
 > `gh issue comment N`, then add the label `stage:spec`.
 
 If the spec comes back with `stage:changes`, tell your agent: *"Read the new comments on issue #N and
@@ -76,11 +76,11 @@ Then, for each PR:
    Open it on your laptop and your phone and play with it.
 2. **The check runs automatically.** A red ✗ means something broke: click *Details*, or just tell
    your agent *"the check failed on my PR, fix it"*.
-3. **The Architect reviews.** Either it's merged (🎉 it's live), or you get comments. Tell your agent:
+3. **Daniel reviews.** Either it's merged (🎉 it's live), or you get comments. Tell your agent:
    > Read the review comments on my PR with `gh pr view --comments` and fix every one, then push.
 4. Repeat 3 until it merges. Pushing to the same branch updates the same PR. Never open a second one.
 
-The Architect does the final design pass after your app PR is in good shape, and may push to your branch.
+Daniel does the final design pass after your app PR is in good shape, and may push to your branch.
 
 ## 5. Staying in sync
 
@@ -111,8 +111,8 @@ Need a shared value or event that doesn't exist yet (say, `audio.level` so the a
 Put it in your spec, then **add it yourself in your slot PR**, add-only: renaming or reshaping what exists
 breaks merged apps. Found a bug in `core/`, or want a small improvement? Open a separate `core/<topic>` PR
 that does one thing. The look of the desk (`tokens.css`, the chrome), the constitution and `.github/` are
-the Architect's call, so ask first. Whenever you step off the default path, **say so in your PR description**.
-The Architect reviews everything and may ask you to rework, split, or drop it.
+Daniel's call, so ask first. Whenever you step off the default path, **say so in your PR description**.
+Daniel reviews everything and may ask you to rework, split, or drop it.
 
 ## 8. Cheat sheet
 
@@ -124,4 +124,4 @@ The Architect reviews everything and may ask you to rework, split, or drop it.
 | Read review comments | `gh pr view --comments` |
 | Re-run the check | `npm run check -- --app <id>` |
 | Start fresh from main | "switch to main, pull, make a new branch app/<id>" |
-| Panic | Stop. Don't delete anything. Message the Architect with your PR link. |
+| Panic | Stop. Don't delete anything. Message Daniel with your PR link. |

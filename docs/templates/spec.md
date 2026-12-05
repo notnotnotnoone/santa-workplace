@@ -21,4 +21,4 @@ exact names and shapes.
 
 **Risks and cut line.** What could slip, and what gets dropped first.
 
-_Next: label the issue `stage:spec` and tag the Architect. I approve (`stage:approved`) or send it back (`stage:changes`)._
+_Next: label the issue `stage:spec` and tag Daniel. I approve (`stage:approved`) or send it back (`stage:changes`)._

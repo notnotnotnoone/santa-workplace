@@ -18,9 +18,9 @@ discouraged part once so they decide with open eyes. The defaults:
 | `core/contract.js` | **Add-only** additions your approved spec calls for. Renaming or reshaping breaks merged apps (strongly discouraged) |
 | `vendor/<name>/` | Add a library (classic or UMD build, keep its license) |
 | `core/**`, `tools/**` (other) | Bug fixes and small improvements in a **separate `core/<topic>` PR** that does one thing |
-| `core/tokens.css`, desk look, other people's apps, `constitution.md`, `AGENTS.md`, `.github/**` | **Discouraged.** The Architect's call. Ask first when in doubt |
+| `core/tokens.css`, desk look, other people's apps, `constitution.md`, `AGENTS.md`, `.github/**` | **Discouraged.** Daniel's call. Ask first when in doubt |
 
-The pull request still has to pass `npm run check` and the Architect's review, who may ask for an
+The pull request still has to pass `npm run check` and Daniel's review, who may ask for an
 out-of-bounds change to be reworked, split, or dropped.
 
 ## The life of an app (five stages)
@@ -28,12 +28,12 @@ out-of-bounds change to be reworked, split, or dropped.
 One issue per app; its `stage:*` label says where it is. See [constitution.md §4](constitution.md).
 
 1. **Idea** (teammate): 3-5 paragraphs, `stage:idea`.
-2. **Plan** (Architect): a plan comment on the issue. It is direction, not a spec.
+2. **Plan** (Daniel): a plan comment on the issue. It is direction, not a spec.
 3. **Spec** (you + your agent): read the plan, write the spec as a comment using
-   [docs/templates/spec.md](docs/templates/spec.md), label `stage:spec`, and wait. The Architect approves
+   [docs/templates/spec.md](docs/templates/spec.md), label `stage:spec`, and wait. Daniel approves
    (`stage:approved`) or sends it back (`stage:changes`; read the comments and revise).
 4. **Build**: only after `stage:approved`.
-5. **Final pass** (Architect): design sync, polish, merge.
+5. **Final pass** (Daniel): design sync, polish, merge.
 
 ## Building an approved app
 
@@ -99,7 +99,7 @@ NOEL.registerApp({
 ## Hard rules (from the constitution)
 
 - **Must run from a double-clicked `index.html`:** no `import`/`export`, no `fetch`/XHR, no CDNs, no
-  network, no web fonts from the internet. Libraries go in `vendor/` (ask the Architect). Data lives in `.js` files.
+  network, no web fonts from the internet. Libraries go in `vendor/` (ask Daniel). Data lives in `.js` files.
   Workers, AudioWorklets and WASM come from inline source via Blob URLs.
 - **Style:** use only the variables in `core/tokens.css`. No raw colours (`#hex`, `rgb()`, `hsl()`...) in
   app CSS. Every selector starts with `.app-<id>`. No emoji in the UI; use inline SVG.

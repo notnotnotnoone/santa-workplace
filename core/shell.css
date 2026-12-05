@@ -1,5 +1,5 @@
 /*
- * core/shell.css: desk + window chrome (first pass). Architect-owned.
+ * core/shell.css: desk + window chrome (first pass). Daniel-owned.
  * Apps never style anything outside their own .app-<id> root.
  */
 *, *::before, *::after { box-sizing: border-box; }
