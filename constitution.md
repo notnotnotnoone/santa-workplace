@@ -1,5 +1,9 @@
 # Santa's Workplace — Constitution
 
+> **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
+> Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
+> manifest `size`). **Toys can be pitched, not built.** This notice is temporary; everything below still applies.
+
 The law of this repo. Every human and every agent works under it. Distilled from the
 2026-12-04 meta-brainstorm (Daniel keeps the transcript locally in `docs/reference/`, which is not published)
 and the grilling session that followed. Only Daniel amends it.

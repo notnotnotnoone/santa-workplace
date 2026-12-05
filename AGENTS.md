@@ -1,5 +1,9 @@
 # AGENTS.md
 
+> **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
+> Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
+> manifest `size`). **Toys can be pitched, not built.** This notice is temporary; everything below still applies.
+
 You are working in **Santa's Workplace**: a virtual Santa's computer (a desk full of apps under the northern
 lights), built as a plain HTML/CSS/JS folder for a school competition. **Read [constitution.md](constitution.md)
 before anything else.** It is the law; this file is the operating manual. Humans new to GitHub: read

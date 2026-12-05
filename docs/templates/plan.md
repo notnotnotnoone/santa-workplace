@@ -11,10 +11,13 @@
 **Connections.** How it plugs into other apps, the weather, notifications, audience. Contract additions
 I expect (add-only), or "none".
 
+**Object.** What it physically is on Santa's desk, in my words. Rough size: Toy-spot small or App-spot sized.
+Which sides it has (App / Toy / both). What the Toy side does, if any. Notes for the builder of the 3D model.
+
 **Phone.** `mobile: true` or laptop-only, and why.
 
 **Scope.** What's in. What's explicitly out. The cut line if time runs short.
 
-**Slot.** `id`, title, size, desk object.
+**Slot.** `id`, title, sides (App / Toy / both), `mobile`.
 
 _Next: the builder writes the spec as a comment on this issue (template: docs/templates/spec.md), then labels it `stage:spec`._

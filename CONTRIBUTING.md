@@ -1,5 +1,9 @@
 # GitHub crash course: how to contribute
 
+> **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
+> Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
+> manifest `size`). **Toys can be pitched, not built.** This notice is temporary; everything below still applies.
+
 Everything you need to go from zero to a merged app. Your AI agent does the typing; you need to
 understand the loop well enough to point it in the right direction.
 
