@@ -27,7 +27,7 @@
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, context: gl, antialias: true, alpha: true });
     renderer.setClearAlpha(0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // cap for 60fps on high-DPI old laptops
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(SEAT.fov, innerWidth / innerHeight, 0.05, 20);
