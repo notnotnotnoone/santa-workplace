@@ -31,6 +31,7 @@ That's the whole system: **issue → branch → pull request → review → merg
    npx playwright install chromium
    ```
 5. Open `index.html` by double-clicking it. You should see the aurora.
+6. **Install skill packs:** See [resources/README.md](resources/README.md#skill-packs-github-install-links) to install the recommended agent skills (especially **Superpowers** — needed for consistent specs and plans inside GitHub issues).
 
 > Stuck? Paste this to your agent: *"Set up git, Node 22 and the GitHub CLI on this machine, sign me in
 > with `gh auth login`, clone notnotnotnoone/santa-workplace, and run `npm install` and
@@ -45,7 +46,7 @@ it is.
 | --- | --- | --- | --- |
 | 1 | **Idea** | you | **Issues → New issue → App idea.** 3-5 paragraphs: what it is, the five-second wow, how it feels, how it connects to the desk. No code, no file structure. |
 | 2 | **Plan** | Daniel | Replies on your issue with a **plan**: direction, look and feel, connections, scope. It is not a spec. |
-| 3 | **Spec** | you | You and your agent write the **spec** as a comment, from the plan ([template](docs/templates/spec.md)). Label it `stage:spec`. Daniel approves it (`stage:approved`) or sends it back (`stage:changes`). |
+| 3 | **Spec** | you | You and your agent write the **spec** as a comment, from the plan ([template](docs/templates/spec.md)), listing **handpicked elements** from [resources/README.md](resources/README.md) and **exactly where each goes** (see [resources/design-for-humans.md](resources/design-for-humans.md)). Label it `stage:spec`. Daniel approves it (`stage:approved`) or sends it back (`stage:changes`). |
 | 4 | **Build** | you | Only after approval. Slot PR, then the app PR (below). |
 | 5 | **Final pass** | Daniel | Design sync and polish (may take your branch over), then merge. |
 
