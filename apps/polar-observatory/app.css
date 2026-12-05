@@ -17,6 +17,8 @@
   --obs-amber: #efb87a;
   --obs-cloud: rgba(14, 23, 39, 0.78);
   --obs-vignette: rgba(1, 2, 6, 0.72);
+  --obs-shadow: rgba(2, 4, 9, 0.9);
+  --obs-feather: rgba(4, 6, 15, 0.5);
 
   position: relative;
   overflow: hidden;
@@ -70,20 +72,25 @@
    (the top-left corner belongs to core's put-down control) */
 .app-polar-observatory .po-plate {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 18px;
+  right: 20px;
+  isolation: isolate;
   display: grid;
-  gap: 6px;
+  gap: 5px;
   justify-items: end;
   max-width: calc(100% - 112px);
-  padding: 12px 14px 12px 18px;
-  background: var(--obs-panel);
-  border: 1px solid var(--obs-brass-dim);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 3px var(--obs-panel), inset 0 0 0 4px var(--obs-brass-dim);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   text-align: right;
+  text-shadow: 0 1px 2px var(--obs-shadow), 0 0 10px var(--obs-shadow);
+}
+
+/* A soft feather of darkness behind the words only: no box, the stars stay visible around it. */
+.app-polar-observatory .po-plate::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -26px -24px -22px -56px;
+  background: radial-gradient(closest-side, var(--obs-feather), transparent);
+  pointer-events: none;
 }
 
 .app-polar-observatory .po-place {
@@ -215,13 +222,14 @@
 .app-polar-observatory .po-btn {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 1px solid var(--obs-brass-dim);
   border-radius: 50%;
   background: transparent;
   color: var(--obs-brass);
+  filter: drop-shadow(0 1px 2px var(--obs-shadow));
   cursor: pointer;
   transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur) var(--ease-out),
     background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
@@ -295,21 +303,29 @@
 .app-polar-observatory .po-bottom {
   position: absolute;
   left: 50%;
-  bottom: 16px;
+  bottom: 10px;
+  isolation: isolate;
   display: grid;
   justify-items: center;
-  gap: 10px;
-  width: min(640px, calc(100% - 32px));
+  gap: 8px;
+  width: min(620px, calc(100% - 32px));
   transform: translateX(-50%);
+  pointer-events: none;
+  text-shadow: 0 1px 2px var(--obs-shadow), 0 0 10px var(--obs-shadow);
+}
+
+.app-polar-observatory .po-bottom::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18px -40px -10px;
+  background: radial-gradient(closest-side, var(--obs-feather), transparent);
   pointer-events: none;
 }
 
 .app-polar-observatory .po-hint {
   margin: 0;
-  padding: 6px 14px;
-  background: var(--obs-panel-solid);
-  border: 1px solid var(--obs-brass-faint);
-  border-radius: 20px;
+  padding: 2px 6px;
   font-size: 14px;
   font-style: italic;
   color: var(--obs-muted);
@@ -324,37 +340,40 @@
 
 .app-polar-observatory .po-scrub {
   display: grid;
-  gap: 8px;
+  gap: 2px;
   width: 100%;
-  padding: 10px 16px 8px 10px;
-  background: var(--obs-panel);
-  border: 1px solid var(--obs-brass-dim);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 3px var(--obs-panel), inset 0 0 0 4px var(--obs-brass-faint);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   pointer-events: auto;
 }
 
 .app-polar-observatory .po-scrub-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 4px;
+}
+
+.app-polar-observatory .po-play {
+  width: 28px;
+  height: 28px;
+  border-color: transparent;
 }
 
 .app-polar-observatory .po-jumps {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: center;
+  gap: 2px;
 }
 
 .app-polar-observatory .po-jump {
-  min-height: 30px;
-  padding: 4px 12px;
-  border: 1px solid var(--obs-brass-faint);
-  border-radius: 16px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
   background: transparent;
   color: var(--obs-muted);
+  text-shadow: inherit;
   font-family: var(--font-display);
   font-size: 14px;
   cursor: pointer;
@@ -367,7 +386,7 @@
 }
 
 .app-polar-observatory .po-jump[aria-pressed="true"] {
-  border-color: var(--obs-brass);
+  border-bottom-color: var(--obs-brass);
   color: var(--obs-ivory);
 }
 
@@ -378,7 +397,7 @@
 .app-polar-observatory .po-track input {
   display: block;
   width: 100%;
-  height: 22px;
+  height: 18px;
   margin: 0;
   background: transparent;
   cursor: pointer;
@@ -387,16 +406,16 @@
 }
 
 .app-polar-observatory .po-track input::-webkit-slider-runnable-track {
-  height: 2px;
+  height: 1px;
   background: var(--obs-brass-dim);
   border-radius: 1px;
 }
 
 .app-polar-observatory .po-track input::-webkit-slider-thumb {
-  width: 16px;
-  height: 16px;
-  margin-top: -7px;
-  border: 2px solid var(--obs-brass);
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 1.5px solid var(--obs-brass);
   border-radius: 50%;
   background: var(--obs-sky);
   -webkit-appearance: none;
@@ -409,7 +428,7 @@
 }
 
 .app-polar-observatory .po-track input::-moz-range-track {
-  height: 2px;
+  height: 1px;
   background: var(--obs-brass-dim);
   border-radius: 1px;
 }
@@ -442,8 +461,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 264px;
-  padding: 14px 16px 15px;
+  width: 248px;
+  padding: 12px 14px 13px;
   background: var(--obs-panel);
   border: 1px solid var(--obs-brass-dim);
   border-radius: 3px;
