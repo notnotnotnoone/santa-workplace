@@ -54,6 +54,7 @@ const APP_JS_RULES = [
   [/(?<!Offline)\b(webkit)?AudioContext\s*\(/, 'creates its own AudioContext; use ctx.audio (one shared mixer)'],
   // Aliasing the constructor (const AC = window.AudioContext; new AC()) would dodge the rule above.
   [/\bwebkitAudioContext\b|\b(window|globalThis|self)\s*\.\s*AudioContext\b|\[\s*['"`](webkit)?AudioContext['"`]\s*\]/, 'reaches for the AudioContext constructor; use ctx.audio (one shared mixer)'],
+  [/\bNOEL\s*\.\s*audio\b/, 'uses NOEL.audio directly; apps use ctx.audio (core owns the mixer)'],
 ];
 
 /* Self-test of the rule above, so a regex slip cannot silently let apps through. */
@@ -68,6 +69,8 @@ for (const code of [
   'new window.webkitAudioContext()',
   'const AC = globalThis.AudioContext; new AC()',
   "new window['AudioContext']()",
+  'NOEL.audio.context()',
+  "NOEL . audio.outputFor('x')",
 ]) if (!flagsApp(code)) fail('check', `AudioContext rules miss: ${code}`);
 for (const code of [
   'new OfflineAudioContext(1, 44100, 44100)',
@@ -315,6 +318,7 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
           if (!ctx.store.get('k', null) || ctx.store.get('k', null).a !== 1) out.push('ctx.store round-trip failed');
           ctx.store.remove('k');
           if (NOEL.audio._debug.outputs() !== 0) out.push('an audio output existed before any app asked for one');
+          if (NOEL.audio.master !== null) out.push('an AudioContext existed before any app asked for one');
           const a = ctx.audio;
           if (!(a.context instanceof AudioContext)) out.push('ctx.audio.context is not an AudioContext');
           if (a.output.context !== a.context) out.push('ctx.audio.output is not on the shared context');
