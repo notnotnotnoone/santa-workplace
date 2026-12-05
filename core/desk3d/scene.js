@@ -2,23 +2,41 @@
  * core/desk3d/scene.js: the 3D desk's renderer, Seat camera and frame loop. Daniel-owned.
  * createScene(canvas) throws if WebGL 2 can't be created (desk3d.js then falls back to the classic desk).
  * The renderer clears to transparent so the Sky canvas behind it shows through the window.
- * Head-follow: the Seat turns a few degrees toward the mouse, eased; off under reduced motion.
+ * Head-follow: the Seat turns toward the mouse, eased: a few degrees around the centre of the screen, ramping
+ * up toward the edges so the far ends of the desk come into view. Off under reduced motion, which widens the
+ * resting FOV instead so the whole desk fits.
  */
 (function () {
   'use strict';
 
-  /* Seat: tuned at checkpoint a. Units are metres; the desk top is at y = 0.75. */
+  /* Seat: tuned at checkpoint a (head turn widened after it). Units are metres; the desk top is at y = 0.75. */
   var SEAT = {
     eye: [0, 1.38, 1.15],
     target: [0, 0.88, -0.25],
     fov: 50,        // vertical, degrees, at 16:9 and wider
+    fovReduced: 74, // the same under reduced motion (no head-follow), so both desk ends fit (usable surface)
     aspect: 16 / 9, // narrower screens widen the vertical FOV to keep this horizontal framing
-    yaw: 4,         // head-follow range, degrees either side
+    // Head-follow, as degrees per unit of pointer offset (-1 at one screen edge .. 1 at the other):
+    yaw: 4,         // centre slope, unchanged inside the middle of the screen
     pitch: 2,
+    yawMax: 30,     // reached at the left/right edges
+    pitchMax: 8,    // reached at the top/bottom edges
+    rampFrom: 0.5,  // offset where the ramp starts (the middle 50% of the screen keeps the centre slope)
     ease: 6         // head-follow easing rate: 1 - exp(-ease * dt)
   };
   var DEG = Math.PI / 180;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /*
+   * Head angle (radians) for a pointer offset n in -1..1: exactly `centre * n` in the middle of the screen,
+   * then a smoothstep blend toward `max` at the edge (it levels off there, so the turn settles, not snaps).
+   */
+  function headAngle(n, centre, max) {
+    var a = Math.min(1, Math.abs(n));
+    var x = Math.max(0, (a - SEAT.rampFrom) / (1 - SEAT.rampFrom));
+    var ramp = x * x * (3 - 2 * x);
+    return (n < 0 ? -1 : 1) * (centre * a + (max - centre) * ramp) * DEG;
+  }
 
   function createScene(canvas) {
     // Create the context ourselves: THREE.WebGLRenderer logs a console error before throwing when it can't.
@@ -45,8 +63,12 @@
       if (e.pointerType !== 'mouse') return;
       var nx = (e.clientX / innerWidth) * 2 - 1; // -1 left .. 1 right
       var ny = (e.clientY / innerHeight) * 2 - 1; // -1 top .. 1 bottom
-      head.toYaw = -nx * SEAT.yaw * DEG;   // mouse right turns the head right
-      head.toPitch = -ny * SEAT.pitch * DEG; // mouse up tilts the head up
+      head.toYaw = -headAngle(nx, SEAT.yaw, SEAT.yawMax);         // mouse right turns the head right
+      head.toPitch = -headAngle(ny, SEAT.pitch, SEAT.pitchMax);   // mouse up tilts the head up
+    });
+    // The pointer left the window: ease back to the Seat's resting view.
+    window.addEventListener('pointerout', function (e) {
+      if (!e.relatedTarget) head.toYaw = head.toPitch = 0;
     });
 
     function followHead(dt) {
@@ -63,12 +85,14 @@
     function resize() {
       renderer.setSize(innerWidth, innerHeight, false); // CSS sizes the canvas; this sets its buffer
       camera.aspect = innerWidth / innerHeight;
-      // Narrower than 16:9: widen the vertical FOV so the desk and the space beside it stay in frame.
-      var tanHalf = Math.tan(SEAT.fov / 2 * DEG) * Math.max(1, SEAT.aspect / camera.aspect);
+      // Narrower than 16:9: widen the vertical FOV so the framing left to right stays the same.
+      var fov = reduceMotion.matches ? SEAT.fovReduced : SEAT.fov;
+      var tanHalf = Math.tan(fov / 2 * DEG) * Math.max(1, SEAT.aspect / camera.aspect);
       camera.fov = 2 * Math.atan(tanHalf) / DEG;
       camera.updateProjectionMatrix();
     }
     window.addEventListener('resize', resize);
+    reduceMotion.addEventListener('change', resize);
     resize();
 
     var frameFns = [followHead];

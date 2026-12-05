@@ -3,13 +3,13 @@
  * side walls, floor and lighting. Daniel-owned.
  * Tuned at checkpoint a. Units are metres; +z points from the back wall toward the Seat.
  * Everything outside the window is opaque, so the Sky (aurora canvas behind the scene) shows only there.
- * The floor beside the desk stays clear for the two big side Objects (placed in a later task).
+ * The desk is wide: its ends sit off-screen at rest and come into view as the head turns (Decorations go there later).
  */
 (function () {
   'use strict';
 
   var ROOM = {
-    desk: { size: [1.2, 0.06, 1.2], top: 0.75, front: 0.6, leg: 0.05, legInset: 0.06 },
+    desk: { size: [2.4, 0.06, 1.2], top: 0.75, front: 0.6, leg: 0.05, legInset: 0.06 }, // ends off-screen at rest
     wall: { z: -1.1, x: [-2.4, 2.4], y: [0, 3] },
     window: { x: [-0.62, 0.62], y: [0.90, 1.38] }, // the opening; the frame sits around it
     frame: { width: 0.06, depth: 0.08, mullions: 2, mullionWidth: 0.03 },
