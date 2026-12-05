@@ -2,11 +2,11 @@
 window.SANTA_TELEMETRY = {
   "meta": {
     "schemaVersion": "1.0.0",
-    "generatedAt": "2026-12-05T18:48:41.014Z",
+    "generatedAt": "2026-12-05T21:09:01.937Z",
     "sprintStart": "2026-12-04T20:15:17.449Z",
-    "sprintEnd": "2026-12-05T18:48:25.000Z",
-    "calendarHours": 22.5520975,
-    "contributorCount": 2,
+    "sprintEnd": "2026-12-05T21:08:53.175Z",
+    "calendarHours": 24.89325722222222,
+    "contributorCount": 4,
     "exportCount": 1,
     "sourcesIncluded": [
       "claude",
@@ -17,19 +17,19 @@ window.SANTA_TELEMETRY = {
     "githubIncluded": true
   },
   "scale": {
-    "totalTokens": 199233000,
+    "totalTokens": 310139007,
     "tokenBreakdown": {
-      "input": 2496462,
-      "cacheWrite": 5283941,
-      "cacheRead": 189512272,
-      "output": 1412339,
-      "thinking": 527986
+      "input": 8941648,
+      "cacheWrite": 6545694,
+      "cacheRead": 291632998,
+      "output": 2240081,
+      "thinking": 778586
     },
-    "equivalentCostUSD": 154.01069727499998,
-    "totalAgentComputeHours": 5.79127638888889,
-    "totalLinesAdded": 11015,
-    "totalLinesDeleted": 319,
-    "netSurvivingLines": 10696,
+    "equivalentCostUSD": 322.5071371499999,
+    "totalAgentComputeHours": 9.644999722222224,
+    "totalLinesAdded": 11037,
+    "totalLinesDeleted": 330,
+    "netSurvivingLines": 10707,
     "peakSimultaneousAgents": 11,
     "peakSimultaneousAt": "2026-12-05T01:37:31.134Z",
     "cadenceHourly": [
@@ -115,67 +115,108 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-05T18:00:00.000Z",
-        "tokens": 71508142,
-        "costUSD": 90.25662562,
-        "actions": 219,
-        "activeAgents": 8,
+        "tokens": 25309523,
+        "costUSD": 69.75424729,
+        "actions": 288,
+        "activeAgents": 9,
+        "commits": 2
+      },
+      {
+        "hour": "2026-12-05T19:00:00.000Z",
+        "tokens": 299323,
+        "costUSD": 0.45292455,
+        "actions": 315,
+        "activeAgents": 5,
+        "commits": 1
+      },
+      {
+        "hour": "2026-12-05T20:00:00.000Z",
+        "tokens": 53837188,
+        "costUSD": 134.33935019999998,
+        "actions": 363,
+        "activeAgents": 9,
+        "commits": 1
+      },
+      {
+        "hour": "2026-12-05T21:00:00.000Z",
+        "tokens": 102968115,
+        "costUSD": 54.206543455,
+        "actions": 103,
+        "activeAgents": 5,
         "commits": 0
       }
     ]
   },
   "swarm": {
-    "computeVsCalendarRatio": 0.2567954660930714,
+    "computeVsCalendarRatio": 0.38745430684788523,
     "modelRoster": [
       {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "logged",
-        "totalTokens": 151606730,
+        "totalTokens": 206505903,
         "tokenBreakdown": {
-          "input": 93055,
-          "cacheWrite": 2752312,
-          "cacheRead": 147318927,
-          "output": 991240,
-          "thinking": 451196
+          "input": 93639,
+          "cacheWrite": 3716550,
+          "cacheRead": 200642097,
+          "output": 1374976,
+          "thinking": 678641
         },
-        "sharePct": 76.09519005385654,
-        "costUSD": 132.9236003,
-        "sessionCount": 9,
-        "computeHours": 3.7844163880858064
+        "sharePct": 66.58495008336696,
+        "costUSD": 276.8351528,
+        "sessionCount": 13,
+        "computeHours": 6.051083229757201
       },
       {
         "model": "claude-sonnet-5-5",
         "provider": "anthropic",
         "pricingBasis": "exact",
-        "totalTokens": 31078228,
+        "totalTokens": 33025090,
         "tokenBreakdown": {
-          "input": 588,
-          "cacheWrite": 1918983,
-          "cacheRead": 28893201,
-          "output": 220444,
-          "thinking": 45012
+          "input": 640,
+          "cacheWrite": 2216498,
+          "cacheRead": 30515973,
+          "output": 241131,
+          "thinking": 50848
         },
-        "sharePct": 15.598935919250327,
-        "costUSD": 14.502977750000001,
-        "sessionCount": 14,
-        "computeHours": 1.2546221367334687
+        "sharePct": 10.648479957247043,
+        "costUSD": 16.503491600000004,
+        "sessionCount": 18,
+        "computeHours": 1.4063713886474678
       },
       {
         "model": "gemini-4-hydrogen-medium",
         "provider": "google",
         "pricingBasis": "family-tier",
-        "totalTokens": 6245590,
+        "totalTokens": 30311220,
         "tokenBreakdown": {
-          "input": 1079107,
+          "input": 4129515,
           "cacheWrite": 0,
-          "cacheRead": 5095377,
-          "output": 70688,
-          "thinking": 418
+          "cacheRead": 25928536,
+          "output": 251224,
+          "thinking": 1945
         },
-        "sharePct": 3.1348170232842953,
-        "costUSD": 2.6968658750000003,
+        "sharePct": 9.773430402451764,
+        "costUSD": 10.93465075,
+        "sessionCount": 3,
+        "computeHours": 0.8641982241137419
+      },
+      {
+        "model": "gemini-4-neon-high",
+        "provider": "google",
+        "pricingBasis": "exact",
+        "totalTokens": 26516906,
+        "tokenBreakdown": {
+          "input": 3065946,
+          "cacheWrite": 0,
+          "cacheRead": 23185008,
+          "output": 248877,
+          "thinking": 17075
+        },
+        "sharePct": 8.550006739397343,
+        "costUSD": 13.9603176,
         "sessionCount": 2,
-        "computeHours": 0.18131108277670824
+        "computeHours": 0.8452715256318388
       },
       {
         "model": "claude-haiku-5-5",
@@ -189,44 +230,44 @@ window.SANTA_TELEMETRY = {
           "output": 63934,
           "thinking": 23945
         },
-        "sharePct": 2.5709952668483633,
+        "sharePct": 1.6516048882558008,
         "costUSD": 0.903072775,
         "sessionCount": 9,
-        "computeHours": 0.22918230851405869
+        "computeHours": 0.23060065937310936
       },
       {
         "model": "gemini-4-neon-medium",
         "provider": "google",
         "pricingBasis": "exact",
-        "totalTokens": 3517478,
+        "totalTokens": 4714748,
         "tokenBreakdown": {
-          "input": 863792,
+          "input": 1074841,
           "cacheWrite": 0,
-          "cacheRead": 2602675,
-          "output": 46385,
-          "thinking": 4626
+          "cacheRead": 3582974,
+          "output": 51800,
+          "thinking": 5133
         },
-        "sharePct": 1.765509729813836,
-        "costUSD": 1.915184375,
+        "sharePct": 1.5202047770792018,
+        "costUSD": 2.360753,
         "sessionCount": 4,
-        "computeHours": 0.11368891722329177
+        "computeHours": 0.12681851655819712
       },
       {
-        "model": "gemini-4-neon-high",
+        "model": "gemini-4-hydrogen-xhigh",
         "provider": "google",
-        "pricingBasis": "exact",
-        "totalTokens": 1662703,
+        "pricingBasis": "family-tier",
+        "totalTokens": 3942869,
         "tokenBreakdown": {
-          "input": 262055,
+          "input": 379202,
           "cacheWrite": 0,
-          "cacheRead": 1378211,
-          "output": 19648,
-          "thinking": 2789
+          "cacheRead": 3554529,
+          "output": 8139,
+          "thinking": 999
         },
-        "sharePct": 0.8345520069466403,
-        "costUSD": 1.0689962,
+        "sharePct": 1.271323152201877,
+        "costUSD": 1.009698625,
         "sessionCount": 1,
-        "computeHours": 0.22805555555555557
+        "computeHours": 0.12065617814066643
       }
     ],
     "sessions": [
@@ -235,6 +276,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Hackathon project setup and planning",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-04T20:15:17.449Z",
@@ -708,6 +752,9 @@ window.SANTA_TELEMETRY = {
         "source": "antigravity",
         "contributorId": "daniel",
         "workspaceLabel": "products/santa_workplace",
+        "title": "GitHub Issues And Collaboration Workflow",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T00:27:27.000Z",
@@ -736,6 +783,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Landing page redesign brainstorm",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T00:35:46.698Z",
@@ -1521,6 +1571,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Landing page redesign brainstorm (fork)",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T00:35:46.698Z",
@@ -1846,6 +1899,9 @@ window.SANTA_TELEMETRY = {
         "source": "antigravity",
         "contributorId": "daniel",
         "workspaceLabel": "products/santa_workplace",
+        "title": "Roast and Close GitHub Issue",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T00:40:42.000Z",
@@ -1870,6 +1926,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: core-desk-concept-docs-ee8053)",
+        "title": "Stopgap docs for the new 3D desk concept",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T01:33:41.794Z",
@@ -2130,6 +2189,9 @@ window.SANTA_TELEMETRY = {
         "source": "antigravity",
         "contributorId": "daniel",
         "workspaceLabel": "products/santa_workplace",
+        "title": "Project Resources Directory Setup",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T02:57:18.000Z",
@@ -2191,6 +2253,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Set up portable Blender",
+        "subagentName": "Set up portable Blender",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "182107b8-166e-410b-bcba-e427c8b4764b",
         "start": "2026-12-05T05:15:28.949Z",
@@ -2271,6 +2336,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Builder check on desk design",
+        "subagentName": "Builder check on desk design",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "182107b8-166e-410b-bcba-e427c8b4764b",
         "start": "2026-12-05T05:27:00.878Z",
@@ -2335,6 +2403,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Desk phase 0: groundwork (overnight)",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T06:35:51.483Z",
@@ -2521,6 +2592,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Implement Task 1: vendor libs",
+        "subagentName": "Implement Task 1: vendor libs",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:37:06.986Z",
@@ -2593,6 +2667,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Review Task 1 (spec + quality)",
+        "subagentName": "Review Task 1 (spec + quality)",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:39:20.138Z",
@@ -2637,6 +2714,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Implement Task 2: ctx.audio",
+        "subagentName": "Implement Task 2: ctx.audio",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:40:12.939Z",
@@ -2793,6 +2873,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Review Task 2 (spec + quality)",
+        "subagentName": "Review Task 2 (spec + quality)",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:43:52.611Z",
@@ -2837,6 +2920,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Re-review Task 2 fix round 1",
+        "subagentName": "Re-review Task 2 fix round 1",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:48:12.338Z",
@@ -2873,6 +2959,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Implement Task 3: kind/spot/--submit",
+        "subagentName": "Implement Task 3: kind/spot/--submit",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:49:05.888Z",
@@ -2945,6 +3034,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Review Task 3 (spec + quality)",
+        "subagentName": "Review Task 3 (spec + quality)",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:51:05.270Z",
@@ -2989,6 +3081,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Final whole-branch review phase 0",
+        "subagentName": "Final whole-branch review phase 0",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:52:16.342Z",
@@ -3061,6 +3156,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace (worktree: elastic-williamson-9074c5)",
+        "title": "Final-review fix wave (3 one-liners)",
+        "subagentName": "Final-review fix wave (3 one-liners)",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "da6249da-607b-4db2-acfa-f1396bd3916a",
         "start": "2026-12-05T06:55:32.005Z",
@@ -3141,11 +3239,14 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Desk plan phases missing",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T17:12:12.570Z",
-        "end": "2026-12-05T18:48:10.370Z",
-        "computeHours": 0.6698761111111111,
+        "end": "2026-12-05T21:03:58.629Z",
+        "computeHours": 1.0955922222222223,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5",
@@ -3154,7 +3255,7 @@ window.SANTA_TELEMETRY = {
         ],
         "totalTokens": 39215323,
         "costUSD": 17.14306013,
-        "toolCount": 81,
+        "toolCount": 121,
         "workingTurns": [
           [
             "2026-12-05T17:12:12.570Z",
@@ -3470,7 +3571,143 @@ window.SANTA_TELEMETRY = {
           ],
           [
             "2026-12-05T18:47:59.162Z",
-            "2026-12-05T18:48:14.162Z"
+            "2026-12-05T18:48:52.438Z"
+          ],
+          [
+            "2026-12-05T18:48:53.874Z",
+            "2026-12-05T18:49:08.874Z"
+          ],
+          [
+            "2026-12-05T19:46:52.226Z",
+            "2026-12-05T19:47:07.226Z"
+          ],
+          [
+            "2026-12-05T19:47:03.349Z",
+            "2026-12-05T19:48:04.833Z"
+          ],
+          [
+            "2026-12-05T19:48:08.353Z",
+            "2026-12-05T19:48:29.987Z"
+          ],
+          [
+            "2026-12-05T19:48:31.122Z",
+            "2026-12-05T19:49:27.569Z"
+          ],
+          [
+            "2026-12-05T19:49:28.843Z",
+            "2026-12-05T19:49:43.843Z"
+          ],
+          [
+            "2026-12-05T20:00:19.179Z",
+            "2026-12-05T20:00:34.179Z"
+          ],
+          [
+            "2026-12-05T20:00:28.716Z",
+            "2026-12-05T20:00:43.716Z"
+          ],
+          [
+            "2026-12-05T20:01:39.848Z",
+            "2026-12-05T20:01:54.848Z"
+          ],
+          [
+            "2026-12-05T20:01:46.428Z",
+            "2026-12-05T20:02:01.428Z"
+          ],
+          [
+            "2026-12-05T20:14:10.888Z",
+            "2026-12-05T20:15:15.999Z"
+          ],
+          [
+            "2026-12-05T20:15:17.906Z",
+            "2026-12-05T20:15:32.906Z"
+          ],
+          [
+            "2026-12-05T20:19:58.052Z",
+            "2026-12-05T20:20:18.776Z"
+          ],
+          [
+            "2026-12-05T20:20:22.316Z",
+            "2026-12-05T20:20:37.316Z"
+          ],
+          [
+            "2026-12-05T20:20:34.977Z",
+            "2026-12-05T20:21:25.946Z"
+          ],
+          [
+            "2026-12-05T20:21:27.990Z",
+            "2026-12-05T20:21:52.087Z"
+          ],
+          [
+            "2026-12-05T20:21:52.258Z",
+            "2026-12-05T20:22:07.258Z"
+          ],
+          [
+            "2026-12-05T20:39:05.197Z",
+            "2026-12-05T20:39:20.197Z"
+          ],
+          [
+            "2026-12-05T20:39:13.611Z",
+            "2026-12-05T20:39:31.185Z"
+          ],
+          [
+            "2026-12-05T20:39:31.730Z",
+            "2026-12-05T20:39:46.730Z"
+          ],
+          [
+            "2026-12-05T20:39:48.462Z",
+            "2026-12-05T20:43:12.073Z"
+          ],
+          [
+            "2026-12-05T20:43:12.853Z",
+            "2026-12-05T20:43:27.853Z"
+          ],
+          [
+            "2026-12-05T20:51:20.262Z",
+            "2026-12-05T20:51:35.262Z"
+          ],
+          [
+            "2026-12-05T20:51:27.750Z",
+            "2026-12-05T20:52:07.451Z"
+          ],
+          [
+            "2026-12-05T20:52:09.574Z",
+            "2026-12-05T20:56:36.743Z"
+          ],
+          [
+            "2026-12-05T20:57:00.821Z",
+            "2026-12-05T20:57:15.821Z"
+          ],
+          [
+            "2026-12-05T20:57:13.647Z",
+            "2026-12-05T20:58:02.344Z"
+          ],
+          [
+            "2026-12-05T20:58:05.059Z",
+            "2026-12-05T20:58:23.899Z"
+          ],
+          [
+            "2026-12-05T20:58:24.123Z",
+            "2026-12-05T20:58:39.123Z"
+          ],
+          [
+            "2026-12-05T20:58:28.285Z",
+            "2026-12-05T21:03:17.439Z"
+          ],
+          [
+            "2026-12-05T21:03:20.889Z",
+            "2026-12-05T21:03:35.889Z"
+          ],
+          [
+            "2026-12-05T21:03:24.187Z",
+            "2026-12-05T21:03:48.277Z"
+          ],
+          [
+            "2026-12-05T21:03:48.674Z",
+            "2026-12-05T21:04:03.674Z"
+          ],
+          [
+            "2026-12-05T21:03:53.342Z",
+            "2026-12-05T21:04:08.342Z"
           ]
         ]
       },
@@ -3479,6 +3716,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 1: scene shell",
+        "subagentName": "Implement Task 1: scene shell",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T17:21:04.493Z",
@@ -3951,6 +4191,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Review Task 1 (spec + quality)",
+        "subagentName": "Review Task 1 (spec + quality)",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T17:33:19.410Z",
@@ -3987,6 +4230,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Re-review Task 1 fix round 1",
+        "subagentName": "Re-review Task 1 fix round 1",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T17:35:22.070Z",
@@ -4019,6 +4265,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Review Task 1 checkpoint changes",
+        "subagentName": "Review Task 1 checkpoint changes",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T17:54:39.086Z",
@@ -4059,19 +4308,22 @@ window.SANTA_TELEMETRY = {
         "source": "antigravity",
         "contributorId": "daniel",
         "workspaceLabel": "worktree:santa_workplace/telemetry_harvester_script",
+        "title": "Project Telemetry Harvester Script",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T18:04:27.000Z",
-        "end": "2026-12-05T18:48:25.000Z",
-        "computeHours": 0.1738888888888889,
+        "end": "2026-12-05T21:08:47.000Z",
+        "computeHours": 0.23027777777777778,
         "primaryModel": "gemini-4-hydrogen-medium",
         "modelsUsed": [
           "gemini-4-neon-medium",
           "gemini-4-hydrogen-medium"
         ],
-        "totalTokens": 5320593,
-        "costUSD": 2.290322,
-        "toolCount": 95,
+        "totalTokens": 9681382,
+        "costUSD": 3.60153575,
+        "toolCount": 148,
         "workingTurns": [
           [
             "2026-12-05T18:04:27.000Z",
@@ -4111,7 +4363,27 @@ window.SANTA_TELEMETRY = {
           ],
           [
             "2026-12-05T18:45:10.000Z",
-            "2026-12-05T18:48:25.000Z"
+            "2026-12-05T18:48:56.000Z"
+          ],
+          [
+            "2026-12-05T18:50:42.000Z",
+            "2026-12-05T18:51:24.000Z"
+          ],
+          [
+            "2026-12-05T19:12:46.000Z",
+            "2026-12-05T19:13:01.000Z"
+          ],
+          [
+            "2026-12-05T19:15:29.000Z",
+            "2026-12-05T19:15:44.000Z"
+          ],
+          [
+            "2026-12-05T19:16:43.000Z",
+            "2026-12-05T19:16:58.000Z"
+          ],
+          [
+            "2026-12-05T21:07:22.000Z",
+            "2026-12-05T21:08:47.000Z"
           ]
         ]
       },
@@ -4120,6 +4392,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Review Task 1 wide desk + fixes",
+        "subagentName": "Review Task 1 wide desk + fixes",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T18:05:04.400Z",
@@ -4156,18 +4431,23 @@ window.SANTA_TELEMETRY = {
         "source": "antigravity",
         "contributorId": "daniel",
         "workspaceLabel": "worktree:santa_workplace/sprint_telemetry_scroll_gallery",
+        "title": "Sprint Telemetry Scroll Gallery App",
+        "subagentName": null,
+        "subagentType": null,
         "isSubagent": false,
         "parentSessionId": null,
         "start": "2026-12-05T18:05:28.000Z",
-        "end": "2026-12-05T18:44:31.000Z",
-        "computeHours": 0.22805555555555557,
+        "end": "2026-12-05T21:07:22.000Z",
+        "computeHours": 1.513611111111111,
         "primaryModel": "gemini-4-neon-high",
         "modelsUsed": [
-          "gemini-4-neon-high"
+          "gemini-4-neon-high",
+          "gemini-4-hydrogen-medium",
+          "gemini-4-hydrogen-xhigh"
         ],
-        "totalTokens": 1662703,
-        "costUSD": 1.0689962,
-        "toolCount": 37,
+        "totalTokens": 49462617,
+        "costUSD": 20.980376775,
+        "toolCount": 397,
         "workingTurns": [
           [
             "2026-12-05T18:05:28.000Z",
@@ -4183,7 +4463,67 @@ window.SANTA_TELEMETRY = {
           ],
           [
             "2026-12-05T18:37:56.000Z",
-            "2026-12-05T18:44:31.000Z"
+            "2026-12-05T18:51:16.000Z"
+          ],
+          [
+            "2026-12-05T18:54:06.000Z",
+            "2026-12-05T18:54:32.000Z"
+          ],
+          [
+            "2026-12-05T18:55:05.000Z",
+            "2026-12-05T18:55:20.000Z"
+          ],
+          [
+            "2026-12-05T18:57:24.000Z",
+            "2026-12-05T19:08:15.000Z"
+          ],
+          [
+            "2026-12-05T19:09:39.000Z",
+            "2026-12-05T19:14:04.000Z"
+          ],
+          [
+            "2026-12-05T19:31:54.000Z",
+            "2026-12-05T19:45:58.000Z"
+          ],
+          [
+            "2026-12-05T19:48:06.000Z",
+            "2026-12-05T19:48:21.000Z"
+          ],
+          [
+            "2026-12-05T19:52:10.000Z",
+            "2026-12-05T20:19:00.000Z"
+          ],
+          [
+            "2026-12-05T20:20:30.000Z",
+            "2026-12-05T20:20:45.000Z"
+          ],
+          [
+            "2026-12-05T20:21:28.000Z",
+            "2026-12-05T20:21:43.000Z"
+          ],
+          [
+            "2026-12-05T20:28:17.000Z",
+            "2026-12-05T20:28:32.000Z"
+          ],
+          [
+            "2026-12-05T20:30:38.000Z",
+            "2026-12-05T20:33:20.000Z"
+          ],
+          [
+            "2026-12-05T20:33:36.000Z",
+            "2026-12-05T20:35:17.000Z"
+          ],
+          [
+            "2026-12-05T20:36:08.000Z",
+            "2026-12-05T20:41:45.000Z"
+          ],
+          [
+            "2026-12-05T21:03:39.000Z",
+            "2026-12-05T21:05:39.000Z"
+          ],
+          [
+            "2026-12-05T21:06:50.000Z",
+            "2026-12-05T21:07:22.000Z"
           ]
         ]
       },
@@ -4192,6 +4532,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 2: Blotter + labels",
+        "subagentName": "Implement Task 2: Blotter + labels",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T18:06:08.430Z",
@@ -4348,6 +4691,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Review Task 2 (spec + quality)",
+        "subagentName": "Review Task 2 (spec + quality)",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T18:13:58.886Z",
@@ -4380,6 +4726,9 @@ window.SANTA_TELEMETRY = {
         "source": "claude",
         "contributorId": "daniel",
         "workspaceLabel": "santa-workplace",
+        "title": "Re-review Task 2 label change",
+        "subagentName": "Re-review Task 2 label change",
+        "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
         "start": "2026-12-05T18:47:55.602Z",
@@ -4408,6 +4757,1589 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-05T18:48:15.339Z",
             "2026-12-05T18:48:30.339Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-af59f489975276a92:sub:agent-af59f489975276a92",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 3: layout + objects",
+        "subagentName": "Implement Task 3: layout + objects",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T18:48:53.585Z",
+        "end": "2026-12-05T20:20:12.995Z",
+        "computeHours": 1.2053616666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 39224404,
+        "costUSD": 100.31077875,
+        "toolCount": 198,
+        "workingTurns": [
+          [
+            "2026-12-05T18:48:53.585Z",
+            "2026-12-05T18:49:08.585Z"
+          ],
+          [
+            "2026-12-05T18:48:57.081Z",
+            "2026-12-05T18:49:12.081Z"
+          ],
+          [
+            "2026-12-05T18:49:01.348Z",
+            "2026-12-05T18:49:16.348Z"
+          ],
+          [
+            "2026-12-05T18:49:04.233Z",
+            "2026-12-05T18:49:19.233Z"
+          ],
+          [
+            "2026-12-05T18:49:08.065Z",
+            "2026-12-05T18:49:23.065Z"
+          ],
+          [
+            "2026-12-05T18:49:11.176Z",
+            "2026-12-05T18:49:26.176Z"
+          ],
+          [
+            "2026-12-05T18:49:14.200Z",
+            "2026-12-05T18:49:29.200Z"
+          ],
+          [
+            "2026-12-05T18:49:20.471Z",
+            "2026-12-05T18:49:35.471Z"
+          ],
+          [
+            "2026-12-05T18:49:23.150Z",
+            "2026-12-05T18:51:49.242Z"
+          ],
+          [
+            "2026-12-05T18:51:49.720Z",
+            "2026-12-05T18:52:04.720Z"
+          ],
+          [
+            "2026-12-05T18:51:54.499Z",
+            "2026-12-05T18:52:09.499Z"
+          ],
+          [
+            "2026-12-05T18:51:55.506Z",
+            "2026-12-05T18:52:10.506Z"
+          ],
+          [
+            "2026-12-05T18:52:01.661Z",
+            "2026-12-05T18:52:21.811Z"
+          ],
+          [
+            "2026-12-05T18:52:22.206Z",
+            "2026-12-05T18:52:39.083Z"
+          ],
+          [
+            "2026-12-05T18:52:39.561Z",
+            "2026-12-05T18:52:54.561Z"
+          ],
+          [
+            "2026-12-05T18:52:53.172Z",
+            "2026-12-05T18:53:08.172Z"
+          ],
+          [
+            "2026-12-05T18:53:19.153Z",
+            "2026-12-05T18:55:05.415Z"
+          ],
+          [
+            "2026-12-05T18:55:06.800Z",
+            "2026-12-05T18:55:23.528Z"
+          ],
+          [
+            "2026-12-05T18:55:24.070Z",
+            "2026-12-05T18:56:26.600Z"
+          ],
+          [
+            "2026-12-05T18:56:27.022Z",
+            "2026-12-05T18:56:42.420Z"
+          ],
+          [
+            "2026-12-05T18:56:44.554Z",
+            "2026-12-05T18:56:59.554Z"
+          ],
+          [
+            "2026-12-05T18:57:29.572Z",
+            "2026-12-05T18:57:44.572Z"
+          ],
+          [
+            "2026-12-05T18:57:32.195Z",
+            "2026-12-05T18:58:22.760Z"
+          ],
+          [
+            "2026-12-05T18:58:24.190Z",
+            "2026-12-05T18:58:46.861Z"
+          ],
+          [
+            "2026-12-05T18:58:47.148Z",
+            "2026-12-05T18:59:02.148Z"
+          ],
+          [
+            "2026-12-05T18:59:09.420Z",
+            "2026-12-05T18:59:24.420Z"
+          ],
+          [
+            "2026-12-05T18:59:15.280Z",
+            "2026-12-05T19:01:25.473Z"
+          ],
+          [
+            "2026-12-05T19:01:27.459Z",
+            "2026-12-05T19:01:42.459Z"
+          ],
+          [
+            "2026-12-05T19:01:41.050Z",
+            "2026-12-05T19:02:02.906Z"
+          ],
+          [
+            "2026-12-05T19:02:03.625Z",
+            "2026-12-05T19:02:18.625Z"
+          ],
+          [
+            "2026-12-05T19:02:10.386Z",
+            "2026-12-05T19:02:25.386Z"
+          ],
+          [
+            "2026-12-05T19:02:14.892Z",
+            "2026-12-05T19:02:53.601Z"
+          ],
+          [
+            "2026-12-05T19:02:53.907Z",
+            "2026-12-05T19:03:08.907Z"
+          ],
+          [
+            "2026-12-05T19:02:55.302Z",
+            "2026-12-05T19:04:29.025Z"
+          ],
+          [
+            "2026-12-05T19:04:30.513Z",
+            "2026-12-05T19:06:08.498Z"
+          ],
+          [
+            "2026-12-05T19:06:08.684Z",
+            "2026-12-05T19:07:08.201Z"
+          ],
+          [
+            "2026-12-05T19:07:12.257Z",
+            "2026-12-05T19:07:27.257Z"
+          ],
+          [
+            "2026-12-05T19:07:36.407Z",
+            "2026-12-05T19:08:40.727Z"
+          ],
+          [
+            "2026-12-05T19:08:47.734Z",
+            "2026-12-05T19:09:03.913Z"
+          ],
+          [
+            "2026-12-05T19:09:23.520Z",
+            "2026-12-05T19:09:38.520Z"
+          ],
+          [
+            "2026-12-05T19:09:26.420Z",
+            "2026-12-05T19:10:07.408Z"
+          ],
+          [
+            "2026-12-05T19:10:08.915Z",
+            "2026-12-05T19:10:32.032Z"
+          ],
+          [
+            "2026-12-05T19:10:32.331Z",
+            "2026-12-05T19:10:47.331Z"
+          ],
+          [
+            "2026-12-05T19:10:41.679Z",
+            "2026-12-05T19:10:56.679Z"
+          ],
+          [
+            "2026-12-05T19:12:17.284Z",
+            "2026-12-05T19:13:20.957Z"
+          ],
+          [
+            "2026-12-05T19:14:27.093Z",
+            "2026-12-05T19:14:42.093Z"
+          ],
+          [
+            "2026-12-05T19:14:44.431Z",
+            "2026-12-05T19:14:59.431Z"
+          ],
+          [
+            "2026-12-05T19:15:26.964Z",
+            "2026-12-05T19:15:41.964Z"
+          ],
+          [
+            "2026-12-05T19:15:32.510Z",
+            "2026-12-05T19:16:29.555Z"
+          ],
+          [
+            "2026-12-05T19:16:49.251Z",
+            "2026-12-05T19:17:04.913Z"
+          ],
+          [
+            "2026-12-05T19:17:07.418Z",
+            "2026-12-05T19:17:22.418Z"
+          ],
+          [
+            "2026-12-05T19:17:24.500Z",
+            "2026-12-05T19:17:39.500Z"
+          ],
+          [
+            "2026-12-05T19:17:36.229Z",
+            "2026-12-05T19:17:51.229Z"
+          ],
+          [
+            "2026-12-05T19:18:16.738Z",
+            "2026-12-05T19:18:31.738Z"
+          ],
+          [
+            "2026-12-05T19:18:19.885Z",
+            "2026-12-05T19:18:34.885Z"
+          ],
+          [
+            "2026-12-05T19:18:20.397Z",
+            "2026-12-05T19:18:35.397Z"
+          ],
+          [
+            "2026-12-05T19:18:20.881Z",
+            "2026-12-05T19:19:11.429Z"
+          ],
+          [
+            "2026-12-05T19:19:13.062Z",
+            "2026-12-05T19:19:28.062Z"
+          ],
+          [
+            "2026-12-05T19:19:17.591Z",
+            "2026-12-05T19:19:32.591Z"
+          ],
+          [
+            "2026-12-05T19:19:30.312Z",
+            "2026-12-05T19:19:55.024Z"
+          ],
+          [
+            "2026-12-05T19:21:27.660Z",
+            "2026-12-05T19:22:13.829Z"
+          ],
+          [
+            "2026-12-05T19:24:46.415Z",
+            "2026-12-05T19:25:02.607Z"
+          ],
+          [
+            "2026-12-05T19:25:03.735Z",
+            "2026-12-05T19:25:32.459Z"
+          ],
+          [
+            "2026-12-05T19:25:36.789Z",
+            "2026-12-05T19:25:51.789Z"
+          ],
+          [
+            "2026-12-05T19:25:44.230Z",
+            "2026-12-05T19:26:38.819Z"
+          ],
+          [
+            "2026-12-05T19:26:48.073Z",
+            "2026-12-05T19:27:14.307Z"
+          ],
+          [
+            "2026-12-05T19:30:16.843Z",
+            "2026-12-05T19:30:31.843Z"
+          ],
+          [
+            "2026-12-05T19:30:27.233Z",
+            "2026-12-05T19:30:42.233Z"
+          ],
+          [
+            "2026-12-05T19:30:41.029Z",
+            "2026-12-05T19:30:56.029Z"
+          ],
+          [
+            "2026-12-05T19:30:44.677Z",
+            "2026-12-05T19:30:59.677Z"
+          ],
+          [
+            "2026-12-05T19:30:53.112Z",
+            "2026-12-05T19:31:08.112Z"
+          ],
+          [
+            "2026-12-05T19:30:57.250Z",
+            "2026-12-05T19:31:12.250Z"
+          ],
+          [
+            "2026-12-05T19:31:01.969Z",
+            "2026-12-05T19:31:16.969Z"
+          ],
+          [
+            "2026-12-05T19:31:06.505Z",
+            "2026-12-05T19:31:21.505Z"
+          ],
+          [
+            "2026-12-05T19:31:13.113Z",
+            "2026-12-05T19:31:28.113Z"
+          ],
+          [
+            "2026-12-05T19:31:18.593Z",
+            "2026-12-05T19:31:33.593Z"
+          ],
+          [
+            "2026-12-05T19:31:24.204Z",
+            "2026-12-05T19:31:39.204Z"
+          ],
+          [
+            "2026-12-05T19:31:36.378Z",
+            "2026-12-05T19:31:51.378Z"
+          ],
+          [
+            "2026-12-05T19:31:41.738Z",
+            "2026-12-05T19:31:56.738Z"
+          ],
+          [
+            "2026-12-05T19:31:45.578Z",
+            "2026-12-05T19:32:00.578Z"
+          ],
+          [
+            "2026-12-05T19:31:53.114Z",
+            "2026-12-05T19:32:08.114Z"
+          ],
+          [
+            "2026-12-05T19:31:59.078Z",
+            "2026-12-05T19:32:14.078Z"
+          ],
+          [
+            "2026-12-05T19:32:03.041Z",
+            "2026-12-05T19:32:18.041Z"
+          ],
+          [
+            "2026-12-05T19:32:19.173Z",
+            "2026-12-05T19:32:34.173Z"
+          ],
+          [
+            "2026-12-05T19:32:33.099Z",
+            "2026-12-05T19:32:48.099Z"
+          ],
+          [
+            "2026-12-05T19:32:39.634Z",
+            "2026-12-05T19:32:54.634Z"
+          ],
+          [
+            "2026-12-05T19:33:18.409Z",
+            "2026-12-05T19:33:33.409Z"
+          ],
+          [
+            "2026-12-05T19:33:26.313Z",
+            "2026-12-05T19:33:59.136Z"
+          ],
+          [
+            "2026-12-05T19:34:01.585Z",
+            "2026-12-05T19:34:16.585Z"
+          ],
+          [
+            "2026-12-05T19:34:11.640Z",
+            "2026-12-05T19:34:26.640Z"
+          ],
+          [
+            "2026-12-05T19:34:26.318Z",
+            "2026-12-05T19:34:41.318Z"
+          ],
+          [
+            "2026-12-05T19:34:37.504Z",
+            "2026-12-05T19:34:52.504Z"
+          ],
+          [
+            "2026-12-05T19:34:49.048Z",
+            "2026-12-05T19:35:04.048Z"
+          ],
+          [
+            "2026-12-05T19:34:58.634Z",
+            "2026-12-05T19:35:13.634Z"
+          ],
+          [
+            "2026-12-05T19:35:15.844Z",
+            "2026-12-05T19:35:30.844Z"
+          ],
+          [
+            "2026-12-05T19:35:56.315Z",
+            "2026-12-05T19:36:11.315Z"
+          ],
+          [
+            "2026-12-05T19:35:59.081Z",
+            "2026-12-05T19:36:14.081Z"
+          ],
+          [
+            "2026-12-05T19:36:09.117Z",
+            "2026-12-05T19:36:24.117Z"
+          ],
+          [
+            "2026-12-05T19:36:09.733Z",
+            "2026-12-05T19:36:24.733Z"
+          ],
+          [
+            "2026-12-05T19:36:10.302Z",
+            "2026-12-05T19:36:39.498Z"
+          ],
+          [
+            "2026-12-05T19:37:18.910Z",
+            "2026-12-05T19:37:33.910Z"
+          ],
+          [
+            "2026-12-05T19:37:22.398Z",
+            "2026-12-05T19:37:37.398Z"
+          ],
+          [
+            "2026-12-05T19:38:20.038Z",
+            "2026-12-05T19:38:35.038Z"
+          ],
+          [
+            "2026-12-05T19:38:24.602Z",
+            "2026-12-05T19:38:39.602Z"
+          ],
+          [
+            "2026-12-05T19:38:40.643Z",
+            "2026-12-05T19:38:55.643Z"
+          ],
+          [
+            "2026-12-05T19:39:48.394Z",
+            "2026-12-05T19:40:03.394Z"
+          ],
+          [
+            "2026-12-05T19:41:34.550Z",
+            "2026-12-05T19:41:49.624Z"
+          ],
+          [
+            "2026-12-05T19:41:50.059Z",
+            "2026-12-05T19:42:05.059Z"
+          ],
+          [
+            "2026-12-05T19:43:15.780Z",
+            "2026-12-05T19:43:30.780Z"
+          ],
+          [
+            "2026-12-05T19:43:29.607Z",
+            "2026-12-05T19:43:44.607Z"
+          ],
+          [
+            "2026-12-05T19:45:00.343Z",
+            "2026-12-05T19:45:15.343Z"
+          ],
+          [
+            "2026-12-05T19:45:05.671Z",
+            "2026-12-05T19:45:20.671Z"
+          ],
+          [
+            "2026-12-05T19:45:06.144Z",
+            "2026-12-05T19:46:11.375Z"
+          ],
+          [
+            "2026-12-05T19:47:38.651Z",
+            "2026-12-05T19:47:53.651Z"
+          ],
+          [
+            "2026-12-05T19:47:45.944Z",
+            "2026-12-05T19:48:00.944Z"
+          ],
+          [
+            "2026-12-05T19:47:55.552Z",
+            "2026-12-05T19:49:32.539Z"
+          ],
+          [
+            "2026-12-05T19:49:33.089Z",
+            "2026-12-05T19:49:48.089Z"
+          ],
+          [
+            "2026-12-05T19:49:37.611Z",
+            "2026-12-05T19:49:52.611Z"
+          ],
+          [
+            "2026-12-05T19:49:40.743Z",
+            "2026-12-05T19:49:55.743Z"
+          ],
+          [
+            "2026-12-05T19:49:45.904Z",
+            "2026-12-05T19:50:00.904Z"
+          ],
+          [
+            "2026-12-05T19:49:52.303Z",
+            "2026-12-05T19:50:07.303Z"
+          ],
+          [
+            "2026-12-05T19:50:04.199Z",
+            "2026-12-05T19:50:19.199Z"
+          ],
+          [
+            "2026-12-05T19:50:07.681Z",
+            "2026-12-05T19:50:22.681Z"
+          ],
+          [
+            "2026-12-05T19:50:08.127Z",
+            "2026-12-05T19:50:23.127Z"
+          ],
+          [
+            "2026-12-05T19:50:08.656Z",
+            "2026-12-05T19:50:23.656Z"
+          ],
+          [
+            "2026-12-05T19:50:22.337Z",
+            "2026-12-05T19:50:37.337Z"
+          ],
+          [
+            "2026-12-05T19:50:25.116Z",
+            "2026-12-05T19:50:52.591Z"
+          ],
+          [
+            "2026-12-05T19:50:53.327Z",
+            "2026-12-05T19:51:08.327Z"
+          ],
+          [
+            "2026-12-05T19:50:56.942Z",
+            "2026-12-05T19:51:52.499Z"
+          ],
+          [
+            "2026-12-05T19:51:53.019Z",
+            "2026-12-05T19:52:57.769Z"
+          ],
+          [
+            "2026-12-05T19:52:58.758Z",
+            "2026-12-05T19:53:13.758Z"
+          ],
+          [
+            "2026-12-05T19:53:13.685Z",
+            "2026-12-05T19:53:28.685Z"
+          ],
+          [
+            "2026-12-05T19:53:18.487Z",
+            "2026-12-05T19:53:50.653Z"
+          ],
+          [
+            "2026-12-05T19:53:52.700Z",
+            "2026-12-05T19:54:07.700Z"
+          ],
+          [
+            "2026-12-05T19:53:57.874Z",
+            "2026-12-05T19:54:12.874Z"
+          ],
+          [
+            "2026-12-05T19:54:39.791Z",
+            "2026-12-05T19:54:59.220Z"
+          ],
+          [
+            "2026-12-05T19:55:39.019Z",
+            "2026-12-05T19:56:06.267Z"
+          ],
+          [
+            "2026-12-05T19:56:06.424Z",
+            "2026-12-05T19:56:21.424Z"
+          ],
+          [
+            "2026-12-05T19:56:17.391Z",
+            "2026-12-05T19:57:02.488Z"
+          ],
+          [
+            "2026-12-05T19:57:03.009Z",
+            "2026-12-05T19:57:18.009Z"
+          ],
+          [
+            "2026-12-05T19:57:11.686Z",
+            "2026-12-05T19:57:32.920Z"
+          ],
+          [
+            "2026-12-05T19:57:34.194Z",
+            "2026-12-05T19:57:49.194Z"
+          ],
+          [
+            "2026-12-05T19:57:54.621Z",
+            "2026-12-05T19:58:26.970Z"
+          ],
+          [
+            "2026-12-05T19:58:28.007Z",
+            "2026-12-05T19:58:43.007Z"
+          ],
+          [
+            "2026-12-05T19:58:41.795Z",
+            "2026-12-05T19:58:59.517Z"
+          ],
+          [
+            "2026-12-05T19:59:08.877Z",
+            "2026-12-05T19:59:23.877Z"
+          ],
+          [
+            "2026-12-05T19:59:23.230Z",
+            "2026-12-05T19:59:42.360Z"
+          ],
+          [
+            "2026-12-05T19:59:48.551Z",
+            "2026-12-05T20:00:03.551Z"
+          ],
+          [
+            "2026-12-05T20:00:10.715Z",
+            "2026-12-05T20:00:25.715Z"
+          ],
+          [
+            "2026-12-05T20:00:29.112Z",
+            "2026-12-05T20:00:44.112Z"
+          ],
+          [
+            "2026-12-05T20:00:35.999Z",
+            "2026-12-05T20:00:50.999Z"
+          ],
+          [
+            "2026-12-05T20:00:58.645Z",
+            "2026-12-05T20:01:13.645Z"
+          ],
+          [
+            "2026-12-05T20:01:14.342Z",
+            "2026-12-05T20:01:29.342Z"
+          ],
+          [
+            "2026-12-05T20:01:29.266Z",
+            "2026-12-05T20:01:44.266Z"
+          ],
+          [
+            "2026-12-05T20:01:37.342Z",
+            "2026-12-05T20:01:52.342Z"
+          ],
+          [
+            "2026-12-05T20:02:22.557Z",
+            "2026-12-05T20:02:37.557Z"
+          ],
+          [
+            "2026-12-05T20:03:13.137Z",
+            "2026-12-05T20:03:28.137Z"
+          ],
+          [
+            "2026-12-05T20:06:22.006Z",
+            "2026-12-05T20:06:37.006Z"
+          ],
+          [
+            "2026-12-05T20:06:38.215Z",
+            "2026-12-05T20:06:53.215Z"
+          ],
+          [
+            "2026-12-05T20:06:58.972Z",
+            "2026-12-05T20:07:13.972Z"
+          ],
+          [
+            "2026-12-05T20:07:59.361Z",
+            "2026-12-05T20:08:14.361Z"
+          ],
+          [
+            "2026-12-05T20:09:55.360Z",
+            "2026-12-05T20:10:10.360Z"
+          ],
+          [
+            "2026-12-05T20:10:01.302Z",
+            "2026-12-05T20:10:16.302Z"
+          ],
+          [
+            "2026-12-05T20:10:12.925Z",
+            "2026-12-05T20:10:27.925Z"
+          ],
+          [
+            "2026-12-05T20:10:16.318Z",
+            "2026-12-05T20:10:31.318Z"
+          ],
+          [
+            "2026-12-05T20:10:16.626Z",
+            "2026-12-05T20:10:31.626Z"
+          ],
+          [
+            "2026-12-05T20:10:17.147Z",
+            "2026-12-05T20:10:32.147Z"
+          ],
+          [
+            "2026-12-05T20:10:27.438Z",
+            "2026-12-05T20:10:42.438Z"
+          ],
+          [
+            "2026-12-05T20:10:33.215Z",
+            "2026-12-05T20:10:48.215Z"
+          ],
+          [
+            "2026-12-05T20:10:43.712Z",
+            "2026-12-05T20:10:58.712Z"
+          ],
+          [
+            "2026-12-05T20:10:47.191Z",
+            "2026-12-05T20:11:02.191Z"
+          ],
+          [
+            "2026-12-05T20:11:00.454Z",
+            "2026-12-05T20:11:15.454Z"
+          ],
+          [
+            "2026-12-05T20:11:08.105Z",
+            "2026-12-05T20:11:23.105Z"
+          ],
+          [
+            "2026-12-05T20:11:28.965Z",
+            "2026-12-05T20:11:43.965Z"
+          ],
+          [
+            "2026-12-05T20:11:48.157Z",
+            "2026-12-05T20:12:26.598Z"
+          ],
+          [
+            "2026-12-05T20:13:08.032Z",
+            "2026-12-05T20:13:23.032Z"
+          ],
+          [
+            "2026-12-05T20:13:32.973Z",
+            "2026-12-05T20:13:47.973Z"
+          ],
+          [
+            "2026-12-05T20:13:40.714Z",
+            "2026-12-05T20:13:55.714Z"
+          ],
+          [
+            "2026-12-05T20:13:45.754Z",
+            "2026-12-05T20:14:00.754Z"
+          ],
+          [
+            "2026-12-05T20:13:51.721Z",
+            "2026-12-05T20:14:53.385Z"
+          ],
+          [
+            "2026-12-05T20:14:54.630Z",
+            "2026-12-05T20:15:09.630Z"
+          ],
+          [
+            "2026-12-05T20:15:04.319Z",
+            "2026-12-05T20:15:28.616Z"
+          ],
+          [
+            "2026-12-05T20:15:29.103Z",
+            "2026-12-05T20:15:44.103Z"
+          ],
+          [
+            "2026-12-05T20:15:36.802Z",
+            "2026-12-05T20:15:51.802Z"
+          ],
+          [
+            "2026-12-05T20:15:49.917Z",
+            "2026-12-05T20:16:15.941Z"
+          ],
+          [
+            "2026-12-05T20:18:39.875Z",
+            "2026-12-05T20:18:54.875Z"
+          ],
+          [
+            "2026-12-05T20:18:52.258Z",
+            "2026-12-05T20:19:07.258Z"
+          ],
+          [
+            "2026-12-05T20:18:59.700Z",
+            "2026-12-05T20:19:14.700Z"
+          ],
+          [
+            "2026-12-05T20:19:07.462Z",
+            "2026-12-05T20:19:22.462Z"
+          ],
+          [
+            "2026-12-05T20:19:14.108Z",
+            "2026-12-05T20:19:29.108Z"
+          ],
+          [
+            "2026-12-05T20:19:43.712Z",
+            "2026-12-05T20:19:58.712Z"
+          ],
+          [
+            "2026-12-05T20:19:52.568Z",
+            "2026-12-05T20:20:07.568Z"
+          ],
+          [
+            "2026-12-05T20:20:06.143Z",
+            "2026-12-05T20:20:21.143Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-a410e8ddf6ef8e065:sub:agent-a410e8ddf6ef8e065",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review Task 3 (spec + quality)",
+        "subagentName": "Review Task 3 (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T19:48:30.518Z",
+        "end": "2026-12-05T19:49:05.540Z",
+        "computeHours": 0.021916388888888888,
+        "primaryModel": "claude-sonnet-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5"
+        ],
+        "totalTokens": 299323,
+        "costUSD": 0.45292455,
+        "toolCount": 6,
+        "workingTurns": [
+          [
+            "2026-12-05T19:48:30.518Z",
+            "2026-12-05T19:48:45.518Z"
+          ],
+          [
+            "2026-12-05T19:48:33.892Z",
+            "2026-12-05T19:48:48.892Z"
+          ],
+          [
+            "2026-12-05T19:48:40.641Z",
+            "2026-12-05T19:48:55.641Z"
+          ],
+          [
+            "2026-12-05T19:48:46.203Z",
+            "2026-12-05T19:49:01.203Z"
+          ],
+          [
+            "2026-12-05T19:48:46.483Z",
+            "2026-12-05T19:49:05.382Z"
+          ]
+        ]
+      },
+      {
+        "id": "142a3ebf-2618-4e96-84db-66a6911a4652",
+        "source": "antigravity",
+        "contributorId": "daniel",
+        "workspaceLabel": "worktree:santa_workplace/wax_stamp_issue_review",
+        "title": "Gretzky Wax Stamp Issue Evaluation",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "start": "2026-12-05T20:09:34.000Z",
+        "end": "2026-12-05T20:42:26.000Z",
+        "computeHours": 0.09194444444444444,
+        "primaryModel": "gemini-4-neon-high",
+        "modelsUsed": [
+          "gemini-4-neon-high"
+        ],
+        "totalTokens": 1899269,
+        "costUSD": 1.3617792,
+        "toolCount": 46,
+        "workingTurns": [
+          [
+            "2026-12-05T20:09:34.000Z",
+            "2026-12-05T20:10:47.000Z"
+          ],
+          [
+            "2026-12-05T20:16:12.000Z",
+            "2026-12-05T20:16:27.000Z"
+          ],
+          [
+            "2026-12-05T20:18:20.000Z",
+            "2026-12-05T20:18:44.000Z"
+          ],
+          [
+            "2026-12-05T20:31:37.000Z",
+            "2026-12-05T20:31:57.000Z"
+          ],
+          [
+            "2026-12-05T20:32:12.000Z",
+            "2026-12-05T20:32:30.000Z"
+          ],
+          [
+            "2026-12-05T20:32:38.000Z",
+            "2026-12-05T20:32:59.000Z"
+          ],
+          [
+            "2026-12-05T20:35:04.000Z",
+            "2026-12-05T20:36:23.000Z"
+          ],
+          [
+            "2026-12-05T20:38:19.000Z",
+            "2026-12-05T20:38:34.000Z"
+          ],
+          [
+            "2026-12-05T20:39:32.000Z",
+            "2026-12-05T20:39:47.000Z"
+          ],
+          [
+            "2026-12-05T20:40:36.000Z",
+            "2026-12-05T20:40:51.000Z"
+          ],
+          [
+            "2026-12-05T20:41:50.000Z",
+            "2026-12-05T20:42:26.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-a29227c474f084bd8:sub:agent-a29227c474f084bd8",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Re-review Task 3 fix round",
+        "subagentName": "Re-review Task 3 fix round",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T20:20:34.932Z",
+        "end": "2026-12-05T20:21:16.032Z",
+        "computeHours": 0.0313475,
+        "primaryModel": "claude-sonnet-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5"
+        ],
+        "totalTokens": 386085,
+        "costUSD": 0.4993803,
+        "toolCount": 7,
+        "workingTurns": [
+          [
+            "2026-12-05T20:20:34.932Z",
+            "2026-12-05T20:20:49.932Z"
+          ],
+          [
+            "2026-12-05T20:20:38.826Z",
+            "2026-12-05T20:20:53.826Z"
+          ],
+          [
+            "2026-12-05T20:20:39.197Z",
+            "2026-12-05T20:20:54.197Z"
+          ],
+          [
+            "2026-12-05T20:20:39.527Z",
+            "2026-12-05T20:20:54.527Z"
+          ],
+          [
+            "2026-12-05T20:20:49.076Z",
+            "2026-12-05T20:21:04.076Z"
+          ],
+          [
+            "2026-12-05T20:20:50.982Z",
+            "2026-12-05T20:21:05.982Z"
+          ],
+          [
+            "2026-12-05T20:20:53.091Z",
+            "2026-12-05T20:21:15.942Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-ab317bf895844e34d:sub:agent-ab317bf895844e34d",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 4: pick up + Put down",
+        "subagentName": "Implement Task 4: pick up + Put down",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T20:21:52.167Z",
+        "end": "2026-12-05T20:56:28.259Z",
+        "computeHours": 0.42557972222222223,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 11392800,
+        "costUSD": 27.42934875,
+        "toolCount": 82,
+        "workingTurns": [
+          [
+            "2026-12-05T20:21:52.167Z",
+            "2026-12-05T20:22:07.167Z"
+          ],
+          [
+            "2026-12-05T20:21:56.255Z",
+            "2026-12-05T20:22:11.255Z"
+          ],
+          [
+            "2026-12-05T20:21:59.355Z",
+            "2026-12-05T20:22:14.355Z"
+          ],
+          [
+            "2026-12-05T20:22:03.661Z",
+            "2026-12-05T20:22:18.661Z"
+          ],
+          [
+            "2026-12-05T20:22:07.876Z",
+            "2026-12-05T20:22:22.876Z"
+          ],
+          [
+            "2026-12-05T20:22:10.535Z",
+            "2026-12-05T20:22:25.535Z"
+          ],
+          [
+            "2026-12-05T20:22:15.504Z",
+            "2026-12-05T20:22:30.504Z"
+          ],
+          [
+            "2026-12-05T20:22:19.965Z",
+            "2026-12-05T20:24:27.412Z"
+          ],
+          [
+            "2026-12-05T20:24:28.552Z",
+            "2026-12-05T20:24:43.552Z"
+          ],
+          [
+            "2026-12-05T20:24:33.405Z",
+            "2026-12-05T20:24:48.405Z"
+          ],
+          [
+            "2026-12-05T20:24:45.598Z",
+            "2026-12-05T20:25:02.507Z"
+          ],
+          [
+            "2026-12-05T20:25:03.809Z",
+            "2026-12-05T20:25:18.809Z"
+          ],
+          [
+            "2026-12-05T20:25:51.174Z",
+            "2026-12-05T20:26:07.847Z"
+          ],
+          [
+            "2026-12-05T20:27:04.198Z",
+            "2026-12-05T20:27:24.537Z"
+          ],
+          [
+            "2026-12-05T20:27:24.963Z",
+            "2026-12-05T20:27:39.963Z"
+          ],
+          [
+            "2026-12-05T20:27:37.264Z",
+            "2026-12-05T20:27:57.391Z"
+          ],
+          [
+            "2026-12-05T20:27:58.139Z",
+            "2026-12-05T20:28:13.139Z"
+          ],
+          [
+            "2026-12-05T20:28:06.321Z",
+            "2026-12-05T20:28:21.321Z"
+          ],
+          [
+            "2026-12-05T20:28:12.380Z",
+            "2026-12-05T20:28:27.380Z"
+          ],
+          [
+            "2026-12-05T20:28:19.913Z",
+            "2026-12-05T20:28:34.913Z"
+          ],
+          [
+            "2026-12-05T20:28:30.673Z",
+            "2026-12-05T20:28:45.673Z"
+          ],
+          [
+            "2026-12-05T20:28:42.371Z",
+            "2026-12-05T20:28:57.371Z"
+          ],
+          [
+            "2026-12-05T20:28:53.502Z",
+            "2026-12-05T20:29:08.502Z"
+          ],
+          [
+            "2026-12-05T20:29:03.423Z",
+            "2026-12-05T20:29:18.423Z"
+          ],
+          [
+            "2026-12-05T20:29:58.923Z",
+            "2026-12-05T20:30:13.923Z"
+          ],
+          [
+            "2026-12-05T20:31:07.153Z",
+            "2026-12-05T20:31:22.153Z"
+          ],
+          [
+            "2026-12-05T20:32:16.202Z",
+            "2026-12-05T20:32:31.202Z"
+          ],
+          [
+            "2026-12-05T20:32:23.487Z",
+            "2026-12-05T20:32:38.487Z"
+          ],
+          [
+            "2026-12-05T20:32:44.023Z",
+            "2026-12-05T20:32:59.023Z"
+          ],
+          [
+            "2026-12-05T20:33:03.593Z",
+            "2026-12-05T20:33:18.593Z"
+          ],
+          [
+            "2026-12-05T20:33:17.594Z",
+            "2026-12-05T20:33:32.594Z"
+          ],
+          [
+            "2026-12-05T20:33:34.748Z",
+            "2026-12-05T20:33:49.748Z"
+          ],
+          [
+            "2026-12-05T20:33:57.943Z",
+            "2026-12-05T20:34:12.943Z"
+          ],
+          [
+            "2026-12-05T20:34:17.566Z",
+            "2026-12-05T20:34:32.566Z"
+          ],
+          [
+            "2026-12-05T20:35:21.845Z",
+            "2026-12-05T20:35:36.845Z"
+          ],
+          [
+            "2026-12-05T20:35:25.950Z",
+            "2026-12-05T20:35:40.950Z"
+          ],
+          [
+            "2026-12-05T20:35:36.727Z",
+            "2026-12-05T20:35:51.727Z"
+          ],
+          [
+            "2026-12-05T20:35:58.914Z",
+            "2026-12-05T20:36:13.914Z"
+          ],
+          [
+            "2026-12-05T20:36:01.946Z",
+            "2026-12-05T20:36:16.946Z"
+          ],
+          [
+            "2026-12-05T20:36:02.232Z",
+            "2026-12-05T20:36:17.232Z"
+          ],
+          [
+            "2026-12-05T20:36:02.721Z",
+            "2026-12-05T20:36:17.721Z"
+          ],
+          [
+            "2026-12-05T20:37:53.693Z",
+            "2026-12-05T20:38:44.007Z"
+          ],
+          [
+            "2026-12-05T20:38:44.682Z",
+            "2026-12-05T20:38:59.682Z"
+          ],
+          [
+            "2026-12-05T20:38:52.312Z",
+            "2026-12-05T20:43:19.890Z"
+          ],
+          [
+            "2026-12-05T20:43:20.146Z",
+            "2026-12-05T20:43:45.650Z"
+          ],
+          [
+            "2026-12-05T20:43:46.049Z",
+            "2026-12-05T20:44:01.049Z"
+          ],
+          [
+            "2026-12-05T20:43:49.047Z",
+            "2026-12-05T20:44:04.047Z"
+          ],
+          [
+            "2026-12-05T20:44:57.223Z",
+            "2026-12-05T20:45:13.124Z"
+          ],
+          [
+            "2026-12-05T20:45:15.343Z",
+            "2026-12-05T20:45:30.343Z"
+          ],
+          [
+            "2026-12-05T20:45:27.262Z",
+            "2026-12-05T20:45:42.262Z"
+          ],
+          [
+            "2026-12-05T20:45:31.920Z",
+            "2026-12-05T20:45:46.920Z"
+          ],
+          [
+            "2026-12-05T20:45:41.762Z",
+            "2026-12-05T20:45:56.762Z"
+          ],
+          [
+            "2026-12-05T20:46:41.836Z",
+            "2026-12-05T20:46:56.836Z"
+          ],
+          [
+            "2026-12-05T20:47:42.892Z",
+            "2026-12-05T20:47:57.892Z"
+          ],
+          [
+            "2026-12-05T20:48:10.356Z",
+            "2026-12-05T20:48:25.356Z"
+          ],
+          [
+            "2026-12-05T20:51:16.232Z",
+            "2026-12-05T20:51:31.232Z"
+          ],
+          [
+            "2026-12-05T20:51:19.765Z",
+            "2026-12-05T20:51:34.765Z"
+          ],
+          [
+            "2026-12-05T20:51:24.049Z",
+            "2026-12-05T20:51:39.049Z"
+          ],
+          [
+            "2026-12-05T20:51:28.545Z",
+            "2026-12-05T20:51:48.224Z"
+          ],
+          [
+            "2026-12-05T20:51:49.330Z",
+            "2026-12-05T20:52:04.330Z"
+          ],
+          [
+            "2026-12-05T20:51:56.504Z",
+            "2026-12-05T20:52:33.120Z"
+          ],
+          [
+            "2026-12-05T20:52:34.901Z",
+            "2026-12-05T20:52:49.901Z"
+          ],
+          [
+            "2026-12-05T20:52:45.312Z",
+            "2026-12-05T20:53:00.312Z"
+          ],
+          [
+            "2026-12-05T20:53:51.494Z",
+            "2026-12-05T20:54:06.494Z"
+          ],
+          [
+            "2026-12-05T20:53:55.403Z",
+            "2026-12-05T20:54:10.403Z"
+          ],
+          [
+            "2026-12-05T20:53:59.863Z",
+            "2026-12-05T20:54:14.863Z"
+          ],
+          [
+            "2026-12-05T20:54:05.181Z",
+            "2026-12-05T20:54:20.181Z"
+          ],
+          [
+            "2026-12-05T20:54:10.341Z",
+            "2026-12-05T20:54:25.341Z"
+          ],
+          [
+            "2026-12-05T20:54:15.260Z",
+            "2026-12-05T20:54:30.260Z"
+          ],
+          [
+            "2026-12-05T20:54:21.389Z",
+            "2026-12-05T20:54:36.389Z"
+          ],
+          [
+            "2026-12-05T20:56:06.070Z",
+            "2026-12-05T20:56:21.070Z"
+          ],
+          [
+            "2026-12-05T20:56:20.951Z",
+            "2026-12-05T20:56:35.951Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-a4b061c9e1e013d7d:sub:agent-a4b061c9e1e013d7d",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review Task 4 (spec + quality)",
+        "subagentName": "Review Task 4 (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T20:39:31.571Z",
+        "end": "2026-12-05T20:42:54.531Z",
+        "computeHours": 0.07107416666666666,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 643329,
+        "costUSD": 4.31342925,
+        "toolCount": 9,
+        "workingTurns": [
+          [
+            "2026-12-05T20:39:31.571Z",
+            "2026-12-05T20:39:46.571Z"
+          ],
+          [
+            "2026-12-05T20:39:54.695Z",
+            "2026-12-05T20:40:09.695Z"
+          ],
+          [
+            "2026-12-05T20:39:59.736Z",
+            "2026-12-05T20:41:00.931Z"
+          ],
+          [
+            "2026-12-05T20:41:01.596Z",
+            "2026-12-05T20:41:16.596Z"
+          ],
+          [
+            "2026-12-05T20:41:04.886Z",
+            "2026-12-05T20:41:19.886Z"
+          ],
+          [
+            "2026-12-05T20:41:05.589Z",
+            "2026-12-05T20:41:33.388Z"
+          ],
+          [
+            "2026-12-05T20:41:33.951Z",
+            "2026-12-05T20:41:48.951Z"
+          ],
+          [
+            "2026-12-05T20:41:36.840Z",
+            "2026-12-05T20:41:51.840Z"
+          ],
+          [
+            "2026-12-05T20:41:37.361Z",
+            "2026-12-05T20:42:54.234Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-a5e34cb34ebcbd1fe:sub:agent-a5e34cb34ebcbd1fe",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Re-review Task 4 fixes",
+        "subagentName": "Re-review Task 4 fixes",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T20:57:13.569Z",
+        "end": "2026-12-05T20:57:49.814Z",
+        "computeHours": 0.026586944444444444,
+        "primaryModel": "claude-sonnet-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5"
+        ],
+        "totalTokens": 291301,
+        "costUSD": 0.42463395000000004,
+        "toolCount": 6,
+        "workingTurns": [
+          [
+            "2026-12-05T20:57:13.569Z",
+            "2026-12-05T20:57:28.569Z"
+          ],
+          [
+            "2026-12-05T20:57:18.021Z",
+            "2026-12-05T20:57:33.021Z"
+          ],
+          [
+            "2026-12-05T20:57:20.014Z",
+            "2026-12-05T20:57:35.014Z"
+          ],
+          [
+            "2026-12-05T20:57:23.861Z",
+            "2026-12-05T20:57:38.861Z"
+          ],
+          [
+            "2026-12-05T20:57:25.734Z",
+            "2026-12-05T20:57:40.734Z"
+          ],
+          [
+            "2026-12-05T20:57:28.845Z",
+            "2026-12-05T20:57:49.558Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-a85049f5e3c5d949f:sub:agent-a85049f5e3c5d949f",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 5: finish + docs",
+        "subagentName": "Implement Task 5: finish + docs",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T20:58:24.087Z",
+        "end": "2026-12-05T21:03:09.102Z",
+        "computeHours": 0.0625,
+        "primaryModel": "claude-sonnet-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5"
+        ],
+        "totalTokens": 970153,
+        "costUSD": 0.62357505,
+        "toolCount": 17,
+        "workingTurns": [
+          [
+            "2026-12-05T20:58:24.087Z",
+            "2026-12-05T20:58:39.087Z"
+          ],
+          [
+            "2026-12-05T20:58:26.801Z",
+            "2026-12-05T20:58:41.801Z"
+          ],
+          [
+            "2026-12-05T20:59:24.156Z",
+            "2026-12-05T20:59:39.156Z"
+          ],
+          [
+            "2026-12-05T21:00:30.443Z",
+            "2026-12-05T21:00:45.443Z"
+          ],
+          [
+            "2026-12-05T21:00:33.374Z",
+            "2026-12-05T21:00:48.374Z"
+          ],
+          [
+            "2026-12-05T21:00:34.569Z",
+            "2026-12-05T21:00:49.569Z"
+          ],
+          [
+            "2026-12-05T21:01:17.064Z",
+            "2026-12-05T21:01:32.064Z"
+          ],
+          [
+            "2026-12-05T21:01:38.835Z",
+            "2026-12-05T21:01:53.835Z"
+          ],
+          [
+            "2026-12-05T21:02:08.870Z",
+            "2026-12-05T21:02:23.870Z"
+          ],
+          [
+            "2026-12-05T21:02:12.772Z",
+            "2026-12-05T21:02:27.772Z"
+          ],
+          [
+            "2026-12-05T21:02:18.976Z",
+            "2026-12-05T21:02:33.976Z"
+          ],
+          [
+            "2026-12-05T21:02:31.587Z",
+            "2026-12-05T21:02:46.587Z"
+          ],
+          [
+            "2026-12-05T21:02:35.824Z",
+            "2026-12-05T21:02:50.824Z"
+          ],
+          [
+            "2026-12-05T21:02:49.640Z",
+            "2026-12-05T21:03:04.640Z"
+          ],
+          [
+            "2026-12-05T21:02:54.682Z",
+            "2026-12-05T21:03:09.682Z"
+          ]
+        ]
+      },
+      {
+        "id": "agent-a446c099e127032f3:sub:agent-a446c099e127032f3",
+        "source": "claude",
+        "contributorId": "daniel",
+        "workspaceLabel": "santa-workplace",
+        "title": "Final whole-branch review, phase 1",
+        "subagentName": "Final whole-branch review, phase 1",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "055ccbc2-ad70-42b6-afd3-63f937ade2a1",
+        "start": "2026-12-05T21:03:48.596Z",
+        "end": "2026-12-05T21:08:53.175Z",
+        "computeHours": 0.14975194444444445,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 3638640,
+        "costUSD": 11.85799575,
+        "toolCount": 26,
+        "workingTurns": [
+          [
+            "2026-12-05T21:03:48.596Z",
+            "2026-12-05T21:04:03.596Z"
+          ],
+          [
+            "2026-12-05T21:03:55.361Z",
+            "2026-12-05T21:04:10.361Z"
+          ],
+          [
+            "2026-12-05T21:03:57.811Z",
+            "2026-12-05T21:04:12.811Z"
+          ],
+          [
+            "2026-12-05T21:03:58.152Z",
+            "2026-12-05T21:04:13.152Z"
+          ],
+          [
+            "2026-12-05T21:04:01.203Z",
+            "2026-12-05T21:04:16.203Z"
+          ],
+          [
+            "2026-12-05T21:04:07.818Z",
+            "2026-12-05T21:04:22.818Z"
+          ],
+          [
+            "2026-12-05T21:04:08.963Z",
+            "2026-12-05T21:04:23.963Z"
+          ],
+          [
+            "2026-12-05T21:04:14.145Z",
+            "2026-12-05T21:04:29.145Z"
+          ],
+          [
+            "2026-12-05T21:04:17.453Z",
+            "2026-12-05T21:04:32.453Z"
+          ],
+          [
+            "2026-12-05T21:04:22.464Z",
+            "2026-12-05T21:04:37.464Z"
+          ],
+          [
+            "2026-12-05T21:04:25.932Z",
+            "2026-12-05T21:04:59.425Z"
+          ],
+          [
+            "2026-12-05T21:04:59.732Z",
+            "2026-12-05T21:05:14.732Z"
+          ],
+          [
+            "2026-12-05T21:05:15.674Z",
+            "2026-12-05T21:05:30.674Z"
+          ],
+          [
+            "2026-12-05T21:05:23.050Z",
+            "2026-12-05T21:05:38.050Z"
+          ],
+          [
+            "2026-12-05T21:05:27.253Z",
+            "2026-12-05T21:05:42.253Z"
+          ],
+          [
+            "2026-12-05T21:05:31.630Z",
+            "2026-12-05T21:05:46.630Z"
+          ],
+          [
+            "2026-12-05T21:05:35.064Z",
+            "2026-12-05T21:08:00.678Z"
+          ],
+          [
+            "2026-12-05T21:08:03.184Z",
+            "2026-12-05T21:08:18.184Z"
+          ],
+          [
+            "2026-12-05T21:08:08.070Z",
+            "2026-12-05T21:08:23.070Z"
+          ],
+          [
+            "2026-12-05T21:08:12.475Z",
+            "2026-12-05T21:08:27.475Z"
+          ],
+          [
+            "2026-12-05T21:08:17.834Z",
+            "2026-12-05T21:08:32.834Z"
+          ],
+          [
+            "2026-12-05T21:08:22.098Z",
+            "2026-12-05T21:08:37.098Z"
+          ],
+          [
+            "2026-12-05T21:08:28.450Z",
+            "2026-12-05T21:08:43.450Z"
+          ],
+          [
+            "2026-12-05T21:08:34.086Z",
+            "2026-12-05T21:08:49.086Z"
+          ],
+          [
+            "2026-12-05T21:08:43.828Z",
+            "2026-12-05T21:08:58.828Z"
+          ],
+          [
+            "2026-12-05T21:08:48.536Z",
+            "2026-12-05T21:09:03.536Z"
           ]
         ]
       }
@@ -4632,24 +6564,74 @@ window.SANTA_TELEMETRY = {
         "additions": 5386,
         "deletions": 10,
         "filesChanged": 17
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-05T18:35:23.000Z",
+        "contributorId": "daniel",
+        "label": "0b3f06f",
+        "hash": "0b3f06f776694b37e3c276834bc2b634efea1205",
+        "additions": 2,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-05T18:51:07.000Z",
+        "contributorId": "daniel",
+        "label": "1f520b7",
+        "hash": "1f520b7ae15a9bd2c4f0c7d864bafbc6b2145513",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-05T19:02:48.000Z",
+        "contributorId": "jeramy",
+        "label": "e9101cb",
+        "hash": "e9101cb276185bfaeeff784ed5353eff3ae85006",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-05T19:02:49.000Z",
+        "contributorId": "daniel",
+        "label": "PR #12",
+        "prNumber": 12,
+        "additions": 9570,
+        "deletions": 0,
+        "filesChanged": 19
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-05T20:42:22.000Z",
+        "contributorId": "daniel",
+        "label": "3ad4c5d",
+        "hash": "3ad4c5d1a7289716afe44545d49b5a55a4760168",
+        "additions": 20,
+        "deletions": 11,
+        "filesChanged": 6
       }
     ]
   },
   "engine": {
-    "totalActions": 1062,
+    "totalActions": 1912,
     "categoryTotals": {
-      "reading": 192,
-      "editing": 204,
-      "terminal": 288,
+      "reading": 402,
+      "editing": 353,
+      "terminal": 576,
       "browser": 19,
-      "git": 128,
-      "subagent": 19,
-      "other": 212
+      "git": 161,
+      "subagent": 29,
+      "other": 372
     },
-    "filesRead": 192,
-    "filesEdited": 204,
-    "commandsRun": 416,
-    "subagentsSpawned": 38,
+    "filesRead": 402,
+    "filesEdited": 353,
+    "commandsRun": 737,
+    "subagentsSpawned": 56,
     "actionsTimeline": [
       {
         "hour": "2026-12-04T20:00:00.000Z",
@@ -4763,14 +6745,47 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-05T18:00:00.000Z",
-        "total": 219,
-        "reading": 68,
-        "editing": 45,
-        "terminal": 51,
+        "total": 288,
+        "reading": 82,
+        "editing": 54,
+        "terminal": 78,
+        "browser": 0,
+        "git": 10,
+        "subagent": 5,
+        "other": 59
+      },
+      {
+        "hour": "2026-12-05T19:00:00.000Z",
+        "total": 315,
+        "reading": 73,
+        "editing": 61,
+        "terminal": 105,
         "browser": 0,
         "git": 8,
-        "subagent": 4,
-        "other": 43
+        "subagent": 1,
+        "other": 67
+      },
+      {
+        "hour": "2026-12-05T20:00:00.000Z",
+        "total": 363,
+        "reading": 92,
+        "editing": 59,
+        "terminal": 118,
+        "browser": 0,
+        "git": 20,
+        "subagent": 5,
+        "other": 69
+      },
+      {
+        "hour": "2026-12-05T21:00:00.000Z",
+        "total": 103,
+        "reading": 31,
+        "editing": 20,
+        "terminal": 38,
+        "browser": 0,
+        "git": 3,
+        "subagent": 3,
+        "other": 8
       }
     ],
     "hourlyDistribution24h": [
@@ -4974,47 +6989,47 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 18,
-        "total": 219,
-        "reading": 68,
-        "editing": 45,
-        "terminal": 51,
+        "total": 288,
+        "reading": 82,
+        "editing": 54,
+        "terminal": 78,
         "browser": 0,
-        "git": 8,
-        "subagent": 4,
-        "other": 43
+        "git": 10,
+        "subagent": 5,
+        "other": 59
       },
       {
         "hourUtc": 19,
-        "total": 0,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 0,
+        "total": 315,
+        "reading": 73,
+        "editing": 61,
+        "terminal": 105,
         "browser": 0,
-        "git": 0,
-        "subagent": 0,
-        "other": 0
+        "git": 8,
+        "subagent": 1,
+        "other": 67
       },
       {
         "hourUtc": 20,
-        "total": 111,
-        "reading": 11,
-        "editing": 55,
-        "terminal": 20,
+        "total": 474,
+        "reading": 103,
+        "editing": 114,
+        "terminal": 138,
         "browser": 0,
-        "git": 8,
-        "subagent": 0,
-        "other": 17
+        "git": 28,
+        "subagent": 5,
+        "other": 86
       },
       {
         "hourUtc": 21,
-        "total": 8,
-        "reading": 1,
-        "editing": 0,
-        "terminal": 3,
+        "total": 111,
+        "reading": 32,
+        "editing": 20,
+        "terminal": 41,
         "browser": 0,
-        "git": 3,
-        "subagent": 0,
-        "other": 1
+        "git": 6,
+        "subagent": 3,
+        "other": 9
       },
       {
         "hourUtc": 22,
@@ -5191,6 +7206,46 @@ window.SANTA_TELEMETRY = {
         "cumAdded": 11015,
         "cumDeleted": 319,
         "netLines": 10696
+      },
+      {
+        "timestamp": "2026-12-05T18:35:23.000Z",
+        "shortHash": "0b3f06f",
+        "contributorId": "daniel",
+        "added": 2,
+        "deleted": 0,
+        "cumAdded": 11017,
+        "cumDeleted": 319,
+        "netLines": 10698
+      },
+      {
+        "timestamp": "2026-12-05T18:51:07.000Z",
+        "shortHash": "1f520b7",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 11017,
+        "cumDeleted": 319,
+        "netLines": 10698
+      },
+      {
+        "timestamp": "2026-12-05T19:02:48.000Z",
+        "shortHash": "e9101cb",
+        "contributorId": "jeramy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 11017,
+        "cumDeleted": 319,
+        "netLines": 10698
+      },
+      {
+        "timestamp": "2026-12-05T20:42:22.000Z",
+        "shortHash": "3ad4c5d",
+        "contributorId": "daniel",
+        "added": 20,
+        "deleted": 11,
+        "cumAdded": 11037,
+        "cumDeleted": 330,
+        "netLines": 10707
       }
     ],
     "files": [
@@ -5223,12 +7278,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": ".github/ISSUE_TEMPLATE/1-app-idea.yml",
         "dir": ".github/ISSUE_TEMPLATE",
-        "survivingLines": 64,
-        "totalAdded": 101,
-        "totalDeleted": 38,
-        "editCount": 6,
-        "churn": 139,
-        "lastModified": "2026-12-05T05:43:46.000Z",
+        "survivingLines": 69,
+        "totalAdded": 108,
+        "totalDeleted": 40,
+        "editCount": 7,
+        "churn": 148,
+        "lastModified": "2026-12-05T20:42:22.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -5333,12 +7388,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "AGENTS.md",
         "dir": ".",
-        "survivingLines": 163,
-        "totalAdded": 205,
-        "totalDeleted": 43,
-        "editCount": 9,
-        "churn": 248,
-        "lastModified": "2026-12-05T17:09:30.000Z",
+        "survivingLines": 164,
+        "totalAdded": 209,
+        "totalDeleted": 46,
+        "editCount": 10,
+        "churn": 255,
+        "lastModified": "2026-12-05T20:42:22.000Z",
         "dominantModel": "claude-sonnet-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1,
@@ -5405,12 +7460,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "constitution.md",
         "dir": ".",
-        "survivingLines": 204,
-        "totalAdded": 260,
-        "totalDeleted": 57,
-        "editCount": 7,
-        "churn": 317,
-        "lastModified": "2026-12-05T05:43:46.000Z",
+        "survivingLines": 206,
+        "totalAdded": 264,
+        "totalDeleted": 59,
+        "editCount": 8,
+        "churn": 323,
+        "lastModified": "2026-12-05T20:42:22.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -5455,7 +7510,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-05T00:17:03.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 3
+          "claude-opus-5-5": 4
         }
       },
       {
@@ -5489,12 +7544,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/manifest.js",
         "dir": "core",
-        "survivingLines": 30,
-        "totalAdded": 32,
-        "totalDeleted": 3,
-        "editCount": 4,
-        "churn": 35,
-        "lastModified": "2026-12-05T17:09:30.000Z",
+        "survivingLines": 31,
+        "totalAdded": 35,
+        "totalDeleted": 5,
+        "editCount": 5,
+        "churn": 40,
+        "lastModified": "2026-12-05T20:42:22.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 2
@@ -5527,7 +7582,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-05T00:17:03.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 6
+          "claude-opus-5-5": 7
         }
       },
       {
@@ -5646,11 +7701,11 @@ window.SANTA_TELEMETRY = {
         "path": "docs/templates/brief.md",
         "dir": "docs/templates",
         "survivingLines": 25,
-        "totalAdded": 2,
-        "totalDeleted": 2,
-        "editCount": 1,
-        "churn": 4,
-        "lastModified": "2026-12-05T05:43:46.000Z",
+        "totalAdded": 3,
+        "totalDeleted": 3,
+        "editCount": 2,
+        "churn": 6,
+        "lastModified": "2026-12-05T20:42:22.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -5658,11 +7713,11 @@ window.SANTA_TELEMETRY = {
         "path": "docs/templates/spec.md",
         "dir": "docs/templates",
         "survivingLines": 32,
-        "totalAdded": 39,
-        "totalDeleted": 8,
-        "editCount": 6,
-        "churn": 47,
-        "lastModified": "2026-12-05T05:43:46.000Z",
+        "totalAdded": 40,
+        "totalDeleted": 9,
+        "editCount": 7,
+        "churn": 49,
+        "lastModified": "2026-12-05T20:42:22.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -5708,12 +7763,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "resources/README.md",
         "dir": "resources",
-        "survivingLines": 71,
-        "totalAdded": 71,
+        "survivingLines": 73,
+        "totalAdded": 73,
         "totalDeleted": 1,
-        "editCount": 2,
-        "churn": 72,
-        "lastModified": "2026-12-05T05:43:46.000Z",
+        "editCount": 3,
+        "churn": 74,
+        "lastModified": "2026-12-05T18:35:23.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -5764,7 +7819,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-05T17:09:30.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 10,
+          "claude-opus-5-5": 24,
           "claude-sonnet-5-5": 9
         }
       },
@@ -5898,46 +7953,84 @@ window.SANTA_TELEMETRY = {
       {
         "id": "daniel",
         "name": "Daniel",
-        "commits": 14,
-        "prsMerged": 6,
-        "linesAdded": 11014,
-        "linesDeleted": 319,
-        "humanWordsTyped": 29452,
-        "promptWords": 26694,
-        "githubWords": 2758,
-        "humanActiveHours": 8.813909444444445,
-        "tokens": 199233000,
-        "costUSD": 154.01069727499998,
-        "agentComputeHours": 5.79127638888889,
-        "sessions": 30,
-        "subagents": 19,
-        "actions": 1062,
+        "commits": 17,
+        "prsMerged": 7,
+        "linesAdded": 11036,
+        "linesDeleted": 330,
+        "humanWordsTyped": 44078,
+        "promptWords": 37039,
+        "githubWords": 7039,
+        "humanActiveHours": 11.12902,
+        "tokens": 310139007,
+        "costUSD": 322.5071371499999,
+        "agentComputeHours": 9.644999722222224,
+        "sessions": 39,
+        "subagents": 27,
+        "actions": 1912,
         "topModels": [
           {
             "model": "claude-opus-5-5",
-            "tokens": 151606730
+            "tokens": 206505903
           },
           {
             "model": "claude-sonnet-5-5",
-            "tokens": 31078228
+            "tokens": 33025090
           },
           {
             "model": "gemini-4-hydrogen-medium",
-            "tokens": 6245590
+            "tokens": 30311220
           }
         ]
       },
       {
         "id": "jeramy",
         "name": "Jeramy",
-        "commits": 1,
+        "commits": 2,
         "prsMerged": 1,
         "linesAdded": 1,
         "linesDeleted": 0,
         "humanWordsTyped": 3625,
         "promptWords": 0,
         "githubWords": 3625,
-        "humanActiveHours": 0.5833333333333334,
+        "humanActiveHours": 0.6666666666666666,
+        "tokens": 0,
+        "costUSD": 0,
+        "agentComputeHours": 0,
+        "sessions": 0,
+        "subagents": 0,
+        "actions": 0,
+        "topModels": []
+      },
+      {
+        "id": "heybroski12",
+        "name": "heybroski12",
+        "commits": 0,
+        "prsMerged": 0,
+        "linesAdded": 0,
+        "linesDeleted": 0,
+        "humanWordsTyped": 1340,
+        "promptWords": 0,
+        "githubWords": 1340,
+        "humanActiveHours": 0.2675,
+        "tokens": 0,
+        "costUSD": 0,
+        "agentComputeHours": 0,
+        "sessions": 0,
+        "subagents": 0,
+        "actions": 0,
+        "topModels": []
+      },
+      {
+        "id": "zefa77",
+        "name": "zefa77",
+        "commits": 0,
+        "prsMerged": 0,
+        "linesAdded": 0,
+        "linesDeleted": 0,
+        "humanWordsTyped": 457,
+        "promptWords": 0,
+        "githubWords": 457,
+        "humanActiveHours": 0.08333333333333333,
         "tokens": 0,
         "costUSD": 0,
         "agentComputeHours": 0,
@@ -5952,70 +8045,79 @@ window.SANTA_TELEMETRY = {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "logged",
-        "totalTokens": 151606730,
-        "sharePct": 76.09519005385654,
-        "costUSD": 132.9236003,
-        "computeHours": 3.7844163880858064
+        "totalTokens": 206505903,
+        "sharePct": 66.58495008336696,
+        "costUSD": 276.8351528,
+        "computeHours": 6.051083229757201
       },
       {
         "model": "claude-sonnet-5-5",
         "provider": "anthropic",
         "pricingBasis": "exact",
-        "totalTokens": 31078228,
-        "sharePct": 15.598935919250327,
-        "costUSD": 14.502977750000001,
-        "computeHours": 1.2546221367334687
+        "totalTokens": 33025090,
+        "sharePct": 10.648479957247043,
+        "costUSD": 16.503491600000004,
+        "computeHours": 1.4063713886474678
       },
       {
         "model": "gemini-4-hydrogen-medium",
         "provider": "google",
         "pricingBasis": "family-tier",
-        "totalTokens": 6245590,
-        "sharePct": 3.1348170232842953,
-        "costUSD": 2.6968658750000003,
-        "computeHours": 0.18131108277670824
+        "totalTokens": 30311220,
+        "sharePct": 9.773430402451764,
+        "costUSD": 10.93465075,
+        "computeHours": 0.8641982241137419
+      },
+      {
+        "model": "gemini-4-neon-high",
+        "provider": "google",
+        "pricingBasis": "exact",
+        "totalTokens": 26516906,
+        "sharePct": 8.550006739397343,
+        "costUSD": 13.9603176,
+        "computeHours": 0.8452715256318388
       },
       {
         "model": "claude-haiku-5-5",
         "provider": "anthropic",
         "pricingBasis": "logged",
         "totalTokens": 5122271,
-        "sharePct": 2.5709952668483633,
+        "sharePct": 1.6516048882558008,
         "costUSD": 0.903072775,
-        "computeHours": 0.22918230851405869
+        "computeHours": 0.23060065937310936
       },
       {
         "model": "gemini-4-neon-medium",
         "provider": "google",
         "pricingBasis": "exact",
-        "totalTokens": 3517478,
-        "sharePct": 1.765509729813836,
-        "costUSD": 1.915184375,
-        "computeHours": 0.11368891722329177
+        "totalTokens": 4714748,
+        "sharePct": 1.5202047770792018,
+        "costUSD": 2.360753,
+        "computeHours": 0.12681851655819712
       },
       {
-        "model": "gemini-4-neon-high",
+        "model": "gemini-4-hydrogen-xhigh",
         "provider": "google",
-        "pricingBasis": "exact",
-        "totalTokens": 1662703,
-        "sharePct": 0.8345520069466403,
-        "costUSD": 1.0689962,
-        "computeHours": 0.22805555555555557
+        "pricingBasis": "family-tier",
+        "totalTokens": 3942869,
+        "sharePct": 1.271323152201877,
+        "costUSD": 1.009698625,
+        "computeHours": 0.12065617814066643
       }
     ],
     "githubSummary": {
-      "prsTotal": 8,
-      "prsMerged": 7,
-      "issuesTotal": 2,
-      "commentsTotal": 16,
-      "checkRunsTotal": 84,
-      "checkRunsPassed": 81,
+      "prsTotal": 11,
+      "prsMerged": 8,
+      "issuesTotal": 5,
+      "commentsTotal": 25,
+      "checkRunsTotal": 115,
+      "checkRunsPassed": 111,
       "checkRunsFailed": 0
     },
     "sprintTimeframe": {
       "start": "2026-12-04T20:15:17.449Z",
-      "end": "2026-12-05T18:48:25.000Z",
-      "calendarHours": 22.5520975
+      "end": "2026-12-05T21:08:53.175Z",
+      "calendarHours": 24.89325722222222
     }
   }
 };
