@@ -87,6 +87,15 @@ function parseToggleIndices(input, max) {
 function printSessionDetail(session) {
   console.log('');
   console.log(c.bold(c.cyan(`── Session Detail: ${session.id} (${session.source}) ──`)));
+  if (session.title) {
+    console.log(`  Title:     ${c.white(session.title)}`);
+  }
+  if (session.isSubagent && (session.subagentName || session.subagentType)) {
+    console.log(
+      `  Subagent:  ${c.magenta(session.subagentName || 'unnamed')}` +
+        (session.subagentType ? c.dim(` [${session.subagentType}]`) : '')
+    );
+  }
   console.log(
     `  Workspace: ${c.white(session.workspaceLabel)}   Type: ${session.isSubagent ? c.magenta('Subagent') : c.green('Primary')}`
   );
