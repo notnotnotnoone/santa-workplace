@@ -5,7 +5,7 @@
  *   npm run check                 whole OS
  *   npm run check -- --app <id>   one app
  *
- * Static: no import/export/fetch, app folder shape, no raw colours, CSS scoped to .app-<id>.
+ * Static: no import/export/fetch, app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
  * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes,
  * self-tests the kernel, opens every app, and fails on console errors, uncaught exceptions,
  * [NOEL] contract violations, network requests, page overflow and cleanup leaks.
@@ -94,6 +94,54 @@ function splitSelectorList(list) {
 }
 
 const RAW_COLOUR = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i;
+
+/*
+ * Raw colours in an app's CSS. They are allowed in exactly one place: as the value of a custom property
+ * (`--name: <colour>`) inside a rule whose selector is exactly `.app-<id>` (the app's palette block).
+ * Everywhere else they are violations. Returns [{ line, text }] (1-based lines).
+ */
+function rawColourViolations(css, id) {
+  const palette = `.app-${id}`;
+  const out = [];
+  const stack = []; // selector text of each open block ('' for at-rules)
+  let buf = '';
+  let line = 1;
+  let startLine = 1;
+  let paren = 0;
+  let quote = '';
+  const flush = () => {
+    const decl = buf.trim();
+    if (decl && RAW_COLOUR.test(decl)) {
+      const inPalette = stack[stack.length - 1] === palette && /^--[\w-]+\s*:/.test(decl);
+      if (!inPalette) out.push({ line: startLine, text: decl });
+    }
+    buf = '';
+  };
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (ch === '\n') line++;
+    if (!buf.trim() && !/\s/.test(ch)) startLine = line;
+    if (quote) {
+      buf += ch;
+      if (ch === '\\') buf += css[++i] ?? '';
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; buf += ch; continue; }
+    if (ch === '(') paren++;
+    if (ch === ')') paren = Math.max(0, paren - 1);
+    if (paren === 0 && ch === '{') {
+      const pre = buf.trim();
+      stack.push(pre.startsWith('@') ? '' : pre);
+      buf = '';
+    } else if (paren === 0 && ch === ';') flush();
+    else if (paren === 0 && ch === '}') { flush(); stack.pop(); }
+    else buf += ch;
+  }
+  flush();
+  return out;
+}
+
 const appsDir = path.join(ROOT, 'apps');
 const appIds = fs.existsSync(appsDir)
   ? fs.readdirSync(appsDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
@@ -119,9 +167,9 @@ for (const id of appIds) {
 
   for (const file of walk(dir).filter((f) => f.endsWith('.css'))) {
     const src = stripCssComments(fs.readFileSync(file, 'utf8'));
-    src.split('\n').forEach((line, i) => {
-      if (RAW_COLOUR.test(line)) fail(`${rel(file)}:${i + 1}`, `raw colour; use a token from core/tokens.css → ${line.trim()}`);
-    });
+    for (const { line, text } of rawColourViolations(src, id)) {
+      fail(`${rel(file)}:${line}`, `raw colour outside the palette block. Raw colours are only allowed as custom properties (--name: <colour>) inside the rule \`.app-${id} { ... }\` (your palette, once, at the top of app.css); everywhere else use var(--name) → ${text}`);
+    }
     const scope = new RegExp(`^\\.app-${id}(?![\\w-])`);
     for (const list of selectorsOf(src)) {
       for (const sel of splitSelectorList(list)) {
