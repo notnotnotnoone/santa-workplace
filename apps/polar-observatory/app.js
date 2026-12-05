@@ -51,9 +51,9 @@
   var FOV_MAX = 95;
   var FOV_START = 70;           // a natural outdoor field of view (vertical, across the shorter side): no fisheye dome
   var ALT_MIN = -25;            // look down at the snow in front of you; 90 is straight up
-  var AZ_OPEN = 235;            // you open facing the open water, the bear and the icebergs (world3d.js lays them out here)
-  var ALT_OPEN = 12;            // ...looking a little up: snow, sea and ice in the lower third, the aurora above. Also where
-                                // "look down to the horizon" settles. (Higher than ~15 degrees, a 70-degree lens loses the land.)
+  var AZ_OPEN = 235;            // you open facing out to sea over the bear and the icebergs (world3d.js keeps this way clear)
+  var ALT_OPEN = 20;            // ...looking out and up: the island falling to the sea below, the aurora overhead. Also where
+                                // "look down to the horizon" settles.
   var NEAR = 0.02;              // anything closer to the eye plane than this is behind you
   var CORNER = { w: 80, h: 64 }; // core's put-down control lives here
   var DEC_START = Date.UTC(2026, 11, 1);
@@ -275,6 +275,8 @@
   var ICON_CHART = icon('<circle cx="7" cy="7" r="5.5"/><path d="M3.5 9.5l2.5-3 2.5 1.5 2-3"/><circle cx="3.5" cy="9.5" r=".6"/><circle cx="6" cy="6.5" r=".6"/><circle cx="8.5" cy="8" r=".6"/><circle cx="10.5" cy="5" r=".6"/>');
   var ICON_TRAILS = icon('<path d="M2.5 7a4.5 4.5 0 0 1 4.5-4.5M4.5 7A2.5 2.5 0 0 1 7 4.5M11.5 7A4.5 4.5 0 0 1 7 11.5"/><circle cx="7" cy="7" r=".8"/>');
   var ICON_CHEVRON = '<svg class="po-chevron" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg>';
+  var ICON_SOUND_OFF = icon('<path d="M2.5 5.2h2.2L8 2.5v9L4.7 8.8H2.5z"/><path d="M10 5.3l2.6 3.4M12.6 5.3L10 8.7"/>');
+  var ICON_SOUND_ON = icon('<path d="M2.5 5.2h2.2L8 2.5v9L4.7 8.8H2.5z"/><path d="M10 5a2.6 2.6 0 0 1 0 4M11.4 3.3a5 5 0 0 1 0 7.4"/>');
   var ICON_POSTER = icon('<rect x="2.5" y="1.5" width="9" height="11" rx=".5"/><circle cx="7" cy="6" r="2.6"/><path d="M4.5 10.5h5"/>');
 
   /* ------------------------------------------------------------------ the app */
@@ -325,6 +327,7 @@
             '<button type="button" class="po-btn po-trails" aria-pressed="false" aria-label="Star trails" title="Star trails (T)">' + ICON_TRAILS + '</button>' +
             '<button type="button" class="po-btn po-chart" aria-pressed="false" aria-label="Optical chart overlay" title="Optical chart overlay (O)">' + ICON_CHART + '</button>' +
             '<button type="button" class="po-btn po-poster" aria-label="Save a star-map poster" title="Save a star-map poster">' + ICON_POSTER + '</button>' +
+            '<button type="button" class="po-btn po-sound" aria-pressed="false" aria-label="Sound" title="Sound: off">' + ICON_SOUND_OFF + '</button>' +
           '</div>' +
         '</div>' +
         '<div class="po-bottom">' +
@@ -370,6 +373,7 @@
       var whereSelect = $('.po-where select');
       var coordsEl = $('.po-coords');
       var posterBtn = $('.po-poster');
+      var soundBtn = $('.po-sound');
       var playBtn = $('.po-play');
       var badgeEl = $('.po-badge');
       var moonCanvas = $('.po-moon canvas');
@@ -396,7 +400,8 @@
       ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber', 'cloud',
         'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow', 'pbr-snow-shade',
         'ocean', 'ocean-scatter', 'ice-glacier', 'ice-band', 'ice-crevice', 'ice-deep', 'bear-fur', 'bear-nose', 'pine',
-        'pine-trunk', 'lantern']
+        'pine-trunk', 'lantern', 'rock', 'hat-red', 'hat-trim', 'timber', 'timber-dark', 'whale', 'tusk', 'fox', 'owl',
+        'reindeer', 'reindeer-pale', 'antler', 'smoke', 'lighthouse', 'gift-a', 'gift-b', 'gift-c']
         .forEach(function (n) { C[n] = parseColour(ctx.token('--obs-' + n)); });
       var FONT_DISPLAY = ctx.token('--font-display') || 'serif';
       var FONT_MONO = ctx.token('--font-mono') || 'monospace';
@@ -538,8 +543,23 @@
       }
       loadScript('catalog.js', 'POLAR_OBSERVATORY_CATALOG', function (ok) { useCatalog(ok ? window.POLAR_OBSERVATORY_CATALOG : null); });
       var assets3d = 0;                  // world3d.js and arctic-assets.js: 2 when both are in
-      loadScript('world3d.js', 'POLAR_OBSERVATORY_WORLD3D', function (ok) { if (ok) assets3d++; });
-      loadScript('arctic-assets.js', 'POLAR_OBSERVATORY_ARCTIC', function (ok) { if (ok) assets3d++; });
+      loadScript('world3d.js', 'POLAR_OBSERVATORY_WORLD3D', function (ok) { if (ok) assets3d++; buildSoon(); });
+      loadScript('arctic-assets.js', 'POLAR_OBSERVATORY_ARCTIC', function (ok) { if (ok) assets3d++; buildSoon(); });
+      // Start the 3D world the moment both scripts are in, rather than waiting for the next frame. Without a GPU
+      // (software WebGL, where every frame is slow) build all of it right away so the island is there at once.
+      function buildSoon() {
+        if (assets3d < 2) return;
+        ctx.timeout(function () {                       // after mount has finished setting everything up
+          if (!alive || world3d) return;
+          startWorld3d();
+          if (!world3d) return;
+          world3d.step();
+          if (!world3d.software) return;
+          while (!world3d.ready && !world3d.failed) world3d.step();
+          quality3d = 0.5;
+          worldIn = 1;
+        }, 0);
+      }
 
       /* ---------------------------------------------------------------- projection (stereographic) */
       var cam = { f: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], S: 1, cx: 0, cy: 0 };
@@ -638,6 +658,9 @@
       }
 
       /* Jump targets on the local clock. At the Pole the solstice is its exact moment (20:50 UTC). */
+      /* The night on the time bar is Christmas Eve's (the sleigh is out). */
+      function isEve() { return night === nightStart(jumpTarget('eve')); }
+
       function jumpTarget(kind) {
         if (kind === 'now') return nowInDecember();
         if (sky.location === 'pole') return kind === 'solstice' ? SOLSTICE : CHRISTMAS_EVE;
@@ -722,6 +745,7 @@
         showPlace();
         syncBadge();
         if (calm) { haze = weather === 'snow' ? 1 : bliz ? 0.6 : 0; storm = bliz ? 1 : 0; }
+        setWind(false);
       }
       setWeather(ctx.state.get('world.weather'));
       ctx.state.watch('world.weather', function (now) { setWeather(now); });
@@ -1239,12 +1263,35 @@
       function drawMeteors() {
         for (var i = 0; i < meteors.length; i++) {
           var m = meteors[i];
-          var k = m.life / m.dur;
+          var wished = m.flare !== undefined;
+          var k = wished ? m.kf : m.life / m.dur;
           var head = m.a0 + (m.a1 - m.a0) * k;
           var hp = meteorPoint(m, head);
           var tp = meteorPoint(m, Math.max(m.a0, head - 11 * D2R));
           if (!hp || !tp) continue;
           var fade = Math.sin(Math.PI * clamp(k, 0, 1));
+          if (wished) {                                          // a wish: it flares warm gold, then fades
+            var fk = m.flare / 1.6, glow = Math.max(0, 1 - fk);
+            g.save();
+            g.globalCompositeOperation = 'lighter';
+            var halo = g.createRadialGradient(hp.x, hp.y, 0, hp.x, hp.y, 10 + 26 * Math.min(1, fk * 3));
+            halo.addColorStop(0, css(C.amber, 0.8 * glow));
+            halo.addColorStop(1, css(C.amber, 0));
+            g.fillStyle = halo;
+            g.fillRect(hp.x - 40, hp.y - 40, 80, 80);
+            var tr = g.createLinearGradient(tp.x, tp.y, hp.x, hp.y);
+            tr.addColorStop(0, css(C.brass, 0));
+            tr.addColorStop(1, css(C.amber, glow));
+            g.beginPath();
+            g.moveTo(tp.x, tp.y);
+            g.lineTo(hp.x, hp.y);
+            g.lineCap = 'round';
+            g.lineWidth = 2.6;
+            g.strokeStyle = tr;
+            g.stroke();
+            g.restore();
+            continue;
+          }
           g.save();
           g.lineCap = 'round';
           for (var pass = 0; pass < 2; pass++) {                // a soft glow, then the bright core
@@ -1268,8 +1315,10 @@
 
       function updateMeteors(dt) {
         for (var i = meteors.length - 1; i >= 0; i--) {
-          meteors[i].life += dt;
-          if (meteors[i].life > meteors[i].dur) meteors.splice(i, 1);
+          var mm = meteors[i];
+          mm.life += dt;
+          if (mm.flare !== undefined) { mm.flare += dt; if (mm.flare > 1.6) meteors.splice(i, 1); }
+          else if (mm.life > mm.dur) meteors.splice(i, 1);
         }
         // Only in clear, dark skies, and never when the visitor asked for less motion.
         if (calm || weather !== 'clear' || daylight > 0.3 || posterOpen) return;
@@ -1292,12 +1341,14 @@
       var auroraG = auroraCanvas.getContext('2d');
       var auroraSoft = document.createElement('canvas');      // the same layer, blurred (where canvas filters exist)
       var auroraSoftG = auroraSoft.getContext('2d');
+      // At the Pole the curtains run right round the sky, stacked from low over the sea up to a corona around
+      // Polaris; world3d.js decides with noise where each one is lit at any moment. ph seeds each curtain's noise.
       var CURTAINS_POLE = [
-        { az0: 190, az1: 350, base: 18, amp: 7, height: 38, bright: 1, ph: 0.3 },
-        { az0: 10, az1: 165, base: 30, amp: 6, height: 30, bright: 0.9, ph: 2.1 },
-        { az0: 245, az1: 435, base: 50, amp: 3.5, height: 22, bright: 0.8, ph: 4 },
-        { az0: 95, az1: 235, base: 64, amp: 2, height: 14, bright: 0.65, ph: 5.2 },
-        { az0: 150, az1: 300, base: 9, amp: 3, height: 18, bright: 0.55, ph: 1.4 }
+        { az0: 0, az1: 360, base: 11, amp: 4, height: 34, bright: 1, ph: 1.3 },
+        { az0: 0, az1: 360, base: 24, amp: 6, height: 30, bright: 0.95, ph: 4.1 },
+        { az0: 0, az1: 360, base: 40, amp: 7, height: 24, bright: 0.85, ph: 7.7 },
+        { az0: 0, az1: 360, base: 57, amp: 3, height: 17, bright: 0.75, ph: 2.9 },
+        { az0: 0, az1: 360, base: 70, amp: 1.8, height: 12, bright: 0.6, ph: 9.4 }
       ];
 
       function lowCurtains() {
@@ -1483,7 +1534,8 @@
         if (world3d || assets3d < 2 || !alive || !window.THREE) return;
         world3d = window.POLAR_OBSERVATORY_WORLD3D.create(window.THREE, {
           colours: C,
-          layout: { lowRidge: lowRidge, bayAz: AZ_OPEN }
+          font: FONT_DISPLAY,
+          layout: { openAz: AZ_OPEN }
         });
       }
       ctx.cleanup(function () { if (world3d) world3d.dispose(); world3d = null; });
@@ -1492,7 +1544,8 @@
       function state3d(strength, curtains) {
         return {
           r: cam.r, u: cam.u, f: cam.f, S: cam.S, W: W, H: H, insetB: insetB, dpr: dpr, quality: quality3d, t: auroraT,
-          aurora: strength, curtains: curtains, storm: storm, haze: haze, moonDir: moonVec, moonLit: phase ? phase.lit : 0
+          aurora: strength, curtains: curtains, storm: storm, haze: haze, moonDir: moonVec, moonLit: phase ? phase.lit : 0,
+          calm: calm, eve: isEve()
         };
       }
 
@@ -1507,7 +1560,8 @@
       }
 
       function drawWorld3d(strength, curtains, alpha) {
-        if (yAtAlt(12) > H + 10) return;                // looking up: the ground is out of view, so skip the GPU work
+        // Looking up, the ground is out of view: skip the GPU work, unless the snowy owl is crossing the sky.
+        if (yAtAlt(12) > H + 10 && (calm || !world3d.skyBusy(auroraT, isEve()))) return;
         g.save();
         g.globalAlpha = alpha;
         g.drawImage(world3d.render(state3d(strength, curtains)), 0, 0, W, H);
@@ -1670,6 +1724,32 @@
         var dx = bx - ax, dy = by - ay;
         var u = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
         return Math.hypot(x - (ax + u * dx), y - (ay + u * dy));
+      }
+
+      /* Wish on a shooting star: a click on or close to a passing meteor makes it flare gold. */
+      function wishAt(x, y) {
+        for (var i = 0; i < meteors.length; i++) {
+          var m = meteors[i];
+          if (m.flare !== undefined) continue;
+          var k = m.life / m.dur, head = m.a0 + (m.a1 - m.a0) * k;
+          var hp = meteorPoint(m, head), tp = meteorPoint(m, Math.max(m.a0, head - 11 * D2R));
+          if (!hp || !tp || segDist(x, y, tp.x, tp.y, hp.x, hp.y) > (touch ? 40 : 28)) continue;
+          m.flare = 0;
+          m.kf = k;
+          ctx.events.emit('desk:notify', { title: 'Make a wish.', body: 'A shooting star over ' + sky.place });
+          chime(1.2);
+          return true;
+        }
+        return false;
+      }
+
+      /* The polar bear in the Santa hat: a click on her and she stops, looks at you and nods. */
+      function bearAt(x, y) {
+        if (!world3dOk('ready') || sky.lat <= 80) return false;
+        if (world3d.pick(x / W * 2 - 1, 1 - y / H * 2) !== 'bear') return false;
+        world3d.pokeBear();
+        chime(0.6);
+        return true;
       }
 
       function pick(x, y) {
@@ -1857,6 +1937,106 @@
       }
 
       ctx.on(posterBtn, 'click', function () { firstTouch(); openPoster(); });
+
+      /* ---------------------------------------------------------------- sound (off until asked for)
+       * Everything is synthesised on the desk's shared mixer (ctx.audio: core owns the one AudioContext; an app
+       * never makes its own): soft polar wind from filtered noise that swells in a blizzard, slow faint waves, and a
+       * glass chime when you pick a star, make a wish or greet the bear. Off by default and on every open; it is
+       * only touched once you press the button. Every source is stopped and disconnected in ctx.cleanup. */
+      var sound = null, fading = [], soundOn = false;
+      function noiseBuffer(ac, seconds, deep) {
+        var n = Math.floor(ac.sampleRate * seconds), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0), last = 0;
+        for (var i = 0; i < n; i++) {
+          var white = Math.random() * 2 - 1;
+          last = deep ? (last + 0.02 * white) / 1.02 : last * 0.9 + white * 0.1;
+          d[i] = last * (deep ? 3.2 : 1.8);
+        }
+        return buf;
+      }
+      function startSound() {
+        var ac = ctx.audio.context, out = ctx.audio.output, all = [], sources = [];
+        if (ac.state === 'suspended' && ac.resume) ac.resume().catch(function () {});
+        function node(n) { all.push(n); return n; }
+        function src(n) { sources.push(n); return node(n); }
+        var master = node(ac.createGain());
+        master.gain.value = 0;
+        master.connect(out);
+        // Wind: soft noise through a wandering band-pass filter, its loudness breathing slowly.
+        var wind = src(ac.createBufferSource());
+        wind.buffer = noiseBuffer(ac, 6, false);
+        wind.loop = true;
+        var wf = node(ac.createBiquadFilter());
+        wf.type = 'bandpass'; wf.Q.value = 0.8; wf.frequency.value = 420;
+        var wg = node(ac.createGain());
+        wg.gain.value = 0.1;
+        var sweep = src(ac.createOscillator()), sweepDepth = node(ac.createGain());
+        sweep.frequency.value = 0.07; sweepDepth.gain.value = 160;
+        sweep.connect(sweepDepth); sweepDepth.connect(wf.frequency);
+        var gust = src(ac.createOscillator()), gustDepth = node(ac.createGain());
+        gust.frequency.value = 0.045; gustDepth.gain.value = 0.05;
+        gust.connect(gustDepth); gustDepth.connect(wg.gain);
+        wind.connect(wf); wf.connect(wg); wg.connect(master);
+        // Waves: deep noise, low-passed, washing in and out every nine seconds or so.
+        var sea = src(ac.createBufferSource());
+        sea.buffer = noiseBuffer(ac, 7, true);
+        sea.loop = true;
+        var vf = node(ac.createBiquadFilter());
+        vf.type = 'lowpass'; vf.frequency.value = 520;
+        var vg = node(ac.createGain());
+        vg.gain.value = 0.05;
+        var swell = src(ac.createOscillator()), swellDepth = node(ac.createGain());
+        swell.frequency.value = 0.11; swellDepth.gain.value = 0.045;
+        swell.connect(swellDepth); swellDepth.connect(vg.gain);
+        sea.connect(vf); vf.connect(vg); vg.connect(master);
+        sources.forEach(function (n) { n.start(); });
+        sound = { ac: ac, master: master, wf: wf, wg: wg, all: all, sources: sources };
+        setWind(true);
+        master.gain.setTargetAtTime(0.9, ac.currentTime, 0.4);
+      }
+      function setWind(now) {
+        if (!sound) return;
+        var bliz = weather === 'blizzard', snow = weather === 'snow', tc = now ? 0.01 : 1.2, at0 = sound.ac.currentTime;
+        sound.wg.gain.setTargetAtTime(bliz ? 0.55 : snow ? 0.2 : 0.1, at0, tc);          // a blizzard roars
+        sound.wf.frequency.setTargetAtTime(bliz ? 950 : snow ? 620 : 420, at0, tc);
+      }
+      function silence(s) {
+        s.sources.forEach(function (n) { try { n.stop(); } catch (err) { /* already stopped */ } });
+        s.all.forEach(function (n) { try { n.disconnect(); } catch (err) { /* already gone */ } });
+      }
+      function stopSound(fade) {
+        if (!sound) return;
+        var s = sound;
+        sound = null;
+        if (!fade) { silence(s); return; }
+        fading.push(s);
+        s.master.gain.setTargetAtTime(0, s.ac.currentTime, 0.12);
+        ctx.timeout(function () { silence(s); fading.splice(fading.indexOf(s), 1); }, 700);
+      }
+      ctx.cleanup(function () { stopSound(false); fading.forEach(silence); fading = []; });
+      function chime(level) {                                    // a small glass bell: three bright partials
+        if (!sound) return;
+        var ac = sound.ac, t0 = ac.currentTime, f = [1318.5, 1568, 1760, 2093][Math.floor(Math.random() * 4)];
+        [[1, 0.09], [2.76, 0.035], [5.4, 0.014]].forEach(function (pp) {
+          var o = ac.createOscillator(), gg = ac.createGain();
+          o.frequency.value = f * pp[0];
+          gg.gain.setValueAtTime(0, t0);
+          gg.gain.linearRampToValueAtTime(pp[1] * level, t0 + 0.008);
+          gg.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
+          o.connect(gg);
+          gg.connect(sound.master);
+          sound.all.push(o, gg);
+          o.start(t0);
+          o.stop(t0 + 2.5);
+        });
+      }
+      function setSound(on) {
+        soundOn = on;
+        soundBtn.setAttribute('aria-pressed', String(on));
+        soundBtn.innerHTML = on ? ICON_SOUND_ON : ICON_SOUND_OFF;
+        soundBtn.title = on ? 'Sound: on' : 'Sound: off';
+        if (on) startSound(); else stopSound(true);
+      }
+      ctx.on(soundBtn, 'click', function () { setSound(!soundOn); firstTouch(); });
       ctx.on(cancelBtn, 'click', closePoster);
       ctx.on(saveBtn, 'click', savePoster);
       ctx.on(titleInput, 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePoster(); } });
@@ -1962,8 +2142,12 @@
         if (drag && drag.id === e.pointerId) {
           canvas.classList.remove('is-dragging');
           if (!drag.moved && e.type === 'pointerup') {
-            var rect = canvas.getBoundingClientRect();
-            picked = pick(e.clientX - rect.left, e.clientY - rect.top);
+            var rect = canvas.getBoundingClientRect(), cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+            if (wishAt(cx, cy) || bearAt(cx, cy)) picked = null;
+            else {
+              picked = pick(cx, cy);
+              if (picked) chime(1);
+            }
           }
           if (calm || performance.now() - drag.t > 90) { view.vAz = 0; view.vAlt = 0; }
           drag = null;
@@ -2028,12 +2212,16 @@
         t += dt;
         adaptQuality(dt);
         if (!calm) auroraT += dt;
-        if (!world3d && Date.now() - startedAt > 120) startWorld3d();
+        if (!world3d) startWorld3d();
         if (world3d && !world3d.ready && !world3d.failed) {
-          // Build the 3D world in slices of about 10 ms per frame, so the sky keeps moving while it comes together.
-          var b0 = performance.now();
-          do { world3d.step(); } while (!world3d.ready && !world3d.failed && performance.now() - b0 < 10);
-          if (world3d.ready) worldIn = calm ? 1 : 0;
+          // Build the 3D world in a few big slices right at open (about 40 ms a frame for the first moments, so it
+          // is all there within a handful of frames), then in small ones if anything is left.
+          var b0 = performance.now(), opening = Date.now() - startedAt < 2500;
+          do { world3d.step(); } while (!world3d.ready && !world3d.failed && performance.now() - b0 < (opening ? 40 : 10));
+          // Without a GPU (software WebGL) the 3D layers start at half resolution.
+          if (world3d.software && quality3d === 1) quality3d = 0.5;
+          // Ready at once: show it at once. Ready later: fade it in over the 2D horizon.
+          if (world3d.ready) worldIn = calm || Date.now() - startedAt < 1500 ? 1 : 0;
         }
         if (worldIn < 1) worldIn = Math.min(1, worldIn + dt / 0.5);
         if (scrubTarget !== null) {
