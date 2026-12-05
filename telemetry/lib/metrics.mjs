@@ -1,0 +1,391 @@
+/* Pure, NaN-safe metrics, pricing, tool categorization, path sanitization, and interval math. */
+import path from 'node:path';
+
+export const TOOL_CATEGORIES = [
+  'reading',
+  'editing',
+  'terminal',
+  'browser',
+  'git',
+  'subagent',
+  'other',
+];
+
+export function num(v, fallback = 0) {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export function emptyTokenBreakdown() {
+  return { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, thinking: 0 };
+}
+
+export function sumTokens(tb) {
+  if (!tb) return 0;
+  return num(tb.input) + num(tb.cacheWrite) + num(tb.cacheRead) + num(tb.output) + num(tb.thinking);
+}
+
+export function addTokenBreakdowns(target, src) {
+  if (!src) return target;
+  target.input += num(src.input);
+  target.cacheWrite += num(src.cacheWrite);
+  target.cacheRead += num(src.cacheRead);
+  target.output += num(src.output);
+  target.thinking += num(src.thinking);
+  return target;
+}
+
+export function normalizeModel(modelName) {
+  if (!modelName || typeof modelName !== 'string') return null;
+  const trimmed = modelName.trim();
+  if (!trimmed || trimmed === '<synthetic>' || trimmed === 'unknown') return null;
+  return trimmed;
+}
+
+export function inferProvider(modelName) {
+  if (!modelName) return 'unknown';
+  const lower = modelName.toLowerCase();
+  if (lower.includes('claude') || lower.includes('opus') || lower.includes('sonnet') || lower.includes('haiku')) {
+    return 'anthropic';
+  }
+  if (lower.includes('gemini')) return 'google';
+  if (lower.includes('gpt') || lower.includes('codex') || lower.includes('o1') || lower.includes('o3') || lower.includes('o4')) {
+    return 'openai';
+  }
+  return 'unknown';
+}
+
+export function resolveRate(modelName, pricing) {
+  if (!modelName) return { rate: pricing.fallback, basis: 'family-tier' };
+  const exact = pricing.exact?.[modelName];
+  if (exact) return { rate: exact, basis: 'exact' };
+
+  const lower = modelName.toLowerCase();
+  for (const tier of pricing.familyTiers || []) {
+    if (lower.startsWith(tier.prefix.toLowerCase())) {
+      return { rate: tier, basis: 'family-tier' };
+    }
+  }
+  return { rate: pricing.fallback, basis: 'family-tier' };
+}
+
+export function priceTokens(modelName, tokens, pricing) {
+  const { rate, basis } = resolveRate(modelName, pricing);
+  const cost =
+    (num(tokens.input) * num(rate.input) +
+      num(tokens.cacheWrite) * num(rate.cacheWrite) +
+      num(tokens.cacheRead) * num(rate.cacheRead) +
+      num(tokens.output) * num(rate.output) +
+      num(tokens.thinking) * num(rate.thinking)) /
+    1_000_000;
+  return { costUSD: num(cost), pricingBasis: basis };
+}
+
+export function categorizeTool(toolName, args = null) {
+  const name = String(toolName || '').toLowerCase();
+  if (!name) return 'other';
+
+  // Detect git commands inside shell invocations
+  if (
+    name === 'bash' ||
+    name === 'run_command' ||
+    name === 'execute_command' ||
+    name === 'shell' ||
+    name === 'shell_command' ||
+    name === 'exec_command' ||
+    name === 'local_shell_call' ||
+    name === 'write_stdin'
+  ) {
+    const cmd = extractCommandString(args).trim();
+    if (/^(git|gh)\b/i.test(cmd) || /&&\s*(git|gh)\b/i.test(cmd)) {
+      return 'git';
+    }
+    return 'terminal';
+  }
+
+  if (
+    name === 'read' ||
+    name === 'read_file' ||
+    name === 'view_file' ||
+    name === 'view_file_outline' ||
+    name === 'view_code_item' ||
+    name === 'glob' ||
+    name === 'grep' ||
+    name === 'grep_search' ||
+    name === 'find_by_name' ||
+    name === 'list_dir' ||
+    name === 'ls' ||
+    name === 'notebookread' ||
+    name === 'list_resources' ||
+    name === 'read_resource'
+  ) {
+    return 'reading';
+  }
+
+  if (
+    name === 'edit' ||
+    name === 'multiedit' ||
+    name === 'write' ||
+    name === 'notebookedit' ||
+    name === 'edit_file' ||
+    name === 'write_file' ||
+    name === 'replace_file_content' ||
+    name === 'multi_replace_file_content' ||
+    name === 'write_to_file' ||
+    name === 'apply_patch'
+  ) {
+    return 'editing';
+  }
+
+  if (
+    name === 'agent' ||
+    name === 'task' ||
+    name === 'invoke_subagent' ||
+    name === 'define_subagent' ||
+    name === 'manage_subagents' ||
+    name === 'send_message' ||
+    name === 'swarm' ||
+    name === 'spawn_agent' ||
+    name === 'wait_agent' ||
+    name === 'send_input' ||
+    name === 'close_agent'
+  ) {
+    return 'subagent';
+  }
+
+  if (
+    name.includes('browser') ||
+    name.includes('playwright') ||
+    name === 'websearch' ||
+    name === 'webfetch' ||
+    name === 'search_web' ||
+    name === 'web_search' ||
+    name === 'web_search_call' ||
+    name === 'read_url_content'
+  ) {
+    return 'browser';
+  }
+
+  if (name.includes('git')) return 'git';
+  return 'other';
+}
+
+export function extractCommandString(args) {
+  if (!args) return '';
+  if (typeof args === 'string') {
+    try {
+      const parsed = JSON.parse(args);
+      return extractCommandString(parsed);
+    } catch {
+      return args;
+    }
+  }
+  if (typeof args === 'object') {
+    return String(args.CommandLine || args.command || args.cmd || '');
+  }
+  return '';
+}
+
+export function extractFilePathsFromTool(toolName, args) {
+  if (!args) return [];
+  if (String(toolName || '').toLowerCase() === 'apply_patch') {
+    const patchText = typeof args === 'string' ? args : String(args.input || args.patch || '');
+    const out = [];
+    for (const m of patchText.matchAll(/^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s*(.+)$/gm)) {
+      if (m[1]) out.push(m[1].trim());
+    }
+    if (out.length > 0) return out;
+  }
+
+  let obj = args;
+  if (typeof args === 'string') {
+    try {
+      obj = JSON.parse(args);
+    } catch {
+      return [];
+    }
+  }
+  if (!obj || typeof obj !== 'object') return [];
+
+  const candidates = [
+    obj.file_path,
+    obj.path,
+    obj.Path,
+    obj.TargetFile,
+    obj.AbsolutePath,
+    obj.notebook_path,
+  ].filter((x) => typeof x === 'string' && x.length > 0);
+
+  return candidates;
+}
+
+/**
+ * Converts a local absolute or relative path into a repo-relative POSIX path.
+ * Returns null if the path is outside the repo (prevents leaking home-dir paths).
+ */
+export function toRepoRelPath(rawPath, repoMarkers = ['santa-workplace', 'santa_workplace']) {
+  if (!rawPath || typeof rawPath !== 'string') return null;
+  let cleanedRaw = rawPath.trim().replace(/^\\\\\?\\/, '');
+  let norm = cleanedRaw.replaceAll('\\', '/').trim();
+  if (!norm) return null;
+
+  // Strip file:// URI prefix if present
+  if (norm.startsWith('file:///')) {
+    norm = decodeURIComponent(norm.slice(8));
+  }
+
+  // Handle Antigravity / Claude worktree paths like:
+  // .../worktrees/santa_workplace/<worktree-name>/core/manifest.js
+  // .../.claude/worktrees/<worktree-name>/core/manifest.js
+  const wtMatch = norm.match(/\/worktrees\/(?:santa[-_]workplace\/)?[^/]+\/(.+)$/i);
+  if (wtMatch) {
+    return cleanRel(wtMatch[1]);
+  }
+
+  // Match repo folder marker
+  const lower = norm.toLowerCase();
+  for (const marker of repoMarkers) {
+    const token = `/${marker.toLowerCase()}/`;
+    const idx = lower.lastIndexOf(token);
+    if (idx !== -1) {
+      return cleanRel(norm.slice(idx + token.length));
+    }
+  }
+
+  // Already relative? (no drive letter and no leading /)
+  if (!/^[a-zA-Z]:/.test(norm) && !norm.startsWith('/')) {
+    return cleanRel(norm);
+  }
+
+  return null;
+}
+
+function cleanRel(p) {
+  const cleaned = p.replace(/^\.\/+/, '').replace(/\/+/g, '/').replace(/\/$/, '');
+  if (!cleaned || cleaned.startsWith('..') || cleaned.includes('/../')) return null;
+  return cleaned;
+}
+
+export function countWords(text) {
+  if (!text || typeof text !== 'string') return 0;
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+/**
+ * Builds active working-turn intervals [startMs, endMs] from chronological events:
+ *   events: [{ tsMs: number, kind: 'human' | 'agent' }]
+ * A working turn starts at a human wakeup (or an isolated agent event) and extends
+ * through consecutive agent steps until the next human input or a sleep gap > maxStepGapMs.
+ */
+export function buildWorkingTurns(events, maxStepGapMs = 10 * 60 * 1000, minTurnMs = 15 * 1000) {
+  const sorted = events
+    .filter((e) => Number.isFinite(e.tsMs))
+    .sort((a, b) => a.tsMs - b.tsMs);
+
+  const turns = [];
+  let turnStart = null;
+  let lastAgentTs = null;
+  let hasAgent = false;
+
+  const flush = () => {
+    if (turnStart !== null && hasAgent && lastAgentTs !== null) {
+      const end = Math.max(lastAgentTs, turnStart + minTurnMs);
+      turns.push([turnStart, end]);
+    }
+    turnStart = null;
+    lastAgentTs = null;
+    hasAgent = false;
+  };
+
+  for (const ev of sorted) {
+    if (ev.kind === 'human') {
+      flush();
+      turnStart = ev.tsMs;
+      continue;
+    }
+
+    // ev.kind === 'agent'
+    if (turnStart === null) {
+      turnStart = ev.tsMs;
+      lastAgentTs = ev.tsMs;
+      hasAgent = true;
+      continue;
+    }
+
+    const prevTs = lastAgentTs ?? turnStart;
+    if (ev.tsMs - prevTs > maxStepGapMs) {
+      // Gap too large (e.g., laptop sleep) — close previous turn and start a new one
+      flush();
+      turnStart = ev.tsMs;
+    }
+    lastAgentTs = ev.tsMs;
+    hasAgent = true;
+  }
+
+  flush();
+  return turns;
+}
+
+/**
+ * Sweep-line peak concurrency over [startMs, endMs] intervals.
+ */
+export function computePeakSimultaneous(intervals) {
+  const points = [];
+  for (const [s, e] of intervals) {
+    if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) continue;
+    points.push({ ts: s, delta: 1 });
+    points.push({ ts: e, delta: -1 });
+  }
+  if (points.length === 0) return { peak: 0, peakAt: null };
+
+  // Process -1 before +1 at identical timestamps so back-to-back turns don't double-count
+  points.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.delta - b.delta));
+
+  let cur = 0;
+  let peak = 0;
+  let peakTs = null;
+  for (const p of points) {
+    cur += p.delta;
+    if (cur > peak) {
+      peak = cur;
+      peakTs = p.ts;
+    }
+  }
+  return {
+    peak,
+    peakAt: peakTs ? new Date(peakTs).toISOString() : null,
+  };
+}
+
+/**
+ * Merges timestamp events into bursts with mergeGapMs and returns total union hours.
+ */
+export function computeUnionHours(timestampsMs, mergeGapMs = 15 * 60 * 1000, minBurstMs = 5 * 60 * 1000) {
+  const valid = timestampsMs.filter((t) => Number.isFinite(t)).sort((a, b) => a - b);
+  if (valid.length === 0) return 0;
+
+  let totalMs = 0;
+  let start = valid[0];
+  let end = valid[0] + minBurstMs;
+
+  for (let i = 1; i < valid.length; i++) {
+    const t = valid[i];
+    if (t <= end + mergeGapMs) {
+      end = Math.max(end, t + minBurstMs);
+    } else {
+      totalMs += end - start;
+      start = t;
+      end = t + minBurstMs;
+    }
+  }
+  totalMs += end - start;
+  return totalMs / 3_600_000;
+}
+
+export function isMatchingRepoWorkspace(text, repoNames = ['santa-workplace', 'santa_workplace']) {
+  if (!text) return false;
+  const lower = String(text).toLowerCase();
+  return repoNames.some((r) => lower.includes(r.toLowerCase()));
+}
