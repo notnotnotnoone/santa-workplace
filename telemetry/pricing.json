@@ -1,0 +1,220 @@
+{
+  "unit": "USD per 1M tokens",
+  "exact": {
+    "claude-opus-5-5": {
+      "provider": "anthropic",
+      "input": 15.0,
+      "cacheWrite": 18.75,
+      "cacheRead": 1.5,
+      "output": 75.0,
+      "thinking": 75.0
+    },
+    "claude-sonnet-5-5": {
+      "provider": "anthropic",
+      "input": 3.0,
+      "cacheWrite": 3.75,
+      "cacheRead": 0.3,
+      "output": 15.0,
+      "thinking": 15.0
+    },
+    "gemini-4-neon-high": {
+      "provider": "google",
+      "input": 2.0,
+      "cacheWrite": 2.0,
+      "cacheRead": 0.2,
+      "output": 12.0,
+      "thinking": 12.0
+    },
+    "gemini-4-neon-medium": {
+      "provider": "google",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10.0,
+      "thinking": 10.0
+    },
+    "gpt-5.3-codex": {
+      "provider": "openai",
+      "input": 1.75,
+      "cacheWrite": 1.75,
+      "cacheRead": 0.175,
+      "output": 14.0,
+      "thinking": 14.0
+    },
+    "gpt-5.2-codex": {
+      "provider": "openai",
+      "input": 1.75,
+      "cacheWrite": 1.75,
+      "cacheRead": 0.175,
+      "output": 14.0,
+      "thinking": 14.0
+    },
+    "gpt-5-codex": {
+      "provider": "openai",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10.0,
+      "thinking": 10.0
+    },
+    "gpt-5": {
+      "provider": "openai",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10.0,
+      "thinking": 10.0
+    },
+    "gpt-5-mini": {
+      "provider": "openai",
+      "input": 0.25,
+      "cacheWrite": 0.25,
+      "cacheRead": 0.025,
+      "output": 2.0,
+      "thinking": 2.0
+    },
+    "o3": {
+      "provider": "openai",
+      "input": 2.0,
+      "cacheWrite": 2.0,
+      "cacheRead": 0.5,
+      "output": 8.0,
+      "thinking": 8.0
+    },
+    "o4-mini": {
+      "provider": "openai",
+      "input": 1.1,
+      "cacheWrite": 1.1,
+      "cacheRead": 0.275,
+      "output": 4.4,
+      "thinking": 4.4
+    }
+  },
+  "familyTiers": [
+    {
+      "prefix": "claude-opus",
+      "provider": "anthropic",
+      "input": 15.0,
+      "cacheWrite": 18.75,
+      "cacheRead": 1.5,
+      "output": 75.0,
+      "thinking": 75.0
+    },
+    {
+      "prefix": "claude-sonnet",
+      "provider": "anthropic",
+      "input": 3.0,
+      "cacheWrite": 3.75,
+      "cacheRead": 0.3,
+      "output": 15.0,
+      "thinking": 15.0
+    },
+    {
+      "prefix": "claude-haiku",
+      "provider": "anthropic",
+      "input": 0.8,
+      "cacheWrite": 1.0,
+      "cacheRead": 0.08,
+      "output": 4.0,
+      "thinking": 4.0
+    },
+    {
+      "prefix": "gemini-4-neon",
+      "provider": "google",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10.0,
+      "thinking": 10.0
+    },
+    {
+      "prefix": "gemini-3-pro",
+      "provider": "google",
+      "input": 2.0,
+      "cacheWrite": 2.0,
+      "cacheRead": 0.2,
+      "output": 12.0,
+      "thinking": 12.0
+    },
+    {
+      "prefix": "gemini-2.5-pro",
+      "provider": "google",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10.0,
+      "thinking": 10.0
+    },
+    {
+      "prefix": "gemini-2.5-flash",
+      "provider": "google",
+      "input": 0.15,
+      "cacheWrite": 0.15,
+      "cacheRead": 0.0375,
+      "output": 0.6,
+      "thinking": 0.6
+    },
+    {
+      "prefix": "gemini",
+      "provider": "google",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10.0,
+      "thinking": 10.0
+    },
+    {
+      "prefix": "gpt-5",
+      "provider": "openai",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10.0,
+      "thinking": 10.0
+    },
+    {
+      "prefix": "codex",
+      "provider": "openai",
+      "input": 1.5,
+      "cacheWrite": 1.5,
+      "cacheRead": 0.15,
+      "output": 12.0,
+      "thinking": 12.0
+    },
+    {
+      "prefix": "o3",
+      "provider": "openai",
+      "input": 2.0,
+      "cacheWrite": 2.0,
+      "cacheRead": 0.5,
+      "output": 8.0,
+      "thinking": 8.0
+    },
+    {
+      "prefix": "o4",
+      "provider": "openai",
+      "input": 1.1,
+      "cacheWrite": 1.1,
+      "cacheRead": 0.275,
+      "output": 4.4,
+      "thinking": 4.4
+    },
+    {
+      "prefix": "gpt-4",
+      "provider": "openai",
+      "input": 2.5,
+      "cacheWrite": 2.5,
+      "cacheRead": 1.25,
+      "output": 10.0,
+      "thinking": 10.0
+    }
+  ],
+  "fallback": {
+    "provider": "unknown",
+    "input": 3.0,
+    "cacheWrite": 3.75,
+    "cacheRead": 0.3,
+    "output": 15.0,
+    "thinking": 15.0
+  }
+}

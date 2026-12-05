@@ -30,6 +30,8 @@ Browse these yourself (human-picked, never agent-picked) so roughly **~10% of ea
   Animated UI components, text effects, and interactive backgrounds.
 - **21st.dev** — https://21st.dev  
   High-craft UI components (referenced in [constitution.md §6](../constitution.md)).
+  **Uiverse** -- https://uiverse.io/
+  Ui elements nativly built in HTML/CSS/JS, use whenever you want simpler elements with no porting step, less usage + time but a tighter libary
 
 > **Porting rule:** This project runs from a double-clicked `index.html` with **no build step**. Any component you pick from these sites must be ported to zero-dependency vanilla HTML/CSS/JS using variables from `core/tokens.css` (no React, no Tailwind CDN, no `import`/`export`). See [Design & Taste Guide](design-for-humans.md) for the **handpicked elements** soft rule and a copy-paste porting prompt.
 

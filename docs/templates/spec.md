@@ -20,7 +20,7 @@ exact names and shapes.
 
 **Libraries.** Anything to add under `vendor/` (classic or UMD builds only, license included), or "none".
 
-**Slot.** `id`, title, kind (App / Toy / Gadget), `mobile` flag. Matches the brief.
+**Slot.** `id`, title, kind (App / Toy / Gadget), `mobile` flag (`false` by default; matches the brief). If the brief approved `mobile: true`, spell out the phone/touch layout explicitly — no squeezed desktop UI.
 
 **Files.** Everything lives in `apps/<id>/`. List any exceptions.
 
