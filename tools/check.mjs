@@ -461,6 +461,22 @@ for (const { desk, vp, vi } of RUNS) {
       if (await page.evaluate((i) => NOEL.isRunning(i), id)) fail(`3d desk @ ${vp.name}`, 'Back did not put the App down');
       if (!(await page.evaluate(() => NOEL.desk3d._debug.running()))) fail(`3d desk @ ${vp.name}`, 'the desk did not resume after Put down');
     }
+
+    // After Put down with the top-left arrow the head holds the centre (no swing toward the arrow) until the pointer
+    // moves; then it follows again (checkpoint d).
+    await page.evaluate((i) => NOEL.open(i), id);
+    const arrow = await page.locator('.stage .putdown').boundingBox();
+    const ax = arrow.x + arrow.width / 2;
+    const ay = arrow.y + arrow.height / 2;
+    await page.mouse.move(ax, ay);
+    await page.mouse.click(ax, ay);
+    await sleep(600);
+    const held = await page.evaluate(() => NOEL.desk3d._debug.headYaw());
+    if (Math.abs(held) > 3) fail(`3d desk @ ${vp.name}`, `the head swung ${held.toFixed(1)}° after Put down; it should hold the centre until the pointer moves`);
+    await page.mouse.move(ax + 100, ay);
+    await sleep(800);
+    const followed = await page.evaluate(() => NOEL.desk3d._debug.headYaw());
+    if (Math.abs(followed - held) < 1) fail(`3d desk @ ${vp.name}`, 'head-follow did not resume after the pointer moved 100 px');
   }
 
   await sleep(2600); // let the sky fade in

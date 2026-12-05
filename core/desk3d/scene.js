@@ -5,6 +5,8 @@
  * Head-follow: the Seat turns toward the mouse, eased: a few degrees around the centre of the screen, ramping
  * up toward the edges so the far ends of the desk come into view. Off under reduced motion, which widens the
  * resting FOV instead so the whole desk fits.
+ * After an App is put down the head holds the centre until the pointer has moved SEAT.holdPx from where it was
+ * (holdUntilMoved), so putting down with the top-left arrow doesn't swing the view toward that corner (checkpoint d).
  */
 (function () {
   'use strict';
@@ -23,7 +25,8 @@
     pitchMax: 8,    // reached at the top/bottom edges
     rampFrom: 0.7,  // offset where the ramp starts: the middle 70% keeps the centre slope, so Objects near the
                     // screen edges barely move while you aim at them (checkpoint c)
-    ease: 6         // head-follow easing rate: 1 - exp(-ease * dt)
+    ease: 6,        // head-follow easing rate: 1 - exp(-ease * dt)
+    holdPx: 40      // after Put down, the pointer moves this far before head-follow resumes (checkpoint d)
   };
   var DEG = Math.PI / 180;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,9 +63,28 @@
     var baseYaw = Math.atan2(-look.x, -look.z);
     var basePitch = Math.atan2(look.y, Math.hypot(look.x, look.z));
     var head = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
+    var pointer = { x: 0, y: 0, known: false }; // the mouse's last position, tracked even while an App is open
+    var hold = { on: false, x: 0, y: 0, known: false }; // holding the centre, and where the pointer was then
+
+    /* Hold the resting view until the pointer moves SEAT.holdPx from where it is now (or from its first move). */
+    function holdUntilMoved() {
+      head.toYaw = head.toPitch = 0;
+      hold.on = true;
+      hold.x = pointer.x;
+      hold.y = pointer.y;
+      hold.known = pointer.known;
+    }
 
     window.addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse') return;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.known = true;
+      if (hold.on) {
+        if (!hold.known) { hold.x = e.clientX; hold.y = e.clientY; hold.known = true; }
+        if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < SEAT.holdPx) return;
+        hold.on = false; // moved far enough: follow again, easing in from the centre
+      }
       var nx = (e.clientX / innerWidth) * 2 - 1; // -1 left .. 1 right
       var ny = (e.clientY / innerHeight) * 2 - 1; // -1 top .. 1 bottom
       head.toYaw = -headAngle(nx, SEAT.yaw, SEAT.yawMax);         // mouse right turns the head right
@@ -128,7 +150,9 @@
         raf = 0;
       },
       running: function () { return raf !== 0; },
-      frames: function () { return frameCount; }
+      frames: function () { return frameCount; },
+      holdUntilMoved: holdUntilMoved,
+      headYaw: function () { return head.yaw / DEG; } // degrees from the Seat's resting direction
     };
   }
 

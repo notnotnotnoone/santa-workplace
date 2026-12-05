@@ -81,6 +81,7 @@
       scene.stop();
       sky.pause();
     } else {
+      scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
       scene.start();
       sky.resume();
     }
@@ -140,6 +141,7 @@
     _debug: {
       frames: function () { return scene ? scene.frames() : 0; },
       running: function () { return !!scene && scene.running(); },
+      headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
       labels: function () {
         var texts = [];
         if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });
