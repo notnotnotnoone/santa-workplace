@@ -5,7 +5,7 @@
  *   npm run check                 whole OS
  *   npm run check -- --app <id>   one app
  *
- * Static: no import/export/fetch, app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
+ * Static: no import/export/fetch, no app-made AudioContext (apps use ctx.audio), app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
  * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes,
  * self-tests the kernel, opens every app, and fails on console errors, uncaught exceptions,
  * [NOEL] contract violations, network requests, page overflow and cleanup leaks.
@@ -49,10 +49,44 @@ const JS_RULES = [
   [/\bXMLHttpRequest\b/, 'uses XMLHttpRequest; breaks on file://'],
 ];
 
+/* Applied to files under apps/ only: core/audio.js owns the one AudioContext in the OS. */
+const APP_JS_RULES = [
+  [/(?<!Offline)\b(webkit)?AudioContext\s*\(/, 'creates its own AudioContext; use ctx.audio (one shared mixer)'],
+  // Aliasing the constructor (const AC = window.AudioContext; new AC()) would dodge the rule above.
+  [/\bwebkitAudioContext\b|\b(window|globalThis|self)\s*\.\s*AudioContext\b|\[\s*['"`](webkit)?AudioContext['"`]\s*\]/, 'reaches for the AudioContext constructor; use ctx.audio (one shared mixer)'],
+  [/\bNOEL\s*\.\s*audio\b/, 'uses NOEL.audio directly; apps use ctx.audio (core owns the mixer)'],
+];
+
+/* Self-test of the rule above, so a regex slip cannot silently let apps through. */
+const [audioRule] = APP_JS_RULES[0];
+if (!audioRule.test('const a = new AudioContext();')) fail('check', 'AudioContext rule misses new AudioContext()');
+if (!audioRule.test('new window.webkitAudioContext()')) fail('check', 'AudioContext rule misses webkitAudioContext');
+if (audioRule.test('new OfflineAudioContext(1, 44100, 44100)')) fail('check', 'AudioContext rule wrongly flags OfflineAudioContext');
+const flagsApp = (code) => APP_JS_RULES.some(([re]) => re.test(code));
+for (const code of [
+  'new (window.AudioContext || window.webkitAudioContext)()',
+  'const AC = window.AudioContext;',
+  'new window.webkitAudioContext()',
+  'const AC = globalThis.AudioContext; new AC()',
+  "new window['AudioContext']()",
+  'NOEL.audio.context()',
+  "NOEL . audio.outputFor('x')",
+]) if (!flagsApp(code)) fail('check', `AudioContext rules miss: ${code}`);
+for (const code of [
+  'new OfflineAudioContext(1, 44100, 44100)',
+  'new webkitOfflineAudioContext(1, 1, 44100)',
+  'ctx.audio.context.createGain()',
+  'const c = ctx.audio.context;',
+]) if (flagsApp(code)) fail('check', `AudioContext rules wrongly flag: ${code}`);
+
+const appsDirPrefix = path.join(ROOT, 'apps') + path.sep;
 for (const file of [...walk(path.join(ROOT, 'core')), ...walk(path.join(ROOT, 'apps'))]) {
   if (!file.endsWith('.js')) continue;
   const src = stripJsComments(fs.readFileSync(file, 'utf8'));
   for (const [re, message] of JS_RULES) if (re.test(src)) fail(rel(file), message);
+  if (file.startsWith(appsDirPrefix)) {
+    for (const [re, message] of APP_JS_RULES) if (re.test(src)) fail(rel(file), message);
+  }
 }
 
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -232,6 +266,18 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
     await page.close();
     continue;
   }
+  const vendor = await page.evaluate(() => ({
+    three: typeof THREE === 'object' && typeof THREE.WebGLRenderer === 'function',
+    addons: ['RoundedBoxGeometry', 'GLTFLoader', 'EffectComposer', 'RenderPass', 'BokehPass', 'OutputPass', 'RoomEnvironment']
+      .filter((n) => typeof (window.THREE && THREE[n]) !== 'function'),
+    gsap: typeof gsap === 'object' && typeof gsap.timeline === 'function',
+    font: typeof NOEL_FONTS === 'object' && /^data:font\/woff2;base64,/.test(NOEL_FONTS.caveat || ''),
+  }));
+  if (!vendor.three) fail(`vendor @ ${vp.name}`, 'THREE is not loaded');
+  if (vendor.addons.length) fail(`vendor @ ${vp.name}`, `THREE is missing add-ons: ${vendor.addons.join(', ')}`);
+  if (!vendor.gsap) fail(`vendor @ ${vp.name}`, 'gsap is not loaded');
+  if (!vendor.font) fail(`vendor @ ${vp.name}`, 'NOEL_FONTS.caveat is not a woff2 data URL');
+
   await sleep(2600); // let the sky fade in
 
   const overflow = await page.evaluate(() => ({
@@ -254,6 +300,9 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const base = NOEL._debug.subscriptions();
       const hits = { watch: 0, event: 0, frame: 0, resize: 0 };
+      NOEL.defineSlots([{ id: 'check-kind-default', title: 'k', owner: 'core' }]);
+      const def = NOEL.slots().find((s) => s.id === 'check-kind-default');
+      if (!def || def.kind !== 'app') out.push(`a slot without kind should default to 'app' (got ${def && def.kind})`);
       NOEL.defineSlots([{ id: 'check-probe', title: 'Check probe', owner: 'core', size: [320, 220] }]);
       NOEL.registerApp({
         id: 'check-probe',
@@ -268,6 +317,13 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
           ctx.store.set('k', { a: 1 });
           if (!ctx.store.get('k', null) || ctx.store.get('k', null).a !== 1) out.push('ctx.store round-trip failed');
           ctx.store.remove('k');
+          if (NOEL.audio._debug.outputs() !== 0) out.push('an audio output existed before any app asked for one');
+          if (NOEL.audio.master !== null) out.push('an AudioContext existed before any app asked for one');
+          const a = ctx.audio;
+          if (!(a.context instanceof AudioContext)) out.push('ctx.audio.context is not an AudioContext');
+          if (a.output.context !== a.context) out.push('ctx.audio.output is not on the shared context');
+          if (ctx.audio !== a) out.push('ctx.audio is not stable across reads');
+          if (NOEL.audio._debug.outputs() !== 1) out.push('ctx.audio did not create exactly one output');
         },
       });
       const before = NOEL.state.get('world.weather');
@@ -287,15 +343,20 @@ for (const [vi, vp] of VIEWPORTS.entries()) {
       if (hits.watch !== 1) out.push('ctx.state.watch fired after close');
       if (NOEL._debug.subscriptions() !== base) out.push('subscriptions leaked after close');
       if (NOEL._debug.running().length) out.push('window still tracked as running after close');
+      if (NOEL.audio._debug.outputs() !== 0) out.push('audio output leaked after close');
       return out;
     });
     problems.forEach((p) => fail('kernel', p));
 
     // The contract must reject undeclared names.
     const mark = errors.length;
+    await page.evaluate(() => {
+      NOEL.defineSlots([{ id: 'check-bad-kind', title: 'x', owner: 'core', kind: 'widget' }]);
+      NOEL.defineSlots([{ id: 'check-bad-spot', title: 'x', owner: 'core', spot: 'app 1' }]);
+    });
     await page.evaluate(() => { NOEL.events.emit('check:undeclared'); NOEL.state.get('check.undeclared'); });
     const raised = errors.splice(mark).filter((e) => e.startsWith('[NOEL]')).length;
-    if (raised !== 2) fail('kernel', `contract enforcement raised ${raised} errors (expected 2)`);
+    if (raised !== 4) fail('kernel', `contract enforcement raised ${raised} errors (expected 4)`);
     flush('kernel');
   }
 
