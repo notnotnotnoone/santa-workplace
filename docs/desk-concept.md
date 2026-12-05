@@ -6,7 +6,10 @@
 > It will be replaced by the real docs (constitution, AGENTS.md, CONTRIBUTING.md) once Daniel approves the design.
 > Until then, **the rest of today's rules and `npm run check` still apply.**
 >
-> Phase 1 preview: open `index.html?desk=3d`. Apps open full screen there; nothing changes for app code.
+> Phase 1 preview: open `index.html?desk=3d`. Apps open full screen there; nothing changes for app code, with one catch:
+> On the 3D desk, Escape puts your App down. If your App uses Escape (including a native `<dialog>`), call
+> `e.preventDefault()` in your `ctx.on(window, 'keydown', …)` handler. `npm run check` opens every App on both desks
+> (screenshots `.check/<id>-3d-laptop.png` and `<id>-3d-projector.png`).
 
 ## The idea in one minute
 

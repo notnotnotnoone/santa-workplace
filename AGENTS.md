@@ -4,7 +4,10 @@
 > Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
 > manifest `size`). **Toys and Gadgets can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
 >
-> Phase 1 preview: open `index.html?desk=3d`. Apps open full screen there; nothing changes for app code.
+> Phase 1 preview: open `index.html?desk=3d`. Apps open full screen there; nothing changes for app code, with one catch:
+> On the 3D desk, Escape puts your App down. If your App uses Escape (including a native `<dialog>`), call
+> `e.preventDefault()` in your `ctx.on(window, 'keydown', …)` handler. `npm run check` opens every App on both desks
+> (screenshots `.check/<id>-3d-laptop.png` and `<id>-3d-projector.png`).
 
 You are working in **Santa's Workplace**: a virtual Santa's computer (a desk full of apps under the northern
 lights), built as a plain HTML/CSS/JS folder for a school competition. **Read [constitution.md](constitution.md)

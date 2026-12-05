@@ -209,8 +209,9 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
   projector** before each phase merges.
 - **Reduced motion:** the opening, roll call and pick-up become plain fades; head-follow and sway are off.
 - **Projector:** a slightly brighter desk look, since projectors crush dark colours.
-- **Deep links:** `#app=<id>` opens that App directly (skipping the opening and pick-up). Inspect deep links
-  are not needed.
+- **Deep links:** `#app=<id>` opens that App directly (skipping the opening and pick-up). Back returns to the
+  desk once the visitor has interacted with the page; before any interaction Chrome may skip script-added
+  entries and leave the site. Inspect deep links are not needed.
 
 ## 10. Core changes
 
