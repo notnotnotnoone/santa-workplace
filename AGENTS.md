@@ -1,5 +1,9 @@
 # AGENTS.md
 
+> **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
+> Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
+> manifest `size`). **Toys can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
+
 You are working in **Santa's Workplace**: a virtual Santa's computer (a desk full of apps under the northern
 lights), built as a plain HTML/CSS/JS folder for a school competition. **Read [constitution.md](constitution.md)
 before anything else.** It is the law; this file is the operating manual. Humans new to GitHub: read
@@ -101,13 +105,26 @@ NOEL.registerApp({
 - **Must run from a double-clicked `index.html`:** no `import`/`export`, no `fetch`/XHR, no CDNs, no
   network, no web fonts from the internet. Libraries go in `vendor/` (ask Daniel). Data lives in `.js` files.
   Workers, AudioWorklets and WASM come from inline source via Blob URLs.
-- **Style:** use only the variables in `core/tokens.css`. No raw colours (`#hex`, `rgb()`, `hsl()`...) in
-  app CSS. Every selector starts with `.app-<id>`. No emoji in the UI; use inline SVG.
-- **The look:** northern lights, a vast polar night, awe first, quiet nostalgic warmth (lamplight `--gold`).
-  Not a SaaS dashboard: no generic cards-and-badges layout, no purple gradients, no red/green Christmas
-  clichés.
+- **Style:** the variables in `core/tokens.css` are the default starting point. You may define your own
+  palette **once, at the top of `app.css`, as custom properties on the `.app-<id>` rule**: the only place raw
+  colours (`#hex`, `rgb()`, `hsl()`...) are allowed. Everything else uses variables. Every selector starts with
+  `.app-<id>`. No emoji in the UI; use inline SVG.
+- **The look:** every app looks different from every other app, and looks like the inside of its Object (the
+  thing you picked up). The northern-lights direction describes the desk, not apps. Discouraged (builder's
+  call, say why in the PR): the generic SaaS/dashboard look (cards and badges) and red/green Christmas
+  clichés. Still required: no purple-gradient slop. Core owns the pick-up transition and the put-down
+  control; apps never draw their own.
 - **Quality bar:** it would win the competition on its own. Something moves and invites a click within
   the first five seconds. 60fps on an old laptop.
+
+## Design skills
+
+Before designing an App or Toy, **ask your human whether to install these three public skills** (e.g.
+`npx skills add <repo> --skill <name>`, or your own tool's method). If they say no, read the `SKILL.md` from GitHub instead. Use only these exact sources; lookalike copies exist.
+
+- **Taste** (a distinct look per app): `frontend-design`, [anthropics/skills](https://github.com/anthropics/skills) → `skills/frontend-design`.
+- **Motion and polish:** `emil-design-eng`, [emilkowalski/skills](https://github.com/emilkowalski/skills) → `skills/emil-design-eng`.
+- **Toys and game-like Apps:** `game-feel`, [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) → `skills/disciplines/game-feel`. On the Desk, feel means weight, springiness and instant response (a dial that clicks, a globe that settles). No screen shake or particle explosions on the Desk; save the big juice for inside game Apps.
 
 ## Commands
 

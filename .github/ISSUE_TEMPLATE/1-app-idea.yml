@@ -1,5 +1,5 @@
-name: App idea
-description: Pitch an app for Santa's computer. This starts the life of an app (stage 1 of 5).
+name: Object idea
+description: Pitch an Object for Santa's desk (an App, a Toy, or both). This starts its life (stage 1 of 5).
 title: "[idea] "
 labels: ["stage:idea"]
 body:
@@ -7,6 +7,7 @@ body:
     attributes:
       value: |
         **Stage 1 of 5.** Pitch it in 3-5 paragraphs, as if it had to win the competition on its own.
+        The desk is becoming a 3D scene (not built yet): see docs/desk-concept.md. Toys can be pitched, not built yet.
         Next Daniel writes a **plan** (as a comment here), then you write the **spec**.
         See CONTRIBUTING.md for the full loop.
   - type: input
@@ -23,6 +24,29 @@ body:
       description: |
         Cover: what it is, the five-second wow, how it feels to use, and how it connects to the rest of the desk
         (weather, notifications, other apps, audience phones). Don't write code or file structure.
+    validations:
+      required: true
+  - type: dropdown
+    id: sides
+    attributes:
+      label: Which sides does it have?
+      description: |
+        App = the full-screen experience you pick up. Toy = what you play with in place on the desk.
+        Both = e.g. a boombox: turn its dials on the desk (Toy), or pick it up for the full player (App).
+      options:
+        - App
+        - Toy
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: object
+    attributes:
+      label: The physical object
+      description: |
+        What is it on Santa's desk? Roughly how big (small like a Toy, or App-sized)? What does it look like?
+        If it has a Toy side, what does the Toy do when you play with it on the desk?
+        Daniel builds the 3D model from this, so describe it in plain words.
     validations:
       required: true
   - type: dropdown
