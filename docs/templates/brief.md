@@ -15,7 +15,7 @@ I expect (add-only), or "none".
 What kind it is: App, Toy or Gadget (exactly one). For a Toy or Gadget: what it does when you Inspect it.
 Who builds the model: Daniel for an App, the teammate for a Toy or Gadget.
 
-**Phone.** `mobile: true` or laptop-only, and why.
+**Phone.** `mobile: false` (default — laptop-only) or `mobile: true` (rare; only grant if touch is genuinely effortless without cramped toolbars or typing, and state why).
 
 **Scope.** What's in. What's explicitly out. The cut line if time runs short.
 

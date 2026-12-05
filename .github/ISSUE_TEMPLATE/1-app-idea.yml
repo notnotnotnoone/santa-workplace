@@ -52,9 +52,14 @@ body:
     id: phone
     attributes:
       label: Does it work on a phone?
+      description: |
+        Laptop-only (`mobile: false`) is the default — most apps should pick No.
+        `mobile: true` has a high bar: only pick Yes if the app is genuinely effortless with touch
+        (simple tap/drag/pinch, no cramped toolbars or typing). Daniel decides in the Brief, and
+        approved mobile apps must spell out their touch layout in the Spec.
       options:
-        - "Yes: it's great with touch"
-        - "No: it needs a laptop (keyboard, mouse or big screen)"
+        - "No: laptop only (default)"
+        - "Yes: genuinely built for touch (needs Daniel's sign-off)"
         - Not sure
   - type: input
     id: builder

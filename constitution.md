@@ -164,8 +164,10 @@ hosted URL.
 - **The laptop is the real experience. Never weaken it for phones.**
 - On a phone the desk becomes the **pocket version**: the same sky, a scrollable dock, and every app as a
   full-screen sheet. A one-time notice says it's built for big screens.
-- **Phone support is per app, opt-in:** a slot sets `mobile: true` only if the app is genuinely great
-  with touch. Otherwise phones get a polished "best on a laptop" card. No squeezed layouts.
+- **Phone support is laptop-first by default (`mobile: false`):** `mobile: true` is rare, opt-in, and
+  requires Daniel's explicit sign-off in the Brief plus a real phone/touch layout in the Spec. Only ask for it
+  if the app is genuinely effortless with touch (simple tap/drag/pinch, no cramped toolbars or heavy typing).
+  Otherwise phones get a polished "best on a laptop" card. No squeezed layouts.
 - **Deep links:** `index.html#app=<id>` opens an app directly, so a link or QR code can drop someone
   straight into one app.
 - **Audience phones are controllers, not viewers** (see §9): during the assembly they act on the big

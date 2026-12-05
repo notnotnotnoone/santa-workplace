@@ -109,9 +109,10 @@ NOEL.registerApp({
 - Never use raw `addEventListener` on `window`/`document`, `requestAnimationFrame` loops, or timers
   outside `ctx`: they leak when the window closes, and the check catches that.
 - Never touch another app's DOM, globals or storage, or the desk chrome.
-- **Phones:** your app only runs on a phone if its slot says `mobile: true`; otherwise phones show a
-  "best on a laptop" card. If yours is mobile, it opens as a full-screen sheet: design for touch
-  (`ctx.env.touch`), and never make the laptop version worse to fit the phone.
+- **Phones:** `mobile: false` (laptop-only) is the default — phones show a "best on a laptop" card.
+  `mobile: true` is rare and requires Daniel's explicit sign-off in the Brief plus a real touch layout in
+  the Spec (simple tap/drag/pinch, no cramped toolbars or typing). If approved, it opens as a full-screen
+  sheet: design for touch (`ctx.env.touch`), and never make the laptop version worse to fit the phone.
 - Your app is reachable directly at `index.html#app=<id>`.
 
 ## Hard rules (from the constitution)
