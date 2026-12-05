@@ -1,9 +1,13 @@
 /*
- * apps/polar-observatory/app.js: Polar Observatory (issue #2), build step 1.
+ * apps/polar-observatory/app.js: Polar Observatory (issue #2), build steps 1 to 4.
  *
- * Pick up the telescope and you are at the North Pole, looking straight up: Polaris overhead and the whole
- * December 2026 sky wheeling around it. Drag to look around (with inertia), scroll or pinch to zoom, hover or
- * click a star or constellation to read about it.
+ * 1. Pick up the telescope and you are at the North Pole, looking straight up: Polaris overhead and the whole
+ *    December 2026 sky wheeling around it. Drag to look around (with inertia), scroll or pinch to zoom, hover or
+ *    click a star or constellation to read about it.
+ * 2. Save the current view as a framed star-map poster (PNG), with place, coordinates, date and an optional title.
+ * 3. The sky reacts to world.weather: snow hazes it, a blizzard rolls storm clouds across the lens. The Optical
+ *    Chart Overlay etches constellation lines and coordinate ticks onto the eyepiece glass, crisp through cloud.
+ * 4. A time scrubber along the bottom, with quick jumps (Now, Solstice, Christmas Eve) and play/pause.
  *
  * Star and constellation data: catalog.js (licences and credits in its header), loaded once with a classic
  * <script> tag so it works from file://. Colours come from the palette in app.css through ctx.token().
@@ -15,15 +19,20 @@
   var ID = 'polar-observatory';
   var D2R = Math.PI / 180;
   var R2D = 180 / Math.PI;
+  var HOUR = 3600000;
 
   var LATITUDE = 90;            // the North Pole
   var LONGITUDE = 0;
-  var TIME_LAPSE = 360;         // idle wheeling: one turn of the sky in about four minutes
+  var PLACE = 'North Pole';
+  var TIME_LAPSE = 360;         // playing: one turn of the sky in about four minutes
   var FOV_MIN = 25;
   var FOV_MAX = 105;
   var FOV_START = 96;
   var CORNER = { w: 80, h: 64 }; // core's put-down control lives here
-  var FALLBACK_TIME = Date.UTC(2026, 11, 24, 22, 0, 0); // Christmas Eve, if opened outside December 2026
+  var DEC_START = Date.UTC(2026, 11, 1);
+  var DEC_END = Date.UTC(2027, 0, 1);
+  var SOLSTICE = Date.UTC(2026, 11, 21, 20, 50);   // December solstice 2026, 20:50 UTC
+  var CHRISTMAS_EVE = Date.UTC(2026, 11, 24, 22, 0);
 
   var CONSTELLATION_NAMES = {
     And: 'Andromeda', Ant: 'Antlia', Aps: 'Apus', Aql: 'Aquila', Aqr: 'Aquarius', Ara: 'Ara', Ari: 'Aries',
@@ -98,6 +107,9 @@
     M: 'A cool red star.'
   };
 
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+    'October', 'November', 'December'];
+
   /* ------------------------------------------------------------------ astronomy */
 
   function julian(ms) { return ms / 86400000 + 2440587.5; }
@@ -163,7 +175,7 @@
     return out;
   }
 
-  /* ------------------------------------------------------------------ colour helpers (values come from tokens) */
+  /* ------------------------------------------------------------------ small helpers */
 
   function parseColour(str) {
     str = (str || '').trim();
@@ -189,12 +201,43 @@
 
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function formatDate(ms) {
+    var d = new Date(ms);
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' +
+      pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' UTC';
+  }
+
+  function formatLatitude(lat) {
+    var a = Math.abs(lat);
+    var deg = Math.floor(a);
+    var min = Math.round((a - deg) * 60);
+    return deg + '°' + pad(min) + '′ ' + (lat >= 0 ? 'N' : 'S');
+  }
+
+  /* Seeded random, so the storm clouds look the same every time. */
+  function rng(seed) {
+    return function () {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+
+  /* ------------------------------------------------------------------ icons (inline SVG, no emoji) */
+
+  function icon(path) { return '<svg viewBox="0 0 14 14" aria-hidden="true">' + path + '</svg>'; }
+  var ICON_PAUSE = icon('<path d="M4.5 2.5v9M9.5 2.5v9"/>');
+  var ICON_PLAY = icon('<path d="M4 2.5l7 4.5-7 4.5z"/>');
+  var ICON_ZENITH = icon('<circle cx="7" cy="7" r="4.5"/><path d="M7 1v2.5M7 10.5V13M1 7h2.5M10.5 7H13"/>');
+  var ICON_CHART = icon('<circle cx="7" cy="7" r="5.5"/><path d="M3.5 9.5l2.5-3 2.5 1.5 2-3"/><circle cx="3.5" cy="9.5" r=".6"/><circle cx="6" cy="6.5" r=".6"/><circle cx="8.5" cy="8" r=".6"/><circle cx="10.5" cy="5" r=".6"/>');
+  var ICON_POSTER = icon('<rect x="2.5" y="1.5" width="9" height="11" rx=".5"/><circle cx="7" cy="6" r="2.6"/><path d="M4.5 10.5h5"/>');
 
   /* ------------------------------------------------------------------ the app */
-
-  var ICON_PAUSE = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4.5 2.5v9M9.5 2.5v9"/></svg>';
-  var ICON_PLAY = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5l7 4.5-7 4.5z"/></svg>';
-  var ICON_ZENITH = '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M7 1v2.5M7 10.5V13M1 7h2.5M10.5 7H13"/></svg>';
 
   NOEL.registerApp({
     id: 'polar-observatory',
@@ -211,29 +254,72 @@
         '<canvas class="po-sky" role="img" aria-label="The night sky above the North Pole, turning around Polaris"></canvas>' +
         '<div class="po-vignette" aria-hidden="true"></div>' +
         '<div class="po-plate">' +
-          '<p class="po-place">North Pole <span class="po-num">90° N</span></p>' +
+          '<p class="po-place">' + PLACE + ' <span class="po-num">' + formatLatitude(LATITUDE) + '</span></p>' +
           '<p class="po-time"></p>' +
+          '<div class="po-moon"><canvas width="56" height="56" aria-hidden="true"></canvas><p class="po-moon-text"></p></div>' +
+          '<p class="po-badge" hidden>Low visibility: blizzard</p>' +
           '<div class="po-controls">' +
-            '<button type="button" class="po-btn po-zenith" aria-label="Look straight up" hidden>' + ICON_ZENITH + '</button>' +
-            '<button type="button" class="po-btn po-spin"></button>' +
+            '<button type="button" class="po-btn po-zenith" aria-label="Look straight up" title="Look straight up" hidden>' + ICON_ZENITH + '</button>' +
+            '<button type="button" class="po-btn po-chart" aria-pressed="false" aria-label="Optical chart overlay" title="Optical chart overlay (O)">' + ICON_CHART + '</button>' +
+            '<button type="button" class="po-btn po-poster" aria-label="Save a star-map poster" title="Save a star-map poster">' + ICON_POSTER + '</button>' +
           '</div>' +
         '</div>' +
-        '<div class="po-moon"><canvas width="72" height="72" aria-hidden="true"></canvas><div><p class="po-moon-name"></p><p class="po-sub po-moon-sub"></p></div></div>' +
-        '<p class="po-hint"></p>' +
+        '<div class="po-bottom">' +
+          '<p class="po-hint"></p>' +
+          '<div class="po-scrub">' +
+            '<div class="po-scrub-row">' +
+              '<button type="button" class="po-btn po-play"></button>' +
+              '<div class="po-jumps" role="group" aria-label="Jump to a night">' +
+                '<button type="button" class="po-jump" data-jump="now">Now</button>' +
+                '<button type="button" class="po-jump" data-jump="solstice">Solstice<span class="po-jump-date">, 21 Dec</span></button>' +
+                '<button type="button" class="po-jump" data-jump="eve">Christmas Eve<span class="po-jump-date">, 24 Dec</span></button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="po-track">' +
+              '<input type="range" min="0" max="1440" step="1" value="0" aria-label="Time of night">' +
+              '<div class="po-track-labels" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
         '<div class="po-readout" aria-live="polite"></div>' +
+        '<div class="po-sheet" role="dialog" aria-label="Star-map poster" hidden>' +
+          '<h3>Star-map poster</h3>' +
+          '<p class="po-sheet-lede">The sky as you see it now, framed with the place and the date.</p>' +
+          '<label class="po-field"><span>Title, if you want one</span>' +
+            '<input type="text" maxlength="42" spellcheck="false" placeholder="The sky over the North Pole"></label>' +
+          '<img class="po-preview" alt="Your star-map poster" hidden>' +
+          '<p class="po-sheet-msg" aria-live="polite"></p>' +
+          '<div class="po-sheet-actions">' +
+            '<button type="button" class="po-text-btn po-cancel">Cancel</button>' +
+            '<button type="button" class="po-text-btn po-save">Save poster</button>' +
+          '</div>' +
+        '</div>' +
         '<p class="po-error" hidden>The star catalogue is missing, so the sky is empty. Put catalog.js back in apps/polar-observatory/ and open the observatory again.</p>';
 
-      var canvas = root.querySelector('.po-sky');
-      var g = canvas.getContext('2d');
-      var timeEl = root.querySelector('.po-time');
-      var spinBtn = root.querySelector('.po-spin');
-      var zenithBtn = root.querySelector('.po-zenith');
-      var moonCanvas = root.querySelector('.po-moon canvas');
-      var moonNameEl = root.querySelector('.po-moon-name');
-      var moonSubEl = root.querySelector('.po-moon-sub');
-      var hintEl = root.querySelector('.po-hint');
-      var readout = root.querySelector('.po-readout');
-      var errorEl = root.querySelector('.po-error');
+      var $ = function (sel) { return root.querySelector(sel); };
+      var canvas = $('.po-sky');
+      var screenG = canvas.getContext('2d');
+      var g = screenG;                     // the context being drawn into (the screen, or a poster)
+      var timeEl = $('.po-time');
+      var zenithBtn = $('.po-zenith');
+      var chartBtn = $('.po-chart');
+      var posterBtn = $('.po-poster');
+      var playBtn = $('.po-play');
+      var badgeEl = $('.po-badge');
+      var moonCanvas = $('.po-moon canvas');
+      var moonTextEl = $('.po-moon-text');
+      var hintEl = $('.po-hint');
+      var scrubEl = $('.po-scrub');
+      var rangeEl = $('.po-track input');
+      var labelEls = root.querySelectorAll('.po-track-labels span');
+      var readout = $('.po-readout');
+      var sheet = $('.po-sheet');
+      var titleInput = $('.po-sheet input');
+      var previewImg = $('.po-preview');
+      var sheetMsg = $('.po-sheet-msg');
+      var saveBtn = $('.po-save');
+      var cancelBtn = $('.po-cancel');
+      var errorEl = $('.po-error');
 
       hintEl.textContent = touch
         ? 'Drag to look around, pinch to zoom, tap a star.'
@@ -241,37 +327,55 @@
 
       /* Palette, read once from the .app-polar-observatory rule. */
       var C = {};
-      ['sky', 'sky-horizon', 'ground', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber']
+      ['sky', 'sky-horizon', 'ground', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber', 'cloud']
         .forEach(function (n) { C[n] = parseColour(ctx.token('--obs-' + n)); });
       var FONT_DISPLAY = ctx.token('--font-display') || 'serif';
       var FONT_MONO = ctx.token('--font-mono') || 'monospace';
 
-      /* ---------------------------------------------------------------- view state */
+      /* ---------------------------------------------------------------- state */
       var W = 0;
       var H = 0;
       var dpr = 1;
       var view = { az: 180, alt: 90, fov: FOV_START, fovTarget: FOV_START, vAz: 0, vAlt: 0 };
-      var spinning = !calm;
-      var spinOffset = 0;                // ms of sky time added by the time-lapse
-      var baseTime = Date.now();
-      var inDecember = function (t) { return t >= Date.UTC(2026, 11, 1) && t < Date.UTC(2027, 0, 1); };
-      if (!inDecember(baseTime)) baseTime = FALLBACK_TIME;
-      var startedAt = Date.now();
+      var playing = !calm;
+      var skyMs = nowInDecember();
+      var scrubTarget = null;            // eased target while the scrubber is dragged
       var interacted = false;
+      var startedAt = Date.now();
       var hover = null;                  // { kind: 'star'|'figure', i }
       var picked = null;
       var lst = 0;
       var phase = null;
       var moonVec = [0, 0, 0];
-      var moonScreen = { x: 0, y: 0, r: 0, visible: false };
+      var chartOn = false;
+      var chartMix = 0;
+      var weather = 'clear';
+      var haze = 0;                      // 0..1, snow
+      var storm = 0;                     // 0..1, blizzard
+      var t = 0;                         // seconds since mount, for drifting cloud and snow
+      var posterOpen = false;
+      var posterUrl = null;
+
+      function nowInDecember() {
+        var n = Date.now();
+        return n >= DEC_START && n < DEC_END ? n : CHRISTMAS_EVE;
+      }
+
+      /* The scrubber covers one night: noon UTC to noon UTC (at the Pole in December it is dark all day). */
+      function nightStart(ms) {
+        var d = new Date(ms);
+        var noon = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12);
+        return ms >= noon ? noon : noon - 24 * HOUR;
+      }
+      var night = nightStart(skyMs);
 
       /* ---------------------------------------------------------------- star sprites (by B-V colour) */
       var SPRITES = 9;
       var SPR = 64;
       var sprites = [];
       for (var k = 0; k < SPRITES; k++) {
-        var t = k / (SPRITES - 1);
-        var col = t < 0.35 ? mix(C.ice, C.ivory, t / 0.35) : mix(C.ivory, C.amber, (t - 0.35) / 0.65);
+        var tt = k / (SPRITES - 1);
+        var col = tt < 0.35 ? mix(C.ice, C.ivory, tt / 0.35) : mix(C.ivory, C.amber, (tt - 0.35) / 0.65);
         var sc = document.createElement('canvas');
         sc.width = sc.height = SPR;
         var sg = sc.getContext('2d');
@@ -284,6 +388,33 @@
         sg.fillRect(0, 0, SPR, SPR);
         sprites.push(sc);
       }
+
+      /* ---------------------------------------------------------------- storm cloud layers (pre-rendered once) */
+      function makeClouds(seed, light) {
+        var cw = 1024, ch = 512;
+        var c = document.createElement('canvas');
+        c.width = cw; c.height = ch;
+        var cg = c.getContext('2d');
+        var r = rng(seed);
+        var tone = mix(C.cloud, C.muted, light);
+        for (var i = 0; i < 150; i++) {
+          var x = r() * cw, y = r() * ch, rad = 40 + r() * 150;
+          var a = 0.12 + r() * 0.3;
+          for (var dx = -cw; dx <= cw; dx += cw) {     // wrap horizontally so the layer tiles
+            var gr = cg.createRadialGradient(x + dx, y, 0, x + dx, y, rad);
+            gr.addColorStop(0, css(tone, a));
+            gr.addColorStop(1, css(tone, 0));
+            cg.fillStyle = gr;
+            cg.fillRect(x + dx - rad, y - rad, rad * 2, rad * 2);
+          }
+        }
+        return c;
+      }
+      var clouds = [makeClouds(7, 0.08), makeClouds(23, 0.22)];
+
+      var flakes = [];
+      var fr = rng(42);
+      for (var f0 = 0; f0 < 140; f0++) flakes.push({ x: fr(), y: fr(), r: 0.6 + fr() * 1.6, s: 0.4 + fr() * 0.8, p: fr() * 6.28 });
 
       /* ---------------------------------------------------------------- catalogue */
       var cat = null;
@@ -371,59 +502,98 @@
         draw();
       });
 
-      /* ---------------------------------------------------------------- time */
-      function skyTime() { return baseTime + (Date.now() - startedAt) + spinOffset; }
-
-      var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
-        'October', 'November', 'December'];
-      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+      /* ---------------------------------------------------------------- time and the scrubber */
       var lastTimeText = '';
-      function showTime(ms) {
-        var d = new Date(ms);
-        var text = d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' +
-          pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' UTC';
-        if (text !== lastTimeText) { timeEl.textContent = text; lastTimeText = text; }
-      }
+      var lastMoonText = '';
+      var lastMoonKey = '';
 
-      function refreshMoon() {
-        phase = moonPhase(julian(baseTime + (Date.now() - startedAt)));
-        var alt = phase.moon.dec * R2D; // at the pole, altitude equals declination
-        moonNameEl.textContent = phase.name + ', ' + Math.round(phase.lit * 100) + '% lit';
-        moonSubEl.textContent = alt > 0.5
-          ? Math.round(alt) + '° above the horizon'
-          : 'Below the horizon tonight';
-        drawMoonIcon();
-      }
-
-      function drawMoonDisc(c2, x, y, r, lit, angle) {
-        c2.save();
-        c2.translate(x, y);
-        c2.rotate(angle);
-        c2.beginPath();
-        c2.arc(0, 0, r, 0, Math.PI * 2);
-        c2.fillStyle = css(C['sky-horizon'], 1);
-        c2.fill();
-        c2.lineWidth = Math.max(1, r * 0.06);
-        c2.strokeStyle = css(C.brass, 0.35);
-        c2.stroke();
-        if (lit > 0.01) {
-          c2.beginPath();
-          c2.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
-          var rx = r * Math.abs(2 * lit - 1);
-          if (lit >= 0.5) c2.ellipse(0, 0, rx, r, 0, Math.PI / 2, Math.PI * 1.5, false);
-          else c2.ellipse(0, 0, rx, r, 0, Math.PI / 2, -Math.PI / 2, true);
-          c2.closePath();
-          c2.fillStyle = css(C.ivory, 0.95);
-          c2.fill();
+      function setNight(ms) {
+        night = nightStart(ms);
+        for (var i = 0; i < labelEls.length; i++) {
+          var d = new Date(night + i * 6 * HOUR);
+          labelEls[i].textContent = pad(d.getUTCHours()) + ':00';
         }
-        c2.restore();
+        var a = new Date(night), b = new Date(night + 24 * HOUR);
+        rangeEl.setAttribute('aria-valuetext', 'Night of ' + a.getUTCDate() + ' to ' + b.getUTCDate() + ' ' + MONTHS[b.getUTCMonth()]);
+      }
+      setNight(skyMs);
+
+      function syncTimeUi() {
+        var text = formatDate(skyMs);
+        if (text !== lastTimeText) {
+          timeEl.textContent = text;
+          lastTimeText = text;
+          if (scrubTarget === null) rangeEl.value = String(Math.round((skyMs - night) / 60000));
+        }
+        var moonText = phase.name + ', ' + Math.round(phase.lit * 100) + '% lit. ' +
+          (phase.moon.dec * R2D > 0.5 ? Math.round(phase.moon.dec * R2D) + '° up' : 'Below the horizon');
+        if (moonText !== lastMoonText) { moonTextEl.textContent = moonText; lastMoonText = moonText; }
+        var key = Math.round(phase.lit * 50) + (phase.waxing ? 'w' : 'n');
+        if (key !== lastMoonKey) { lastMoonKey = key; drawMoonIcon(); }
       }
 
-      function drawMoonIcon() {
-        var m = moonCanvas.getContext('2d');
-        m.clearRect(0, 0, 72, 72);
-        drawMoonDisc(m, 36, 36, 30, phase.lit, phase.waxing ? 0 : Math.PI);
+      function setPlaying(on) {
+        playing = on;
+        playBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
+        playBtn.setAttribute('aria-label', on ? 'Pause the turning sky' : 'Let the sky turn');
+        playBtn.title = on ? 'Pause (Space)' : 'Play (Space)';
       }
+      setPlaying(playing);
+
+      function jumpTo(ms) {
+        skyMs = ms;
+        scrubTarget = null;
+        setNight(ms);
+        canvas.classList.remove('is-jumping');
+        void canvas.offsetWidth;                      // restart the short fade
+        if (!calm) canvas.classList.add('is-jumping');
+        markJumps();
+      }
+
+      function markJumps() {
+        var now = nowInDecember();
+        root.querySelectorAll('.po-jump').forEach(function (b) {
+          var target = b.dataset.jump === 'now' ? now : b.dataset.jump === 'solstice' ? SOLSTICE : CHRISTMAS_EVE;
+          b.setAttribute('aria-pressed', String(nightStart(target) === night));
+        });
+      }
+      markJumps();
+
+      root.querySelectorAll('.po-jump').forEach(function (b) {
+        ctx.on(b, 'click', function () {
+          firstTouch();
+          var j = b.dataset.jump;
+          jumpTo(j === 'now' ? nowInDecember() : j === 'solstice' ? SOLSTICE : CHRISTMAS_EVE);
+        });
+      });
+
+      ctx.on(rangeEl, 'input', function () {
+        firstTouch();
+        scrubTarget = night + Number(rangeEl.value) * 60000;
+        if (calm) { skyMs = scrubTarget; scrubTarget = null; }
+      });
+      ctx.on(playBtn, 'click', function () { setPlaying(!playing); firstTouch(); });
+
+      /* ---------------------------------------------------------------- weather and the chart overlay */
+      function setWeather(w) {
+        weather = w || 'clear';
+        var bliz = weather === 'blizzard';
+        badgeEl.hidden = !bliz;
+        chartBtn.classList.toggle('is-suggested', bliz && !chartOn);
+        canvas.setAttribute('aria-label', 'The night sky above the North Pole, turning around Polaris' +
+          (bliz ? ', hidden behind blizzard clouds' : weather === 'snow' ? ', softened by falling snow' : ''));
+        if (calm) { haze = weather === 'snow' ? 1 : bliz ? 0.6 : 0; storm = bliz ? 1 : 0; }
+      }
+      setWeather(ctx.state.get('world.weather'));
+      ctx.state.watch('world.weather', function (now) { setWeather(now); });
+
+      function setChart(on) {
+        chartOn = on;
+        chartBtn.setAttribute('aria-pressed', String(on));
+        chartBtn.classList.toggle('is-suggested', weather === 'blizzard' && !on);
+        if (calm) chartMix = on ? 1 : 0;
+      }
+      ctx.on(chartBtn, 'click', function () { setChart(!chartOn); firstTouch(); });
 
       /* ---------------------------------------------------------------- drawing */
       function strokeCurve(sample, count) {
@@ -444,6 +614,7 @@
         return { x: x, y: y, r: Math.hypot(a.x - x, a.y - y) };
       }
 
+      var horizonCircle = null;
       function drawBackground() {
         // The horizon is a circle in this projection; the ground is everything outside it.
         var pts = [0, 120, 240].map(function (az) {
@@ -451,32 +622,32 @@
           return { x: p.x, y: p.y };
         });
         var hc = circleThrough(pts[0], pts[1], pts[2]);
+        horizonCircle = hc;
         var zen = project([0, 0, 1]);
         if (hc && [[0, 0], [W, 0], [0, H], [W, H]].every(function (c) {
           return Math.hypot(c[0] - hc.x, c[1] - hc.y) < hc.r * 0.72;
         })) {
           g.fillStyle = css(C.sky, 1);            // horizon far off-screen: the sky is one even colour here
           g.fillRect(0, 0, W, H);
-          return hc;
+          return;
         }
         g.fillStyle = css(C.ground, 1);
         g.fillRect(0, 0, W, H);
-        if (!hc) return null;
-        var grad = g.createRadialGradient(zen.x, zen.y, 0, hc.x, hc.y, hc.r);
-        grad.addColorStop(0, css(C.sky, 1));
-        grad.addColorStop(0.72, css(C.sky, 1));
-        grad.addColorStop(1, css(C['sky-horizon'], 1));
+        if (!hc) return;
+        var gr = g.createRadialGradient(zen.x, zen.y, 0, hc.x, hc.y, hc.r);
+        gr.addColorStop(0, css(C.sky, 1));
+        gr.addColorStop(0.72, css(C.sky, 1));
+        gr.addColorStop(1, css(C['sky-horizon'], 1));
         g.beginPath();
         g.arc(hc.x, hc.y, hc.r, 0, Math.PI * 2);
-        g.fillStyle = grad;
+        g.fillStyle = gr;
         g.fill();
         g.lineWidth = 1;
         g.strokeStyle = css(C.brass, 0.28);
         g.stroke();
-        return hc;
       }
 
-      function drawGrid() {
+      function drawGrid(colour, alpha) {
         g.beginPath();
         var decs = [80, 70, 60, 50, 40, 30, 20, 10, 0, -10, -20, -30];
         decs.forEach(function (dec) {
@@ -486,31 +657,32 @@
           strokeCurve(function (i) { return projectRaDec(h * 15 * D2R, (-30 + i * 3) * D2R); }, 39);
         }
         g.lineWidth = 0.75;
-        g.strokeStyle = css(C.grid, 0.32);
+        g.strokeStyle = css(colour, alpha);
         g.stroke();
       }
 
-      function drawHourRing(poleDist) {
+      function drawHourRing(poleDist, colour, alpha) {
         // An engraved hour circle around the celestial pole, as on a polar telescope's finder.
-        var alpha = clamp(1 - (poleDist - 12) / 14, 0, 1);
-        if (alpha <= 0) return;
+        var fade = clamp(1 - (poleDist - 12) / 14, 0, 1) * alpha;
+        if (fade <= 0) return;
         var pole = projectRaDec(0, Math.PI / 2);
         var cx = pole.x, cy = pole.y;
         var R = Math.min(W, H) * 0.44;
         g.save();
-        g.globalAlpha = alpha;
+        g.globalAlpha = fade;
         g.lineWidth = 1;
-        g.strokeStyle = css(C.brass, 0.5);
+        g.strokeStyle = css(colour, 0.5);
         g.beginPath();
         g.arc(cx, cy, R, 0, Math.PI * 2);
         g.stroke();
         g.beginPath();
         g.arc(cx, cy, R - 14, 0, Math.PI * 2);
-        g.strokeStyle = css(C.brass, 0.22);
+        g.strokeStyle = css(colour, 0.22);
         g.stroke();
         g.font = '10px ' + FONT_MONO;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
+        g.fillStyle = css(colour, 0.75);
         g.beginPath();
         for (var m = 0; m < 144; m++) {
           var p = projectRaDec((m / 6) * 15 * D2R, 85 * D2R);
@@ -520,12 +692,9 @@
           var c = Math.cos(ang), s = Math.sin(ang);
           g.moveTo(cx + c * R, cy + s * R);
           g.lineTo(cx + c * (R - len), cy + s * (R - len));
-          if (major && (m / 6) % 2 === 0) {
-            g.fillStyle = css(C.brass, 0.75);
-            g.fillText((m / 6) + 'h', cx + c * (R + 13), cy + s * (R + 13));
-          }
+          if (major && (m / 6) % 2 === 0) g.fillText((m / 6) + 'h', cx + c * (R + 13), cy + s * (R + 13));
         }
-        g.strokeStyle = css(C.brass, 0.6);
+        g.strokeStyle = css(colour, 0.6);
         g.stroke();
         g.restore();
       }
@@ -555,8 +724,10 @@
         return pz[i] > -0.2 && pAlt[i] > -0.01 && px[i] > -40 && px[i] < W + 40 && py[i] > -40 && py[i] < H + 40;
       }
 
-      function drawFigures(focus) {
+      /* Constellation figures. style: 'brass' (normal) or 'chart' (etched on the glass, over the cloud). */
+      function drawFigures(focus, style, alpha) {
         var gap = 5;
+        var chart = style === 'chart';
         for (var f = 0; f < figures.length; f++) {
           var fig = figures[f];
           var lit = focus === f;
@@ -575,9 +746,27 @@
               g.lineTo(px[b] - ux * gap, py[b] - uy * gap);
             }
           }
-          g.lineWidth = lit ? 1.5 : 1;
-          g.strokeStyle = lit ? css(C.brass, 0.95) : css(C.brass, 0.3);
+          if (chart) {
+            g.lineWidth = lit ? 1.6 : 1.2;
+            g.strokeStyle = css(C.ice, (lit ? 1 : 0.85) * alpha);
+          } else {
+            g.lineWidth = lit ? 1.5 : 1;
+            g.strokeStyle = css(C.brass, (lit ? 0.95 : 0.3) * alpha);
+          }
           g.stroke();
+          if (chart) {
+            // Small engraved rings on the figure's stars, so the shape reads even when the stars are hidden.
+            g.beginPath();
+            for (var m0 = 0; m0 < fig.members.length; m0++) {
+              var si = fig.members[m0];
+              if (!visible(si)) continue;
+              g.moveTo(px[si] + 2.6, py[si]);
+              g.arc(px[si], py[si], 2.6, 0, Math.PI * 2);
+            }
+            g.lineWidth = 1;
+            g.strokeStyle = css(C.ice, 0.8 * alpha);
+            g.stroke();
+          }
           for (var m = 0; m < fig.members.length; m++) {
             var i = fig.members[m];
             if (visible(i)) { sx += px[i]; sy += py[i]; n++; }
@@ -585,7 +774,7 @@
           fig.lv = n >= 2;
           if (fig.lv) { fig.lx = sx / n; fig.ly = sy / n; }
         }
-        if (view.fov > 30) {
+        if (view.fov > 30 || chart) {
           g.textAlign = 'center';
           g.textBaseline = 'middle';
           for (var q = 0; q < figures.length; q++) {
@@ -593,44 +782,79 @@
             if (!fg.lv) continue;
             var on = focus === q;
             g.font = 'italic ' + (on ? 16 : 13) + 'px ' + FONT_DISPLAY;
-            g.fillStyle = on ? css(C.ivory, 0.95) : css(C.muted, 0.5);
+            g.fillStyle = chart ? css(C.ice, (on ? 1 : 0.8) * alpha) : (on ? css(C.ivory, 0.95 * alpha) : css(C.muted, 0.5 * alpha));
             g.fillText(fg.name, fg.lx, fg.ly + 18);
           }
         }
       }
 
-      function drawStars() {
+      function drawStars(hazeK, stormK) {
         for (var i = N - 1; i >= 0; i--) {
           if (!visible(i)) continue;
           var r = radA[i];
-          var low = clamp(pAlt[i] / 0.12, 0.25, 1);       // dimmer near the horizon
+          var low = clamp(pAlt[i] / 0.12, 0.25, 1);                 // dimmer near the horizon
+          var faint = clamp((magA[i] - 1.2) / 2.6, 0, 1);            // 0 for the brightest stars, 1 for the faintest
+          var a = clamp((5 - magA[i]) / 3, 0.35, 1) * low;
+          a *= 1 - hazeK * faint * 0.85;                             // snow hides the faint stars first
+          a *= 1 - stormK * (0.55 + 0.4 * faint);                    // cloud hides almost everything
+          if (a < 0.02) continue;
           var size = r * 7;
-          g.globalAlpha = clamp((5 - magA[i]) / 3, 0.35, 1) * low;
+          g.globalAlpha = a;
           g.drawImage(sprites[sprIdx[i]], px[i] - size / 2, py[i] - size / 2, size, size);
         }
         g.globalAlpha = 1;
       }
 
-      function drawMoon() {
+      function drawMoonDisc(c2, x, y, r, lit, angle) {
+        c2.save();
+        c2.translate(x, y);
+        c2.rotate(angle);
+        c2.beginPath();
+        c2.arc(0, 0, r, 0, Math.PI * 2);
+        c2.fillStyle = css(C['sky-horizon'], 1);
+        c2.fill();
+        c2.lineWidth = Math.max(1, r * 0.06);
+        c2.strokeStyle = css(C.brass, 0.35);
+        c2.stroke();
+        if (lit > 0.01) {
+          c2.beginPath();
+          c2.arc(0, 0, r, -Math.PI / 2, Math.PI / 2, false);
+          var rx = r * Math.abs(2 * lit - 1);
+          if (lit >= 0.5) c2.ellipse(0, 0, rx, r, 0, Math.PI / 2, Math.PI * 1.5, false);
+          else c2.ellipse(0, 0, rx, r, 0, Math.PI / 2, -Math.PI / 2, true);
+          c2.closePath();
+          c2.fillStyle = css(C.ivory, 0.95);
+          c2.fill();
+        }
+        c2.restore();
+      }
+
+      function drawMoonIcon() {
+        var m = moonCanvas.getContext('2d');
+        m.clearRect(0, 0, 56, 56);
+        drawMoonDisc(m, 28, 28, 24, phase.lit, phase.waxing ? 0 : Math.PI);
+      }
+
+      function drawMoon(dim) {
         if (!phase) return;
         horizon(phase.moon.ra, phase.moon.dec, lst, moonVec);
-        moonScreen.visible = moonVec[2] > -0.005;
-        if (!moonScreen.visible) return;
+        if (moonVec[2] < -0.005) return;
         var p = project(moonVec);
-        if (p.z < -0.2) { moonScreen.visible = false; return; }
+        if (p.z < -0.2) return;
         var x = p.x, y = p.y;
-        // Lit side points along the great circle toward the Sun.
+        // The lit side points along the great circle toward the Sun.
         var su = phase.sun;
-        var t = 0.02;
         var cosC = Math.sin(su.dec) * Math.sin(phase.moon.dec) + Math.cos(su.dec) * Math.cos(phase.moon.dec) * Math.cos(su.ra - phase.moon.ra);
         var cc = Math.acos(clamp(cosC, -1, 1));
-        var a = Math.sin((1 - t) * cc) / Math.sin(cc || 1e-6), b = Math.sin(t * cc) / Math.sin(cc || 1e-6);
+        var a = Math.sin(0.98 * cc) / Math.sin(cc || 1e-6), b = Math.sin(0.02 * cc) / Math.sin(cc || 1e-6);
         var mv = [Math.cos(phase.moon.dec) * Math.cos(phase.moon.ra), Math.cos(phase.moon.dec) * Math.sin(phase.moon.ra), Math.sin(phase.moon.dec)];
         var sv = [Math.cos(su.dec) * Math.cos(su.ra), Math.cos(su.dec) * Math.sin(su.ra), Math.sin(su.dec)];
         var w = [a * mv[0] + b * sv[0], a * mv[1] + b * sv[1], a * mv[2] + b * sv[2]];
         var q = projectRaDec(Math.atan2(w[1], w[0]), Math.asin(clamp(w[2], -1, 1)));
         var angle = Math.atan2(q.y - y, q.x - x);
         var r = Math.max(9, 0.26 * D2R * cam.S * 2);
+        g.save();
+        g.globalAlpha = 1 - dim;
         var glow = g.createRadialGradient(x, y, r * 0.8, x, y, r * 4);
         glow.addColorStop(0, css(C.ivory, 0.12 * phase.lit));
         glow.addColorStop(1, css(C.ivory, 0));
@@ -642,7 +866,55 @@
         g.textBaseline = 'middle';
         g.fillStyle = css(C.muted, 0.8);
         g.fillText('Moon', x + r + 8, y);
-        moonScreen.x = x; moonScreen.y = y; moonScreen.r = r;
+        g.restore();
+      }
+
+      function drawSnow(amount, stormK) {
+        // Fine snow drifting across the lens; faster and streakier in a blizzard.
+        if (amount < 0.02) return;
+        g.save();
+        g.fillStyle = css(C.ivory, 1);
+        var speed = 0.03 + stormK * 0.22;
+        for (var i = 0; i < flakes.length; i++) {
+          var fl = flakes[i];
+          var y = calm ? fl.y : (fl.y + t * speed * fl.s) % 1;
+          var x = calm ? fl.x : ((fl.x + Math.sin(t * 0.6 + fl.p) * 0.01 + t * stormK * 0.12 * fl.s) % 1 + 1) % 1;
+          g.globalAlpha = amount * (0.25 + 0.3 * fl.s);
+          var sx = x * W, sy = y * H;
+          if (stormK > 0.3) g.fillRect(sx, sy, fl.r * (1 + stormK * 5), fl.r * 0.8);
+          else { g.beginPath(); g.arc(sx, sy, fl.r, 0, Math.PI * 2); g.fill(); }
+        }
+        g.restore();
+      }
+
+      function drawWeather() {
+        if (haze > 0.01) {
+          // An icy veil, thicker toward the horizon.
+          g.fillStyle = css(C.muted, 0.06 * haze);
+          g.fillRect(0, 0, W, H);
+          if (horizonCircle) {
+            var hc = horizonCircle;
+            var gr = g.createRadialGradient(hc.x, hc.y, hc.r * 0.55, hc.x, hc.y, hc.r * 1.02);
+            gr.addColorStop(0, css(C.muted, 0));
+            gr.addColorStop(1, css(C.muted, 0.2 * haze));
+            g.fillStyle = gr;
+            g.fillRect(0, 0, W, H);
+          }
+        }
+        if (storm > 0.01) {
+          g.fillStyle = css(C.cloud, 0.55 * storm);
+          g.fillRect(0, 0, W, H);
+          for (var i = 0; i < clouds.length; i++) {
+            var layer = clouds[i];
+            var scale = Math.max(W / layer.width, H / layer.height) * (i ? 1.5 : 1.15);
+            var lw = layer.width * scale, lh = layer.height * scale;
+            var off = calm ? 0 : (t * (i ? 34 : 18)) % lw;
+            g.globalAlpha = storm * (i ? 0.75 : 0.95);
+            for (var x = -off; x < W; x += lw) g.drawImage(layer, x, (H - lh) / 2, lw, lh);
+          }
+          g.globalAlpha = 1;
+        }
+        drawSnow(Math.max(haze * 0.8, storm), storm);
       }
 
       function drawMarker(i, strong) {
@@ -681,28 +953,45 @@
         return figureOf ? figureOf[sel.i] : -1;
       }
 
-      function draw() {
-        if (!W || !H) return;
-        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      /* The sky itself. Shared by the screen and the poster (the poster asks for a clear sky). */
+      function drawSky(poster) {
         updateCamera();
-        lst = wrap360(gmst(julian(skyTime())) + LONGITUDE);
+        lst = wrap360(gmst(julian(skyMs)) + LONGITUDE);
+        var hz = poster ? 0 : haze, st = poster ? 0 : storm;
         drawBackground();
-        drawGrid();
+        drawGrid(C.grid, 0.32 * (1 - st * 0.7));
         var pole = horizon(0, Math.PI / 2, lst, [0, 0, 0]);
         var poleDist = Math.acos(clamp(pole[0] * cam.f[0] + pole[1] * cam.f[1] + pole[2] * cam.f[2], -1, 1)) * R2D;
-        drawHourRing(poleDist);
+        drawHourRing(poleDist, C.brass, 1 - st * 0.75);
+        var focus = poster ? -1 : focusFigure();
         if (cat) {
           projectStars();
-          drawFigures(focusFigure());
-          drawStars();
+          drawFigures(focus, 'brass', 1 - st * 0.85);
+          drawStars(hz, st);
         }
-        drawMoon();
+        drawMoon(st * 0.8);
+        if (poster) return;
+        drawWeather();
+        if (chartMix > 0.01) {
+          drawGrid(C.ice, 0.3 * chartMix);
+          drawHourRing(poleDist, C.ice, chartMix);
+          if (cat) drawFigures(focus, 'chart', chartMix);
+        }
         if (cat) {
           if (picked && picked.kind === 'star' && visible(picked.i)) drawMarker(picked.i, true);
           if (hover && hover.kind === 'star' && (!picked || picked.i !== hover.i || picked.kind !== 'star')) drawMarker(hover.i, false);
         }
         drawReticle();
+      }
+
+      function draw() {
+        if (!W || !H) return;
+        g = screenG;
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        phase = moonPhase(julian(skyMs));
+        drawSky(false);
         placeReadout();
+        syncTimeUi();
       }
 
       /* ---------------------------------------------------------------- readout */
@@ -712,15 +1001,14 @@
         var name = s[5] || s[6];
         var con = CONSTELLATION_NAMES[s[7]] || s[7];
         var alt = Math.asin(clamp(pAlt[i], -1, 1)) * R2D;
-        var rows = [
-          ['Distance', s[4] ? s[4].toLocaleString('en-US') + ' light-years' : 'not measured'],
-          ['Magnitude', (s[2] > 0 ? '+' : '') + s[2].toFixed(2)],
-          ['Above the horizon', Math.round(alt) + '°']
-        ];
         return {
           title: name,
           sub: (s[5] ? s[6] + ' in ' : 'In ') + con,
-          rows: rows,
+          rows: [
+            ['Distance', s[4] ? s[4].toLocaleString('en-US') + ' light-years' : 'not measured'],
+            ['Magnitude', (s[2] > 0 ? '+' : '') + s[2].toFixed(2)],
+            ['Above the horizon', Math.round(alt) + '°']
+          ],
           note: STAR_NOTES[s[5]] || CLASS_NOTES[s[8]] || 'A star of the December sky.'
         };
       }
@@ -739,10 +1027,6 @@
         };
       }
 
-      function esc(s) {
-        return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
-      }
-
       function fillReadout(info) {
         readout.innerHTML = '<h3>' + esc(info.title) + '</h3><p class="po-sub">' + esc(info.sub) + '</p><dl>' +
           info.rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') +
@@ -756,7 +1040,7 @@
       }
 
       function placeReadout() {
-        if (!picked || !cat) { if (readout.classList.contains('is-open')) readout.classList.remove('is-open'); return; }
+        if (!picked || !cat || posterOpen) { if (readout.classList.contains('is-open')) readout.classList.remove('is-open'); return; }
         var key = picked.kind + picked.i;
         if (key !== readoutKey) {
           readoutKey = key;
@@ -772,11 +1056,12 @@
           if (dd && dd.textContent !== h) dd.textContent = h;
         }
         var w = readout.offsetWidth, hgt = readout.offsetHeight;
+        var bottomReserve = scrubEl.offsetHeight + 28;
         var right = a.x + a.r + 16 + w < W - 12;
         var x = right ? a.x + a.r + 16 : a.x - a.r - 16 - w;
         var y = a.y - 24;
         x = clamp(x, 12, Math.max(12, W - w - 12));
-        y = clamp(y, 12, Math.max(12, H - hgt - 84));
+        y = clamp(y, 12, Math.max(12, H - hgt - bottomReserve));
         if (x < CORNER.w + 8 && y < CORNER.h + 8) y = CORNER.h + 8; // never cover core's put-down corner
         readout.style.setProperty('--x', Math.round(x) + 'px');
         readout.style.setProperty('--y', Math.round(y) + 'px');
@@ -788,6 +1073,12 @@
       }
 
       /* ---------------------------------------------------------------- picking */
+      function segDist(x, y, ax, ay, bx, by) {
+        var dx = bx - ax, dy = by - ay;
+        var u = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+        return Math.hypot(x - (ax + u * dx), y - (ay + u * dy));
+      }
+
       function pick(x, y) {
         if (!cat) return null;
         var best = -1, bestD = Infinity;
@@ -812,39 +1103,188 @@
         return null;
       }
 
-      function segDist(x, y, ax, ay, bx, by) {
-        var dx = bx - ax, dy = by - ay;
-        var t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-        return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
-      }
-
       function same(a, b) { return a === b || (a && b && a.kind === b.kind && a.i === b.i); }
 
-      /* ---------------------------------------------------------------- controls */
-      function setSpin(on) {
-        spinning = on;
-        spinBtn.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
-        spinBtn.setAttribute('aria-label', on ? 'Pause the turning sky' : 'Let the sky turn');
-      }
-      setSpin(spinning);
+      /* ---------------------------------------------------------------- poster (step 2) */
+      var PW = 1800, PH = 2400;
 
+      function renderPoster(title) {
+        var pc = document.createElement('canvas');
+        pc.width = PW; pc.height = PH;
+        var pg = pc.getContext('2d');
+        pg.fillStyle = css(C.sky, 1);
+        pg.fillRect(0, 0, PW, PH);
+        // Double brass frame.
+        pg.strokeStyle = css(C.brass, 0.9);
+        pg.lineWidth = 3;
+        pg.strokeRect(56, 56, PW - 112, PH - 112);
+        pg.strokeStyle = css(C.brass, 0.4);
+        pg.lineWidth = 1.5;
+        pg.strokeRect(74, 74, PW - 148, PH - 148);
+
+        // The map: the current view, drawn into a circle.
+        var R = 690, cx = PW / 2, cy = 900;
+        var keepW = W, keepH = H;
+        var L = Math.min(W, H);
+        var kScale = (2 * R) / L;
+        pg.save();
+        pg.beginPath();
+        pg.arc(cx, cy, R, 0, Math.PI * 2);
+        pg.clip();
+        g = pg; W = L; H = L;
+        pg.setTransform(kScale, 0, 0, kScale, cx - R, cy - R);
+        try { drawSky(true); } finally { g = screenG; W = keepW; H = keepH; }
+        pg.restore();
+        pg.setTransform(1, 0, 0, 1, 0, 0);
+
+        // Bezel with degree ticks.
+        pg.beginPath();
+        pg.arc(cx, cy, R, 0, Math.PI * 2);
+        pg.lineWidth = 4;
+        pg.strokeStyle = css(C.brass, 0.95);
+        pg.stroke();
+        pg.beginPath();
+        pg.arc(cx, cy, R + 30, 0, Math.PI * 2);
+        pg.lineWidth = 1.5;
+        pg.strokeStyle = css(C.brass, 0.45);
+        pg.stroke();
+        pg.beginPath();
+        for (var d = 0; d < 360; d += 2) {
+          var len = d % 30 === 0 ? 26 : d % 10 === 0 ? 16 : 8;
+          var c = Math.cos(d * D2R), s = Math.sin(d * D2R);
+          pg.moveTo(cx + c * (R + 4), cy + s * (R + 4));
+          pg.lineTo(cx + c * (R + 4 + len), cy + s * (R + 4 + len));
+        }
+        pg.lineWidth = 2;
+        pg.strokeStyle = css(C.brass, 0.7);
+        pg.stroke();
+
+        // Words.
+        pg.textAlign = 'center';
+        pg.textBaseline = 'alphabetic';
+        pg.fillStyle = css(C.ivory, 1);
+        pg.font = '96px ' + FONT_DISPLAY;
+        pg.fillText(title || 'The sky over the ' + PLACE, cx, 1810, PW - 260);
+        pg.fillStyle = css(C.brass, 1);
+        pg.font = '38px ' + FONT_MONO;
+        pg.fillText(PLACE + ', ' + formatLatitude(LATITUDE), cx, 1910, PW - 260);
+        pg.fillStyle = css(C.muted, 1);
+        pg.fillText(formatDate(skyMs), cx, 1972, PW - 260);
+        pg.font = 'italic 40px ' + FONT_DISPLAY;
+        pg.fillText(phase.name + ', ' + Math.round(phase.lit * 100) + '% lit', cx, 2050, PW - 260);
+        pg.font = '22px ' + FONT_DISPLAY;
+        pg.fillStyle = css(C.muted, 0.8);
+        pg.fillText('Stars: johanley/star-catalog (CC0). Constellation lines: d3-celestial, © Olaf Frohn (BSD-3-Clause).', cx, 2265, PW - 260);
+        return pc;
+      }
+
+      function fileName() {
+        var d = new Date(skyMs);
+        return 'polar-observatory-' + d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) +
+          '-' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '.png';
+      }
+
+      function setPosterUrl(url) {
+        if (posterUrl) URL.revokeObjectURL(posterUrl);
+        posterUrl = url;
+      }
+      ctx.cleanup(function () { setPosterUrl(null); });
+
+      var wasPlaying = false;
+      function openPoster() {
+        if (posterOpen) return;
+        posterOpen = true;
+        picked = null;
+        hover = null;
+        wasPlaying = playing;
+        setPlaying(false);                 // hold the sky still while the poster is made
+        sheet.hidden = false;
+        previewImg.hidden = true;
+        sheetMsg.textContent = '';
+        saveBtn.textContent = 'Save poster';
+        cancelBtn.textContent = 'Cancel';
+        saveBtn.disabled = false;
+        if (!touch) titleInput.focus({ preventScroll: true });
+      }
+
+      function closePoster() {
+        if (!posterOpen) return;
+        posterOpen = false;
+        sheet.hidden = true;
+        if (wasPlaying) setPlaying(true);
+        root.focus({ preventScroll: true });
+      }
+
+      function saved(message) {
+        if (!alive) return;
+        sheetMsg.textContent = message;
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save again';
+        cancelBtn.textContent = 'Done';
+        ctx.events.emit('desk:notify', { title: 'Poster saved', body: PLACE + ', ' + formatDate(skyMs) });
+      }
+
+      function savePoster() {
+        if (saveBtn.disabled) return;
+        saveBtn.disabled = true;
+        sheetMsg.textContent = 'Making your poster…';
+        var title = titleInput.value.trim();
+        ctx.timeout(function () {                 // let the message paint before the heavy render
+          if (!alive) return;
+          var pc = renderPoster(title);
+          pc.toBlob(function (blob) {
+            if (!alive) return;
+            if (!blob) { sheetMsg.textContent = 'This browser could not make the image. Try again in another browser.'; saveBtn.disabled = false; return; }
+            var url = URL.createObjectURL(blob);
+            setPosterUrl(url);
+            previewImg.src = url;
+            previewImg.hidden = false;
+            var name = fileName();
+            var file = null;
+            try { file = new File([blob], name, { type: 'image/png' }); } catch (err) { file = null; }
+            if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+              // iPhone and iPad: the share sheet offers Save Image.
+              navigator.share({ files: [file], title: title || 'Star map' }).then(function () {
+                saved('Saved. Choose Save Image in the share sheet to keep it in Photos.');
+              }, function () {
+                if (!alive) return;
+                sheetMsg.textContent = 'Press and hold the poster to save it to Photos.';
+                saveBtn.disabled = false;
+              });
+              return;
+            }
+            var link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            link.click();
+            saved(touch ? 'Saved as ' + name + '. If nothing downloaded, press and hold the poster to save it.' : 'Saved as ' + name + '.');
+          }, 'image/png');
+        }, 30);
+      }
+
+      ctx.on(posterBtn, 'click', function () { firstTouch(); openPoster(); });
+      ctx.on(cancelBtn, 'click', closePoster);
+      ctx.on(saveBtn, 'click', savePoster);
+      ctx.on(titleInput, 'keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePoster(); } });
+
+      /* ---------------------------------------------------------------- pointer controls */
       function firstTouch() {
         if (interacted) return;
         interacted = true;
         hintEl.classList.add('is-gone');
       }
 
-      ctx.on(spinBtn, 'click', function () { setSpin(!spinning); firstTouch(); });
-      ctx.on(zenithBtn, 'click', function () { goZenith = true; view.vAz = 0; view.vAlt = 0; firstTouch(); });
-
       var goZenith = false;
       var pointers = {};
       var drag = null;   // { id, x, y, startX, startY, t, moved }
       var pinch = null;  // { d, fov }
 
+      ctx.on(zenithBtn, 'click', function () { goZenith = true; view.vAz = 0; view.vAlt = 0; firstTouch(); });
+
       function pointerCount() { return Object.keys(pointers).length; }
 
       ctx.on(canvas, 'pointerdown', function (e) {
+        if (posterOpen) return;
         root.focus({ preventScroll: true });
         firstTouch();
         if (pointerCount() >= 2) return; // ignore a third finger
@@ -894,7 +1334,7 @@
           drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
           return;
         }
-        if (e.pointerType === 'mouse') {
+        if (e.pointerType === 'mouse' && !posterOpen) {
           var h = pick(lx, ly);
           if (!same(h, hover)) hover = h;
           canvas.classList.toggle('is-pointing', !!h);
@@ -914,8 +1354,7 @@
           canvas.classList.remove('is-dragging');
           if (!drag.moved && e.type === 'pointerup') {
             var rect = canvas.getBoundingClientRect();
-            var hit = pick(e.clientX - rect.left, e.clientY - rect.top);
-            picked = hit;
+            picked = pick(e.clientX - rect.left, e.clientY - rect.top);
           }
           if (calm || performance.now() - drag.t > 90) { view.vAz = 0; view.vAlt = 0; }
           drag = null;
@@ -929,6 +1368,7 @@
 
       ctx.on(canvas, 'wheel', function (e) {
         e.preventDefault();
+        if (posterOpen) return;
         firstTouch();
         var step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
         view.fovTarget = clamp(view.fovTarget * Math.exp(step * 0.0012), FOV_MIN, FOV_MAX);
@@ -940,9 +1380,11 @@
         return -dx * degPerPx() / Math.max(Math.cos(view.alt * D2R), 0.55);
       }
 
-      // Keyboard (only while the observatory has focus). Escape is core's: never handled here.
+      // Keyboard (only while the observatory has focus, never while typing). Escape is core's: never handled here.
       ctx.on(root, 'keydown', function (e) {
-        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.metaKey || e.ctrlKey || e.altKey || posterOpen) return;
+        var tag = e.target && e.target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
         var step = view.fov * 0.04;
         var used = true;
         switch (e.key) {
@@ -952,7 +1394,8 @@
           case 'ArrowDown': view.alt = clamp(view.alt - step, 5, 90); break;
           case '+': case '=': view.fovTarget = clamp(view.fovTarget / 1.15, FOV_MIN, FOV_MAX); break;
           case '-': case '_': view.fovTarget = clamp(view.fovTarget * 1.15, FOV_MIN, FOV_MAX); break;
-          case ' ': if (e.target === root) setSpin(!spinning); else used = false; break;
+          case 'o': case 'O': setChart(!chartOn); break;
+          case ' ': if (e.target === root) setPlaying(!playing); else used = false; break;
           default: used = false;
         }
         if (used) { e.preventDefault(); goZenith = false; firstTouch(); }
@@ -961,7 +1404,21 @@
       /* ---------------------------------------------------------------- loop */
       ctx.frame(function (dt) {
         dt = Math.min(dt, 0.05);
-        if (spinning) spinOffset += dt * 1000 * (TIME_LAPSE - 1);
+        t += dt;
+        if (scrubTarget !== null) {
+          // Ease toward the scrubber so dragging it feels smooth rather than steppy.
+          skyMs += (scrubTarget - skyMs) * (1 - Math.exp(-dt * 14));
+          if (Math.abs(scrubTarget - skyMs) < 20000) { skyMs = scrubTarget; scrubTarget = null; }
+        } else if (playing) {
+          skyMs += dt * 1000 * TIME_LAPSE;
+          if (skyMs >= night + 24 * HOUR) skyMs -= 24 * HOUR;   // loop the same night
+        }
+        if (!calm) {
+          var wk = 1 - Math.exp(-dt * 1.6);
+          haze += ((weather === 'snow' ? 1 : weather === 'blizzard' ? 0.6 : 0) - haze) * wk;
+          storm += ((weather === 'blizzard' ? 1 : 0) - storm) * wk;
+          chartMix += ((chartOn ? 1 : 0) - chartMix) * (1 - Math.exp(-dt * 10));
+        }
         if (!drag && !pinch) {
           if (Math.abs(view.vAz) > 0.01 || Math.abs(view.vAlt) > 0.01) {
             view.az = wrap360(view.az + view.vAz * dt);
@@ -971,22 +1428,20 @@
             view.vAz *= decay; view.vAlt *= decay;
           }
           if (goZenith) {
-            var k = 1 - Math.exp(-dt * 6);
-            view.alt += (90 - view.alt) * k;
-            view.fovTarget += (FOV_START - view.fovTarget) * k;
+            var k2 = 1 - Math.exp(-dt * 6);
+            view.alt += (90 - view.alt) * k2;
+            view.fovTarget += (FOV_START - view.fovTarget) * k2;
             if (90 - view.alt < 0.05) { view.alt = 90; goZenith = false; }
           }
         }
         view.fov += (view.fovTarget - view.fov) * (1 - Math.exp(-dt * 12));
         zenithBtn.hidden = view.alt > 88 && Math.abs(view.fov - FOV_START) < 12;
         if (!interacted && Date.now() - startedAt > 9000) { interacted = true; hintEl.classList.add('is-gone'); }
-        showTime(skyTime());
         draw();
       });
 
-      refreshMoon();
-      ctx.interval(refreshMoon, 60000);
-      showTime(skyTime());
+      phase = moonPhase(julian(skyMs));
+      syncTimeUi();
     }
   });
 })();
