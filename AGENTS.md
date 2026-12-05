@@ -9,6 +9,11 @@ lights), built as a plain HTML/CSS/JS folder for a school competition. **Read [c
 before anything else.** It is the law; this file is the operating manual. Humans new to GitHub: read
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Talking to your human
+
+- **Be less technical.** Talk in plain, everyday words about what the visitor sees, feels, and clicks — skip internal code names, shader/API jargon, and file plumbing unless your human asks for them.
+- Keep replies short and clear; put the technical details in code, specs, and PRs instead of chat.
+
 ## Who owns what
 
 **Nothing is forbidden; some things are discouraged.** Your human may edit anything in this repo. If they ask for

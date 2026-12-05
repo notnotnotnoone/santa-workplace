@@ -25,5 +25,6 @@
  *     size: [960, 600], blurb: 'Fly the route before Christmas Eve.', mobile: false }
  */
 NOEL.defineSlots([
-  { id: 'polar-observatory', title: 'Polar Observatory', owner: 'jeramy', kind: 'app', object: 'telescope', size: [1040, 680], blurb: "Santa's view of the December night sky, with Polaris overhead.", mobile: true }
+  { id: 'polar-observatory', title: 'Polar Observatory', owner: 'jeramy', kind: 'app', object: 'telescope', size: [1040, 680], blurb: "Santa's view of the December night sky, with Polaris overhead.", mobile: true },
+  { id: 'sprint-telemetry', title: 'Workshop Telemetry', owner: 'daniel', kind: 'app', object: 'ticker', size: [1120, 720], blurb: 'The hackathon sprint unrolled into five live telemetry exhibits.', mobile: true }
 ]);
