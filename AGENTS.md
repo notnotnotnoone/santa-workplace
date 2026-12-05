@@ -7,21 +7,36 @@ before anything else.** It is the law; this file is the operating manual. Humans
 
 ## Who owns what
 
-| Path | Owner | You may edit it? |
-| --- | --- | --- |
-| `apps/<id>/` | the person assigned in the issue | **Yes, only your own app's folder** |
-| `index.html`, `core/**`, `tools/**`, `.github/**`, `vendor/**` | Architect | No. Ask in your pull request |
-| `constitution.md`, `AGENTS.md`, `CLAUDE.md` | Architect | No |
+| Path | You may edit it? |
+| --- | --- |
+| `apps/<id>/` | **Yes**, your own app. This is where almost all your work goes |
+| `core/manifest.js` | Only to add **your own slot line**, in a slot PR after your spec is approved |
+| `core/contract.js` | Only **add-only** additions your approved spec calls for. Never rename or reshape |
+| `vendor/<name>/` | Yes: add a library (classic or UMD build, keep its license) |
+| `core/**`, `tools/**` (other) | Bug fixes and small improvements, in a **separate `core/<topic>` PR** that does one thing |
+| `core/tokens.css`, desk chrome look, `constitution.md`, `AGENTS.md`, `.github/**` | **No.** The Architect's. Ask |
 
-## Working an app issue
+## The life of an app (five stages)
 
-1. `gh issue view <N>`: the issue is the spec. Don't rely on someone's paraphrase of it.
-2. Check that the slot exists in `core/manifest.js`. If it doesn't, stop and ask the Architect.
-3. `git switch -c app/<id>` from an up-to-date `main`.
-4. Build in `apps/<id>/app.js` + `apps/<id>/app.css`. Nowhere else.
-5. Open `index.html` directly from disk (double-click / `file://`) and use the app like a judge would.
-6. `npm install` once, then `npm run check -- --app <id>` until it passes. Look at the screenshots in `.check/`.
-7. Open a pull request with `Closes #<N>`. Review comments are the spec for the next round: read them with
+One issue per app; its `stage:*` label says where it is. See [constitution.md §4](constitution.md).
+
+1. **Idea** (teammate): 3-5 paragraphs, `stage:idea`.
+2. **Plan** (Architect): a plan comment on the issue. It is direction, not a spec.
+3. **Spec** (you + your agent): read the plan, write the spec as a comment using
+   [docs/templates/spec.md](docs/templates/spec.md), label `stage:spec`, and wait. The Architect approves
+   (`stage:approved`) or sends it back (`stage:changes`; read the comments and revise).
+4. **Build**: only after `stage:approved`.
+5. **Final pass** (Architect): design sync, polish, merge.
+
+## Building an approved app
+
+1. `gh issue view <N> --comments`: the issue, the plan and the approved spec are your brief.
+2. **Slot PR first** (small, merged before the app): branch `slot/<id>` adds your slot line to
+   `core/manifest.js`, plus any contract additions and vendor libraries your spec lists. Nothing else.
+3. Then `git switch -c app/<id>` from an up-to-date `main` and build in `apps/<id>/app.js` + `apps/<id>/app.css`.
+4. Open `index.html` directly from disk (double-click / `file://`) and use the app like a judge would.
+5. `npm install` once, then `npm run check -- --app <id>` until it passes. Look at the screenshots in `.check/`.
+6. Open a pull request with `Closes #<N>`. Review comments are the spec for the next round: read them with
    `gh pr view --comments` and fix every one.
 
 ## The app contract
@@ -65,7 +80,7 @@ NOEL.registerApp({
 ```
 
 - The shared state keys and events are listed in `core/contract.js`. Anything not declared there logs a
-  `[NOEL]` error and fails the check. Need a new one? Say so in the pull request; the Architect adds it on `main`.
+  `[NOEL]` error and fails the check. Need a new one? Add it (add-only) in your slot PR if your approved spec calls for it.
 - Never use raw `addEventListener` on `window`/`document`, `requestAnimationFrame` loops, or timers
   outside `ctx`: they leak when the window closes, and the check catches that.
 - Never touch another app's DOM, globals or storage, or the desk chrome.

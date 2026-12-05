@@ -1,8 +1,9 @@
 Closes #
 
-**Slot:** `apps/<id>/`
+**Stage:** [ ] slot PR (manifest line, contract additions, vendor libs)  [ ] app PR  [ ] core fix
 
-- [ ] Only files in `apps/<id>/` changed
-- [ ] Opened `index.html` by double-click and used the app like a judge would
-- [ ] `npm run check -- --app <id>` passes
-- [ ] Needs from the core (new contract keys/events, vendor libs): _none_
+- [ ] The spec on the issue is approved (`stage:approved`)
+- [ ] App PR: only `apps/<id>/` changed. Slot PR / core fix: only what the description says
+- [ ] Opened `index.html` by double-click and used it like a judge would
+- [ ] `npm run check` passes
+- [ ] Contract changes are add-only

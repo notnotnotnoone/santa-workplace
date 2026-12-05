@@ -1,13 +1,14 @@
 name: App idea
-description: Pitch an app or feature for Santa's computer. Anyone can file this.
+description: Pitch an app for Santa's computer. This starts the life of an app (stage 1 of 5).
 title: "[idea] "
-labels: ["idea"]
+labels: ["stage:idea"]
 body:
   - type: markdown
     attributes:
       value: |
-        Pitch it like it has to win the competition on its own. The Architect picks ideas, turns them into
-        an **App spec**, and assigns a builder.
+        **Stage 1 of 5.** Pitch it in 3-5 paragraphs, as if it had to win the competition on its own.
+        Next the Architect writes a **plan** (as a comment here), then you write the **spec**.
+        See CONTRIBUTING.md for the full loop.
   - type: input
     id: name
     attributes:
@@ -16,24 +17,14 @@ body:
     validations:
       required: true
   - type: textarea
-    id: what
+    id: pitch
     attributes:
-      label: What is it?
-      description: One or two sentences.
+      label: The pitch (3-5 paragraphs)
+      description: |
+        Cover: what it is, the five-second wow, how it feels to use, and how it connects to the rest of the desk
+        (weather, notifications, other apps, audience phones). Don't write code or file structure.
     validations:
       required: true
-  - type: textarea
-    id: wow
-    attributes:
-      label: The five-second wow
-      description: The single moment that makes someone go "wait, a student built this?"
-    validations:
-      required: true
-  - type: textarea
-    id: connects
-    attributes:
-      label: How it connects to the rest of the desk
-      description: Does it react to the weather, send notifications, change another app, use the audience's phones?
   - type: dropdown
     id: phone
     attributes:
@@ -45,5 +36,5 @@ body:
   - type: input
     id: builder
     attributes:
-      label: Who wants to build it?
-      placeholder: me / anyone
+      label: Who builds it?
+      placeholder: me / someone else

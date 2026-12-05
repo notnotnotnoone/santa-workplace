@@ -36,24 +36,41 @@ That's the whole system: **issue → branch → pull request → review → merg
 > with `gh auth login`, clone notnotnotnoone/santa-workplace, and run `npm install` and
 > `npx playwright install chromium` inside it."*
 
-## 3. Suggesting an app or feature (anyone can do this)
+## 3. The life of an app: five stages
 
-Go to **Issues → New issue → App idea**, fill it in, and submit. Good ideas answer: *what's the five-second
-wow?* and *how does it connect to the other apps?* The Architect picks ideas, turns them into a full
-**App spec** issue, registers a slot for it, and assigns someone.
+Every app is **one GitHub issue** from pitch to merge. A label on it (`stage:idea`, `stage:plan`...) shows where
+it is.
 
-You can also comment on and 👍 other people's ideas.
+| # | Stage | Who | What happens |
+| --- | --- | --- | --- |
+| 1 | **Idea** | you | **Issues → New issue → App idea.** 3-5 paragraphs: what it is, the five-second wow, how it feels, how it connects to the desk. No code, no file structure. |
+| 2 | **Plan** | the Architect | Replies on your issue with a **plan**: direction, look and feel, connections, scope. It is not a spec. |
+| 3 | **Spec** | you | You and your agent write the **spec** as a comment, from the plan ([template](docs/templates/spec.md)). Label it `stage:spec`. The Architect approves it (`stage:approved`) or sends it back (`stage:changes`). |
+| 4 | **Build** | you | Only after approval. Slot PR, then the app PR (below). |
+| 5 | **Final pass** | the Architect | Design sync and polish (may take your branch over), then merge. |
 
-## 4. Building an assigned app (the loop)
+Paste this to your agent for stage 3:
 
-When an **App spec** issue is assigned to you, open your agent **inside the project folder** and paste:
+> Read AGENTS.md and constitution.md. Then run `gh issue view N --comments` for issue #**N**, read the
+> Architect's plan, and write the spec using docs/templates/spec.md. Post it as a comment with
+> `gh issue comment N`, then add the label `stage:spec`.
 
-> Read AGENTS.md and constitution.md. Then work GitHub issue #**N**: run `gh issue view N`, create the branch
-> `app/<id>` from an up-to-date main, build the app only inside `apps/<id>/`, open `index.html` and test it
-> like a judge would, run `npm run check -- --app <id>` until it passes, then open a pull request whose
-> description says `Closes #N`.
+If the spec comes back with `stage:changes`, tell your agent: *"Read the new comments on issue #N and
+revise the spec."*
 
-Then:
+You can always comment on and 👍 other people's ideas.
+
+## 4. Building an approved app
+
+Once the spec is `stage:approved`, open your agent **inside the project folder** and paste:
+
+> Read AGENTS.md and constitution.md. Then work GitHub issue #**N**: run `gh issue view N --comments`.
+> First open a small **slot PR** (branch `slot/<id>`) that adds my slot line to `core/manifest.js`, plus any
+> contract additions and vendor libraries the spec lists. Once that is merged, create `app/<id>` from an
+> up-to-date main, build the app only inside `apps/<id>/`, open `index.html` and test it like a judge would,
+> run `npm run check -- --app <id>` until it passes, then open a pull request whose description says `Closes #N`.
+
+Then, for each PR:
 
 1. **Your PR gets a live preview link** posted on it within a couple of minutes (`.../pr-preview/pr-N/`).
    Open it on your laptop and your phone and play with it.
@@ -62,6 +79,8 @@ Then:
 3. **The Architect reviews.** Either it's merged (🎉 it's live), or you get comments. Tell your agent:
    > Read the review comments on my PR with `gh pr view --comments` and fix every one, then push.
 4. Repeat 3 until it merges. Pushing to the same branch updates the same PR. Never open a second one.
+
+The Architect does the final design pass after your app PR is in good shape, and may push to your branch.
 
 ## 5. Staying in sync
 
@@ -75,7 +94,8 @@ inside apps/<id>/."*
 
 ## 6. The rules that get PRs rejected instantly
 
-- Touching anything outside `apps/<id>/` (core, manifest, other apps, `index.html`).
+- Mixing concerns: an app PR touching anything outside `apps/<id>/`, or a core fix bundled with an app.
+- Building before the spec is approved.
 - Raw colours or unscoped CSS. Use the variables in `core/tokens.css`.
 - `import`, `fetch`, CDNs, anything needing internet. It must run from a double-clicked file.
 - Leaving listeners or loops running after the window closes (use `ctx.*`).
@@ -85,8 +105,10 @@ inside apps/<id>/."*
 ## 7. Needing something from the core
 
 Your app needs a shared value or event that doesn't exist yet (say, `audio.level` so the aurora pulses
-to your music)? **Don't edit `core/`.** Open **Issues → New issue → Contract request**, or say it in your
-PR. The Architect adds it on `main`, and you pull it in.
+to your music)? Put it in your spec, then **add it yourself in your slot PR**, add-only: never rename or
+reshape what exists. Found a bug in `core/`, or want a small improvement? Open a separate `core/<topic>`
+PR that does one thing. Anything about the look of the desk, or a bigger change, goes through
+**Issues → New issue → Contract request** or a comment to the Architect.
 
 ## 8. Cheat sheet
 

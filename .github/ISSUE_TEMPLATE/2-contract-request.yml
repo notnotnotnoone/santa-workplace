@@ -1,5 +1,5 @@
 name: Contract request
-description: Ask the Architect for a new shared state key or event in core/contract.js.
+description: Propose a bigger change to core/contract.js. Simple add-only additions go straight into your slot PR.
 title: "[contract] "
 labels: ["contract"]
 body:

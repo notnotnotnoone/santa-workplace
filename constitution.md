@@ -39,12 +39,14 @@ and the grilling session that followed. Only the Architect amends it.
 
 | Who | Role |
 | --- | --- |
-| **Architect** (repo owner) | Owns the core, the contract, the look, and the roster. **Sole reviewer.** Writes every app spec. Works on the desk whenever the review queue is empty. |
+| **Architect** (repo owner) | Owns the core, the look, and the roster. **Sole reviewer.** Writes the **plan** for every app, approves or returns every spec, does the final design pass and merges. Works on the desk whenever the review queue is empty. |
 | **Jeramy** | Builds apps. Has the most AI capacity, so gets the heaviest apps (3D, simulations, games). |
 | **Gretsky** | Builds apps. |
 | **Kherion** | Builds apps. Starts with self-contained apps that nothing else depends on. |
 
-Everyone can pitch ideas (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+The team is four people who know each other, so the rules favour trust and speed over bureaucracy: the
+safety net is the check, the preview link, and the Architect's review, not a wall of permissions.
+Everyone can pitch ideas and write specs (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 **Reject or hijack.** A pull request merges at 100% or not at all. The Architect either leaves a
 precise review comment (the author's agent reads it with `gh` and fixes it) or checks out the branch and
@@ -52,17 +54,36 @@ finishes it personally. Nothing below the bar lands on `main`.
 
 ## 4. How the work flows (hub and spoke)
 
+### The life of an app: five stages
+
+One GitHub issue per app, from pitch to merge. Its **stage label** says where it is.
+
+| # | Stage | Who | What happens | Label |
+| --- | --- | --- | --- | --- |
+| 1 | **Idea** | teammate | Files an *App idea*: 3-5 paragraphs, no code. | `stage:idea` |
+| 2 | **Plan** | Architect | Writes the **plan** as a comment: direction, the wow, look and feel, connections, scope. Not a spec. [Template](docs/templates/plan.md). | `stage:plan` |
+| 3 | **Spec** | teammate | Writes the **spec** as a comment, with their agent, from the plan. The Architect approves it or sends it back. [Template](docs/templates/spec.md). | `stage:spec` → `stage:approved` / `stage:changes` |
+| 4 | **Build** | teammate | A **slot PR** (manifest line, any contract additions, vendor libs), then the **app PR** on `app/<id>`. | `stage:building` |
+| 5 | **Final pass** | Architect | Design sync and polish, possibly taking the branch over, then merge. | `stage:final-pass` |
+
+Nothing is built before its spec is approved. If a spec keeps bouncing, the Architect may rewrite it.
+
+### Rules of the flow
+
 - **`main` is the shared source of truth.** Agents never coordinate across unmerged branches. They only ever
   "talk" through what is already merged on `main`.
-- **No human paraphrasing.** A teammate's agent reads the issue itself (`gh issue view N`) and the
-  code on `main`. Humans only point it at the issue.
-- **The Architect owns the core:** `index.html`, `core/**`, `constitution.md`, `AGENTS.md`, `.github/**`,
-  `tools/**`, `vendor/**`.
-- **Apps are built in parallel**, one branch per app (`app/<id>`), touching **only `apps/<id>/`**.
-- **The roster grows one app at a time.** For each new app the Architect first registers the slot in
-  `core/manifest.js` on `main`, then opens the issue. App branches never edit the manifest.
-- **Need something from the core?** Ask for it in the pull request or open a *contract request* issue.
-  Never edit the core from an app branch.
+- **No human paraphrasing.** A teammate's agent reads the issue (`gh issue view N --comments`) and the
+  code on `main` itself. Humans only point it at the issue.
+- **Apps live in `apps/<id>/`**, one branch per app (`app/<id>`).
+- **Teammates have room to move.** They may, through a normal reviewed PR:
+  - add their own slot line to `core/manifest.js` after the spec is approved (slot PR);
+  - make **add-only** additions to `core/contract.js` that their approved spec calls for;
+  - add libraries to `vendor/<name>/` (classic or UMD builds only, license kept);
+  - fix a bug or make a small improvement in `core/**` or `tools/**`, in a **separate `core/<topic>` PR**
+    that does one thing and is never bundled with an app.
+- **Still the Architect's alone:** the look (`core/tokens.css`, the desk chrome and its feel),
+  renaming or reshaping anything in the contract, `constitution.md`, `AGENTS.md`, `.github/**`.
+- **Everything lands through a pull request** that passes `npm run check` and is approved by the Architect.
 
 ## 5. Technical law
 
