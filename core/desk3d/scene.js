@@ -160,7 +160,11 @@
         c.updateMatrixWorld(true);
         return c;
       },
-      headYaw: function () { return head.yaw / DEG; } // degrees from the Seat's resting direction
+      headYaw: function () { return head.yaw / DEG; }, // degrees from the Seat's resting direction
+      /* The most the head can turn from the resting view, in degrees (zero under reduced motion, where it never turns). */
+      headRange: function () {
+        return reduceMotion.matches ? { yaw: 0, pitch: 0 } : { yaw: SEAT.yawMax, pitch: SEAT.pitchMax };
+      }
     };
   }
 

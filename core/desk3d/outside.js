@@ -21,7 +21,7 @@
     eyeLocal: [3.2, 2.45, -2.15], // the camera, in the Cabin's own frame (+x out through the door, y up)
     azOffset: 0,                  // degrees added to the Cabin's facing at the Seat's resting view
     altOffset: 6,                 // degrees the resting view looks above the horizon
-    margin: 1.3,                  // the buffer is the window at rest times this, so the head can turn without gaps
+    margin: 1.05,                 // extra on the buffer over the window's largest on-screen box (measured over the head's range)
     maxMegapixels: 0.8            // the buffer is scaled down to fit this many million pixels
   };
 
@@ -155,7 +155,7 @@
     }
 
     /*
-     * The buffer: the window at the resting view times OUTSIDE.margin, scaled to fit the megapixel budget, and the
+     * The buffer: the window's largest on-screen box over the head's range times OUTSIDE.margin, scaled to fit the megapixel budget, and the
      * Seat's resting yaw and pitch. Sized again only when the screen or the field of view changes.
      */
     function sizeBuffer() {
@@ -163,11 +163,22 @@
       var key = innerWidth + 'x' + innerHeight + '@' + camera.fov;
       if (key === size.key) return;
       var rest = scene.restCamera();
-      NOEL.desk3d.windowRect(rest, restRect);
       look = { yaw: rest.rotation.y, pitch: rest.rotation.x };
+      // The window's largest on-screen box anywhere in the head's range (turning toward it makes it bigger).
+      var range = scene.headRange();
+      var w = 0, h = 0;
+      for (var iy = -2; iy <= 2; iy++) {
+        for (var ip = -1; ip <= 1; ip++) {
+          rest.rotation.set(look.pitch + ip * range.pitch * DEG, look.yaw + iy * range.yaw / 2 * DEG, 0);
+          rest.updateMatrixWorld(true);
+          NOEL.desk3d.windowRect(rest, restRect);
+          if (restRect.width > w) w = restRect.width;
+          if (restRect.height > h) h = restRect.height;
+        }
+      }
       size.key = key;
-      size.bw = Math.ceil(restRect.width * OUTSIDE.margin);
-      size.bh = Math.ceil(restRect.height * OUTSIDE.margin);
+      size.bw = Math.ceil(w * OUTSIDE.margin);
+      size.bh = Math.ceil(h * OUTSIDE.margin);
       size.k = Math.min(1, Math.sqrt(OUTSIDE.maxMegapixels * 1e6 / (size.bw * size.bh)));
       size.W = Math.max(1, Math.round(size.bw * size.k));
       size.H = Math.max(1, Math.round(size.bh * size.k));

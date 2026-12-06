@@ -439,6 +439,21 @@ for (const { desk, vp, vi } of RUNS) {
     const az1 = await page.evaluate(() => NOEL.desk3d._debug.outside().azimuth);
     const turned = ((az1 - az0 + 540) % 360) - 180; // wrap-safe
     if (turned < 15 || turned > 35) fail(where, `the Outside turned ${turned.toFixed(1)} degrees with the head at the right edge; expected 15 to 35`);
+    // At the head's extremes (the pointer in each corner) the window is at its largest on screen, and the Outside must
+    // still cover all of it: no strip of the paused Sky showing through.
+    for (const [cx, cy] of [[2, 2], [vp.width - 2, 2], [2, vp.height - 2], [vp.width - 2, vp.height - 2]]) {
+      await page.mouse.move(cx, cy);
+      await sleep(1500);
+      const cover = await page.evaluate(() => {
+        const box = document.querySelector('.desk__outside').getBoundingClientRect();
+        const win = NOEL.desk3d._debug.windowRect();
+        return { box: [box.left, box.top, box.right, box.bottom], win: [win.left, win.top, win.left + win.width, win.top + win.height] };
+      });
+      const { box, win } = cover;
+      if (box[0] > win[0] + 1 || box[1] > win[1] + 1 || box[2] < win[2] - 1 || box[3] < win[3] - 1) {
+        fail(where, `with the pointer at (${cx}, ${cy}) the Outside canvas [${box.map(Math.round)}] does not cover the window [${win.map(Math.round)}]`);
+      }
+    }
     await page.mouse.move(vp.width / 2, vp.height / 2);
     await sleep(1000);
 
