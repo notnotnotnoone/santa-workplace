@@ -115,6 +115,20 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
           if (s.holders.length) fail(where, `Escape cleared the focus but the test Toy is still held by ${s.holders.join(', ')}`);
           if (!(await until(page, () => NOEL.desk3d._debug.feel('test-toy').ink < 0.05))) fail(where, 'the label did not go back to pencil after Escape');
         }
+
+        // rest() while Inspect has the Object off the desk: put down, it stands at its rest height, not lifted.
+        await aim(page, () => NOEL.desk3d._debug.screenPoint('test-toy'));
+        if (!(await until(page, () => NOEL.desk3d._debug.feel('test-toy').lift > 0.9))) fail(where, 'the test Toy did not lift before Inspect');
+        const p = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
+        await page.mouse.click(p.x, p.y);
+        if (!(await until(page, () => NOEL.desk3d._debug.inspect().settled))) fail(where, 'clicking the hovered test Toy did not Inspect it');
+        else {
+          await page.evaluate(() => NOEL.desk3d.feel.rest('test-toy'));
+          await page.keyboard.press('Escape');
+          await until(page, () => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+          const landed = await until(page, (y) => Math.abs(NOEL.desk3d._debug.group('test-toy').getWorldPosition(new THREE.Vector3()).y - y) < 0.0005, restY);
+          if (!landed) fail(where, `after rest() during Inspect, the test Toy was put down ${(((await worldY()) - restY) * 1000).toFixed(2)} mm off its Spot`);
+        }
       } catch (err) {
         fail(where, `${String(err && err.message).split('\n')[0]}`);
       }

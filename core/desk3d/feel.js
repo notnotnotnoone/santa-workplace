@@ -48,6 +48,7 @@
       give: 0,            // the part's turn we have added, radians
       holders: [],
       pulse: 0,           // seconds left on a roll-call pulse
+      reapply: false,     // rest() ran while the Object was off the desk: write its height when it comes back
       moving: false
     };
   }
@@ -95,6 +96,13 @@
       if (Math.abs(e.ink - inkGoal) < FEEL.still) e.ink = inkGoal;
       applyInk(e);
       if (e.ink !== inkGoal) busy = true;
+    }
+
+    // A rest() made off the desk: Inspect sets the Object back at the height it took, so write ours once it is back.
+    if (e.reapply) {
+      if (e.mesh.parent !== sceneApi.scene) return true;
+      e.reapply = false;
+      applyLift(e);
     }
 
     // Lift: a spring (semi-implicit Euler), held at 0 under reduced motion.
@@ -150,6 +158,7 @@
   function pulse(id, seconds) {
     var e = entries[id];
     if (!e) return;
+    if (!(seconds > 0)) { hold(id, 'roll', false); return; } // nothing to hold for: let go at once
     hold(id, 'roll', true);
     e.pulse = seconds;
     wake(e);
@@ -165,8 +174,9 @@
     applyInk(e);
     if (!applyLift(e)) { // off the desk (Inspected): put the part back now, the height when it returns
       if (e.part) { e.part.rotation.y -= e.give; e.give = 0; }
+      e.reapply = true;
     }
-    if (e.holders.length) wake(e);
+    wake(e);
   }
 
   function state(id) {
