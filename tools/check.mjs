@@ -247,6 +247,15 @@ const FULL_ROSTER = [
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
   ['Boombox', 'gadget'], ['Weathervane', 'gadget'], // stand-ins for the roster to come (the real barometer sits on the sill)
 ].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
+/* Every colour name the desk's style palette must have (core/desk3d/style.js): phase 2's placeholder look, then the Decorations'. */
+const STYLE_PLACEHOLDER_KEYS = [
+  'desk', 'wall', 'sill', 'frame', 'floor', 'app', 'toy', 'gadget', 'label', 'paper', 'rule', 'pencil', 'skyLight',
+  'groundLight', 'lamp', 'fillLight', 'tree', 'trunk', 'present1', 'present2', 'ribbon', 'focus',
+];
+const STYLE_DECORATION_KEYS = [
+  'bulbRed', 'bulbGold', 'bulbGreen', 'bulbBlue', 'wire', 'snow', 'brass', 'cream', 'red', 'timber', 'pine', 'gold',
+  'coffee', 'steam', 'glass', 'giftRed', 'giftCream', 'giftGreen', 'letter', 'ink', 'quill',
+];
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
@@ -708,6 +717,53 @@ for (const { desk, vp, vi } of RUNS) {
         if (g < CLEAR) seen.push(`${name(a)} and ${name(b)} are ${g < 0 ? 'overlapping' : `only ${g.toFixed(1)} px apart`}`);
       }));
       seen.forEach((s) => fail(`layout @ ${vp.name}`, s));
+
+      // Desk style (once per run): one palette and one shared material per colour name. Phase 2's PLACEHOLDER and
+      // material() are the same objects, so the clock, barometer, Inspect and Toys keep working, and the placeholder
+      // look keeps Three's matte default so the desk looks as it did.
+      if (vi === 0) {
+        const style = await page.evaluate((keys) => {
+          const s = NOEL.desk3d.style;
+          if (!s) return null;
+          const m = s.material;
+          const warns = [];
+          const orig = console.warn;
+          console.warn = (msg) => warns.push(String(msg));
+          const unknown = [m('noSuchColour'), m('noSuchColour')];
+          console.warn = orig;
+          const own = new THREE.MeshBasicMaterial();
+          return {
+            missing: keys.all.filter((k) => !/^#[0-9a-f]{6}$/i.test(s.palette[k])),
+            sameTable: NOEL.desk3d.PLACEHOLDER === s.palette,
+            cached: m('wall') === m('wall'),
+            vertexColors: m('wall', { vertexColors: true }) !== m('wall') && m('wall', { vertexColors: true }).vertexColors === true,
+            glass: m('glass').transparent === true,
+            alias: NOEL.desk3d.material === m && NOEL.desk3d.material('app') === m('app'),
+            shared: s.isShared(m('app')) && !s.isShared(own),
+            registered: s.register('checkOwn', own) === own && s.isShared(own),
+            matte: keys.placeholder.filter((k) => m(k).roughness !== 1 || m(k).metalness !== 0),
+            unknown: {
+              warns: warns.filter((w) => w === '[NOEL] style: no colour "noSuchColour"').length,
+              sameMaterial: unknown[0] === unknown[1],
+              appColour: unknown[0].color.equals(m('app').color),
+            },
+          };
+        }, { all: [...STYLE_PLACEHOLDER_KEYS, ...STYLE_DECORATION_KEYS], placeholder: STYLE_PLACEHOLDER_KEYS });
+        if (!style) fail('Desk style', 'NOEL.desk3d.style is undefined');
+        else {
+          if (style.missing.length) fail('Desk style', `style.palette has no hex colour for: ${style.missing.join(', ')}`);
+          if (!style.sameTable) fail('Desk style', 'NOEL.desk3d.PLACEHOLDER should be the very same object as style.palette');
+          if (!style.cached) fail('Desk style', "style.material('wall') should return the same material every time");
+          if (!style.vertexColors) fail('Desk style', "style.material('wall', { vertexColors: true }) should be its own material, with vertexColors on");
+          if (!style.glass) fail('Desk style', "style.material('glass') should be transparent");
+          if (!style.alias) fail('Desk style', 'NOEL.desk3d.material should be style.material');
+          if (!style.shared) fail('Desk style', 'style.isShared should be true for style.material(...) and false for a material made elsewhere');
+          if (!style.registered) fail('Desk style', 'style.register(name, material) should return the material and make it shared');
+          if (style.matte.length) fail('Desk style', `the placeholder look should stay matte (roughness 1, metalness 0): ${style.matte.join(', ')}`);
+          if (style.unknown.warns !== 1) fail('Desk style', `an unknown colour name should warn once (warned ${style.unknown.warns} times)`);
+          if (!style.unknown.sameMaterial || !style.unknown.appColour) fail('Desk style', 'an unknown colour name should get one material in the app colour');
+        }
+      }
 
       // Pick up: clicking an Object opens its App full screen and the desk stops drawing; Escape and Back put it down.
       const id = await page.evaluate(() => NOEL.slots()[0].id);

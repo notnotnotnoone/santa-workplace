@@ -1,7 +1,7 @@
 /*
- * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking) attach to
- * NOEL.desk3d. mount() runs from boot only.
+ * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace and mount). Daniel-owned.
+ * Loads first of the desk3d files; the others (style, scene, room, outside, blotter, labels, layout, objects, picking)
+ * attach to NOEL.desk3d. Every colour and material comes from style.js. mount() runs from boot only.
  * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
  * stops drawing (scene, Sky and Outside), and picks up again when it is put down.
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
@@ -17,32 +17,6 @@
   var outside = null; // the Outside handle (outside.js): the observatory's world seen through the window
   var clock = null;   // the windowsill clock Decoration (clock.js)
   var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
-
-  /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
-  var PLACEHOLDER = {
-    desk: '#c8743a',
-    wall: '#3a3f4a',
-    sill: '#8a6a4a',
-    frame: '#a88a68',
-    floor: '#4a4d56',
-    app: '#f08a3c',
-    toy: '#3cb4a8',
-    gadget: '#e8c547',
-    label: '#2a2a33',
-    paper: '#e8dfcb',       // the Blotter's sheet
-    rule: '#8fa3b8',        // its ruled margin
-    pencil: '#5c5a60',      // the corner sketched on it
-    skyLight: '#9fb4d0',    // hemisphere: cool light from above
-    groundLight: '#14161b', // hemisphere: dark bounce from below
-    lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
-    fillLight: '#b4c4e0',   // the soft cool fill on the right, like moonlight from the window
-    tree: '#5f7d70',        // the placeholder Decorations (objects.js): muted on purpose, so they read as scenery
-    trunk: '#6b4f3a',
-    present1: '#b58a8f',
-    present2: '#7f97a8',
-    ribbon: '#e6d8bb',
-    focus: '#f5c76b'         // the keyboard-focus outline on a Spot (keyboard.js)
-  };
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
   function mount(el) {
@@ -166,7 +140,6 @@
   }
 
   NOEL.desk3d = {
-    PLACEHOLDER: PLACEHOLDER,
     mount: mount,
     windowRect: windowRect,
     _debug: {

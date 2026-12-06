@@ -40,11 +40,7 @@
   ];
   var RIBBON = { width: 0.018, proud: 0.002 }; // the ribbon cross: band width, and how far it stands off the box
 
-  var materials = {};
-  function material(name) {
-    if (!materials[name]) materials[name] = new THREE.MeshStandardMaterial({ color: NOEL.desk3d.PLACEHOLDER[name] });
-    return materials[name];
-  }
+  var material = NOEL.desk3d.style.material; // the one shared material per colour name
 
   /* 0 at the front of the layout .. 1 at the back. */
   function backness(spot) {
@@ -182,7 +178,6 @@
     scene.add(place(presents(), S.sideRight));
   }
 
-  NOEL.desk3d.material = material;
   NOEL.desk3d.buildObjects = buildObjects;
   NOEL.desk3d.buildDecorations = buildDecorations;
 })();
