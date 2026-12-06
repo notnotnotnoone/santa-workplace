@@ -1,0 +1,416 @@
+/*
+ * apps/sled-grand-prix/app.css
+ * Palette defined once at the top on .app-sled-grand-prix.
+ * Top-left 150x64 is kept clear for Core's Put Down control.
+ */
+.app-sled-grand-prix {
+  --sgp-bg: #071224;
+  --sgp-panel: rgba(9, 20, 40, 0.72);
+  --sgp-panel-strong: rgba(8, 17, 34, 0.88);
+  --sgp-border: rgba(178, 218, 255, 0.22);
+  --sgp-ink: #f5f9ff;
+  --sgp-muted: #a6bdd9;
+  --sgp-aurora: #5cf2c2;
+  --sgp-gold: #ffd166;
+  --sgp-danger: #ff6b7a;
+  --sgp-g9: #4cc9f0;
+  --sgp-g10: #38e59b;
+  --sgp-g11: #ffd166;
+  --sgp-g12: #ff5c77;
+  --sgp-scrim: rgba(5, 11, 22, 0.42);
+  --sgp-shadow-sm: rgba(0, 0, 0, 0.32);
+  --sgp-shadow-lg: rgba(0, 0, 0, 0.55);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sgp-bg);
+  color: var(--sgp-ink);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-sled-grand-prix .sgp-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Top HUD: keep left >= 164px clear for Core's Put Down control */
+.app-sled-grand-prix .sgp-hud-top {
+  position: absolute;
+  top: 14px;
+  left: 164px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.app-sled-grand-prix .sgp-ranks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-sled-grand-prix .sgp-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--sgp-panel);
+  border: 1px solid var(--sgp-border);
+  backdrop-filter: blur(10px);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 14px var(--sgp-shadow-sm);
+}
+
+.app-sled-grand-prix .sgp-rank-pill[data-grade="9"] { border-color: var(--sgp-g9); }
+.app-sled-grand-prix .sgp-rank-pill[data-grade="10"] { border-color: var(--sgp-g10); }
+.app-sled-grand-prix .sgp-rank-pill[data-grade="11"] { border-color: var(--sgp-g11); }
+.app-sled-grand-prix .sgp-rank-pill[data-grade="12"] { border-color: var(--sgp-g12); }
+
+.app-sled-grand-prix .sgp-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.app-sled-grand-prix .sgp-dot[data-grade="9"] { background: var(--sgp-g9); }
+.app-sled-grand-prix .sgp-dot[data-grade="10"] { background: var(--sgp-g10); }
+.app-sled-grand-prix .sgp-dot[data-grade="11"] { background: var(--sgp-g11); }
+.app-sled-grand-prix .sgp-dot[data-grade="12"] { background: var(--sgp-g12); }
+
+.app-sled-grand-prix .sgp-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.app-sled-grand-prix .sgp-timer {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-border);
+  backdrop-filter: blur(10px);
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--sgp-gold);
+}
+
+.app-sled-grand-prix .sgp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-border);
+  backdrop-filter: blur(10px);
+  color: var(--sgp-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-sled-grand-prix .sgp-icon-btn:hover {
+  border-color: var(--sgp-aurora);
+}
+
+/* Bottom callout ticker & solo controls */
+.app-sled-grand-prix .sgp-hud-bottom {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.app-sled-grand-prix .sgp-ticker {
+  padding: 7px 18px;
+  border-radius: 999px;
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-border);
+  backdrop-filter: blur(10px);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sgp-ink);
+  text-align: center;
+  max-width: 660px;
+  box-shadow: 0 8px 24px var(--sgp-shadow-sm);
+}
+
+.app-sled-grand-prix .sgp-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.app-sled-grand-prix .sgp-action-btn {
+  position: relative;
+  overflow: hidden;
+  min-width: 122px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid var(--sgp-border);
+  background: var(--sgp-panel-strong);
+  backdrop-filter: blur(10px);
+  color: var(--sgp-ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.app-sled-grand-prix .sgp-action-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--sgp-aurora);
+}
+
+.app-sled-grand-prix .sgp-action-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.app-sled-grand-prix .sgp-action-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.app-sled-grand-prix .sgp-action-btn.is-boost { border-color: var(--sgp-gold); }
+.app-sled-grand-prix .sgp-action-btn.is-sabotage { border-color: var(--sgp-danger); }
+.app-sled-grand-prix .sgp-action-btn.is-shield { border-color: var(--sgp-aurora); }
+
+.app-sled-grand-prix .sgp-keycap {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--sgp-panel);
+  border: 1px solid var(--sgp-border);
+  color: var(--sgp-muted);
+}
+
+.app-sled-grand-prix .sgp-cd-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--sgp-aurora);
+  width: 0%;
+  pointer-events: none;
+}
+
+.app-sled-grand-prix .sgp-steer-group {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.app-sled-grand-prix .sgp-steer-btn {
+  width: 48px;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid var(--sgp-border);
+  background: var(--sgp-panel-strong);
+  backdrop-filter: blur(10px);
+  color: var(--sgp-ink);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.app-sled-grand-prix .sgp-steer-btn:active {
+  border-color: var(--sgp-aurora);
+  transform: scale(0.96);
+}
+
+/* Start / Podium overlays */
+.app-sled-grand-prix .sgp-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--sgp-scrim);
+  backdrop-filter: blur(4px);
+  z-index: 6;
+}
+
+.app-sled-grand-prix .sgp-overlay[hidden] {
+  display: none;
+}
+
+.app-sled-grand-prix .sgp-card {
+  width: min(480px, 92vw);
+  padding: 24px 26px;
+  border-radius: 20px;
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-border);
+  box-shadow: 0 24px 60px var(--sgp-shadow-lg);
+  text-align: center;
+}
+
+.app-sled-grand-prix .sgp-title {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.app-sled-grand-prix .sgp-subtitle {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--sgp-muted);
+}
+
+.app-sled-grand-prix .sgp-grade-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.app-sled-grand-prix .sgp-grade-btn {
+  padding: 14px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--sgp-border);
+  background: var(--sgp-panel);
+  color: var(--sgp-ink);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.app-sled-grand-prix .sgp-grade-btn:hover {
+  transform: translateY(-2px);
+}
+
+.app-sled-grand-prix .sgp-grade-btn[data-grade="9"]:hover { border-color: var(--sgp-g9); }
+.app-sled-grand-prix .sgp-grade-btn[data-grade="10"]:hover { border-color: var(--sgp-g10); }
+.app-sled-grand-prix .sgp-grade-btn[data-grade="11"]:hover { border-color: var(--sgp-g11); }
+.app-sled-grand-prix .sgp-grade-btn[data-grade="12"]:hover { border-color: var(--sgp-g12); }
+
+.app-sled-grand-prix .sgp-primary-btn {
+  padding: 12px 22px;
+  border-radius: 12px;
+  border: 1px solid var(--sgp-aurora);
+  background: var(--sgp-aurora);
+  color: var(--sgp-bg);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.app-sled-grand-prix .sgp-secondary-btn {
+  padding: 11px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--sgp-border);
+  background: transparent;
+  color: var(--sgp-ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-sled-grand-prix .sgp-secondary-btn:hover {
+  border-color: var(--sgp-aurora);
+}
+
+.app-sled-grand-prix .sgp-podium-list {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-sled-grand-prix .sgp-podium-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--sgp-panel);
+  border: 1px solid var(--sgp-border);
+  font-weight: 700;
+}
+
+/* Dev-only ?devcrowd=1 simulator */
+.app-sled-grand-prix .sgp-devcrowd {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  width: 224px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-aurora);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.app-sled-grand-prix .sgp-devcrowd[hidden] {
+  display: none;
+}
+
+.app-sled-grand-prix .sgp-devcrowd h4 {
+  margin: 0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--sgp-aurora);
+}
+
+.app-sled-grand-prix .sgp-devcrowd button {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--sgp-border);
+  background: var(--sgp-panel);
+  color: var(--sgp-ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-sled-grand-prix .sgp-devcrowd button:hover {
+  border-color: var(--sgp-aurora);
+}
