@@ -6,8 +6,8 @@
   const radians = Math.PI / 180;
   const degrees = 1 / radians;
   const houseScale = 0.84;
-  const sleighScale = 0.93;
-  const maxGapFill = 0.8;
+  const sleighScale = 0.97;
+  const maxGapFill = 0.83;
   const detailedMarkerMin = 21;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180;
