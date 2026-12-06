@@ -30,6 +30,11 @@
     toy4: { x: -0.36, z: 0.35, rotY: 0.18, size: 'small', footprint: [0.13, 0.11] },
     toy5: { x: 0.44, z: 0.35, rotY: -0.12, size: 'small', footprint: [0.10, 0.10] },
     toy6: { x: -0.235, z: -0.14, rotY: -0.05, size: 'small', footprint: [0.12, 0.11] },
+    // The windowsill row (y: the sill's top, which the Object stands on). Never auto-assigned: a roster entry names it
+    // (spot: 'sill1'). Its label is written on the sill's front edge, upright, since a label lying on a ledge this
+    // narrow would be seen almost edge-on from the Seat.
+    sill1: { x: -0.35, z: -1.0, y: 0.9, rotY: 0, size: 'sill', footprint: [0.11, 0.05], sill: true,
+      label: { y: 0.88, z: -0.919, width: 0.17, height: 0.036 } },
     sideLeft: { x: -1.00, z: 0.38, rotY: 0.15, size: 'side', footprint: [0.40, 0.40], decoration: true },
     sideRight: { x: 1.00, z: 0.38, rotY: -0.20, size: 'side', footprint: [0.40, 0.40], decoration: true }
   };

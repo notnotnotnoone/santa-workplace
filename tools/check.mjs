@@ -239,7 +239,7 @@ const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
   ['Elf Radio', 'app'], ['Reindeer Racer', 'app'], ['Toy Workshop', 'app'], ['Cocoa Lab', 'app'],
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
-  ['Boombox', 'gadget'], ['Barometer', 'gadget'],
+  ['Boombox', 'gadget'], ['Weathervane', 'gadget'], // stand-ins for the roster to come (the real barometer sits on the sill)
 ].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
@@ -940,6 +940,77 @@ if (!ONLY) {
         if (!page.url().startsWith(INDEX_URL)) fail(where, 'Back left the desk');
         if ((await page.evaluate(() => history.length)) > before + 1) fail(where, 'Inspect grew the history');
       }
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * Gadgets (phase 2): the barometer on the windowsill sets world.weather (click a mark, or drag the face), and the test
+ * Gadget's lever clicks into a notch on release. Both go through Inspect and its playable-part events.
+ */
+if (!ONLY) {
+  const where = 'Gadgets';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d&test=1');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
+      await page.waitForFunction(() => ['barometer', 'test-gadget'].every((id) => NOEL.desk3d._debug.objects().some((o) => o.id === id)), null, { timeout: 15000 });
+      const open = async (id, lift) => {
+        const p = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
+        await page.mouse.click(p.x, p.y - lift); // the click lands on the Object, a little above where it stands
+        await until(() => NOEL.desk3d._debug.inspect().settled);
+        return (await page.evaluate(() => NOEL.desk3d._debug.inspect())).id === id;
+      };
+      const weather = () => page.evaluate(() => NOEL.state.get('world.weather'));
+      const partPoint = (name, at) => page.evaluate(([n, a]) => NOEL.desk3d.inspect.partPoint(n, a), [name, at]);
+      const close = async () => {
+        await page.keyboard.press('Escape');
+        await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+      };
+
+      // The barometer: each mark sets its weather, then dragging the face sweeps the needle across.
+      if (!(await open('barometer', 18))) fail(where, 'clicking the barometer did not Inspect it');
+      else {
+        const marks = await page.evaluate(() => NOEL.desk3d.barometer.marks);
+        for (const id of ['snow', 'blizzard', 'clear']) {
+          const at = marks.find((m) => m.id === id).at;
+          const p = await partPoint('dial', at);
+          await page.mouse.click(p.x, p.y);
+          for (let i = 0; i < 40 && (await weather()) !== id; i++) await sleep(250);
+          if ((await weather()) !== id) fail(where, `pressing the "${id}" mark did not set world.weather to ${id} (it is ${await weather()})`);
+        }
+        const mid = await partPoint('dial', [0, 0, 0]);
+        await page.mouse.move(mid.x, mid.y);
+        await page.mouse.down();
+        await page.mouse.move(mid.x + 160, mid.y, { steps: 10 });
+        await page.mouse.up();
+        for (let i = 0; i < 40 && (await weather()) !== 'blizzard'; i++) await sleep(250);
+        if ((await weather()) !== 'blizzard') fail(where, `dragging the barometer face to the right did not reach blizzard (it is ${await weather()})`);
+        await page.screenshot({ path: path.join(OUT, 'barometer-blizzard.png') });
+      }
+      await close();
+
+      // The test Gadget: dragging the lever and letting go clicks it into a notch.
+      if (!(await open('test-gadget', 8))) fail(where, 'clicking the test Gadget did not Inspect it');
+      else {
+        const foot = await partPoint('lever', [0, 0.025, 0]);
+        await page.mouse.move(foot.x, foot.y);
+        await page.mouse.down();
+        await page.mouse.move(foot.x - 120, foot.y, { steps: 8 });
+        await page.mouse.up();
+        for (let i = 0; i < 20 && (await page.evaluate(() => NOEL.desk3d.testGadgetNotch)) === undefined; i++) await sleep(150);
+        const notch = await page.evaluate(() => NOEL.desk3d.testGadgetNotch);
+        if (notch !== 2) fail(where, `releasing the test Gadget's lever should click it into the last notch (got ${notch})`);
+      }
+      await close();
     } catch (err) {
       fail(where, `${String(err && err.message).split('\n')[0]}`);
     }

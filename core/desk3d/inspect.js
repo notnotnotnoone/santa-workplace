@@ -33,7 +33,10 @@
 
   /* Reused every frame so the loop allocates nothing. */
   var tmp = { m: new THREE.Matrix4(), v: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ') };
-  var qBest = new THREE.Quaternion().setFromEuler(new THREE.Euler(INSPECT.best[0], INSPECT.best[1], INSPECT.best[2]));
+  function bestAngle(def) {
+    var b = def.best || INSPECT.best; // an Object may set its own best angle (a dial faces the Seat more squarely)
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(b[0], b[1], b[2]));
+  }
   var heldPos = new THREE.Vector3(0, -INSPECT.drop, -INSPECT.distance);
 
   function pose() { return { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 }; }
@@ -156,7 +159,7 @@
       a.pivot.quaternion.slerpQuaternions(a.from.quat, target.quat, t);
       a.pivot.scale.setScalar(a.from.scale + (target.scale - a.from.scale) * t);
     }
-    if (a.inst.def.frame && !a.closing) a.inst.def.frame(dt, a.time += dt);
+    if (a.inst.def.frame && !a.closing) a.inst.def.frame(dt, a.time += dt, a.inst);
     overlay.renderer.render(overlay.scene, overlay.camera);
   }
 
@@ -182,7 +185,7 @@
       var name = hits.length ? hits[0].object.userData.part : null;
       var part = name && a.inst.def.parts[name];
       a.drag = part && part.playable ? 'part' : 'turn';
-      a.dragPart = a.drag === 'part' ? { name: name, mesh: hits[0].object, spec: part } : null;
+      a.dragPart = a.drag === 'part' ? { name: name, mesh: hits[0].object, spec: part, local: hits[0].object.worldToLocal(hits[0].point.clone()) } : null;
       last.x = e.clientX; last.y = e.clientY; last.t = e.timeStamp;
       speed.x = speed.y = 0;
       a.spin.x = a.spin.y = 0; // grabbing it stops it
@@ -227,7 +230,7 @@
   }
 
   function partEvent(a, dx, dy) {
-    return { part: a.dragPart.mesh, name: a.dragPart.name, group: a.inst.group, dx: dx, dy: dy };
+    return { part: a.dragPart.mesh, name: a.dragPart.name, group: a.inst.group, dx: dx, dy: dy, local: a.dragPart.local };
   }
 
   /* ------------------------------------------------------------------ open / close */
@@ -252,7 +255,7 @@
     var a = active = {
       id: id, slot: slot, mesh: mesh, inst: inst, pivot: pivot, centre: centre,
       heldScale: INSPECT.size / Math.max(size.x, size.y, size.z),
-      orient: qBest.clone(), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
+      best: bestAngle(inst.def), orient: bestAngle(inst.def), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
       from: pose(), p: { t: 0 }, mode: 'held', tween: null, arrived: false, closing: false,
       drag: null, dragPart: null, time: 0, putdown: null
     };
@@ -326,6 +329,14 @@
     open: open,
     close: close,
     current: function () { return active && !active.closing ? active.id : null; },
+    /* For the check: where a point of the held Object's part (in the part's own space) is on screen, in CSS px. */
+    partPoint: function (name, local) {
+      var a = active;
+      if (!a || !a.inst.parts[name]) return null;
+      a.pivot.updateMatrixWorld(true);
+      var v = a.inst.parts[name].localToWorld(new THREE.Vector3().fromArray(local)).project(overlay.camera);
+      return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+    },
     /* For the check: what Inspect is doing, and where the held Object is on screen (CSS px). */
     state: function () {
       var a = active;
@@ -337,7 +348,7 @@
         settled: !!a && a.mode === 'held' && a.arrived,
         deskHidden: !!a && !a.mesh.visible,
         deskShown: !objectsApi || objectsApi.meshes.every(function (m) { return m.visible; }),
-        turned: a ? a.orient.angleTo(qBest) : 0, // radians away from its best angle
+        turned: a ? a.orient.angleTo(a.best) : 0, // radians away from its best angle
         coasting: !!a && (a.spin.x !== 0 || a.spin.y !== 0),
         point: { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }
       };

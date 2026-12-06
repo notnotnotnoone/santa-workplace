@@ -59,6 +59,14 @@
 
   /* The label in front of an Object `depth` deep on `spot`. */
   function label(title, spot, depth) {
+    if (spot.label) { // a raised Spot (the windowsill): the label stands upright on the sill's front edge
+      var up = NOEL.desk3d.makeLabel(title, { width: spot.label.width });
+      var fit = up.geometry.parameters.height;
+      if (fit > spot.label.height) up.scale.setScalar(spot.label.height / fit);
+      up.rotation.x = 0; // facing the Seat
+      up.position.set(spot.x, spot.label.y, spot.label.z);
+      return up;
+    }
     var grow = 1 + OBJECT.labelGrow * backness(spot);
     var mesh = NOEL.desk3d.makeLabel(title, { width: Math.max(OBJECT.labelWidth, spot.footprint[0]) * grow });
     var labelDepth = mesh.geometry.parameters.height;
@@ -91,7 +99,7 @@
       );
       if (made) {
         d = footprintDepth(made.group, d);
-        mesh.position.set(spot.x, OBJECT.desk, spot.z);
+        mesh.position.set(spot.x, spot.y === undefined ? OBJECT.desk : spot.y, spot.z);
         mesh.traverse(function (o) { o.userData.slotId = a.slot.id; }); // a click on any part picks the Object
       } else {
         mesh.position.set(spot.x, OBJECT.desk + h / 2, spot.z);
