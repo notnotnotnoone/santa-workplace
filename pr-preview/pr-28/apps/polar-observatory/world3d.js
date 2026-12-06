@@ -345,6 +345,8 @@
     function auroraActivity(t) { return 0.62 + 0.38 * smooth01(0.5 + 0.75 * noise2(t * 0.03, 3.3, 777)); }
     var sparkT = { value: 0 };
     var maps = {};
+    var mapsPending = 0, mapsDone = false; // the baked maps still loading, and whether they have all been asked for
+    function mapLoaded() { mapsPending--; }
     var owned = [];
     var alive = true;
     var aniso = 1;
@@ -1289,12 +1291,14 @@
         // Snow maps baked in Blender, embedded as WebP data URIs. Albedo is sRGB; normal and roughness are linear.
         var loader = new THREE.TextureLoader();
         Object.keys(A.maps).forEach(function (key) {
-          var t = keep(loader.load(A.maps[key]));
+          mapsPending++;
+          var t = keep(loader.load(A.maps[key], mapLoaded, undefined, mapLoaded));
           t.wrapS = t.wrapT = THREE.RepeatWrapping;
           t.anisotropy = aniso;
           t.colorSpace = /-albedo$/.test(key) ? THREE.SRGBColorSpace : THREE.NoColorSpace;
           maps[key] = t;
         });
+        mapsDone = true;
       },
 
       function environment() {
@@ -2101,6 +2105,9 @@
       renderer.render(scene, camera);
       return renderer.domElement;
     };
+
+    /* Optional (the desk's Outside): true once the baked snow maps have loaded (or failed), so a still can wait for them. */
+    world.mapsReady = function () { return mapsDone && mapsPending === 0; };
 
     /* Draw calls and triangles of the last world.render() (the main pass; three resets them each render() call). */
     world.stats = function () {
