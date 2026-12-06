@@ -183,7 +183,7 @@
     }
 
     var ascii = typeof STX.createAscii === 'function' ? STX.createAscii(g, ctx.token) : QUIET_ASCII;
-    var sfx = typeof STX.createSfx === 'function' ? STX.createSfx(ctx.audio) : quietSfx();
+    var sfx = typeof STX.createSfx === 'function' ? STX.createSfx(ctx.audio, ctx.store) : quietSfx();
 
     /* The ctx the acts and modules see: the real one, except that cleanup() really runs on close (see onClose). */
     var showCtx = Object.create(ctx);
