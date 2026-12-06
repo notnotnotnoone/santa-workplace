@@ -16,15 +16,20 @@
   var BUDGET_MS = 10; // how long one frame may spend building the world
   var DEG = Math.PI / 180;
 
-  /* The Outside's tuning table. */
+  /*
+   * The Outside's tuning table (framed by eye, Daniel's ruling: a little unfaithful is fine if it looks believable).
+   * `zoom` below 1 is a deliberate cheat: a real window this size would span only about 14 degrees of sky, which shows
+   * either the sea or the aurora, never both. Widening the slice (and looking a little down, altOffset) keeps the horizon,
+   * the icebergs and the aurora in the window together.
+   */
   var OUTSIDE = {
     eyeLocal: [3.2, 2.45, -2.15], // the camera, in the Cabin's own frame (+x out through the door, y up)
     azOffset: 0,                  // degrees added to the Cabin's facing at the Seat's resting view
-    altOffset: 6,                 // degrees the resting view looks above the horizon
+    altOffset: -18,               // degrees the resting view looks above (+) or below (-) the horizon
+    zoom: 0.7,                    // 1 = the world at the desk camera's scale; below 1 the window shows a wider slice of it (see above)
     margin: 1.05,                 // extra on the buffer over the window's largest on-screen box (measured over the head's range)
     maxMegapixels: 0.8,           // the buffer is scaled down to fit this many million pixels
-    brightness: 1,                // CSS brightness() on the Outside's canvas (projectors crush dark colours)
-    zoom: 1                       // 1 = the world at the desk camera's scale; below 1 the window shows a wider slice of it
+    brightness: 1                 // CSS brightness() on the Outside's canvas (projectors crush dark colours)
   };
 
   /*
