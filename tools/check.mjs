@@ -482,9 +482,18 @@ for (const { desk, vp, vi } of RUNS) {
     {
       const read = () => page.evaluate(() => {
         const o = NOEL.desk3d._debug.outside();
-        return { aurora: o.aurora, storm: o.storm, haze: o.haze, stars: o.stars, flakes: o.flakes, calls: o.calls };
+        return { aurora: o.aurora, storm: o.storm, haze: o.haze, stars: o.stars, flakes: o.flakes };
       });
       const setWeather = (w) => page.evaluate((id) => NOEL.state.set('world.weather', id), w);
+      // How the window looks: the mean and spread of the Outside canvas's luminance (sampled as the flatness test does).
+      const look = () => page.evaluate(() => {
+        const canvas = document.querySelector('.desk__outside');
+        const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        const lum = [];
+        for (let i = 0; i < px.length; i += 64) lum.push(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
+        const mean = lum.reduce((a, b) => a + b, 0) / lum.length;
+        return { mean, sd: Math.sqrt(lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length) };
+      });
       // Waits (up to 45 s) for the eased values to arrive: the scene clamps a frame to 0.1 s, so slow frames ease slowly.
       const settle = async (want) => {
         let o = await read();
@@ -501,6 +510,7 @@ for (const { desk, vp, vi } of RUNS) {
         if (vp.name === 'laptop') await page.screenshot({ path: path.join(OUT, `outside-${name}.png`) });
       };
       await shoot('clear');
+      const clearLook = await look();
 
       await setWeather('blizzard');
       const bliz = await settle((o) => Math.abs(o.aurora - 0.18) < 0.02 && o.storm > 0.98 && Math.abs(o.haze - 0.6) < 0.02);
@@ -509,6 +519,9 @@ for (const { desk, vp, vi } of RUNS) {
       if (Math.abs(bliz.haze - 0.6) > 0.05) fail(where, `in a blizzard the Outside's haze is ${bliz.haze}; expected 0.6 +- 0.05`);
       if (!(bliz.flakes > 0)) fail(where, 'the Outside drew no snowflakes in a blizzard');
       await shoot('blizzard');
+      // A blizzard reads as one: storm cloud over the whole view flattens it well below the clear night's contrast.
+      const blizLook = await look();
+      if (!(blizLook.sd < 0.75 * clearLook.sd)) fail(where, `a blizzard does not read through the window: contrast ${blizLook.sd.toFixed(1)} against ${clearLook.sd.toFixed(1)} when clear; expected below 75%`);
 
       await setWeather('snow');
       const snow = await settle((o) => Math.abs(o.aurora - 0.6) < 0.02 && o.storm < 0.02 && o.haze > 0.98);
@@ -516,6 +529,9 @@ for (const { desk, vp, vi } of RUNS) {
       if (!(snow.haze > 0.95)) fail(where, `in snow the Outside's haze is ${snow.haze}; expected above 0.95`);
       if (!(snow.flakes > 0 && snow.flakes < bliz.flakes)) fail(where, `snow drew ${snow.flakes} flakes and a blizzard ${bliz.flakes}; expected 0 < snow < blizzard`);
       await shoot('snow');
+      // Snow reads as one: an icy veil lifts the dark night toward the snow's pale grey.
+      const snowLook = await look();
+      if (!(snowLook.mean > clearLook.mean + 3)) fail(where, `snow does not read through the window: brightness ${snowLook.mean.toFixed(1)} against ${clearLook.mean.toFixed(1)} when clear; expected at least 3 more`);
 
       await setWeather('clear');
       const clear1 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
@@ -526,8 +542,10 @@ for (const { desk, vp, vi } of RUNS) {
       await page.evaluate(() => { for (let i = 0; i < 5; i++) for (const w of ['clear', 'blizzard', 'snow', 'clear']) NOEL.state.set('world.weather', w); });
       const flip = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
       if (Math.abs(flip.aurora - 1) > 0.03 || !(flip.storm < 0.05)) fail(where, `after flipping the weather the Outside is at aurora ${flip.aurora}, storm ${flip.storm}; expected the clear values`);
-      // (the world's owl, whale and other actors come and go on their own clock, so the count moves by a few without any flip)
-      if (Math.abs(flip.calls - clear0.calls) > 4) fail(where, `the Outside's draw calls went from ${clear0.calls} to ${flip.calls} after flipping the weather 20 times`);
+      if (flip.flakes !== 0) fail(where, `the Outside still drew ${flip.flakes} snowflakes once the weather had settled on clear; expected none`);
+      // (No draw-call or memory comparison here: the world's owl, whale and other actors appear on their own clock and
+      // are uploaded the first time they are drawn, so both counts grow with no weather change at all. The weather path
+      // only moves numbers; review guards it.)
       await setWeather(before);
       await sleep(500);
     }

@@ -293,7 +293,7 @@
         g.globalCompositeOperation = 'source-over';
       }
       g.drawImage(world.render(s), 0, 0, size.W, size.H);
-      NOEL.desk3d.outsideSky.drawSnow(g, view, clock, weather); // in front of the landscape
+      NOEL.desk3d.outsideSky.drawWeather(g, view, clock, weather); // veil, storm cloud and snow, in front of the landscape
       var st = world.stats();
       stats.calls = st.calls;
       stats.triangles = st.triangles;
