@@ -61,9 +61,10 @@ export class StageRoomController {
     this._seq = 0;
     this._wsWrappers = new WeakMap();
     this._activeTimers = new Set();
-    this._modAlarmActive = false;
+    this._modTimerHandle = null;
+    this._scheduledAlarmAt = null;
 
-    const scheduleTimer =
+    const baseScheduleTimer =
       typeof deps.scheduleTimer === 'function'
         ? deps.scheduleTimer
         : (ms, fn) => {
@@ -73,11 +74,10 @@ export class StageRoomController {
               fn();
             }, delay);
             this._activeTimers.add(handle);
-            this._maybeScheduleModerationAlarm();
             return handle;
           };
 
-    const clearTimer =
+    const baseClearTimer =
       typeof deps.clearTimer === 'function'
         ? deps.clearTimer
         : (handle) => {
@@ -85,8 +85,35 @@ export class StageRoomController {
               this._activeTimers.delete(handle);
               clearTimeout(handle);
             }
-            this._maybeClearModerationAlarm();
           };
+
+    const scheduleTimer = (ms, fn) => {
+      const queue = this.room?.moderationQueue;
+      const isModFlushTimer = Boolean(queue && queue.pendingCount > 0 && !queue.hasPendingTimer);
+      let handle;
+      const wrappedFn = () => {
+        if (isModFlushTimer && (handle === undefined || handle === this._modTimerHandle)) {
+          this._modTimerHandle = null;
+          this._scheduledAlarmAt = null;
+        }
+        fn();
+        this._syncModerationAlarm();
+      };
+      handle = baseScheduleTimer(ms, wrappedFn);
+      if (isModFlushTimer && queue && queue.pendingCount > 0) {
+        this._modTimerHandle = handle;
+        this._scheduleModerationAlarm(ms);
+      }
+      return handle;
+    };
+
+    const clearTimer = (handle) => {
+      baseClearTimer(handle);
+      if (handle !== null && handle !== undefined && handle === this._modTimerHandle) {
+        this._modTimerHandle = null;
+        this._clearModerationAlarm();
+      }
+    };
 
     this.storage = new SqliteDoStorage(this.ctx.storage.sql, { now: this._now });
     this._initRoomStateTable();
@@ -171,25 +198,26 @@ export class StageRoomController {
     );
   }
 
-  _maybeScheduleModerationAlarm() {
+  _scheduleModerationAlarm(delayMs = this.config.moderationFlushMs) {
     const queue = this.room?.moderationQueue;
     if (!queue || queue.pendingCount <= 0) return;
-    if (this._modAlarmActive) return;
 
-    this._modAlarmActive = true;
+    const delay = Number.isFinite(delayMs) && delayMs > 0 ? Math.trunc(delayMs) : 0;
+    const fireAt = this._now() + delay;
+    if (this._scheduledAlarmAt !== null && this._scheduledAlarmAt > this._now()) {
+      return;
+    }
+
+    this._scheduledAlarmAt = fireAt;
     const setAlarm = this.ctx.storage?.setAlarm;
     if (typeof setAlarm === 'function') {
-      const fireAt = this._now() + this.config.moderationFlushMs;
       Promise.resolve(setAlarm.call(this.ctx.storage, fireAt)).catch(() => {});
     }
   }
 
-  _maybeClearModerationAlarm() {
-    const queue = this.room?.moderationQueue;
-    if (!this._modAlarmActive) return;
-    if (queue && queue.pendingCount > 0) return;
-
-    this._modAlarmActive = false;
+  _clearModerationAlarm() {
+    if (this._scheduledAlarmAt === null) return;
+    this._scheduledAlarmAt = null;
     const deleteAlarm = this.ctx.storage?.deleteAlarm;
     if (typeof deleteAlarm === 'function') {
       Promise.resolve(deleteAlarm.call(this.ctx.storage)).catch(() => {});
@@ -200,9 +228,11 @@ export class StageRoomController {
     const queue = this.room?.moderationQueue;
     if (!queue) return;
     if (queue.pendingCount > 0 && queue.hasPendingTimer) {
-      this._maybeScheduleModerationAlarm();
-    } else if (queue.pendingCount === 0) {
-      this._maybeClearModerationAlarm();
+      if (this._scheduledAlarmAt === null || (this._modTimerHandle === null && this._scheduledAlarmAt <= this._now())) {
+        this._scheduleModerationAlarm(this.config.moderationFlushMs);
+      }
+    } else if (queue.pendingCount === 0 && this._scheduledAlarmAt !== null) {
+      this._clearModerationAlarm();
     }
   }
 
@@ -371,21 +401,40 @@ export class StageRoomController {
     }
   }
 
-  async webSocketClose(ws) {
-    this._rehydrateSockets();
-    const wrapper = this._wsWrappers.get(ws);
-    if (!wrapper) return;
-    this.room.removeSocket(wrapper);
-    this._wsWrappers.delete(ws);
-  }
-
-  async webSocketError(ws) {
+  _handleSocketDisconnect(ws) {
     this._rehydrateSockets();
     const wrapper = this._wsWrappers.get(ws);
     if (wrapper) {
       this.room.removeSocket(wrapper);
       this._wsWrappers.delete(ws);
+      return;
     }
+
+    const att =
+      typeof ws?.deserializeAttachment === 'function' ? ws.deserializeAttachment() : null;
+    if (!att || (att.role !== 'presenter' && att.role !== 'phone')) {
+      return;
+    }
+
+    const removed = att.id
+      ? this.room.removeSocket({
+          id: String(att.id),
+          role: att.role,
+          deviceId: att.deviceId ? String(att.deviceId) : null
+        })
+      : false;
+
+    if (!removed && att.role === 'phone' && this.room.stageActive && this.room._presenters.size > 0) {
+      this.room._scheduleStatusUpdate();
+    }
+  }
+
+  async webSocketClose(ws) {
+    this._handleSocketDisconnect(ws);
+  }
+
+  async webSocketError(ws) {
+    this._handleSocketDisconnect(ws);
     try {
       ws.close(1011, 'socket_error');
     } catch {
@@ -394,14 +443,16 @@ export class StageRoomController {
   }
 
   async alarm() {
-    this._modAlarmActive = false;
+    this._modTimerHandle = null;
+    this._scheduledAlarmAt = null;
     this._rehydrateSockets();
     await this.room.flushModeration();
     this._syncModerationAlarm();
   }
 
   dispose() {
-    this._modAlarmActive = false;
+    this._modTimerHandle = null;
+    this._scheduledAlarmAt = null;
     for (const handle of this._activeTimers) {
       clearTimeout(handle);
     }

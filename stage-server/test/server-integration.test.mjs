@@ -916,6 +916,242 @@ test('worker-router & StageRoomController: auth fail-closed, hibernation rehydra
   controller2.dispose();
 });
 
+test('StageRoomController regression: overlapping moderation flushes re-arm setAlarm properly', async () => {
+  const fakeSql = makeFakeDoSql();
+  const fakeCtx = makeFakeDoContext(fakeSql);
+  let nowMs = 1000;
+  let nextTimerId = 1;
+  const timers = new Map();
+  const deferredModerations = [];
+
+  const env = {
+    AI_PROVIDER: 'mock',
+    MODERATION_BATCH_SIZE: '2',
+    MODERATION_FLUSH_MS: '1500',
+    STAGE_ADMIN_TOKEN: 'worker-secret'
+  };
+
+  const controller = new StageRoomController(fakeCtx, env, {
+    now: () => nowMs,
+    createWebSocketPair: makeFakeWebSocketPair,
+    createUpgradeResponse: (client) => ({ status: 101, webSocket: client }),
+    scheduleTimer: (ms, fn) => {
+      const id = nextTimerId++;
+      timers.set(id, { ms, fn });
+      return id;
+    },
+    clearTimer: (id) => {
+      timers.delete(id);
+    },
+    moderator: () =>
+      new Promise((resolve) => {
+        deferredModerations.push(resolve);
+      })
+  });
+
+  const phoneSockets = [];
+  for (let i = 1; i <= 5; i++) {
+    const phoneRes = await controller.fetch(
+      new Request(`https://stage.example/ws?role=phone&deviceId=overlap-phone-${i}`, {
+        headers: { Upgrade: 'websocket' }
+      })
+    );
+    assert.equal(phoneRes.status, 101);
+    const ws = fakeCtx.accepted[i - 1];
+    ws.drain();
+    phoneSockets.push(ws);
+  }
+
+  const allowResult = (text) => ({
+    verdict: 'allow',
+    tier: 'bronze',
+    score: 40,
+    receipt: {
+      model: 'baseten/bison-1',
+      modelDisplayName: 'Bison 1',
+      latencyMs: 25,
+      minHoldMs: 1500,
+      pAllow: 0.9,
+      pBan: 0.01,
+      pAskToChange: 0.09,
+      confidence: 0.9,
+      qualityLevel: 0,
+      qualityProbs: [0.8, 0.15, 0.05],
+      promptTokens: 60,
+      cost: 0.00001,
+      fallbackUsed: false,
+      refusal: false,
+      error: false,
+      text
+    }
+  });
+
+  // Case 1: maxBatchSize=2 flushes while a 3rd wish arrives before batch 1 settles
+  const p1 = controller.webSocketMessage(
+    phoneSockets[0],
+    JSON.stringify({ type: 'wish_submit', requestId: 'ov-1', username: 'Ada1', text: 'First wish' })
+  );
+  assert.deepEqual(fakeCtx.alarms, [2500]);
+
+  nowMs = 1100;
+  const p2 = controller.webSocketMessage(
+    phoneSockets[1],
+    JSON.stringify({ type: 'wish_submit', requestId: 'ov-2', username: 'Ada2', text: 'Second wish' })
+  );
+  // Batch 1 is now in-flight (2 deferred moderation calls)
+  assert.equal(deferredModerations.length, 2);
+
+  nowMs = 1150;
+  const p3 = controller.webSocketMessage(
+    phoneSockets[2],
+    JSON.stringify({ type: 'wish_submit', requestId: 'ov-3', username: 'Ada3', text: 'Third wish' })
+  );
+  assert.equal(fakeCtx.alarms.length, 2, 'new batch after maxBatchSize flush must re-arm setAlarm');
+  assert.equal(fakeCtx.alarms[1], 2650);
+
+  // Settling batch 1 must NOT delete wish 3's pending alarm
+  nowMs = 1200;
+  const deletedBeforeBatch1Settle = fakeCtx.deletedAlarmCount;
+  deferredModerations.shift()(allowResult('First wish'));
+  deferredModerations.shift()(allowResult('Second wish'));
+  await Promise.all([p1, p2]);
+  assert.equal(fakeCtx.deletedAlarmCount, deletedBeforeBatch1Settle);
+  assert.equal(controller.room.moderationQueue.pendingCount, 1);
+
+  // Alarm fires and flushes wish 3
+  nowMs = 2650;
+  const alarmFlushPromise = controller.alarm();
+  assert.equal(deferredModerations.length, 1);
+  deferredModerations.shift()(allowResult('Third wish'));
+  await alarmFlushPromise;
+  await p3;
+
+  // Case 2: timer-driven flush starts batch 2 while wish 5 arrives before batch 2 settles
+  nowMs = 3000;
+  const p4 = controller.webSocketMessage(
+    phoneSockets[3],
+    JSON.stringify({ type: 'wish_submit', requestId: 'ov-4', username: 'Ada4', text: 'Fourth wish' })
+  );
+  assert.equal(fakeCtx.alarms.length, 3);
+  assert.equal(fakeCtx.alarms[2], 4500);
+
+  nowMs = 4500;
+  const modTimerEntry = [...timers.entries()].find(([, v]) => v.ms === 1500);
+  assert.ok(modTimerEntry, 'expected 1500ms moderation flush timer');
+  timers.delete(modTimerEntry[0]);
+  modTimerEntry[1].fn();
+  assert.equal(deferredModerations.length, 1);
+
+  nowMs = 4510;
+  const p5 = controller.webSocketMessage(
+    phoneSockets[4],
+    JSON.stringify({ type: 'wish_submit', requestId: 'ov-5', username: 'Ada5', text: 'Fifth wish' })
+  );
+  assert.equal(fakeCtx.alarms.length, 4, 'new batch during in-flight timer flush must re-arm setAlarm');
+  assert.equal(fakeCtx.alarms[3], 6010);
+
+  deferredModerations.shift()(allowResult('Fourth wish'));
+  await p4;
+
+  const alarmFlushPromise2 = controller.alarm();
+  assert.equal(deferredModerations.length, 1);
+  deferredModerations.shift()(allowResult('Fifth wish'));
+  await alarmFlushPromise2;
+  await p5;
+
+  const results = phoneSockets.flatMap((ws) =>
+    ws.drain().filter((m) => m.type === 'moderation_result' && m.verdict === 'allow')
+  );
+  assert.equal(results.length, 5);
+
+  controller.dispose();
+});
+
+test('StageRoomController regression: cold wakeup directly into webSocketClose/webSocketError notifies presenters', async () => {
+  const fakeSql = makeFakeDoSql();
+  const fakeCtx = makeFakeDoContext(fakeSql);
+  const timers = new Map();
+  let nextTimerId = 1;
+
+  const env = {
+    AI_PROVIDER: 'mock',
+    MOCK_LATENCY_MS: '0',
+    STAGE_ADMIN_TOKEN: 'worker-secret'
+  };
+
+  const timerDeps = {
+    createWebSocketPair: makeFakeWebSocketPair,
+    createUpgradeResponse: (client) => ({ status: 101, webSocket: client }),
+    scheduleTimer: (ms, fn) => {
+      const id = nextTimerId++;
+      timers.set(id, { ms, fn });
+      return id;
+    },
+    clearTimer: (id) => {
+      timers.delete(id);
+    }
+  };
+
+  const controller1 = new StageRoomController(fakeCtx, env, timerDeps);
+  await controller1.fetch(
+    new Request('https://stage.example/ws?role=presenter&token=worker-secret', {
+      headers: { Upgrade: 'websocket' }
+    })
+  );
+  await controller1.fetch(
+    new Request('https://stage.example/ws?role=phone&deviceId=cold-p1', {
+      headers: { Upgrade: 'websocket' }
+    })
+  );
+  await controller1.fetch(
+    new Request('https://stage.example/ws?role=phone&deviceId=cold-p2', {
+      headers: { Upgrade: 'websocket' }
+    })
+  );
+
+  const presWs = fakeCtx.accepted[0];
+  const phone1Ws = fakeCtx.accepted[1];
+  const phone2Ws = fakeCtx.accepted[2];
+  presWs.drain();
+  phone1Ws.drain();
+  phone2Ws.drain();
+
+  // Simulate DO hibernation
+  controller1.dispose();
+  timers.clear();
+
+  // Phone 1 closes while hibernated -> readyState is CLOSED (3) on cold wakeup
+  phone1Ws.readyState = 3;
+  const controller2 = new StageRoomController(fakeCtx, env, timerDeps);
+  await controller2.webSocketClose(phone1Ws, 1000, 'bye', true);
+
+  // Flush debounced status timer (400ms) -> rehydrated presenter must receive connectedCount: 1
+  for (const [id, entry] of [...timers.entries()]) {
+    timers.delete(id);
+    entry.fn();
+  }
+  const statusAfterP1 = presWs.drain().filter((m) => m.type === 'stage:status');
+  assert.equal(statusAfterP1.length, 1);
+  assert.deepEqual(statusAfterP1[0].payload, { active: true, connectedCount: 1 });
+
+  // Simulate another cold wakeup directly into webSocketError on Phone 2 (readyState = 2 CLOSING)
+  controller2.dispose();
+  timers.clear();
+  phone2Ws.readyState = 2;
+  const controller3 = new StageRoomController(fakeCtx, env, timerDeps);
+  await controller3.webSocketError(phone2Ws, new Error('dropped'));
+
+  for (const [id, entry] of [...timers.entries()]) {
+    timers.delete(id);
+    entry.fn();
+  }
+  const statusAfterP2 = presWs.drain().filter((m) => m.type === 'stage:status');
+  assert.equal(statusAfterP2.length, 1);
+  assert.deepEqual(statusAfterP2[0].payload, { active: true, connectedCount: 0 });
+
+  controller3.dispose();
+});
+
 test('local-dev-server: default dev-stage-token and fail-closed empty adminToken', async () => {
   const savedToken = process.env.STAGE_ADMIN_TOKEN;
   delete process.env.STAGE_ADMIN_TOKEN;
