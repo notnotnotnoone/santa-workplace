@@ -37,6 +37,14 @@
   -webkit-user-select: none;
 }
 
+.app-candy-grams .cg-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
 .app-candy-grams .cg-sky {
   position: absolute;
   inset: 0;
