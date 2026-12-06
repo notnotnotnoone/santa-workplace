@@ -129,7 +129,9 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 ### Inspect (Toys and Gadgets)
 - Santa lifts the Object close in front of the Seat, still 3D. The desk stays visible behind it, dimmed and
   blurred.
-- **Drag the body** to turn it over; on release it springs back to its best angle.
+- **Drag the body** to turn it over, any way. It stays where you leave it (a flick coasts a moment, then friction
+  stops it). Putting it down and picking it up again starts from its best angle. What you did to it (a needle, a
+  knob) stays when it goes back on its Spot.
 - **Click or drag a playable part** to work it. The builder marks which parts are playable.
 - Put down the same way as an App (Escape, Back, the arrow).
 - On the desk, "feel" means weight, springiness and instant response. No screen shake or particle

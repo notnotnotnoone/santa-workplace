@@ -245,7 +245,7 @@ const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
   ['Elf Radio', 'app'], ['Reindeer Racer', 'app'], ['Toy Workshop', 'app'], ['Cocoa Lab', 'app'],
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
-  ['Boombox', 'gadget'], ['Barometer', 'gadget'],
+  ['Boombox', 'gadget'], ['Weathervane', 'gadget'], // stand-ins for the roster to come (the real barometer sits on the sill)
 ].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
@@ -1170,6 +1170,79 @@ if (!ONLY) {
 }
 
 /*
+ * Inspect (phase 2): ?desk=3d&test=1 adds the dev test Objects. Clicking the test Toy lifts it in front of the Seat
+ * (the desk behind keeps drawing, dimmed); dragging its body turns it and it springs back on release; Escape and
+ * Back put it down, leaving no history entry behind.
+ */
+if (!ONLY) {
+  const where = 'Inspect';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d&test=1');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
+      // Motion is timed by frames, and the headless browser draws slowly (the live Outside makes frames take seconds on CI): poll, with a long limit, rather than sleeping.
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
+      const pt = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
+      const before = await page.evaluate(() => history.length);
+      await page.mouse.click(pt.x, pt.y);
+      const lifted = await until(() => NOEL.desk3d._debug.inspect().settled);
+      let s = await insp();
+      if (!s || !s.open || s.id !== 'test-toy') fail(where, `clicking the test Toy did not Inspect it (${JSON.stringify(s)})`);
+      else {
+        if (!lifted) fail(where, 'the Object never finished lifting');
+        if (!s.deskHidden) fail(where, 'the Object still shows at its Spot while it is Inspected');
+        if (!(await page.evaluate(() => NOEL.desk3d._debug.running()))) fail(where, 'the desk stopped drawing during Inspect (it should stay, dimmed)');
+        await page.screenshot({ path: path.join(OUT, 'inspect-lift.png') });
+        // Drag the body: it turns; on release it springs back to its best angle.
+        await page.mouse.move(s.point.x, s.point.y);
+        await page.mouse.down();
+        await page.mouse.move(s.point.x + 140, s.point.y + 40, { steps: 8 });
+        await sleep(100);
+        const turned = await insp();
+        if (turned.turned < 0.5) fail(where, `dragging the body barely turned it (${turned.turned.toFixed(2)} rad)`);
+        await page.screenshot({ path: path.join(OUT, 'inspect-turned.png') });
+        await page.mouse.up();
+        // It stays where it was left: once any flick has coasted to a stop it must not drift back to its best angle.
+        await until(() => !NOEL.desk3d._debug.inspect().coasting);
+        const rested = await insp();
+        await sleep(1500);
+        const later = await insp();
+        if (later.turned < 0.3) fail(where, `the Object went back toward its best angle after release (${later.turned.toFixed(2)} rad); it should stay where it is left`);
+        if (Math.abs(later.turned - rested.turned) > 0.01) fail(where, 'the Object kept moving after it should have come to rest');
+        await page.keyboard.press('Escape');
+        await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+        s = await insp();
+        if (s.open) fail(where, 'Escape did not put the Object down');
+        if (!s.deskShown) fail(where, 'the Object did not return to its Spot after Put down');
+        if (!page.url().startsWith(INDEX_URL) || (await page.evaluate(() => !!history.state))) fail(where, 'Put down left a history entry behind');
+        // Back puts it down too, and stays on the desk.
+        const pt2 = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
+        for (let tries = 0; tries < 3 && !(await insp()).open; tries++) {
+          await page.mouse.click(pt2.x, pt2.y);
+          await until(() => NOEL.desk3d._debug.inspect().open);
+        }
+        await until(() => NOEL.desk3d._debug.inspect().settled);
+        if (!(await insp()).open) { fail(where, 'could not Inspect the test Toy a second time'); throw new Error('stopped: nothing to put down with Back'); }
+        await page.goBack();
+        await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+        if ((await insp()).open) fail(where, 'Back did not put the Object down');
+        if (!page.url().startsWith(INDEX_URL)) fail(where, 'Back left the desk');
+        if ((await page.evaluate(() => history.length)) > before + 1) fail(where, 'Inspect grew the history');
+      }
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
  * The Outside under reduced motion: it starts at the frozen level (one still picture) and still follows the weather.
  */
 if (!ONLY) {
@@ -1195,6 +1268,169 @@ if (!ONLY) {
       await page.evaluate((w) => NOEL.state.set('world.weather', w), was);
     } catch (err) {
       fail(where, `the Outside never settled: ${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * Gadgets (phase 2): the barometer on the windowsill sets world.weather (click a mark, or drag the face), and the test
+ * Gadget's lever clicks into a notch on release. Both go through Inspect and its playable-part events.
+ */
+if (!ONLY) {
+  const where = 'Gadgets';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d&test=1');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
+      await page.waitForFunction(() => ['barometer', 'test-gadget'].every((id) => NOEL.desk3d._debug.objects().some((o) => o.id === id)), null, { timeout: 15000 });
+      const open = async (id, lift) => {
+        const p = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
+        await page.mouse.click(p.x, p.y - lift); // the click lands on the Object, a little above where it stands
+        await until(() => NOEL.desk3d._debug.inspect().settled);
+        return (await page.evaluate(() => NOEL.desk3d._debug.inspect())).id === id;
+      };
+      const weather = () => page.evaluate(() => NOEL.state.get('world.weather'));
+      const partPoint = (name, at) => page.evaluate(([n, a]) => NOEL.desk3d.inspect.partPoint(n, a), [name, at]);
+      const close = async () => {
+        await page.keyboard.press('Escape');
+        await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+      };
+
+      // The barometer: each mark sets its weather, then dragging the face sweeps the needle across.
+      if (!(await open('barometer', 18))) fail(where, 'clicking the barometer did not Inspect it');
+      else {
+        const marks = await page.evaluate(() => NOEL.desk3d.barometer.marks);
+        for (const id of ['snow', 'blizzard', 'clear']) {
+          const at = marks.find((m) => m.id === id).at;
+          const p = await partPoint('dial', at);
+          await page.mouse.click(p.x, p.y);
+          for (let i = 0; i < 40 && (await weather()) !== id; i++) await sleep(250);
+          if ((await weather()) !== id) fail(where, `pressing the "${id}" mark did not set world.weather to ${id} (it is ${await weather()})`);
+        }
+        const mid = await partPoint('dial', [0, 0, 0]);
+        await page.mouse.move(mid.x, mid.y);
+        await page.mouse.down();
+        for (let i = 1; i <= 10; i++) { await page.mouse.move(mid.x + 16 * i, mid.y); await sleep(250); } // slow frames: let each move land
+        await page.mouse.up();
+        for (let i = 0; i < 40 && (await weather()) !== 'blizzard'; i++) await sleep(250);
+        if ((await weather()) !== 'blizzard') fail(where, `dragging the barometer face to the right did not reach blizzard (it is ${await weather()})`);
+        await page.screenshot({ path: path.join(OUT, 'barometer-blizzard.png') });
+      }
+      await close();
+      // What you did to it is still there on the desk: the needle sits on blizzard, not back where it started.
+      const needle = await page.evaluate(() => NOEL.desk3d._debug.group('barometer').userData.dial.pivot.rotation.z);
+      if (Math.abs(needle - (-55 * Math.PI / 180)) > 0.1) fail(where, `the barometer's needle went back to ${needle.toFixed(2)} rad when it was put down; it should stay on blizzard`);
+
+      // The test Gadget: dragging the lever and letting go clicks it into a notch.
+      if (!(await open('test-gadget', 8))) fail(where, 'clicking the test Gadget did not Inspect it');
+      else {
+        const foot = await partPoint('lever', [0, 0.025, 0]);
+        await page.mouse.move(foot.x, foot.y);
+        await page.mouse.down();
+        for (let i = 1; i <= 8; i++) { await page.mouse.move(foot.x - 15 * i, foot.y); await sleep(250); }
+        await page.mouse.up();
+        for (let i = 0; i < 20 && (await page.evaluate(() => NOEL.desk3d.testGadgetNotch)) === undefined; i++) await sleep(150);
+        const notch = await page.evaluate(() => NOEL.desk3d.testGadgetNotch);
+        if (notch !== 2) fail(where, `releasing the test Gadget's lever should click it into the last notch (got ${notch})`);
+      }
+      await close();
+      const lever = await page.evaluate(() => NOEL.desk3d._debug.group('test-gadget').userData.notch.angle);
+      if (lever < 0.4) fail(where, `the test Gadget's lever went back to ${lever.toFixed(2)} rad when it was put down; it should stay in its notch`);
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * Keyboard, search and the clock (phase 2): Tab walks the Objects in layout order and Shift+Tab walks back; Enter
+ * Inspects or picks up the focused one; Escape puts it down and then clears the focus. Ctrl+K and / open the search
+ * panel; Enter on a match opens that Object; Escape closes only the panel. The windowsill clock shows the real time.
+ */
+if (!ONLY) {
+  const where = 'Keyboard and search';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d&test=1');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
+      await page.waitForFunction(() => NOEL.desk3d.keyboard && NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      const kb = () => page.evaluate(() => ({ focused: NOEL.desk3d.keyboard.focused(), ring: NOEL.desk3d.keyboard.ringVisible(), inked: NOEL.desk3d.keyboard.labelInked() }));
+      const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
+
+      // The clock shows the visitor's real time (the hands follow Date within a minute).
+      const clock = await page.evaluate(() => ({ shown: NOEL.desk3d._debug.clock(), h: new Date().getHours() % 12, m: new Date().getMinutes() }));
+      if (!clock.shown) fail(where, 'there is no clock on the desk');
+      else if (clock.shown.h !== clock.h || Math.abs(clock.shown.m - clock.m) > 1) fail(where, `the clock shows ${clock.shown.h}:${clock.shown.m}, the time is ${clock.h}:${clock.m}`);
+
+      // Tab walks the layout order.
+      const order = await page.evaluate(() => NOEL.desk3d.keyboard.order());
+      const spots = await page.evaluate(() => Object.keys(NOEL.desk3d.SPOTS));
+      const bySpot = await page.evaluate(() => NOEL.desk3d._debug.objects().map((o) => [o.id, o.spot]));
+      const expected = bySpot.sort((a, b) => spots.indexOf(a[1]) - spots.indexOf(b[1])).map((o) => o[0]);
+      if (JSON.stringify(order) !== JSON.stringify(expected)) fail(where, `Tab order is ${order.join(', ')}; the layout order is ${expected.join(', ')}`);
+      await page.keyboard.press('Tab');
+      let s = await kb();
+      if (s.focused !== order[0] || !s.ring || !s.inked) fail(where, `the first Tab should focus ${order[0]} with its outline and inked label (${JSON.stringify(s)})`);
+      await page.keyboard.press('Tab');
+      if ((await kb()).focused !== order[1]) fail(where, 'the second Tab did not move to the next Object');
+      await page.keyboard.press('Shift+Tab');
+      if ((await kb()).focused !== order[0]) fail(where, 'Shift+Tab did not go back one Object');
+
+      // Enter Inspects the focused Toy; Escape puts it down and keeps the focus; a second Escape clears it.
+      for (let i = 0; i < order.length && (await kb()).focused !== 'test-toy'; i++) await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await until(() => NOEL.desk3d._debug.inspect().settled);
+      if (!(await insp()).open || (await insp()).id !== 'test-toy') fail(where, 'Enter on the focused test Toy did not Inspect it');
+      await page.keyboard.press('Escape');
+      await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+      if ((await kb()).focused !== 'test-toy') fail(where, 'the focus was lost when the Object was put down');
+      await page.keyboard.press('Escape');
+      if ((await kb()).focused !== null) fail(where, 'Escape with nothing open did not clear the focus');
+
+      // Search: Ctrl+K, type, Enter.
+      const panel = () => page.evaluate(() => ({ open: NOEL.desk3d.search.isOpen(), results: NOEL.desk3d.search.results() }));
+      await page.keyboard.press('Control+k');
+      if (!(await panel()).open) fail(where, 'Ctrl+K did not open the search panel');
+      await page.keyboard.type('baro');
+      const found = await panel();
+      if (JSON.stringify(found.results) !== '["barometer"]') fail(where, `searching "baro" listed ${JSON.stringify(found.results)}`);
+      await page.screenshot({ path: path.join(OUT, 'search-panel.png') });
+      await page.keyboard.press('Escape');
+      s = await panel();
+      if (s.open) fail(where, 'Escape did not close the search panel');
+      if ((await insp()).open) fail(where, 'Escape in the search panel also opened or kept something open');
+      await page.keyboard.press('/');
+      if (!(await panel()).open) fail(where, '/ did not open the search panel');
+      await page.keyboard.type('baro');
+      await page.keyboard.press('Enter');
+      await until(() => NOEL.desk3d._debug.inspect().settled);
+      if ((await insp()).id !== 'barometer' || (await panel()).open) fail(where, 'Enter on the "baro" match did not Inspect the barometer');
+      await page.keyboard.press('Escape');
+      await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+
+      // Search an App: Enter picks it up; Escape puts it down.
+      await page.keyboard.press('Control+k');
+      await page.keyboard.type('polar');
+      await page.keyboard.press('Enter');
+      await until(() => NOEL.isRunning('polar-observatory'));
+      if (!(await page.evaluate(() => NOEL.isRunning('polar-observatory')))) fail(where, 'Enter on "polar" did not pick the Polar Observatory up');
+      await page.keyboard.press('Escape');
+      await until(() => !NOEL.isRunning('polar-observatory'));
+      if (await page.evaluate(() => NOEL.isRunning('polar-observatory'))) fail(where, 'Escape did not put the Polar Observatory down');
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
     }
   }
   errors.splice(0).forEach((e) => fail(where, e));

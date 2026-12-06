@@ -1,7 +1,8 @@
 /*
  * core/desk3d/blotter.js: the Blotter, the paper sheet on the desk that the labels are written on. Daniel-owned.
- * Placeholder art, drawn once on a canvas: a plain paper tone, a ruled margin, and one blotter corner sketched in
- * pencil (the far-left one, which the Seat sees at rest). The style pass replaces it.
+ * Placeholder art, drawn once on a canvas: a plain paper tone, a ruled margin, one blotter corner sketched in
+ * pencil (the far-left one, which the Seat sees at rest), and a small pencilled note about the search shortcut in the
+ * front-right corner. The style pass replaces it.
  * Units are metres; the desk top is at y 0.75, its front edge at z 0.6.
  */
 (function () {
@@ -18,7 +19,8 @@
     hatch: 0.0015,
     corner: 0.16,     // leg of the pencil-drawn corner triangle
     hatchGap: 0.012,
-    wobble: 0.005,    // how far a pencil stroke strays from its straight line
+    hint: { at: [0.84, 0.41], size: 0.032, turn: 0.015 }, // the search note, right-aligned at (x, z) in metres: text height, turn
+    wobble: 0.005,   // how far a pencil stroke strays from its straight line
     anisotropy: 16    // crisp at the Seat's grazing angle; three.js clamps it to the GPU's maximum
   };
 
@@ -70,6 +72,20 @@
     g.globalAlpha = 1;
   }
 
+  /* A small pencilled note in the front-left corner about the search shortcut (search.js). */
+  function searchHint(g, k) {
+    var h = BLOTTER.hint;
+    g.save();
+    g.translate((h.at[0] + BLOTTER.size[0] / 2) * k, (h.at[1] + BLOTTER.size[1] / 2) * k);
+    g.rotate(h.turn);
+    g.globalAlpha = 0.75;
+    g.fillStyle = NOEL.desk3d.PLACEHOLDER.pencil;
+    g.font = '500 ' + Math.round(h.size * k) + 'px Caveat, cursive';
+    g.textAlign = 'right';
+    g.fillText('Ctrl K or / to search', 0, 0);
+    g.restore();
+  }
+
   function buildBlotter(scene) {
     var P = NOEL.desk3d.PLACEHOLDER;
     var w = BLOTTER.size[0];
@@ -89,6 +105,7 @@
     g.strokeRect(m, m, canvas.width - 2 * m, canvas.height - 2 * m);
 
     pencilCorner(g, k);
+    searchHint(g, k);
 
     var texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
