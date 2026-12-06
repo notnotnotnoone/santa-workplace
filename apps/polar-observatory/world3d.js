@@ -330,16 +330,17 @@
     var L = opts.layout || {};          // openAz: where app.js opens the view
     var A = window.POLAR_OBSERVATORY_ARCTIC;
     var OPEN = L.openAz === undefined ? 235 : L.openAz;               // kept low and clear, so the sea stays in view
-    var world = { ready: false, auroraReady: false, failed: false, error: null };
+    var world = { ready: false, auroraReady: false, failed: false, error: null, progress: 0 };
     var renderer = null, auroraRenderer = null, scene = null, auroraScene = null, camera = null, envRT = null;
     var hemi = null, auroraLight = null, moonLight = null;
     var FONT = opts.font || 'serif';
     var auroraMeshes = [], waterMat = null, snowShader = null, floes = [], mistU = { value: 1 };
-    var bear = null, cub = null, frost = [], fox = null, owl = null, whale = null, rings = [], herd = [], smoke = [];
-    var lamps = [], beams = null, owlFlight = -1, owlAz = 0;
-    var aurMap = null, aurMapMat = null, aurMapScene = null, aurMapCam = null;
-    var parked = null, team = null, pokeAsk = false, pokeT = null, bearClock = 0, lastAnimT = null;
+    var bearPairs = [], frost = [], foxes = [], owls = [], perches = [], whale = null, rings = [], herd = [], smoke = [];
+    var lamps = [], beams = null;
+    var aurMap = null, aurMapMat = null, aurMapScene = null, aurMapCam = null, aurMapFrame = 0;
+    var parked = null, team = null, lastAnimT = null;
     var eveT0 = null, eveFlight = -1, eveAz = 0;
+    var shared = {};
 
     /* How active the whole display is right now: it wanders slowly between a quiet glow and a full storm. */
     function auroraActivity(t) { return 0.62 + 0.38 * smooth01(0.5 + 0.75 * noise2(t * 0.03, 3.3, 777)); }
@@ -415,7 +416,15 @@
     var CABIN_AZ = BACK - 3, CABIN_R = 60;
     var cabinAt = at(CABIN_AZ, CABIN_R), riseAt = at(BACK, 76);
     var TRAIL = [at(BACK, 3), at(BACK + 3, 18), at(BACK - 1, 34), at(CABIN_AZ, CABIN_R - 7)];
-    var HERD = [[BACK + 24, 70, 0.3], [BACK + 33, 79, 2.1], [BACK + 17, 86, 4.4]];
+    var HERD = [
+      [BACK + 24, 70, 0.3, true],
+      [BACK + 33, 79, 2.1, false],
+      [BACK + 17, 86, 4.4, true],
+      [BACK - 24, 68, 1.2, false],
+      [BACK - 34, 82, 3.6, true],
+      [OPEN + 72, 54, 5.1, false],
+      [OPEN - 66, 60, 2.8, false]
+    ];
     var lastRock = 0, lastTrail = 99, padH = null;
     function segDist(px, pz, a, b) {
       var dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
@@ -742,89 +751,129 @@
       return geometry(pos, null, idx);
     }
 
-    /* The polar bear: long neck, small low-carried head, high hindquarters, heavy paws. Faces +x, feet on y = 0,
-       about 2.5 m nose to tail. The head turns on its own pivot, each leg swings from its own hip or shoulder, the
-       body breathes. hat: a low-poly Santa hat (the cub goes without). */
-    function makeBear(hat) {
-      var fur = keep(new THREE.MeshStandardMaterial({ color: col('bear-fur'), roughness: 0.82, envMapIntensity: 0.85, emissive: col('bear-fur', 0.06) }));
-      var dark = keep(new THREE.MeshStandardMaterial({ color: col('bear-nose'), roughness: 0.35 }));
-      var group = new THREE.Group();
-      var body = new THREE.Mesh(loft([
-        [-1.04, 0.93, 0, 0.02, 0.02], [-0.99, 0.94, 0, 0.1, 0.09], [-0.92, 0.92, 0, 0.29, 0.25], [-0.74, 0.88, 0, 0.42, 0.36],
-        [-0.48, 0.84, 0, 0.44, 0.38], [-0.14, 0.8, 0, 0.43, 0.375], [0.18, 0.8, 0, 0.43, 0.35], [0.4, 0.83, 0, 0.4, 0.31],
-        [0.6, 0.85, 0, 0.28, 0.22], [0.7, 0.85, 0, 0.04, 0.04]
-      ], 'x', 4, 18), fur);
-      group.add(live(body));
-      var head = live(new THREE.Group());
-      head.position.set(0.55, 0.86, 0);
-      head.add(new THREE.Mesh(loft([
-        [-0.1, 0, 0, 0.02, 0.02], [-0.05, 0, 0, 0.27, 0.22], [0.2, -0.03, 0, 0.225, 0.185], [0.37, -0.06, 0, 0.19, 0.16],
-        [0.51, -0.07, 0, 0.17, 0.145], [0.61, -0.08, 0, 0.15, 0.125], [0.71, -0.11, 0, 0.11, 0.095],
-        [0.81, -0.125, 0, 0.085, 0.075], [0.88, -0.13, 0, 0.055, 0.05], [0.91, -0.13, 0, 0.01, 0.01]
-      ], 'x', 4, 16), fur));
-      [[0.49, 0.07, 0.09], [0.49, 0.07, -0.09]].forEach(function (e) {
-        var ear = new THREE.Mesh(keep(new THREE.SphereGeometry(0.045, 10, 8)), fur);
-        ear.position.set(e[0], e[1], e[2]);
-        ear.scale.set(0.7, 1, 1);
-        head.add(ear);
-      });
-      var nose = new THREE.Mesh(keep(new THREE.SphereGeometry(0.036, 10, 8)), dark);
-      nose.position.set(0.905, -0.115, 0);
-      head.add(nose);
-      [0.083, -0.083].forEach(function (z) {
-        var eye = new THREE.Mesh(keep(new THREE.SphereGeometry(0.017, 8, 6)), dark);
-        eye.position.set(0.66, -0.035, z);
-        head.add(eye);
-      });
-      if (hat) head.add(makeHat());
-      group.add(bake(head));
-      var legs = [];
-      function leg(x, z, hind) {
-        var top = hind ? 0.86 : 0.8;
-        var k = hind
-          ? [[0.86, x + 0.04, z, 0.27, 0.2], [0.6, x, z, 0.2, 0.16], [0.34, x - 0.1, z, 0.12, 0.11], [0.13, x - 0.04, z, 0.11, 0.105],
-            [0.05, x + 0.03, z, 0.16, 0.13], [0.005, x + 0.06, z, 0.145, 0.12], [-0.002, x + 0.06, z, 0.02, 0.02]]
-          : [[0.8, x, z, 0.19, 0.15], [0.52, x + 0.02, z, 0.155, 0.13], [0.28, x + 0.02, z, 0.12, 0.11], [0.12, x + 0.02, z, 0.115, 0.11],
-            [0.05, x + 0.08, z, 0.165, 0.13], [0.005, x + 0.1, z, 0.15, 0.12], [-0.002, x + 0.1, z, 0.02, 0.02]];
-        var pivot = live(new THREE.Group());
-        pivot.position.set(x, top, z);
-        pivot.add(new THREE.Mesh(loft(k.map(function (row) { return [row[0] - top, row[1] - x, row[2] - z, row[3], row[4]]; }), 'y', 3, 12), fur));
-        group.add(pivot);
-        legs.push(pivot);
-      }
-      leg(0.42, 0.17, false); leg(0.42, -0.17, false); leg(-0.62, 0.19, true); leg(-0.62, -0.19, true);
-      // A soft contact shadow so the bear stands on the snow instead of floating over it.
-      var shadow = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), keep(new THREE.MeshBasicMaterial({
-        color: col('ocean'), transparent: true, opacity: 0.45, depthWrite: false,
-        alphaMap: radialTexture([[0, cssCol('pbr-snow')], [0.55, cssCol('pbr-snow', 0.47)], [1, cssCol('pbr-snow', 0)]])
-      })));
-      shadow.rotation.x = -Math.PI / 2;
-      shadow.scale.set(2.9, 1.2, 1);
-      shadow.position.set(-0.1, 0.015, 0);
-      group.add(shadow);
-      return { group: group, body: body, head: head, legs: legs };     // body stays its own mesh: it breathes
+    function cloneBaked(list, parent) {
+      for (var i = 0; i < list.length; i++) parent.add(new THREE.Mesh(list[i].g, list[i].m));
+    }
+    function bakedParts(group) {
+      var out = [];
+      group.children.forEach(function (c) { if (c.isMesh) out.push({ g: c.geometry, m: c.material }); });
+      return out;
     }
 
     /* A floppy low-poly Santa hat: a cranberry cone bent back at the tip, an ivory fur band and a pom-pom. */
-    function makeHat() {
+    function getHatAssets() {
+      if (shared.hat) return shared.hat;
       var red = mat('hat-red', { roughness: 0.75 }), trim = mat('hat-trim', { roughness: 0.95 });
-      var g = new THREE.Group();
       var cone = keep(new THREE.ConeGeometry(0.125, 0.32, 10, 5));
       cone.translate(0, 0.16, 0);
       var p = cone.attributes.position;
       for (var i = 0; i < p.count; i++) { var k = p.getY(i) / 0.32; p.setX(i, p.getX(i) - k * k * 0.17); p.setY(i, p.getY(i) - k * k * 0.05); }
       cone.computeVertexNormals();
-      g.add(new THREE.Mesh(cone, red));
-      var band = mesh(new THREE.TorusGeometry(0.125, 0.04, 6, 16), trim);
+      var band = keep(new THREE.TorusGeometry(0.125, 0.04, 6, 16));
+      var pom = keep(new THREE.SphereGeometry(0.05, 8, 6));
+      shared.hat = { red: red, trim: trim, cone: cone, band: band, pom: pom };
+      return shared.hat;
+    }
+    function makeHat(scale, pos, rotZ) {
+      var a = getHatAssets(), g = new THREE.Group();
+      g.add(new THREE.Mesh(a.cone, a.red));
+      var band = new THREE.Mesh(a.band, a.trim);
       band.rotation.x = Math.PI / 2;
       band.position.y = 0.02;
       g.add(band);
-      var pom = mesh(new THREE.SphereGeometry(0.05, 8, 6), trim);
+      var pom = new THREE.Mesh(a.pom, a.trim);
       pom.position.set(-0.17, 0.27, 0);
       g.add(pom);
-      g.position.set(0.47, 0.085, 0);
-      g.rotation.z = 0.22;
+      if (pos) g.position.set(pos[0], pos[1], pos[2]);
+      else g.position.set(0.47, 0.085, 0);
+      g.rotation.z = rotZ === undefined ? 0.22 : rotZ;
+      if (scale && scale !== 1) g.scale.setScalar(scale);
       return g;
+    }
+
+    function getBearAssets() {
+      if (shared.bear) return shared.bear;
+      var fur = keep(new THREE.MeshStandardMaterial({ color: col('bear-fur'), roughness: 0.82, envMapIntensity: 0.85, emissive: col('bear-fur', 0.06) }));
+      var dark = keep(new THREE.MeshStandardMaterial({ color: col('bear-nose'), roughness: 0.35 }));
+      var bodyGeo = loft([
+        [-1.04, 0.93, 0, 0.02, 0.02], [-0.99, 0.94, 0, 0.1, 0.09], [-0.92, 0.92, 0, 0.29, 0.25], [-0.74, 0.88, 0, 0.42, 0.36],
+        [-0.48, 0.84, 0, 0.44, 0.38], [-0.14, 0.8, 0, 0.43, 0.375], [0.18, 0.8, 0, 0.43, 0.35], [0.4, 0.83, 0, 0.4, 0.31],
+        [0.6, 0.85, 0, 0.28, 0.22], [0.7, 0.85, 0, 0.04, 0.04]
+      ], 'x', 4, 18);
+      var skullGeo = loft([
+        [-0.1, 0, 0, 0.02, 0.02], [-0.05, 0, 0, 0.27, 0.22], [0.2, -0.03, 0, 0.225, 0.185], [0.37, -0.06, 0, 0.19, 0.16],
+        [0.51, -0.07, 0, 0.17, 0.145], [0.61, -0.08, 0, 0.15, 0.125], [0.71, -0.11, 0, 0.11, 0.095],
+        [0.81, -0.125, 0, 0.085, 0.075], [0.88, -0.13, 0, 0.055, 0.05], [0.91, -0.13, 0, 0.01, 0.01]
+      ], 'x', 4, 16);
+      var earGeo = keep(new THREE.SphereGeometry(0.045, 10, 8));
+      var noseGeo = keep(new THREE.SphereGeometry(0.036, 10, 8));
+      var eyeGeo = keep(new THREE.SphereGeometry(0.017, 8, 6));
+      function buildHead(withHat) {
+        var h = new THREE.Group();
+        h.add(new THREE.Mesh(skullGeo, fur));
+        [[0.49, 0.07, 0.09], [0.49, 0.07, -0.09]].forEach(function (e) {
+          var ear = new THREE.Mesh(earGeo, fur);
+          ear.position.set(e[0], e[1], e[2]);
+          ear.scale.set(0.7, 1, 1);
+          h.add(ear);
+        });
+        var nose = new THREE.Mesh(noseGeo, dark);
+        nose.position.set(0.905, -0.115, 0);
+        h.add(nose);
+        [0.083, -0.083].forEach(function (z) {
+          var eye = new THREE.Mesh(eyeGeo, dark);
+          eye.position.set(0.66, -0.035, z);
+          h.add(eye);
+        });
+        if (withHat) h.add(makeHat(1, [0.47, 0.085, 0], 0.22));
+        return bakedParts(bake(h));
+      }
+      function legGeo(hind) {
+        var top = hind ? 0.86 : 0.8;
+        var k = hind
+          ? [[0.86, 0.04, 0, 0.27, 0.2], [0.6, 0, 0, 0.2, 0.16], [0.34, -0.1, 0, 0.12, 0.11], [0.13, -0.04, 0, 0.11, 0.105],
+            [0.05, 0.03, 0, 0.16, 0.13], [0.005, 0.06, 0, 0.145, 0.12], [-0.002, 0.06, 0, 0.02, 0.02]]
+          : [[0.8, 0, 0, 0.19, 0.15], [0.52, 0.02, 0, 0.155, 0.13], [0.28, 0.02, 0, 0.12, 0.11], [0.12, 0.02, 0, 0.115, 0.11],
+            [0.05, 0.08, 0, 0.165, 0.13], [0.005, 0.1, 0, 0.15, 0.12], [-0.002, 0.1, 0, 0.02, 0.02]];
+        return loft(k.map(function (row) { return [row[0] - top, row[1], row[2], row[3], row[4]]; }), 'y', 3, 12);
+      }
+      var shadowGeo = keep(new THREE.PlaneGeometry(1, 1));
+      var shadowMat = keep(new THREE.MeshBasicMaterial({
+        color: col('ocean'), transparent: true, opacity: 0.45, depthWrite: false,
+        alphaMap: radialTexture([[0, cssCol('pbr-snow')], [0.55, cssCol('pbr-snow', 0.47)], [1, cssCol('pbr-snow', 0)]])
+      }));
+      shared.bear = {
+        fur: fur, bodyGeo: bodyGeo, headPlain: buildHead(false), headHat: buildHead(true),
+        frontLeg: legGeo(false), hindLeg: legGeo(true), shadowGeo: shadowGeo, shadowMat: shadowMat
+      };
+      return shared.bear;
+    }
+
+    /* The polar bear: long neck, small low-carried head, high hindquarters, heavy paws. Faces +x, feet on y = 0,
+       about 2.5 m nose to tail. Shares geometries and materials across every copy. */
+    function makeBear(hat) {
+      var a = getBearAssets();
+      var group = new THREE.Group();
+      var body = new THREE.Mesh(a.bodyGeo, a.fur);
+      group.add(live(body));
+      var head = live(new THREE.Group());
+      head.position.set(0.55, 0.86, 0);
+      cloneBaked(hat ? a.headHat : a.headPlain, head);
+      group.add(head);
+      var legs = [];
+      [[0.42, 0.17, false], [0.42, -0.17, false], [-0.62, 0.19, true], [-0.62, -0.19, true]].forEach(function (l) {
+        var pivot = live(new THREE.Group());
+        pivot.position.set(l[0], l[2] ? 0.86 : 0.8, l[1]);
+        pivot.add(new THREE.Mesh(l[2] ? a.hindLeg : a.frontLeg, a.fur));
+        group.add(pivot);
+        legs.push(pivot);
+      });
+      var shadow = new THREE.Mesh(a.shadowGeo, a.shadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.scale.set(2.9, 1.2, 1);
+      shadow.position.set(-0.1, 0.015, 0);
+      group.add(shadow);
+      return { group: group, body: body, head: head, legs: legs };     // body stays its own mesh: it breathes
     }
 
     /* One snow-dusted spruce, about 7 m: a dark trunk and five drooping tiers whose upper faces carry snow. */
@@ -997,94 +1046,129 @@
       return dataTexture(cv, true);
     }
 
-    /* The arctic fox: small, white, a long bushy tail. Faces +x, 0.6 m long. Legs on pivots for a trot. */
-    function makeFox() {
+    /* The arctic fox: small, white, a long bushy tail. Faces +x, 0.6 m long. Shares geometry/materials across copies. */
+    function getFoxAssets() {
+      if (shared.fox) return shared.fox;
       var furM = mat('fox', { roughness: 0.9, envMapIntensity: 0.6, emissive: col('fox', 0.05) });
       var dark = mat('bear-nose', { roughness: 0.5 });
-      var g = new THREE.Group();
-      g.add(new THREE.Mesh(loft([[-0.3, 0.36, 0, 0.02, 0.02], [-0.26, 0.37, 0, 0.1, 0.085], [-0.08, 0.36, 0, 0.125, 0.1],
-        [0.12, 0.37, 0, 0.12, 0.095], [0.24, 0.4, 0, 0.09, 0.075], [0.3, 0.42, 0, 0.02, 0.02]], 'x', 4, 12), furM));
+      var bodyGeo = loft([[-0.3, 0.36, 0, 0.02, 0.02], [-0.26, 0.37, 0, 0.1, 0.085], [-0.08, 0.36, 0, 0.125, 0.1],
+        [0.12, 0.37, 0, 0.12, 0.095], [0.24, 0.4, 0, 0.09, 0.075], [0.3, 0.42, 0, 0.02, 0.02]], 'x', 4, 12);
+      var tailGeo = loft([[0.01, 0, 0, 0.03, 0.03], [-0.09, -0.02, 0, 0.08, 0.075], [-0.25, -0.07, 0, 0.11, 0.1],
+        [-0.41, -0.09, 0, 0.09, 0.085], [-0.51, -0.08, 0, 0.02, 0.02]], 'x', 4, 10);
+      var legGeo = loft([[0, 0, 0, 0.038, 0.034], [-0.17, 0.01, 0, 0.03, 0.028], [-0.3, 0, 0, 0.026, 0.025],
+        [-0.326, 0.02, 0, 0.03, 0.026], [-0.33, 0.02, 0, 0.005, 0.005]], 'y', 3, 8);
+      var skullGeo = keep(new THREE.SphereGeometry(0.085, 10, 8));
+      var snoutGeo = keep(new THREE.ConeGeometry(0.045, 0.13, 8));
+      var noseGeo = keep(new THREE.SphereGeometry(0.015, 6, 5));
+      var earGeo = keep(new THREE.ConeGeometry(0.03, 0.08, 6));
+      function buildHead(withHat) {
+        var h = new THREE.Group();
+        var skull = new THREE.Mesh(skullGeo, furM);
+        skull.scale.set(1.1, 0.9, 0.95);
+        h.add(skull);
+        var snout = new THREE.Mesh(snoutGeo, furM);
+        snout.rotation.z = -Math.PI / 2;
+        snout.position.set(0.11, -0.02, 0);
+        h.add(snout);
+        var nose = new THREE.Mesh(noseGeo, dark);
+        nose.position.set(0.178, -0.02, 0);
+        h.add(nose);
+        [0.045, -0.045].forEach(function (z) {
+          var ear = new THREE.Mesh(earGeo, furM);
+          ear.position.set(-0.01, 0.085, z);
+          ear.rotation.x = z > 0 ? 0.3 : -0.3;
+          h.add(ear);
+        });
+        if (withHat) h.add(makeHat(0.48, [0.01, 0.072, 0], 0.16));
+        return bakedParts(bake(h));
+      }
+      shared.fox = { furM: furM, bodyGeo: bodyGeo, tailGeo: tailGeo, legGeo: legGeo, headPlain: buildHead(false), headHat: buildHead(true) };
+      return shared.fox;
+    }
+    function makeFox(hat) {
+      var a = getFoxAssets(), g = new THREE.Group();
+      g.add(new THREE.Mesh(a.bodyGeo, a.furM));
       var tail = live(new THREE.Group());
       tail.position.set(-0.27, 0.38, 0);
-      tail.add(new THREE.Mesh(loft([[0.01, 0, 0, 0.03, 0.03], [-0.09, -0.02, 0, 0.08, 0.075], [-0.25, -0.07, 0, 0.11, 0.1],
-        [-0.41, -0.09, 0, 0.09, 0.085], [-0.51, -0.08, 0, 0.02, 0.02]], 'x', 4, 10), furM));
+      tail.add(new THREE.Mesh(a.tailGeo, a.furM));
       g.add(tail);
       var head = live(new THREE.Group());
       head.position.set(0.27, 0.45, 0);
-      var skull = mesh(new THREE.SphereGeometry(0.085, 10, 8), furM);
-      skull.scale.set(1.1, 0.9, 0.95);
-      head.add(skull);
-      var snout = mesh(new THREE.ConeGeometry(0.045, 0.13, 8), furM);
-      snout.rotation.z = -Math.PI / 2;
-      snout.position.set(0.11, -0.02, 0);
-      head.add(snout);
-      var nose = mesh(new THREE.SphereGeometry(0.015, 6, 5), dark);
-      nose.position.set(0.178, -0.02, 0);
-      head.add(nose);
-      [0.045, -0.045].forEach(function (z) {
-        var ear = mesh(new THREE.ConeGeometry(0.03, 0.08, 6), furM);
-        ear.position.set(-0.01, 0.085, z);
-        ear.rotation.x = z > 0 ? 0.3 : -0.3;
-        head.add(ear);
-      });
-      g.add(bake(head));
+      cloneBaked(hat ? a.headHat : a.headPlain, head);
+      g.add(head);
       var legs = [];
       [[0.17, 0.06], [0.17, -0.06], [-0.2, 0.07], [-0.2, -0.07]].forEach(function (l) {
         var pv = live(new THREE.Group());
         pv.position.set(l[0], 0.33, l[1]);
-        pv.add(new THREE.Mesh(loft([[0, 0, 0, 0.038, 0.034], [-0.17, 0.01, 0, 0.03, 0.028], [-0.3, 0, 0, 0.026, 0.025],
-          [-0.326, 0.02, 0, 0.03, 0.026], [-0.33, 0.02, 0, 0.005, 0.005]], 'y', 3, 8), furM));
+        pv.add(new THREE.Mesh(a.legGeo, a.furM));
         g.add(pv);
         legs.push(pv);
       });
       return { group: g, head: head, tail: tail, legs: legs };
     }
 
-    /* A reindeer: brown body, pale neck, branching antlers. Faces +x, about 2 m long. The head and neck dip to
-       graze on their own pivot; legs swing for a few quiet steps. */
-    function makeReindeer() {
+    /* A reindeer: brown body, pale neck, branching antlers. Faces +x, about 2 m long. Shares geometry/materials across copies. */
+    function getReindeerAssets() {
+      if (shared.reindeer) return shared.reindeer;
       var hide = mat('reindeer', { roughness: 0.9, envMapIntensity: 0.4 }), pale = mat('reindeer-pale', { roughness: 0.95 });
       var horn = mat('antler', { roughness: 0.8 });
-      var g = new THREE.Group();
-      g.add(new THREE.Mesh(loft([[-0.78, 1.12, 0, 0.02, 0.02], [-0.72, 1.14, 0, 0.2, 0.17], [-0.45, 1.12, 0, 0.32, 0.26],
+      var bodyGroup = new THREE.Group();
+      bodyGroup.add(new THREE.Mesh(loft([[-0.78, 1.12, 0, 0.02, 0.02], [-0.72, 1.14, 0, 0.2, 0.17], [-0.45, 1.12, 0, 0.32, 0.26],
         [0.05, 1.1, 0, 0.34, 0.27], [0.42, 1.14, 0, 0.31, 0.24], [0.58, 1.18, 0, 0.05, 0.05]], 'x', 4, 14), hide));
       var scut = mesh(new THREE.SphereGeometry(0.08, 8, 6), pale);
       scut.position.set(-0.78, 1.2, 0);
-      g.add(scut);
+      bodyGroup.add(scut);
+      var bodyParts = bakedParts(bake(bodyGroup));
+      var legGeo = loft([[0, 0, 0, 0.085, 0.07], [-0.4, 0.01, 0, 0.055, 0.05], [-0.78, 0, 0, 0.04, 0.04],
+        [-0.82, 0, 0, 0.042, 0.042], [-0.83, 0, 0, 0.005, 0.005]], 'y', 3, 8);
+      var neckGeo = keep(new THREE.CylinderGeometry(0.1, 0.17, 0.66, 8));
+      neckGeo.translate(0, 0.33, 0);
+      var skullGeo = loft([[0.34, 0.5, 0, 0.02, 0.02], [0.38, 0.51, 0, 0.11, 0.09], [0.54, 0.46, 0, 0.1, 0.08],
+        [0.7, 0.39, 0, 0.065, 0.055], [0.77, 0.37, 0, 0.02, 0.02]], 'x', 4, 10);
+      var earGeo = keep(new THREE.ConeGeometry(0.035, 0.13, 6));
+      function buildHead(withHat) {
+        var h = new THREE.Group();
+        var neck = new THREE.Mesh(neckGeo, pale);
+        neck.rotation.z = -0.72;
+        h.add(neck);
+        h.add(new THREE.Mesh(skullGeo, hide));
+        [1, -1].forEach(function (sd) {
+          var ear = new THREE.Mesh(earGeo, hide);
+          ear.position.set(0.4, 0.6, 0.08 * sd);
+          ear.rotation.x = 0.9 * sd;
+          h.add(ear);
+          var p0 = V3(0.42, 0.58, 0.05 * sd), p1 = V3(0.34, 0.86, 0.2 * sd), p2 = V3(0.26, 1.1, 0.3 * sd), p3 = V3(0.34, 1.3, 0.24 * sd);
+          h.add(rod(p0, p1, 0.028, horn), rod(p1, p2, 0.024, horn), rod(p2, p3, 0.02, horn),
+            rod(p1, V3(0.52, 1.0, 0.16 * sd), 0.016, horn), rod(p2, V3(0.42, 1.26, 0.38 * sd), 0.014, horn),
+            rod(p0.clone().add(V3(0.02, 0.06, 0)), V3(0.6, 0.72, 0.08 * sd), 0.014, horn));
+        });
+        if (withHat) h.add(makeHat(0.72, [0.46, 0.58, 0], 0.18));
+        return bakedParts(bake(h));
+      }
+      shared.reindeer = { hide: hide, bodyParts: bodyParts, legGeo: legGeo, headPlain: buildHead(false), headHat: buildHead(true) };
+      return shared.reindeer;
+    }
+    function makeReindeer(hat) {
+      var a = getReindeerAssets(), g = new THREE.Group();
+      cloneBaked(a.bodyParts, g);
       var head = live(new THREE.Group());
       head.position.set(0.44, 1.26, 0);
-      var neck = mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.66, 8), pale);
-      neck.geometry.translate(0, 0.33, 0);
-      neck.rotation.z = -0.72;
-      head.add(neck);
-      head.add(new THREE.Mesh(loft([[0.34, 0.5, 0, 0.02, 0.02], [0.38, 0.51, 0, 0.11, 0.09], [0.54, 0.46, 0, 0.1, 0.08],
-        [0.7, 0.39, 0, 0.065, 0.055], [0.77, 0.37, 0, 0.02, 0.02]], 'x', 4, 10), hide));
-      [1, -1].forEach(function (sd) {
-        var ear = mesh(new THREE.ConeGeometry(0.035, 0.13, 6), hide);
-        ear.position.set(0.4, 0.6, 0.08 * sd);
-        ear.rotation.x = 0.9 * sd;
-        head.add(ear);
-        var p0 = V3(0.42, 0.58, 0.05 * sd), p1 = V3(0.34, 0.86, 0.2 * sd), p2 = V3(0.26, 1.1, 0.3 * sd), p3 = V3(0.34, 1.3, 0.24 * sd);
-        head.add(rod(p0, p1, 0.028, horn), rod(p1, p2, 0.024, horn), rod(p2, p3, 0.02, horn),
-          rod(p1, V3(0.52, 1.0, 0.16 * sd), 0.016, horn), rod(p2, V3(0.42, 1.26, 0.38 * sd), 0.014, horn),
-          rod(p0.clone().add(V3(0.02, 0.06, 0)), V3(0.6, 0.72, 0.08 * sd), 0.014, horn));
-      });
-      g.add(bake(head));
+      cloneBaked(hat ? a.headHat : a.headPlain, head);
+      g.add(head);
       var legs = [];
       [[0.32, 0.13], [0.32, -0.13], [-0.5, 0.14], [-0.5, -0.14]].forEach(function (l) {
         var pv = live(new THREE.Group());
         pv.position.set(l[0], 0.95, l[1]);
-        pv.add(new THREE.Mesh(loft([[0, 0, 0, 0.085, 0.07], [-0.4, 0.01, 0, 0.055, 0.05], [-0.78, 0, 0, 0.04, 0.04],
-          [-0.82, 0, 0, 0.042, 0.042], [-0.83, 0, 0, 0.005, 0.005]], 'y', 3, 8), hide));
+        pv.add(new THREE.Mesh(a.legGeo, a.hide));
         g.add(pv);
         legs.push(pv);
       });
-      bake(g);
       return { group: g, head: head, legs: legs };
     }
 
     /* A snowy owl: round white body, big head, broad wings on shoulder pivots. Faces +x, ~1.9 m wingspan. */
-    function makeOwl() {
+    function getOwlAssets() {
+      if (shared.owl) return shared.owl;
       var white = mat('owl', { roughness: 0.9, side: THREE.DoubleSide, emissive: col('owl', 0.08) });
       var dark = mat('bear-nose', { roughness: 0.5 });
       var g = new THREE.Group();
@@ -1098,17 +1182,23 @@
       beak.rotation.z = -Math.PI / 2;
       beak.position.set(0.43, 0.05, 0);
       g.add(beak);
-      var tail = fan([[-0.25, 0, 0], [-0.55, 0.02, 0.12], [-0.6, 0.02, 0], [-0.55, 0.02, -0.12]], white);
-      g.add(tail);
+      g.add(fan([[-0.25, 0, 0], [-0.55, 0.02, 0.12], [-0.6, 0.02, 0], [-0.55, 0.02, -0.12]], white));
+      var bodyParts = bakedParts(bake(g));
+      var wingGeo = fan([[0, 0, 0], [0.14, 0, 0], [0.2, 0, 0.36], [0.12, 0, 0.72], [-0.04, 0, 0.92], [-0.2, 0, 0.78], [-0.24, 0, 0.42], [-0.14, 0, 0]], white).geometry;
+      shared.owl = { white: white, bodyParts: bodyParts, wingGeo: wingGeo };
+      return shared.owl;
+    }
+    function makeOwl() {
+      var a = getOwlAssets(), g = new THREE.Group();
+      cloneBaked(a.bodyParts, g);
       var wings = [1, -1].map(function (sd) {
         var pv = live(new THREE.Group());
         pv.position.set(0.04, 0.06, 0.12 * sd);
-        pv.add(fan([[0, 0, 0], [0.14, 0, 0], [0.2, 0, 0.36], [0.12, 0, 0.72], [-0.04, 0, 0.92], [-0.2, 0, 0.78], [-0.24, 0, 0.42], [-0.14, 0, 0]], white));
+        pv.add(new THREE.Mesh(a.wingGeo, a.white));
         pv.scale.z = sd;
         g.add(pv);
         return pv;
       });
-      bake(g);
       g.scale.setScalar(1.3);
       return { group: g, wings: wings };
     }
@@ -1483,13 +1573,24 @@
       },
 
       function bears() {
-        // The mother in her Santa hat and her cub, who follows a few steps behind on the same loop.
-        bear = makeBear(true);
-        cub = makeBear(false);
-        cub.group.scale.setScalar(0.55);
-        scene.add(bear.group, cub.group);
-        frost = [puffSprite('moonlight'), puffSprite('moonlight')];
-        frost.forEach(function (f) { scene.add(f); });
+        // Two mother-and-cub pairs: the front pair (both in Santa hats) and a second coastal pair farther along the shore.
+        var defs = [
+          { center: at(OPEN - 6, 46), e1: at(OPEN + 90, 1), e2: at(OPEN, 1), a: 13, b: 5, cubHat: true, clock: 0 },
+          { center: at(OPEN + 26, 62), e1: at(OPEN + 116, 1), e2: at(OPEN + 26, 1), a: 11, b: 4.5, cubHat: false, clock: 9.5 }
+        ];
+        bearPairs = defs.map(function (d) {
+          var m = makeBear(true);
+          var c = makeBear(d.cubHat);
+          c.group.scale.setScalar(0.55);
+          scene.add(m.group, c.group);
+          var puffs = [puffSprite('moonlight'), puffSprite('moonlight')];
+          puffs.forEach(function (f) { scene.add(f); frost.push(f); });
+          return {
+            mother: m, cub: c, frost: puffs,
+            center: d.center, e1: d.e1, e2: d.e2, a: d.a, b: d.b,
+            clock: d.clock, pokeAsk: false, pokeT: null
+          };
+        });
       },
 
       function pines() {
@@ -1516,6 +1617,11 @@
         trees.instanceMatrix.needsUpdate = true;
         trees.frustumCulled = false;
         scene.add(trees);
+        // Record 4 tall pine treetops as owl perches (2 on the right hill, 2 in the cabin grove).
+        [2, 11, 24, 42].forEach(function (idx) {
+          var sp = spots[Math.min(idx, spots.length - 1)];
+          perches.push({ x: sp[0], y: world.heightAt(sp[0], sp[1]) - 0.3 + 6.55 * sp[2], z: sp[1], yaw: azOf(-sp[0], -sp[1]) });
+        });
       },
 
       function front() {
@@ -1552,6 +1658,9 @@
         glow.position.set(L - 0.6, 2.75, 1.0);
         pier.add(glow);
         lamps.push(glow);
+        pier.updateMatrixWorld(true);
+        var pierPerch = pier.localToWorld(V3(L - 0.6, 3.34, 1.0));
+        perches.push({ x: pierPerch.x, y: pierPerch.y, z: pierPerch.z, yaw: azOf(-pierPerch.x, -pierPerch.z) });
         scene.add(bake(pier));
 
         // The lighthouse on a rocky islet out to sea: a white tower with a dark band, a glowing lamp room and two
@@ -1679,6 +1788,11 @@
           cabin.add(puff);
           smoke.push(puff);
         }
+        cabin.updateMatrixWorld(true);
+        var cabFront = cabin.localToWorld(V3(3.6, 8.48, 0));
+        var cabBack = cabin.localToWorld(V3(-3.4, 8.48, 0.25));
+        perches.push({ x: cabFront.x, y: cabFront.y, z: cabFront.z, yaw: azOf(-cabFront.x, -cabFront.z) });
+        perches.push({ x: cabBack.x, y: cabBack.y, z: cabBack.z, yaw: azOf(-cabBack.x, -cabBack.z) });
         scene.add(bake(cabin));
         // For the desk's Outside: a camera at the cabin window must see through the solid pane frames, so the A-frame
         // can be hidden, and a point in the cabin's own frame (+x out through the door, y up) maps to world space.
@@ -1726,6 +1840,9 @@
           });
           sign.add(arm);
         });
+        sign.updateMatrixWorld(true);
+        var signPerch = sign.localToWorld(V3(0, 3.74, 0));
+        perches.push({ x: signPerch.x, y: signPerch.y, z: signPerch.z, yaw: OPEN });
         scene.add(bake(sign));
 
         // Two brass post-lanterns lighting the trail up to the cabin.
@@ -1751,11 +1868,32 @@
       },
 
       function wildlife() {
-        fox = makeFox();
-        scene.add(fox.group);
-        owl = makeOwl();
-        owl.group.visible = false;
-        scene.add(owl.group);
+        var foxDefs = [
+          { center: at(OPEN + 52, 30), e1: at(OPEN + 142, 1), e2: at(OPEN + 52, 1), a: 14, b: 4, weave: 1.0, speed: 1.4, phase: 0, hat: true },
+          { center: at(OPEN - 38, 38), e1: at(OPEN + 52, 1), e2: at(OPEN - 38, 1), a: 12, b: 3.8, weave: 0.9, speed: 1.35, phase: 11, hat: true },
+          { center: at(BACK + 8, 36), e1: at(BACK + 98, 1), e2: at(BACK + 8, 1), a: 10, b: 3.5, weave: 0.8, speed: 1.3, phase: 23, hat: false }
+        ];
+        foxes = foxDefs.map(function (d) {
+          var f = makeFox(d.hat);
+          scene.add(f.group);
+          return { model: f, center: d.center, e1: d.e1, e2: d.e2, a: d.a, b: d.b, weave: d.weave, speed: d.speed, phase: d.phase };
+        });
+        // Three always-visible snowy owls flying between disjoint landmark perches (pier, signpost, cabin roof, pine tops).
+        var owlDefs = [
+          { route: [4, 0, 7], perchDur: 11.5, flyDur: 6.5, lift: 11, phase: 0 },
+          { route: [5, 2, 6], perchDur: 12.5, flyDur: 7.5, lift: 12, phase: 8.5 },
+          { route: [1, 3], perchDur: 13.5, flyDur: 7.5, lift: 14, phase: 15.0 }
+        ];
+        owls = owlDefs.map(function (d) {
+          var o = makeOwl();
+          o.route = d.route;
+          o.perchDur = d.perchDur;
+          o.flyDur = d.flyDur;
+          o.lift = d.lift;
+          o.phase = d.phase;
+          scene.add(o.group);
+          return o;
+        });
         whale = makeNarwhal();
         whale.group.visible = false;
         scene.add(whale.group);
@@ -1768,7 +1906,7 @@
           rings.push(ring);
         }
         herd = HERD.map(function (h, k) {
-          var d = makeReindeer();
+          var d = makeReindeer(!!h[3]);
           d.home = at(h[0], h[1]);
           d.ph = h[2];
           d.a0 = k * 2.1;
@@ -1779,7 +1917,7 @@
         team.group.visible = false;
         team.dust.visible = false;
         scene.add(team.group, team.dust);
-        var hidden = [owl.group, whale.group, team.group, team.dust].concat(rings, frost);
+        var hidden = [whale.group, team.group, team.dust].concat(rings, frost);
         hidden.forEach(function (o) { o.visible = true; });
         renderer.compile(scene, camera);
         hidden.forEach(function (o) { o.visible = false; });
@@ -1803,17 +1941,23 @@
 
     /* ------------------------------------------------------------ animation: everything is a function of s.t, the
        app's animation clock, so it all holds still under reduced motion (the narwhal and the owl stay away). */
-    /* A click at normalised device coordinates (x, y in -1..1): 'bear' if it lands on the mother bear. */
+    /* A click at normalised device coordinates (x, y in -1..1): 'bear:<i>' if it lands on a mother bear. */
     var ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), bearSphere = new THREE.Sphere();
     world.pick = function (x, y) {
-      if (!world.ready || !bear) return null;
+      if (!world.ready || !bearPairs.length) return null;
       ndc.set(x, y);
       ray.setFromCamera(ndc, camera);
-      bearSphere.center.copy(bear.group.position).add(tmpB.set(0, 0.85, 0));
-      bearSphere.radius = 1.7;
-      return ray.ray.intersectsSphere(bearSphere) ? 'bear' : null;
+      for (var i = 0; i < bearPairs.length; i++) {
+        bearSphere.center.copy(bearPairs[i].mother.group.position).add(tmpB.set(0, 0.85, 0));
+        bearSphere.radius = 1.7;
+        if (ray.ray.intersectsSphere(bearSphere)) return 'bear:' + i;
+      }
+      return null;
     };
-    world.pokeBear = function () { pokeAsk = true; };
+    world.pokeBear = function (which) {
+      var idx = typeof which === 'string' && which.indexOf('bear:') === 0 ? parseInt(which.slice(5), 10) : 0;
+      if (bearPairs[idx]) bearPairs[idx].pokeAsk = true;
+    };
     var tmpB = new THREE.Vector3();
     var EVE_EVERY = 34, EVE_LEN = 18;
     /* Is anything flying overhead (so the world must be drawn even while you look straight up)? */
@@ -1822,92 +1966,133 @@
       return !!eve;
     };
 
-    var OWL_START = 12, OWL_EVERY = 34, OWL_LEN = 9;
     world.owlAt = function (t) {
-      var k = Math.floor((t - OWL_START) / OWL_EVERY);
-      return k >= 0 && t - OWL_START - k * OWL_EVERY < OWL_LEN;
+      for (var i = 0; i < owls.length; i++) {
+        var o = owls[i], leg = o.perchDur + o.flyDur;
+        var lt = ((t + o.phase) % leg + leg) % leg;
+        if (lt >= o.perchDur) return true;
+      }
+      return false;
     };
-    var BEAR_C = at(OPEN - 6, 46), BEAR_E1 = at(OPEN + 90, 1), BEAR_E2 = at(OPEN, 1);
-    var FOX_C = at(OPEN + 52, 30), FOX_E1 = at(OPEN + 142, 1), FOX_E2 = at(OPEN + 52, 1);
-    var tmpA = new THREE.Vector3();
-    function loopPoint(c, e1, e2, A, B, th, weave) {
-      var w = weave ? weave * Math.sin(th * 5) : 0;
-      return [c[0] + e1[0] * A * Math.cos(th) + e2[0] * (B * Math.sin(th) + w), c[1] + e1[1] * A * Math.cos(th) + e2[1] * (B * Math.sin(th) + w)];
+    var tmpA = new THREE.Vector3(), tmpP0 = [0, 0], tmpP1 = [0, 0], tmpTeam0 = [0, 0, 0], tmpTeam1 = [0, 0, 0];
+    function loopPointInto(out, c, e1, e2, A, B, th, weave) {
+      var w = weave ? weave * Math.sin(th * 5) : 0, ct = Math.cos(th), st = Math.sin(th);
+      out[0] = c[0] + e1[0] * A * ct + e2[0] * (B * st + w);
+      out[1] = c[1] + e1[1] * A * ct + e2[1] * (B * st + w);
     }
     function walkLoop(model, c, e1, e2, A, B, dist, weave) {   // put a walker at arc length dist on its loop
       var R = Math.sqrt((A * A + B * B) / 2), th = dist / R;
-      var p = loopPoint(c, e1, e2, A, B, th, weave), q = loopPoint(c, e1, e2, A, B, th + 0.01, weave);
-      model.group.position.set(p[0], world.heightAt(p[0], p[1]), p[1]);
-      faceAz(model.group, azOf(q[0] - p[0], q[1] - p[1]));
+      loopPointInto(tmpP0, c, e1, e2, A, B, th, weave);
+      loopPointInto(tmpP1, c, e1, e2, A, B, th + 0.01, weave);
+      model.group.position.set(tmpP0[0], world.heightAt(tmpP0[0], tmpP0[1]), tmpP0[1]);
+      faceAz(model.group, azOf(tmpP1[0] - tmpP0[0], tmpP1[1] - tmpP0[1]));
     }
     function swing(legs, ph, amp, offs) { for (var i = 0; i < legs.length; i++) legs[i].rotation.z = amp * Math.sin(ph + offs[i]); }
     var WALK = [Math.PI / 2, Math.PI * 1.5, 0, Math.PI], TROT = [0, Math.PI, Math.PI, 0];
 
     function animate(s) {
       var t = s.t, calm = !!s.calm, i;
-      // The mother bear walks her loop for 15 s, then stops for 6 to look around and breathe out a little frost.
-      // Click her and she stops, turns to look at you, gives a small nod and puffs a cloud of frosty breath.
       var dt = lastAnimT === null ? 0 : Math.max(0, Math.min(0.1, t - lastAnimT));
       lastAnimT = t;
-      if (pokeAsk) { pokeT = t; pokeAsk = false; }
-      var pk = pokeT === null ? -1 : t - pokeT, poked = pokeT !== null && (calm || pk < 4.4);
-      if (!poked) bearClock += dt;
-      var bt = bearClock;
-      var cyc = Math.floor(bt / 21), ct = bt - cyc * 21, walking = ct < 15 && !poked, pt = ct - 15;
-      var dist = (cyc * 15 + Math.min(ct, 15)) * 0.5, ph = dist / 1.5 * Math.PI * 2;
-      walkLoop(bear, BEAR_C, BEAR_E1, BEAR_E2, 13, 5, dist, 0);
-      swing(bear.legs, ph, walking ? 0.32 : 0, WALK);
-      bear.body.position.y = walking ? 0.025 * Math.sin(ph * 2) : 0;
-      var breathe = Math.sin(t * 1.35);
-      bear.body.scale.set(1, 1 + 0.014 * breathe, 1 + 0.018 * breathe);
-      bear.head.rotation.y = walking ? 0.1 * Math.sin(t * 0.5) : ct < 15 ? 0 : 0.75 * Math.sin(pt * 0.85);
-      bear.head.rotation.z = walking ? -0.04 + 0.03 * Math.sin(ph) : ct < 15 ? -0.02 : -0.02 + 0.1 * Math.sin(pt * 0.6);
-      if (poked) {
-        bear.group.updateMatrixWorld(true);
-        var eye = bear.group.worldToLocal(tmpB.set(0, 0, 0));          // you, in the bear's own frame
-        var look = Math.max(-1.25, Math.min(1.25, Math.atan2(-(eye.z), eye.x - 0.55)));
-        var k = calm ? 1 : smooth01(pk / 0.6) * (1 - smooth01((pk - 3.6) / 0.8));
-        bear.head.rotation.y += (look - bear.head.rotation.y) * k;
-        bear.head.rotation.z = calm ? -0.02 : -0.02 - 0.2 * Math.sin(Math.PI * Math.max(0, Math.min(1, (pk - 0.8) / 0.7)));
+      // Each mother bear walks her loop for 15 s, then stops for 6 to look around and breathe out a little frost.
+      // Click either mother and she stops, turns to look at you, gives a small nod and puffs a cloud of frosty breath.
+      for (var bi = 0; bi < bearPairs.length; bi++) {
+        var bp = bearPairs[bi], bear = bp.mother, cub = bp.cub;
+        if (bp.pokeAsk) { bp.pokeT = t; bp.pokeAsk = false; }
+        var pk = bp.pokeT === null ? -1 : t - bp.pokeT, poked = bp.pokeT !== null && (calm || pk < 4.4);
+        if (!poked) bp.clock += dt;
+        var bt = bp.clock;
+        var cyc = Math.floor(bt / 21), ct = bt - cyc * 21, walking = ct < 15 && !poked, pt = ct - 15;
+        var dist = (cyc * 15 + Math.min(ct, 15)) * 0.5, ph = dist / 1.5 * Math.PI * 2;
+        walkLoop(bear, bp.center, bp.e1, bp.e2, bp.a, bp.b, dist, 0);
+        swing(bear.legs, ph, walking ? 0.32 : 0, WALK);
+        bear.body.position.y = walking ? 0.025 * Math.sin(ph * 2) : 0;
+        var breathe = Math.sin(t * 1.35 + bi);
+        bear.body.scale.set(1, 1 + 0.014 * breathe, 1 + 0.018 * breathe);
+        bear.head.rotation.y = walking ? 0.1 * Math.sin(t * 0.5 + bi) : ct < 15 ? 0 : 0.75 * Math.sin(pt * 0.85);
+        bear.head.rotation.z = walking ? -0.04 + 0.03 * Math.sin(ph) : ct < 15 ? -0.02 : -0.02 + 0.1 * Math.sin(pt * 0.6);
+        var needFrost = !calm && (poked || (!walking && ct >= 15));
+        if (poked) {
+          bear.group.updateMatrixWorld(true);
+          var eye = bear.group.worldToLocal(tmpB.set(0, 0, 0));          // you, in the bear's own frame
+          var look = Math.max(-1.25, Math.min(1.25, Math.atan2(-(eye.z), eye.x - 0.55)));
+          var k = calm ? 1 : smooth01(pk / 0.6) * (1 - smooth01((pk - 3.6) / 0.8));
+          bear.head.rotation.y += (look - bear.head.rotation.y) * k;
+          bear.head.rotation.z = calm ? -0.02 : -0.02 - 0.2 * Math.sin(Math.PI * Math.max(0, Math.min(1, (pk - 0.8) / 0.7)));
+        }
+        if (needFrost) {
+          bear.group.updateMatrixWorld(true);
+          bear.head.localToWorld(tmpA.set(1.0, -0.1, 0));
+          for (var fk = 0; fk < bp.frost.length; fk++) {
+            var f = bp.frost[fk];
+            var fa = poked ? pk - (1.7 + fk * 0.9) : pt - (1.0 + fk * 2.4);
+            if (fa < 0 || fa > 2.2) { f.visible = false; continue; }
+            var fu = fa / 2.2;
+            f.visible = true;
+            f.position.set(tmpA.x, tmpA.y + 0.3 * fu, tmpA.z);
+            f.scale.setScalar(0.18 + 0.6 * fu);
+            f.material.opacity = 0.32 * Math.sin(Math.PI * Math.min(1, fu * 1.3));
+          }
+        } else {
+          for (var fk2 = 0; fk2 < bp.frost.length; fk2++) bp.frost[fk2].visible = false;
+        }
+        // The cub trots the same loop 3.4 m behind, on shorter, quicker legs.
+        var cd = dist - 3.4, cph = cd / 0.8 * Math.PI * 2;
+        walkLoop(cub, bp.center, bp.e1, bp.e2, bp.a, bp.b, cd, 0);
+        swing(cub.legs, cph, walking ? 0.4 : 0, WALK);
+        cub.body.position.y = walking ? 0.03 * Math.sin(cph * 2) : 0;
+        cub.head.rotation.y = walking ? 0.15 * Math.sin(t * 0.9 + bi) : 0.4 * Math.sin(pt * 1.3 + 1);
+        cub.head.rotation.z = walking ? 0 : 0.05 * Math.sin(pt * 2);
       }
-      bear.group.updateMatrixWorld(true);
-      bear.head.localToWorld(tmpA.set(1.0, -0.1, 0));
-      frost.forEach(function (f, k) {
-        var a = poked ? pk - (1.7 + k * 0.9) : pt - (1.0 + k * 2.4);
-        if ((walking && !poked) || (!poked && ct < 15) || calm || a < 0 || a > 2.2) { f.visible = false; return; }
-        var u = a / 2.2;
-        f.visible = true;
-        f.position.set(tmpA.x, tmpA.y + 0.3 * u, tmpA.z);
-        f.scale.setScalar(0.18 + 0.6 * u);
-        f.material.opacity = 0.32 * Math.sin(Math.PI * Math.min(1, u * 1.3));
-      });
-      // The cub trots the same loop 3.4 m behind, on shorter, quicker legs.
-      var cd = dist - 3.4, cph = cd / 0.8 * Math.PI * 2;
-      walkLoop(cub, BEAR_C, BEAR_E1, BEAR_E2, 13, 5, cd, 0);
-      swing(cub.legs, cph, walking ? 0.4 : 0, WALK);
-      cub.body.position.y = walking ? 0.03 * Math.sin(cph * 2) : 0;
-      cub.head.rotation.y = walking ? 0.15 * Math.sin(t * 0.9) : 0.4 * Math.sin(pt * 1.3 + 1);
-      cub.head.rotation.z = walking ? 0 : 0.05 * Math.sin(pt * 2);
 
-      // The fox trots an S-shaped loop along the rise to your right.
-      var fd = t * 1.4, fph = fd / 0.55 * Math.PI * 2;
-      walkLoop(fox, FOX_C, FOX_E1, FOX_E2, 14, 4, fd, 1.0);
-      swing(fox.legs, fph, 0.5, TROT);
-      fox.tail.rotation.y = 0.2 * Math.sin(fph * 0.5);
-      fox.head.rotation.z = 0.05 * Math.sin(fph * 2);
+      // Three arctic foxes trotting S-shaped loops around the snow rises.
+      for (var fi = 0; fi < foxes.length; fi++) {
+        var fx = foxes[fi], fd = (t + fx.phase) * fx.speed, fph = fd / 0.55 * Math.PI * 2;
+        walkLoop(fx.model, fx.center, fx.e1, fx.e2, fx.a, fx.b, fd, fx.weave);
+        swing(fx.model.legs, fph, 0.5, TROT);
+        fx.model.tail.rotation.y = 0.2 * Math.sin(fph * 0.5);
+        fx.model.head.rotation.z = 0.05 * Math.sin(fph * 2);
+      }
 
-      // The snowy owl: now and then it crosses whatever part of the sky you are facing, flapping and gliding.
-      var ok = Math.floor((t - OWL_START) / OWL_EVERY), ol = t - OWL_START - ok * OWL_EVERY;
-      var flying = !calm && ok >= 0 && ol < OWL_LEN;
-      owl.group.visible = flying;
-      if (flying) {
-        if (owlFlight !== ok) { owlFlight = ok; owlAz = azOf(s.f[0], -s.f[1]); }
-        var way = ok % 2 ? 1 : -1, u = ol / OWL_LEN, oaz = owlAz + way * (u - 0.5) * 110, op = at(oaz, 40);
-        owl.group.position.set(op[0], 9 + 6 * Math.sin(Math.PI * u), op[1]);
-        faceAz(owl.group, oaz + way * 90);
-        var flap = (ol % 2.6) < 1.5 ? 0.7 * Math.sin(ol * Math.PI * 2 * 2.4) : 0.1;
-        owl.wings[0].rotation.x = -flap;
-        owl.wings[1].rotation.x = flap;
+      // Three snowy owls: always visible, perching on landmarks and flying high curved arcs between them.
+      for (var oi = 0; oi < owls.length; oi++) {
+        var ow = owls[oi], rt = ow.route;
+        if (!perches.length || !rt.length) continue;
+        var leg = ow.perchDur + ow.flyDur;
+        if (calm) {
+          var pCalm = perches[rt[0] % perches.length];
+          ow.group.position.set(pCalm.x, pCalm.y, pCalm.z);
+          faceAz(ow.group, pCalm.yaw);
+          ow.group.rotation.z = 0;
+          ow.wings[0].rotation.x = -1.12;
+          ow.wings[1].rotation.x = 1.12;
+          continue;
+        }
+        var total = t + ow.phase, legIdx = Math.floor(total / leg), lt = total - legIdx * leg;
+        var fromIdx = rt[((legIdx % rt.length) + rt.length) % rt.length];
+        var toIdx = rt[(((legIdx + 1) % rt.length) + rt.length) % rt.length];
+        var pA = perches[fromIdx % perches.length], pB = perches[toIdx % perches.length];
+        if (lt < ow.perchDur) {
+          ow.group.position.set(pA.x, pA.y + 0.025 * Math.sin(t * 2.0 + oi * 1.7), pA.z);
+          faceAz(ow.group, pA.yaw + 26 * Math.sin(t * 0.42 + oi * 2.1));
+          ow.group.rotation.z = 0;
+          ow.wings[0].rotation.x = -1.12;
+          ow.wings[1].rotation.x = 1.12;
+        } else {
+          var u = (lt - ow.perchDur) / ow.flyDur, eu = smooth01(u), arc = Math.sin(Math.PI * u);
+          var baseY = pA.y + (pB.y - pA.y) * eu;
+          var hiY = Math.max(pA.y, pB.y);
+          var ox = pA.x + (pB.x - pA.x) * eu, oz = pA.z + (pB.z - pA.z) * eu;
+          var oy = baseY + (hiY - baseY) * 0.4 * arc + ow.lift * arc;
+          ow.group.position.set(ox, oy, oz);
+          faceAz(ow.group, azOf(pB.x - pA.x, pB.z - pA.z));
+          ow.group.rotation.z = 0.2 * Math.cos(Math.PI * u);
+          var spread = smooth01(u / 0.14) * (1 - smooth01((u - 0.86) / 0.14));
+          var flapRaw = u < 0.65 ? 0.68 * Math.sin(lt * Math.PI * 2 * 2.3) : 0.12;
+          var wingAngle = -1.12 + (flapRaw + 1.12) * spread;
+          ow.wings[0].rotation.x = -wingAngle;
+          ow.wings[1].rotation.x = wingAngle;
+        }
       }
 
       // The narwhal surfaces between the icebergs every 16-22 s, its rings spreading where it rises and dives.
@@ -1974,15 +2159,18 @@
         if (calm) { ek = 0; eu = 0.5; eveAz = OPEN; }
         else if (eveFlight !== ek) { eveFlight = ek; eveAz = azOf(s.f[0], -s.f[1]); }
         var way2 = ek % 2 ? -1 : 1;
-        var teamAt = function (u) {                             // a gentle rising and falling arc, 200 m out
+        var teamAtInto = function (out, u) {                     // a gentle rising and falling arc, 200 m out
           var az = eveAz + way2 * (u - 0.5) * 110, alt = 18 + 13 * Math.sin(Math.PI * u);
-          var p2 = at(az, 200);
-          return [p2[0], 200 * Math.tan(alt * D2R), p2[1], az];
+          var ar = az * D2R;
+          out[0] = Math.sin(ar) * 200;
+          out[1] = 200 * Math.tan(alt * D2R);
+          out[2] = -Math.cos(ar) * 200;
         };
-        var P0 = teamAt(eu), P1 = teamAt(eu + 0.004);
-        team.team.position.set(P0[0], P0[1], P0[2]);
+        teamAtInto(tmpTeam0, eu);
+        teamAtInto(tmpTeam1, eu + 0.004);
+        team.team.position.set(tmpTeam0[0], tmpTeam0[1], tmpTeam0[2]);
         team.team.scale.setScalar(2.2);
-        team.team.lookAt(P1[0], P1[1], P1[2]);
+        team.team.lookAt(tmpTeam1[0], tmpTeam1[1], tmpTeam1[2]);
         team.team.rotateY(-Math.PI / 2);                       // the model faces +x; lookAt aims +z
         for (i = 0; i < 8; i++) {
           var row = Math.floor(i / 2), bob = calm ? 0 : 0.18 * Math.sin(t * 9 + i * 1.3);
@@ -1993,9 +2181,10 @@
         // Golden stardust: a trail of fine sparks behind the sleigh, drifting down and fading.
         var pa = team.dust.geometry.attributes.position, ca = team.dust.geometry.attributes.color;
         for (i = 0; i < team.n; i++) {
-          var lag = i / team.n, P = teamAt(Math.max(0, eu - lag * 0.16));
+          var lag = i / team.n;
+          teamAtInto(tmpTeam0, Math.max(0, eu - lag * 0.16));
           var jx = (hashI(i, 1, 51) - 0.5) * 4 * lag, jz = (hashI(i, 2, 52) - 0.5) * 4 * lag;
-          pa.setXYZ(i, P[0] + jx, P[1] + 0.8 - lag * 7 - (calm ? 0 : 0.8 * Math.sin(t * 2 + i)) * lag, P[2] + jz);
+          pa.setXYZ(i, tmpTeam0[0] + jx, tmpTeam0[1] + 0.8 - lag * 7 - (calm ? 0 : 0.8 * Math.sin(t * 2 + i)) * lag, tmpTeam0[2] + jz);
           ca.setW(i, eu - lag * 0.16 < 0 ? 0 : 0.85 * (1 - lag) * (0.5 + 0.5 * hashI(i, Math.floor(t * 6), 53)));
         }
         pa.needsUpdate = true;
@@ -2008,9 +2197,11 @@
       if (world.failed || next >= steps.length || !alive) return true;
       try {
         steps[next++]();
+        world.progress = next / steps.length;
       } catch (err) {
         world.failed = true;
         world.error = err;
+        world.progress = 1;
         if (window.console && console.warn) console.warn('[polar-observatory] 3D world unavailable, using the 2D horizon:', err && err.message);
       }
       return next >= steps.length;
@@ -2064,7 +2255,7 @@
 
     /* s: as above, plus storm, haze, moonDir (east-north-up unit vector), moonLit. */
     world.render = function (s) {
-      aim(s, renderer, 2);
+      aim(s, renderer, 1.5);
       var a = s.aurora, t = s.t;
       hemi.intensity = 0.48 + 0.08 * a;
       var act = auroraActivity(t);
@@ -2079,7 +2270,7 @@
       scene.fog.density = 0.00045 * (1 + 4 * s.storm + 1.5 * s.haze);
       mistU.value = 1 + 0.6 * s.haze + 1.2 * s.storm;
       sparkT.value = t;
-      bobFloes(t);
+      if (s.f[2] <= 0.42) bobFloes(t);
 
       var u = waterMat.uniforms, cs = s.curtains || [];
       u.uT.value = t;
@@ -2087,18 +2278,20 @@
       u.uFogDensity.value = scene.fog.density;
       u.uMoonLit.value = moonUp ? 0.25 + s.moonLit : 0;
       if (moonUp) u.uMoonDir.value.copy(toT(s.moonDir)).normalize();
-      // Redraw the aurora map the sea reflects, from the same noise and the same moment as the ribbons.
-      var mu = aurMapMat.uniforms;
-      mu.uT.value = t;
-      mu.uAct.value = act;
-      for (var i = 0; i < CURTAINS; i++) {
-        var c = cs[i];
-        if (c) { mu.uMA.value[i].set(c.az0, c.az1, c.base, c.amp); mu.uMB.value[i].set(c.bright, c.ph, c.az1 - c.az0 >= 359.9 ? 1 : 0, c.height); }
-        else mu.uMB.value[i].set(0, 0, 0, 0);
+      // Redraw the aurora map the sea reflects every 3rd frame (aurora drifts slowly; frame 0 always renders).
+      if (aurMapFrame++ % 3 === 0) {
+        var mu = aurMapMat.uniforms;
+        mu.uT.value = t;
+        mu.uAct.value = act;
+        for (var i = 0; i < CURTAINS; i++) {
+          var c = cs[i];
+          if (c) { mu.uMA.value[i].set(c.az0, c.az1, c.base, c.amp); mu.uMB.value[i].set(c.bright, c.ph, c.az1 - c.az0 >= 359.9 ? 1 : 0, c.height); }
+          else mu.uMB.value[i].set(0, 0, 0, 0);
+        }
+        renderer.setRenderTarget(aurMap);
+        renderer.render(aurMapScene, aurMapCam);
+        renderer.setRenderTarget(null);
       }
-      renderer.setRenderTarget(aurMap);
-      renderer.render(aurMapScene, aurMapCam);
-      renderer.setRenderTarget(null);
 
       animate(s);
 

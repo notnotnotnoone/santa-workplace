@@ -96,6 +96,39 @@
   animation: po-jump 420ms var(--ease-out);
 }
 
+/* Placeholder loading screen: swap in the custom loading animation inside .po-loading later. */
+.app-polar-observatory .po-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--obs-sky);
+  color: var(--obs-ivory);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 250ms var(--ease-out), visibility 0s linear 0s;
+}
+
+.app-polar-observatory .po-loading.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 250ms var(--ease-out), visibility 0s linear 250ms;
+}
+
+.app-polar-observatory .po-loading.is-instant {
+  transition: none;
+}
+
+.app-polar-observatory .po-loading-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3vw, 2.25rem);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
 @keyframes po-jump {
   from {
     opacity: 0.25;
