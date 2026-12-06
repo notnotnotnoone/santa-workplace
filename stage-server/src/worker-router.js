@@ -10,7 +10,7 @@ import {
   optionsResponse,
   resolveWsRole
 } from './http-utils.js';
-import { REMOTE_CSS, REMOTE_HTML, REMOTE_JS } from './remote-assets.js';
+import { REMOTE_CSS, REMOTE_HELPERS_JS, REMOTE_HTML, REMOTE_JS } from './remote-assets.js';
 
 function getStageRoomStub(env) {
   if (!env?.STAGE_ROOM || typeof env.STAGE_ROOM.idFromName !== 'function' || typeof env.STAGE_ROOM.get !== 'function') {
@@ -82,6 +82,10 @@ export async function handleWorkerFetch(request, env = {}, _ctx = undefined) {
 
   if (pathname === '/shell.js') {
     return assetResponse(REMOTE_JS, 'application/javascript; charset=utf-8');
+  }
+
+  if (pathname === '/shell-helpers.js') {
+    return assetResponse(REMOTE_HELPERS_JS, 'application/javascript; charset=utf-8');
   }
 
   if (pathname === '/shell.css') {

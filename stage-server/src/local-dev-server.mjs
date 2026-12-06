@@ -15,7 +15,7 @@ import {
   resolveWsRole,
   serializeWishesScript
 } from './http-utils.js';
-import { REMOTE_CSS, REMOTE_HTML, REMOTE_JS } from './remote-assets.js';
+import { REMOTE_CSS, REMOTE_HELPERS_JS, REMOTE_HTML, REMOTE_JS } from './remote-assets.js';
 import { RoomEngine } from './room-engine.js';
 import { InMemoryStorage } from './storage.js';
 
@@ -410,11 +410,7 @@ export async function startLocalServer(opts = {}) {
 
       if (pathname === '/shell-helpers.js') {
         const diskBody = await readRegularFile(path.join(publicDir, 'shell-helpers.js'));
-        if (diskBody !== null) {
-          sendHttp(res, 200, 'application/javascript; charset=utf-8', diskBody);
-          return;
-        }
-        sendJson(res, 404, { ok: false, error: 'not_found' });
+        sendHttp(res, 200, 'application/javascript; charset=utf-8', diskBody ?? REMOTE_HELPERS_JS);
         return;
       }
 
