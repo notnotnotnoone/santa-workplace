@@ -411,8 +411,9 @@ for (const { desk, vp, vi } of RUNS) {
       }
     }
 
-    // The Outside's degrade ladder (core-only, pure): after 2 s of slow frames it steps down one level, it ignores
-    // frames over 100 ms, it never steps back up, and a start at the frozen level stays there.
+    // The Outside's degrade ladder (core-only, pure): after 2 s of slow frames it steps down one level, a frame counts
+    // for at most 50 ms (so one pause, like a shader compile, adds little, but a machine under 20 fps still steps down),
+    // it never steps back up, and a start at the frozen level stays there.
     if (!ONLY) {
       const lad = await page.evaluate(() => {
         const mk = NOEL.desk3d.createLadder;
@@ -435,8 +436,12 @@ for (const { desk, vp, vi } of RUNS) {
         const reached = two.level();
         const back = run(two, 300, 0.005);
         const hitches = run(mk({ startLevel: 0 }), 40, 0.5);
+        // A laptop just holding 19 ms frames, with two 100 ms pauses (the scene clamps longer ones to 100 ms) in its window.
+        const pauses = mk({ startLevel: 0 });
+        pauses.sample(0.1); pauses.sample(0.1);
+        for (let i = 0; i < 110; i++) pauses.sample(0.019);
         const frozen = run(mk({ startLevel: 3 }), 300, 0.05);
-        return { slow, fast, reached, back, hitches, frozen, spec0: mk({ startLevel: 0 }).spec(), spec3: mk({ startLevel: 3 }).spec() };
+        return { slow, fast, reached, back, hitches, pauses: pauses.level(), frozen, spec0: mk({ startLevel: 0 }).spec(), spec3: mk({ startLevel: 3 }).spec() };
       });
       if (!lad) fail(where, 'NOEL.desk3d.createLadder does not exist');
       else {
@@ -444,7 +449,8 @@ for (const { desk, vp, vi } of RUNS) {
         if (!(lad.slow.at >= 2 - 1e-6)) fail(where, `the ladder stepped down after ${lad.slow.at} s of slow frames; expected 2 s or more`);
         if (lad.fast.level !== 0) fail(where, `200 frames of 10 ms should keep the ladder at 0 (got ${lad.fast.level})`);
         if (lad.reached !== 2 || lad.back.level !== 2) fail(where, `after dropping to 2 the ladder should stay there on fast frames (reached ${lad.reached}, then ${lad.back.level})`);
-        if (lad.hitches.level !== 0) fail(where, `frames of 500 ms should be ignored (the ladder went to ${lad.hitches.level})`);
+        if (lad.hitches.level !== 1) fail(where, `2 s of 500 ms frames (counted as 50 ms each) should step the ladder to 1 (got ${lad.hitches.level})`);
+        if (lad.pauses !== 0) fail(where, `two 100 ms pauses among 19 ms frames should not step the ladder down (got ${lad.pauses})`);
         if (lad.frozen.level !== 3) fail(where, `a ladder started at 3 should stay at 3 (got ${lad.frozen.level})`);
         if (JSON.stringify(lad.spec0) !== JSON.stringify({ quality: 1, every: 1, calm: false })) fail(where, `level 0 spec is ${JSON.stringify(lad.spec0)}`);
         if (JSON.stringify(lad.spec3) !== JSON.stringify({ quality: 0.4, every: 0, calm: true })) fail(where, `level 3 spec is ${JSON.stringify(lad.spec3)}`);
@@ -531,6 +537,21 @@ for (const { desk, vp, vi } of RUNS) {
     }
     await page.mouse.move(vp.width / 2, vp.height / 2);
     await sleep(1000);
+
+    // The still level (software WebGL here) holds still while the head moves, and draws again once the head is at rest.
+    {
+      const paints = () => page.evaluate(() => NOEL.desk3d._debug.outside().paints);
+      await page.mouse.move(vp.width / 2, vp.height / 2);
+      await sleep(2500);
+      const p0 = await paints();
+      for (let i = 0; i < 25; i++) { await page.mouse.move(vp.width * (0.25 + 0.02 * i), vp.height * 0.45); await sleep(80); }
+      const p1 = await paints();
+      if (typeof p0 !== 'number' || p1 - p0 > 1) fail(where, `the still level drew ${p1 - p0} times while the head was moving; expected at most once`);
+      await page.waitForFunction((n) => NOEL.desk3d._debug.outside().paints > n, p1, { timeout: 20000 })
+        .catch(() => fail(where, 'the still level did not draw again once the head came to rest'));
+      await page.mouse.move(vp.width / 2, vp.height / 2);
+      await sleep(1000);
+    }
 
     // The Sky's stars, and the weather: the Outside follows world.weather (aurora, storm and haze ease toward the
     // weather's values). Software-GL frames are slow at the projector's size, so every wait is generous.
@@ -758,7 +779,8 @@ for (const { desk, vp, vi } of RUNS) {
       NOEL.desk3d._debug.disposeOutside();
       NOEL.desk3d._debug.disposeOutside();
       const f0 = NOEL.desk3d._debug.frames();
-      await wait(500);
+      // (software WebGL at the projector's size can take a while over a frame once the Sky's aurora is back)
+      for (let i = 0; i < 30 && NOEL.desk3d._debug.frames() <= f0; i++) await wait(100);
       return {
         state: NOEL.desk3d._debug.outside().state,
         canvas: !!document.querySelector('.desk__outside'),

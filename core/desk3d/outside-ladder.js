@@ -19,7 +19,8 @@
   ];
   var WINDOW = 2;      // seconds of frames averaged before a decision
   var SLOW = 0.020;    // a mean frame time over this (in seconds) steps down one level
-  var HITCH = 0.1;     // frames longer than this are ignored (a tab switch, a garbage-collection pause)
+  var CAP = 0.05;      // a frame counts for at most this: one pause (a shader compile, a garbage collection) adds
+                       // little, but a machine that never gets under 50 ms still steps down
 
   function createLadder(opts) {
     var level = Math.max(0, Math.min(LEVELS.length - 1, (opts && opts.startLevel) | 0));
@@ -28,8 +29,8 @@
     return {
       /* Takes one frame's seconds; returns the level now. */
       sample: function (dt) {
-        if (!(dt > 0) || dt > HITCH || level === LEVELS.length - 1) return level;
-        total += dt;
+        if (!(dt > 0) || level === LEVELS.length - 1) return level;
+        total += Math.min(dt, CAP);
         count++;
         if (total >= WINDOW - 1e-9) {
           if (total / count > SLOW) level++;

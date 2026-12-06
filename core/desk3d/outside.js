@@ -161,6 +161,9 @@
     var ladder = null;      // the degrade ladder, made when the world goes live
     var frameNo = 0;
     var painted = { target: null, az: NaN, alt: NaN, maps: false }; // what the last drawn picture showed (for the still level)
+    var lastAim = { az: NaN, alt: NaN }; // the head's aim last frame, and how many frames it has held still since
+    var restFrames = 0;
+    var paints = 0;                      // pictures drawn so far (debug)
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     var sharpStill = false; // the still is there for reduced motion, not for a slow machine: draw it at full size
     var FULL = { quality: 1, every: 1, calm: false };
@@ -298,13 +301,18 @@
       crop.x = left * k;
       crop.y = top * k;
 
-      // Draw now? Every `every`-th frame; at the still level only when the weather, the buffer or the view changed, or
-      // the world's snow maps have just finished loading (a moving head redraws at most every third frame).
+      // Draw now? Every `every`-th frame; at the still level only when the weather or the buffer changed, the world's
+      // snow maps have just finished loading, or the head has come to rest (10 frames) looking somewhere new. While the
+      // head moves the still is not redrawn: the canvas follows the window, so the picture stays put in it.
       frameNo++;
+      var turning = Math.abs(aim.az - lastAim.az) > 0.02 || Math.abs(aim.alt - lastAim.alt) > 0.02;
+      lastAim.az = aim.az; lastAim.alt = aim.alt;
+      restFrames = turning ? 0 : restFrames + 1;
       var moved = Math.abs(aim.az - painted.az) > 0.25 || Math.abs(aim.alt - painted.alt) > 0.25;
       var mapsIn = !world.mapsReady || world.mapsReady();
-      var paint = force || resized || (still ? target !== painted.target || (mapsIn && !painted.maps) || (moved && frameNo % 3 === 0) : frameNo % spec.every === 0);
+      var paint = force || resized || (still ? target !== painted.target || (mapsIn && !painted.maps) || (moved && restFrames >= 10) : frameNo % spec.every === 0);
       if (!paint) return;
+      paints++;
       painted.target = target; painted.az = aim.az; painted.alt = aim.alt; painted.maps = mapsIn;
       s.calm = spec.calm;
 
@@ -383,7 +391,7 @@
         return {
           state: state, reason: reason, level: ladder ? ladder.level() : 0, running: !paused && state === 'live',
           size: [size.W, size.H], azimuth: ((aim.az % 360) + 360) % 360, altitude: aim.alt, aurora: weather.aurora, storm: weather.storm, haze: weather.haze,
-          calls: stats.calls, triangles: stats.triangles, stars: sk.stars, flakes: sk.flakes
+          calls: stats.calls, triangles: stats.triangles, paints: paints, stars: sk.stars, flakes: sk.flakes
         };
       }
     };
