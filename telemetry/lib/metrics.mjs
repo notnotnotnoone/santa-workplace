@@ -16,29 +16,49 @@ export function num(v, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+/*
+ * Token breakdown convention (every source parser follows it):
+ *   input        uncached input
+ *   cacheWrite   5-minute cache writes (or unsplit cache writes)
+ *   cacheWrite1h 1-hour cache writes
+ *   cacheRead    cache hits
+ *   output       visible output, WITHOUT thinking
+ *   thinking     thinking / reasoning output
+ * The six classes never overlap, so sumTokens never double counts.
+ */
+export const TOKEN_CLASSES = ['input', 'cacheWrite', 'cacheWrite1h', 'cacheRead', 'output', 'thinking'];
+
 export function emptyTokenBreakdown() {
-  return { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, thinking: 0 };
+  return { input: 0, cacheWrite: 0, cacheWrite1h: 0, cacheRead: 0, output: 0, thinking: 0 };
 }
 
 export function sumTokens(tb) {
   if (!tb) return 0;
-  return num(tb.input) + num(tb.cacheWrite) + num(tb.cacheRead) + num(tb.output) + num(tb.thinking);
+  return TOKEN_CLASSES.reduce((acc, k) => acc + num(tb[k]), 0);
 }
 
 export function addTokenBreakdowns(target, src) {
   if (!src) return target;
-  target.input += num(src.input);
-  target.cacheWrite += num(src.cacheWrite);
-  target.cacheRead += num(src.cacheRead);
-  target.output += num(src.output);
-  target.thinking += num(src.thinking);
+  for (const k of TOKEN_CLASSES) target[k] = num(target[k]) + num(src[k]);
   return target;
 }
 
+export function scaleTokenBreakdown(tb, factor) {
+  const out = emptyTokenBreakdown();
+  for (const k of TOKEN_CLASSES) out[k] = num(tb?.[k]) * num(factor);
+  return out;
+}
+
+// Effort/tier suffixes some tools append to a model id (e.g. Antigravity's
+// "claude-sonnet-5-5-medium"). Claude ids are priced per model, not per effort,
+// so the suffix is dropped for them. Gemini ids keep theirs (it names the tier).
+const EFFORT_SUFFIX = /-(?:tiered-)?(?:minimal|low|medium|high|xhigh|max)$/i;
+
 export function normalizeModel(modelName) {
   if (!modelName || typeof modelName !== 'string') return null;
-  const trimmed = modelName.trim();
+  let trimmed = modelName.trim();
   if (!trimmed || trimmed === '<synthetic>' || trimmed === 'unknown') return null;
+  if (/^claude-/i.test(trimmed)) trimmed = trimmed.replace(EFFORT_SUFFIX, '');
   return trimmed;
 }
 
@@ -71,9 +91,11 @@ export function resolveRate(modelName, pricing) {
 
 export function priceTokens(modelName, tokens, pricing) {
   const { rate, basis } = resolveRate(modelName, pricing);
+  const rate1h = rate.cacheWrite1h ?? rate.cacheWrite;
   const cost =
     (num(tokens.input) * num(rate.input) +
       num(tokens.cacheWrite) * num(rate.cacheWrite) +
+      num(tokens.cacheWrite1h) * num(rate1h) +
       num(tokens.cacheRead) * num(rate.cacheRead) +
       num(tokens.output) * num(rate.output) +
       num(tokens.thinking) * num(rate.thinking)) /

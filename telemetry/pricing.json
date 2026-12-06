@@ -1,85 +1,123 @@
 {
   "unit": "USD per 1M tokens",
   "exact": {
+    "claude-fable-5-2": {
+      "provider": "anthropic",
+      "input": 8,
+      "cacheWrite": 10,
+      "cacheWrite1h": 16,
+      "cacheRead": 0.2,
+      "output": 40,
+      "thinking": 40
+    },
+    "claude-haiku-5-5": {
+      "provider": "anthropic",
+      "input": 0.1,
+      "cacheWrite": 0.125,
+      "cacheWrite1h": 0.2,
+      "cacheRead": 0.01,
+      "output": 0.5,
+      "thinking": 0.5
+    },
+    "claude-opus-5": {
+      "provider": "anthropic",
+      "input": 5,
+      "cacheWrite": 6.25,
+      "cacheWrite1h": 10,
+      "cacheRead": 0.5,
+      "output": 25,
+      "thinking": 25
+    },
     "claude-opus-5-5": {
       "provider": "anthropic",
-      "input": 15.0,
-      "cacheWrite": 18.75,
-      "cacheRead": 1.5,
-      "output": 75.0,
-      "thinking": 75.0
+      "input": 4,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2,
+      "output": 20,
+      "thinking": 20
+    },
+    "claude-sonnet-5": {
+      "provider": "anthropic",
+      "input": 2,
+      "cacheWrite": 2.5,
+      "cacheWrite1h": 4,
+      "cacheRead": 0.2,
+      "output": 10,
+      "thinking": 10
     },
     "claude-sonnet-5-5": {
       "provider": "anthropic",
-      "input": 3.0,
-      "cacheWrite": 3.75,
-      "cacheRead": 0.3,
-      "output": 15.0,
-      "thinking": 15.0
+      "input": 2,
+      "cacheWrite": 2.5,
+      "cacheWrite1h": 4,
+      "cacheRead": 0.1,
+      "output": 10,
+      "thinking": 10
     },
     "gemini-4-neon-high": {
       "provider": "google",
-      "input": 2.0,
-      "cacheWrite": 2.0,
+      "input": 2,
+      "cacheWrite": 2,
       "cacheRead": 0.2,
-      "output": 12.0,
-      "thinking": 12.0
+      "output": 12,
+      "thinking": 12
     },
     "gemini-4-neon-medium": {
       "provider": "google",
       "input": 1.25,
       "cacheWrite": 1.25,
       "cacheRead": 0.125,
-      "output": 10.0,
-      "thinking": 10.0
-    },
-    "gpt-5.3-codex": {
-      "provider": "openai",
-      "input": 1.75,
-      "cacheWrite": 1.75,
-      "cacheRead": 0.175,
-      "output": 14.0,
-      "thinking": 14.0
-    },
-    "gpt-5.2-codex": {
-      "provider": "openai",
-      "input": 1.75,
-      "cacheWrite": 1.75,
-      "cacheRead": 0.175,
-      "output": 14.0,
-      "thinking": 14.0
-    },
-    "gpt-5-codex": {
-      "provider": "openai",
-      "input": 1.25,
-      "cacheWrite": 1.25,
-      "cacheRead": 0.125,
-      "output": 10.0,
-      "thinking": 10.0
+      "output": 10,
+      "thinking": 10
     },
     "gpt-5": {
       "provider": "openai",
       "input": 1.25,
       "cacheWrite": 1.25,
       "cacheRead": 0.125,
-      "output": 10.0,
-      "thinking": 10.0
+      "output": 10,
+      "thinking": 10
+    },
+    "gpt-5-codex": {
+      "provider": "openai",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10,
+      "thinking": 10
     },
     "gpt-5-mini": {
       "provider": "openai",
       "input": 0.25,
       "cacheWrite": 0.25,
       "cacheRead": 0.025,
-      "output": 2.0,
-      "thinking": 2.0
+      "output": 2,
+      "thinking": 2
+    },
+    "gpt-5.2-codex": {
+      "provider": "openai",
+      "input": 1.75,
+      "cacheWrite": 1.75,
+      "cacheRead": 0.175,
+      "output": 14,
+      "thinking": 14
+    },
+    "gpt-5.3-codex": {
+      "provider": "openai",
+      "input": 1.75,
+      "cacheWrite": 1.75,
+      "cacheRead": 0.175,
+      "output": 14,
+      "thinking": 14
     },
     "o3": {
       "provider": "openai",
-      "input": 2.0,
-      "cacheWrite": 2.0,
+      "input": 2,
+      "cacheWrite": 2,
       "cacheRead": 0.5,
-      "output": 8.0,
-      "thinking": 8.0
+      "output": 8,
+      "thinking": 8
     },
     "o4-mini": {
       "provider": "openai",
@@ -92,31 +130,62 @@
   },
   "familyTiers": [
     {
+      "prefix": "claude-fable",
+      "provider": "anthropic",
+      "input": 8,
+      "cacheWrite": 10,
+      "cacheWrite1h": 16,
+      "cacheRead": 0.2,
+      "output": 40,
+      "thinking": 40
+    },
+    {
       "prefix": "claude-opus",
       "provider": "anthropic",
-      "input": 15.0,
-      "cacheWrite": 18.75,
-      "cacheRead": 1.5,
-      "output": 75.0,
-      "thinking": 75.0
+      "input": 4,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2,
+      "output": 20,
+      "thinking": 20
     },
     {
       "prefix": "claude-sonnet",
       "provider": "anthropic",
-      "input": 3.0,
-      "cacheWrite": 3.75,
-      "cacheRead": 0.3,
-      "output": 15.0,
-      "thinking": 15.0
+      "input": 2,
+      "cacheWrite": 2.5,
+      "cacheWrite1h": 4,
+      "cacheRead": 0.1,
+      "output": 10,
+      "thinking": 10
     },
     {
       "prefix": "claude-haiku",
       "provider": "anthropic",
-      "input": 0.8,
-      "cacheWrite": 1.0,
-      "cacheRead": 0.08,
-      "output": 4.0,
-      "thinking": 4.0
+      "input": 0.1,
+      "cacheWrite": 0.125,
+      "cacheWrite1h": 0.2,
+      "cacheRead": 0.01,
+      "output": 0.5,
+      "thinking": 0.5
+    },
+    {
+      "prefix": "gemini-4-hydrogen",
+      "provider": "google",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10,
+      "thinking": 10
+    },
+    {
+      "prefix": "gemini-4-carbon",
+      "provider": "google",
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10,
+      "thinking": 10
     },
     {
       "prefix": "gemini-4-neon",
@@ -124,17 +193,17 @@
       "input": 1.25,
       "cacheWrite": 1.25,
       "cacheRead": 0.125,
-      "output": 10.0,
-      "thinking": 10.0
+      "output": 10,
+      "thinking": 10
     },
     {
       "prefix": "gemini-3-pro",
       "provider": "google",
-      "input": 2.0,
-      "cacheWrite": 2.0,
+      "input": 2,
+      "cacheWrite": 2,
       "cacheRead": 0.2,
-      "output": 12.0,
-      "thinking": 12.0
+      "output": 12,
+      "thinking": 12
     },
     {
       "prefix": "gemini-2.5-pro",
@@ -142,8 +211,8 @@
       "input": 1.25,
       "cacheWrite": 1.25,
       "cacheRead": 0.125,
-      "output": 10.0,
-      "thinking": 10.0
+      "output": 10,
+      "thinking": 10
     },
     {
       "prefix": "gemini-2.5-flash",
@@ -160,8 +229,8 @@
       "input": 1.25,
       "cacheWrite": 1.25,
       "cacheRead": 0.125,
-      "output": 10.0,
-      "thinking": 10.0
+      "output": 10,
+      "thinking": 10
     },
     {
       "prefix": "gpt-5",
@@ -169,8 +238,8 @@
       "input": 1.25,
       "cacheWrite": 1.25,
       "cacheRead": 0.125,
-      "output": 10.0,
-      "thinking": 10.0
+      "output": 10,
+      "thinking": 10
     },
     {
       "prefix": "codex",
@@ -178,17 +247,17 @@
       "input": 1.5,
       "cacheWrite": 1.5,
       "cacheRead": 0.15,
-      "output": 12.0,
-      "thinking": 12.0
+      "output": 12,
+      "thinking": 12
     },
     {
       "prefix": "o3",
       "provider": "openai",
-      "input": 2.0,
-      "cacheWrite": 2.0,
+      "input": 2,
+      "cacheWrite": 2,
       "cacheRead": 0.5,
-      "output": 8.0,
-      "thinking": 8.0
+      "output": 8,
+      "thinking": 8
     },
     {
       "prefix": "o4",
@@ -205,16 +274,22 @@
       "input": 2.5,
       "cacheWrite": 2.5,
       "cacheRead": 1.25,
-      "output": 10.0,
-      "thinking": 10.0
+      "output": 10,
+      "thinking": 10
     }
   ],
   "fallback": {
     "provider": "unknown",
-    "input": 3.0,
+    "input": 3,
     "cacheWrite": 3.75,
     "cacheRead": 0.3,
-    "output": 15.0,
-    "thinking": 15.0
-  }
+    "output": 15,
+    "thinking": 15
+  },
+  "notes": [
+    "Anthropic rates are the official public API list prices (Claude API docs, Nov 2026). They reproduce Claude Code logged costUSD to the cent.",
+    "cacheWrite = 5-minute cache write, cacheWrite1h = 1-hour cache write. Where a source does not split them, cacheWrite is used.",
+    "thinking is billed at the output rate. Every parser stores output WITHOUT thinking, so the two never overlap.",
+    "Google and OpenAI rates are published-family estimates (pricingBasis family-tier) unless listed under exact."
+  ]
 }

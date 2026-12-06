@@ -1,19 +1,11 @@
 /* GitHub PR, issue, comment, and check-run metadata scraper via `gh` CLI. */
 import { execFileSync } from 'node:child_process';
 import { countWords, num } from './metrics.mjs';
+import { resolveContributor } from './git.mjs';
 
 function resolveGithubContributor(login, roster) {
-  const l = String(login || '').trim().toLowerCase();
-  if (!l) return { id: 'unknown', name: 'unknown' };
-  for (const person of roster.contributors || []) {
-    if ((person.githubLogins || []).some((gl) => gl.toLowerCase() === l)) {
-      return { id: person.id, name: person.name };
-    }
-    if (person.id.toLowerCase() === l) {
-      return { id: person.id, name: person.name };
-    }
-  }
-  return { id: l, name: login };
+  if (!String(login || '').trim()) return { id: 'unknown', name: 'unknown' };
+  return resolveContributor({ login }, roster);
 }
 
 function ghJson(args, repoRoot) {

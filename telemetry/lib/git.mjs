@@ -4,20 +4,36 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { num } from './metrics.mjs';
 
-export function resolveContributorId(name, email, roster) {
+// GitHub noreply addresses carry the login: "login@users.noreply..." or "123+login@users.noreply...".
+export function loginFromNoreply(email) {
+  const m = String(email || '').trim().toLowerCase().match(/^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/);
+  return m ? m[1] : null;
+}
+
+/**
+ * Resolve a person from any identity clue. Order: email, GitHub login (given or
+ * read from a noreply email), then display name. Unknown people get a slug id.
+ */
+export function resolveContributor({ name = '', email = '', login = '' } = {}, roster) {
   const n = String(name || '').trim().toLowerCase();
   const e = String(email || '').trim().toLowerCase();
+  const l = String(login || loginFromNoreply(e) || '').trim().toLowerCase();
+  const people = roster.contributors || [];
+  const lower = (arr) => (arr || []).map((x) => String(x).toLowerCase());
 
-  for (const person of roster.contributors || []) {
-    if ((person.gitEmails || []).some((ge) => ge.toLowerCase() === e && e)) {
-      return { id: person.id, name: person.name };
-    }
-    if ((person.gitNames || []).some((gn) => gn.toLowerCase() === n && n)) {
-      return { id: person.id, name: person.name };
-    }
-  }
-  const fallbackId = (n || e || 'unknown').replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, '') || 'unknown';
-  return { id: fallbackId, name: name || fallbackId };
+  const byEmail = e && people.find((p) => lower(p.gitEmails).includes(e));
+  if (byEmail) return { id: byEmail.id, name: byEmail.name };
+  const byLogin = l && people.find((p) => lower(p.githubLogins).includes(l) || p.id.toLowerCase() === l);
+  if (byLogin) return { id: byLogin.id, name: byLogin.name };
+  const byName = n && people.find((p) => lower(p.gitNames).includes(n) || p.id.toLowerCase() === n);
+  if (byName) return { id: byName.id, name: byName.name };
+
+  const fallbackId = (l || n || e || 'unknown').replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, '') || 'unknown';
+  return { id: fallbackId, name: name || login || fallbackId };
+}
+
+export function resolveContributorId(name, email, roster) {
+  return resolveContributor({ name, email }, roster);
 }
 
 export function detectLocalContributor(repoRoot, roster) {
