@@ -160,6 +160,7 @@
     init: init,
     create: create,
     makePutdown: makePutdown,
+    isOpen: function () { return !!current; },
     isPhone: function () { return phoneQuery.matches; }
   };
 })();

@@ -104,7 +104,7 @@
 
     var pivot = new T.Group(); // swings about the dial's centre
     pivot.position.set(0, cy, 0.0102);
-    var needle = new T.Mesh(new T.BoxGeometry(0.004, R * DIAL.needle, 0.0012), m.get('label'));
+    var needle = new T.Mesh(new T.BoxGeometry(0.0022, R * DIAL.needle, 0.0012), m.get('label'));
     needle.position.y = R * DIAL.needle / 2;
     needle.raycast = function () {}; // a press goes through it to the face
     var cap = new T.Mesh(new T.CylinderGeometry(0.0045, 0.0045, 0.002, 16), m.get('label'));

@@ -87,6 +87,7 @@
   /* One Object (plus its label) per assignment from assignSpots: built from the Toy/Gadget API when the slot has
    * one (objectapi.js), a placeholder box otherwise. */
   function buildObjects(scene, assignments) {
+    var tags = {}; // slot id -> its label
     var meshes = assignments.map(function (a) {
       var spot = NOEL.desk3d.SPOTS[a.spot];
       var w = spot.footprint[0];
@@ -112,10 +113,13 @@
       var tag = label(a.slot.title, spot, d);
       tag.userData.slotId = a.slot.id; // clicking the label picks its Object (picking.js)
       scene.add(tag);
+      tags[a.slot.id] = tag;
+      mesh.userData.spotName = a.spot;
       return mesh;
     });
     return {
       meshes: meshes,
+      labelOf: function (id) { return tags[id] || null; },
       byId: function (id) {
         for (var i = 0; i < meshes.length; i++) if (meshes[i].userData.slotId === id) return meshes[i];
         return null;

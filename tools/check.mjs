@@ -1019,6 +1019,93 @@ if (!ONLY) {
   await context.close();
 }
 
+/*
+ * Keyboard, search and the clock (phase 2): Tab walks the Objects in layout order and Shift+Tab walks back; Enter
+ * Inspects or picks up the focused one; Escape puts it down and then clears the focus. Ctrl+K and / open the search
+ * panel; Enter on a match opens that Object; Escape closes only the panel. The windowsill clock shows the real time.
+ */
+if (!ONLY) {
+  const where = 'Keyboard and search';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d&test=1');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
+      await page.waitForFunction(() => NOEL.desk3d.keyboard && NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      const kb = () => page.evaluate(() => ({ focused: NOEL.desk3d.keyboard.focused(), ring: NOEL.desk3d.keyboard.ringVisible(), inked: NOEL.desk3d.keyboard.labelInked() }));
+      const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
+
+      // The clock shows the visitor's real time (the hands follow Date within a minute).
+      const clock = await page.evaluate(() => ({ shown: NOEL.desk3d._debug.clock(), h: new Date().getHours() % 12, m: new Date().getMinutes() }));
+      if (!clock.shown) fail(where, 'there is no clock on the desk');
+      else if (clock.shown.h !== clock.h || Math.abs(clock.shown.m - clock.m) > 1) fail(where, `the clock shows ${clock.shown.h}:${clock.shown.m}, the time is ${clock.h}:${clock.m}`);
+
+      // Tab walks the layout order.
+      const order = await page.evaluate(() => NOEL.desk3d.keyboard.order());
+      const spots = await page.evaluate(() => Object.keys(NOEL.desk3d.SPOTS));
+      const bySpot = await page.evaluate(() => NOEL.desk3d._debug.objects().map((o) => [o.id, o.spot]));
+      const expected = bySpot.sort((a, b) => spots.indexOf(a[1]) - spots.indexOf(b[1])).map((o) => o[0]);
+      if (JSON.stringify(order) !== JSON.stringify(expected)) fail(where, `Tab order is ${order.join(', ')}; the layout order is ${expected.join(', ')}`);
+      await page.keyboard.press('Tab');
+      let s = await kb();
+      if (s.focused !== order[0] || !s.ring || !s.inked) fail(where, `the first Tab should focus ${order[0]} with its outline and inked label (${JSON.stringify(s)})`);
+      await page.keyboard.press('Tab');
+      if ((await kb()).focused !== order[1]) fail(where, 'the second Tab did not move to the next Object');
+      await page.keyboard.press('Shift+Tab');
+      if ((await kb()).focused !== order[0]) fail(where, 'Shift+Tab did not go back one Object');
+
+      // Enter Inspects the focused Toy; Escape puts it down and keeps the focus; a second Escape clears it.
+      for (let i = 0; i < order.length && (await kb()).focused !== 'test-toy'; i++) await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await until(() => NOEL.desk3d._debug.inspect().settled);
+      if (!(await insp()).open || (await insp()).id !== 'test-toy') fail(where, 'Enter on the focused test Toy did not Inspect it');
+      await page.keyboard.press('Escape');
+      await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+      if ((await kb()).focused !== 'test-toy') fail(where, 'the focus was lost when the Object was put down');
+      await page.keyboard.press('Escape');
+      if ((await kb()).focused !== null) fail(where, 'Escape with nothing open did not clear the focus');
+
+      // Search: Ctrl+K, type, Enter.
+      const panel = () => page.evaluate(() => ({ open: NOEL.desk3d.search.isOpen(), results: NOEL.desk3d.search.results() }));
+      await page.keyboard.press('Control+k');
+      if (!(await panel()).open) fail(where, 'Ctrl+K did not open the search panel');
+      await page.keyboard.type('baro');
+      const found = await panel();
+      if (JSON.stringify(found.results) !== '["barometer"]') fail(where, `searching "baro" listed ${JSON.stringify(found.results)}`);
+      await page.screenshot({ path: path.join(OUT, 'search-panel.png') });
+      await page.keyboard.press('Escape');
+      s = await panel();
+      if (s.open) fail(where, 'Escape did not close the search panel');
+      if ((await insp()).open) fail(where, 'Escape in the search panel also opened or kept something open');
+      await page.keyboard.press('/');
+      if (!(await panel()).open) fail(where, '/ did not open the search panel');
+      await page.keyboard.type('baro');
+      await page.keyboard.press('Enter');
+      await until(() => NOEL.desk3d._debug.inspect().settled);
+      if ((await insp()).id !== 'barometer' || (await panel()).open) fail(where, 'Enter on the "baro" match did not Inspect the barometer');
+      await page.keyboard.press('Escape');
+      await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+
+      // Search an App: Enter picks it up; Escape puts it down.
+      await page.keyboard.press('Control+k');
+      await page.keyboard.type('polar');
+      await page.keyboard.press('Enter');
+      await until(() => NOEL.isRunning('polar-observatory'));
+      if (!(await page.evaluate(() => NOEL.isRunning('polar-observatory')))) fail(where, 'Enter on "polar" did not pick the Polar Observatory up');
+      await page.keyboard.press('Escape');
+      await until(() => !NOEL.isRunning('polar-observatory'));
+      if (await page.evaluate(() => NOEL.isRunning('polar-observatory'))) fail(where, 'Escape did not put the Polar Observatory down');
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
 await browser.close();
 
 /* ------------------------------------------------------------------ report */
