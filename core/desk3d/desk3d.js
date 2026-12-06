@@ -168,6 +168,8 @@
       running: function () { return !!scene && scene.running(); },
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
       outside: function () { return outside ? outside.debug() : null; },
+      /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
+      tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
       windowRect: function () { return windowRect(scene.camera, { left: 0, top: 0, width: 0, height: 0 }); }, // where the window is now
       labels: function () {
         var texts = [];

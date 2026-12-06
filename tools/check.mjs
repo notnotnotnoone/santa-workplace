@@ -432,11 +432,27 @@ for (const { desk, vp, vi } of RUNS) {
     if (!(drawn.area > 0) || drawn.area > 800000) fail(where, `the Outside buffer is ${drawn.area} px; expected 1..800000`);
     if (!(drawn.sd > 3)) fail(where, `the middle of the Outside is flat (luminance deviation ${drawn.sd}; expected > 3)`);
 
+    // The Outside's framing, for a person to look at: the resting view and the head turned to each side.
+    for (const [name, x] of [['rest', vp.width / 2], ['left', 2], ['right', vp.width - 2]]) {
+      await page.mouse.move(x, vp.height / 2);
+      await sleep(1000);
+      await page.screenshot({ path: path.join(OUT, `outside-${name}-${vp.name}.png`) });
+    }
+    await page.mouse.move(vp.width / 2, vp.height / 2);
+    await sleep(1000);
+
     // The Outside follows the head: pointer to the right edge turns the head right, which looks to a higher azimuth.
     const az0 = await page.evaluate(() => NOEL.desk3d._debug.outside().azimuth);
     await page.mouse.move(vp.width - 2, vp.height / 2);
-    await sleep(1000);
-    const az1 = await page.evaluate(() => NOEL.desk3d._debug.outside().azimuth);
+    // (Wait for the turn to settle: a software-GL frame at the projector's size takes long enough that one second is not.)
+    let az1 = az0;
+    for (let i = 0; i < 16; i++) {
+      await sleep(500);
+      const now = await page.evaluate(() => NOEL.desk3d._debug.outside().azimuth);
+      const settled = i >= 1 && Math.abs(now - az1) < 0.05;
+      az1 = now;
+      if (settled) break;
+    }
     const turned = ((az1 - az0 + 540) % 360) - 180; // wrap-safe
     if (turned < 15 || turned > 35) fail(where, `the Outside turned ${turned.toFixed(1)} degrees with the head at the right edge; expected 15 to 35`);
     // At the head's extremes (the pointer in each corner) the window is at its largest on screen, and the Outside must

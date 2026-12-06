@@ -92,4 +92,4 @@ Real 60fps is tested by hand on a school laptop and the projector, as the parent
 
 ## 8. Out of scope
 
-The Cabin interior (placeholder walls until the style pass), real constellations, star names and trails, changing the window's size or shape, and the lamp opening and roll call (phase 4).
+The Cabin interior (placeholder walls until the style pass), real constellations, star names and trails, changing the window's height or the Seat's framing (the window itself was made about 3x bigger, mostly wider, at Daniel's request during the build: `ROOM.window` in `core/desk3d/room.js`), and the lamp opening and roll call (phase 4).

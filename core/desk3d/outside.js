@@ -22,7 +22,9 @@
     azOffset: 0,                  // degrees added to the Cabin's facing at the Seat's resting view
     altOffset: 6,                 // degrees the resting view looks above the horizon
     margin: 1.05,                 // extra on the buffer over the window's largest on-screen box (measured over the head's range)
-    maxMegapixels: 0.8            // the buffer is scaled down to fit this many million pixels
+    maxMegapixels: 0.8,           // the buffer is scaled down to fit this many million pixels
+    brightness: 1,                // CSS brightness() on the Outside's canvas (projectors crush dark colours)
+    zoom: 1                       // 1 = the world at the desk camera's scale; below 1 the window shows a wider slice of it
   };
 
   /*
@@ -81,6 +83,24 @@
     }
   }
 
+  /*
+   * The palette once the observatory's stylesheet has arrived: the Outside can start before apps/polar-observatory/app.css
+   * is applied (a cold first load), so a missing colour is retried for a few seconds before it counts as a failure.
+   */
+  function whenPalette() {
+    return new Promise(function (resolve, reject) {
+      var tries = 0;
+      (function attempt() {
+        try {
+          resolve(readPalette());
+        } catch (e) {
+          if (++tries > 50) reject(e);
+          else setTimeout(attempt, 100);
+        }
+      })();
+    });
+  }
+
   /* Appends a classic script; resolves true when it ran, false when it failed to load. Skips any already there. */
   function loadScript(src, present) {
     return new Promise(function (resolve) {
@@ -117,6 +137,12 @@
     var stats = { calls: 0, triangles: 0 };
     var cabinHidden = false;
 
+    /* The light and exposure live inside the world's renderer; the Outside's overall brightness is a CSS filter. */
+    function applyBrightness() {
+      canvas.style.filter = OUTSIDE.brightness === 1 ? '' : 'brightness(' + OUTSIDE.brightness + ')';
+    }
+    applyBrightness();
+
     function fallback(why) {
       if (state === 'fallback' || state === 'disposed') return;
       state = 'fallback';
@@ -137,9 +163,12 @@
         if (state !== 'loading') return; // disposed while loading
         if (!ok) throw new Error('could not load world3d.js');
         var font = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() || 'serif';
-        palette = readPalette();
-        NOEL.desk3d.outsideSky.setPalette(palette);
-        world = window.POLAR_OBSERVATORY_WORLD3D.create(THREE, { colours: palette, font: font, layout: {} });
+        return whenPalette().then(function (found) {
+          if (state !== 'loading') return;
+          palette = found;
+          NOEL.desk3d.outsideSky.setPalette(palette);
+          world = window.POLAR_OBSERVATORY_WORLD3D.create(THREE, { colours: palette, font: font, layout: {} });
+        });
       })
       .catch(fallback);
 
@@ -180,8 +209,8 @@
       size.bw = Math.ceil(w * OUTSIDE.margin);
       size.bh = Math.ceil(h * OUTSIDE.margin);
       size.k = Math.min(1, Math.sqrt(OUTSIDE.maxMegapixels * 1e6 / (size.bw * size.bh)));
-      size.W = Math.max(1, Math.round(size.bw * size.k));
-      size.H = Math.max(1, Math.round(size.bh * size.k));
+      size.W = Math.max(1, Math.floor(size.bw * size.k)); // (floor, so rounding never takes the area past the budget)
+      size.H = Math.max(1, Math.floor(size.bh * size.k));
       canvas.width = size.W; // (resizing clears the canvas and resets its 2D context)
       canvas.height = size.H;
       canvas.style.left = '0';
@@ -219,7 +248,7 @@
       crop.y = top * k;
 
       s.r = basis.r; s.u = basis.u; s.f = basis.f;
-      s.S = (innerHeight / 2) / Math.tan(camera.fov * DEG / 2) * k;
+      s.S = (innerHeight / 2) / Math.tan(camera.fov * DEG / 2) * k * OUTSIDE.zoom;
       s.W = size.W; s.H = size.H;
       s.t = clock;
 
@@ -262,6 +291,21 @@
         canvas.classList.remove('is-live');
         if (skyPaused) { skyPaused = false; sky.resume(); }
         state = 'disposed';
+      },
+      /* Debug: merges `patch` into OUTSIDE, drops what was derived from it (the eye, the buffer) and redraws. */
+      tune: function (patch) {
+        Object.keys(patch || {}).forEach(function (key) {
+          if (!(key in OUTSIDE)) throw new Error('OUTSIDE has no ' + key);
+          OUTSIDE[key] = Array.isArray(patch[key]) ? patch[key].slice() : patch[key];
+        });
+        eye = null;
+        size.key = '';
+        applyBrightness();
+        if (state === 'live' && !paused) {
+          var rect = NOEL.desk3d.windowRect(scene.camera, { left: 0, top: 0, width: 0, height: 0 });
+          try { draw(rect, 0); } catch (e) { fallback(e); }
+        }
+        return JSON.parse(JSON.stringify(OUTSIDE));
       },
       debug: function () {
         return {
