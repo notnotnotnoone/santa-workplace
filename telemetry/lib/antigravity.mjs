@@ -4,12 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
-  TOOL_CATEGORIES,
+  bucketKey,
   buildWorkingTurns,
   categorizeTool,
   countWords,
+  emptyCategoryCounts,
   emptyTokenBreakdown,
   extractFilePathsFromTool,
+  finalizeSession,
   isMatchingRepoWorkspace,
   normalizeModel,
   num,
@@ -19,10 +21,17 @@ import {
   toRepoRelPath,
 } from './metrics.mjs';
 
-function emptyCategoryCounts() {
-  const out = {};
-  for (const cat of TOOL_CATEGORIES) out[cat] = 0;
-  return out;
+// Tools that start a new Antigravity agent (messaging/management tools are not spawns).
+const AG_SPAWN_TOOLS = new Set(['invoke_subagent', 'spawn_agent']);
+
+// A USER_INPUT step wraps what the person typed in <USER_REQUEST>; everything else in
+// it (local time, settings changes, open files) is added by the app.
+export function typedWordsFromUserInput(content) {
+  const text = String(content || '');
+  const parts = [...text.matchAll(/<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/gi)].map((m) => m[1]);
+  if (parts.length > 0) return countWords(parts.join(' '));
+  if (/^\s*</.test(text)) return 0; // only app-generated blocks
+  return countWords(text);
 }
 
 function decodeWorkspaceLabel(workspaceUrisJson) {
@@ -78,23 +87,21 @@ print(json.dumps({'summaries': s, 'parents': p}))
   }
 }
 
-function parseAntigravityTranscript(filePath, { sessionId, workspaceLabel, isSubagent, parentSessionId, title = null, agentName = null, pricing, repoMarkers }) {
+export function parseAntigravityTranscript(filePath, { sessionId, workspaceLabel, isSubagent, parentSessionId, title = null, agentName = null, pricing, repoMarkers }) {
   if (!fs.existsSync(filePath)) return null;
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const lines = raw.split(/\r?\n/);
+  const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
 
   const seenSteps = new Set();
   const events = [];
+  const toolEvents = [];
   const humanTimestamps = [];
   let humanWordsTyped = 0;
-
-  const models = {};
+  const steps = []; // planner steps, resolved after the pass (model may be missing)
   const toolCounts = emptyCategoryCounts();
   const toolEventsHourly = {};
-  const fileEdits = {};
   let filesReadCount = 0;
   let commandsRun = 0;
-  let subagentsSpawned = 0;
+  let spawnCalls = 0;
 
   for (const line of lines) {
     if (!line || !line.trim()) continue;
@@ -104,108 +111,87 @@ function parseAntigravityTranscript(filePath, { sessionId, workspaceLabel, isSub
     } catch {
       continue;
     }
-
     const stepKey = obj.step_index !== undefined ? `${obj.step_index}:${obj.type}` : null;
     if (stepKey && seenSteps.has(stepKey)) continue;
     if (stepKey) seenSteps.add(stepKey);
-
     const tsMs = obj.created_at ? Date.parse(obj.created_at) : NaN;
-    const type = obj.type;
 
-    if (type === 'USER_INPUT') {
-      const words = countWords(obj.content);
-      if (words > 0) {
-        humanWordsTyped += words;
-        if (Number.isFinite(tsMs)) humanTimestamps.push(new Date(tsMs).toISOString());
-      }
+    if (obj.type === 'USER_INPUT') {
       if (Number.isFinite(tsMs)) events.push({ tsMs, kind: 'human' });
+      if (!isSubagent) {
+        const words = typedWordsFromUserInput(obj.content);
+        if (words > 0) {
+          humanWordsTyped += words;
+          if (Number.isFinite(tsMs)) humanTimestamps.push(new Date(tsMs).toISOString());
+        }
+      }
       continue;
     }
+    if (obj.type !== 'PLANNER_RESPONSE') continue;
+    if (Number.isFinite(tsMs)) events.push({ tsMs, kind: 'agent' });
 
-    if (type === 'PLANNER_RESPONSE') {
-      if (Number.isFinite(tsMs)) events.push({ tsMs, kind: 'agent' });
-      const model = normalizeModel(obj.model);
-      if (model) {
-        if (!models[model]) {
-          models[model] = {
-            tokens: emptyTokenBreakdown(),
-            costUSD: 0,
-            pricingBasis: 'family-tier',
-          };
-        }
-        models[model].tokens.input += num(obj.input_tokens);
-        models[model].tokens.cacheRead += num(obj.cache_read_tokens);
-        models[model].tokens.output += num(obj.output_tokens);
-        // Antigravity logs raw thinking text rather than thinking_tokens; estimate ~4 chars/token if present
-        if (typeof obj.thinking === 'string' && obj.thinking.length > 0) {
-          models[model].tokens.thinking += Math.ceil(obj.thinking.length / 4);
-        }
-      }
+    const tokens = emptyTokenBreakdown();
+    tokens.input = num(obj.input_tokens); // already excludes cache hits
+    tokens.cacheRead = num(obj.cache_read_tokens);
+    tokens.output = num(obj.output_tokens); // already includes thinking: never add it again
+    const step = { model: normalizeModel(obj.model), tokens, tsMs, tools: [] };
+    steps.push(step);
 
-      if (Array.isArray(obj.tool_calls)) {
-        for (const tc of obj.tool_calls) {
-          if (!tc || !tc.name) continue;
-          const cat = categorizeTool(tc.name, tc.args);
-          toolCounts[cat] = num(toolCounts[cat]) + 1;
-
-          if (cat === 'reading') filesReadCount += 1;
-          if (cat === 'terminal' || cat === 'git') commandsRun += 1;
-          if (cat === 'subagent') subagentsSpawned += 1;
-
-          if (Number.isFinite(tsMs)) {
-            const hourIso = new Date(Math.floor(tsMs / 3_600_000) * 3_600_000).toISOString();
-            if (!toolEventsHourly[hourIso]) toolEventsHourly[hourIso] = emptyCategoryCounts();
-            toolEventsHourly[hourIso][cat] += 1;
-          }
-
-          if (cat === 'editing' && model) {
-            const paths = extractFilePathsFromTool(tc.name, tc.args);
-            for (const p of paths) {
-              const rel = toRepoRelPath(p, repoMarkers);
-              if (!rel) continue;
-              if (!fileEdits[rel]) fileEdits[rel] = {};
-              fileEdits[rel][model] = num(fileEdits[rel][model]) + 1;
-            }
-          }
-        }
+    for (const tc of Array.isArray(obj.tool_calls) ? obj.tool_calls : []) {
+      if (!tc || !tc.name) continue;
+      const cat = categorizeTool(tc.name, tc.args);
+      toolCounts[cat] += 1;
+      if (cat === 'reading') filesReadCount += 1;
+      if (cat === 'terminal' || cat === 'git') commandsRun += 1;
+      if (AG_SPAWN_TOOLS.has(tc.name)) spawnCalls += 1;
+      const editedPaths = cat === 'editing'
+        ? extractFilePathsFromTool(tc.name, tc.args).map((p) => toRepoRelPath(p, repoMarkers)).filter(Boolean)
+        : [];
+      step.tools.push(editedPaths);
+      if (Number.isFinite(tsMs)) {
+        const hourIso = bucketKey(tsMs, 60);
+        if (!toolEventsHourly[hourIso]) toolEventsHourly[hourIso] = emptyCategoryCounts();
+        toolEventsHourly[hourIso][cat] += 1;
+        toolEvents.push({ tsMs, editedPaths });
       }
     }
   }
 
-  for (const [m, entry] of Object.entries(models)) {
-    const priced = priceTokens(m, entry.tokens, pricing);
-    entry.costUSD = priced.costUSD;
-    entry.pricingBasis = priced.pricingBasis;
+  // Many steps carry no model tag. They still burned tokens, so they inherit the last
+  // model seen in this chat (or the first one seen later, or a labelled placeholder).
+  const firstTagged = steps.find((s) => s.model)?.model || null;
+  let current = null;
+  const models = {};
+  const fileEdits = {};
+  const requestBuckets = {};
+  let untaggedSteps = 0;
+  for (const step of steps) {
+    if (step.model) current = step.model;
+    else untaggedSteps += 1;
+    const model = step.model || current || firstTagged || 'antigravity-unspecified';
+    if (!models[model]) models[model] = { tokens: emptyTokenBreakdown() };
+    for (const k of Object.keys(step.tokens)) models[model].tokens[k] += step.tokens[k];
+    for (const paths of step.tools) {
+      for (const rel of paths) {
+        if (!fileEdits[rel]) fileEdits[rel] = {};
+        fileEdits[rel][model] = num(fileEdits[rel][model]) + 1;
+      }
+    }
+    if (Number.isFinite(step.tsMs)) {
+      const k = bucketKey(step.tsMs, 5);
+      const bk = requestBuckets[k] || (requestBuckets[k] = { tokens: 0, costUSD: 0 });
+      bk.tokens += sumTokens(step.tokens);
+      bk.costUSD += priceTokens(model, step.tokens, pricing).costUSD;
+    }
   }
+  for (const [m, entry] of Object.entries(models)) Object.assign(entry, priceTokens(m, entry.tokens, pricing));
 
   const workingTurnsMs = buildWorkingTurns(events);
-  const workingTurns = workingTurnsMs.map(([s, e]) => [new Date(s).toISOString(), new Date(e).toISOString()]);
-  const computeMs = workingTurnsMs.reduce((acc, [s, e]) => acc + (e - s), 0);
-
-  const allTs = events.map((e) => e.tsMs).filter(Number.isFinite);
-  const startIso = allTs.length ? new Date(Math.min(...allTs)).toISOString() : null;
-  const endIso = allTs.length ? new Date(Math.max(...allTs)).toISOString() : null;
-
-  let totalTokens = 0;
-  let totalCostUSD = 0;
-  let primaryModel = null;
-  let primaryModelTokens = -1;
-  for (const [m, entry] of Object.entries(models)) {
-    const t = sumTokens(entry.tokens);
-    totalTokens += t;
-    totalCostUSD += num(entry.costUSD);
-    if (t > primaryModelTokens) {
-      primaryModelTokens = t;
-      primaryModel = m;
-    }
-  }
-
   const toolTotal = Object.values(toolCounts).reduce((a, b) => a + b, 0);
-  if (totalTokens === 0 && toolTotal === 0 && humanWordsTyped === 0 && workingTurns.length === 0) {
-    return null;
-  }
+  const totalTokens = Object.values(models).reduce((a, e) => a + sumTokens(e.tokens), 0);
+  if (totalTokens === 0 && toolTotal === 0 && humanWordsTyped === 0) return null;
 
-  return {
+  const session = finalizeSession({
     id: sessionId,
     source: 'antigravity',
     workspaceLabel,
@@ -214,24 +200,33 @@ function parseAntigravityTranscript(filePath, { sessionId, workspaceLabel, isSub
     subagentType: isSubagent ? sanitizeLabel(agentName) : null,
     isSubagent,
     parentSessionId: isSubagent ? parentSessionId : null,
-    start: startIso,
-    end: endIso,
-    workingTurns,
-    computeHours: num(computeMs / 3_600_000),
-    primaryModel: primaryModel || 'unknown',
+    events,
+    workingTurnsMs,
     models,
-    totalTokens,
-    costUSD: num(totalCostUSD),
     toolCounts,
-    toolTotal,
     toolEventsHourly,
     fileEdits,
     filesReadCount,
     commandsRun,
-    subagentsSpawned: isSubagent ? 0 : subagentsSpawned,
+    spawnCalls,
     humanWordsTyped,
+    pastedWords: 0,
     humanTimestamps,
-  };
+    requestBuckets,
+    toolEvents,
+  });
+  session.untaggedSteps = untaggedSteps;
+  return session;
+}
+
+// Does this chat's log mention the repo folder (e.g. files it read or edited)?
+export function transcriptMentionsRepo(filePath, repoMarkers) {
+  try {
+    const text = fs.readFileSync(filePath, 'utf8').toLowerCase();
+    return repoMarkers.some((m) => text.includes(m.toLowerCase()));
+  } catch {
+    return false;
+  }
 }
 
 export async function discoverAntigravityWorkspaces({
@@ -265,11 +260,28 @@ export async function discoverAntigravityWorkspaces({
     return pid ? resolveWorkspaceUris(pid, depth + 1) : '[]';
   };
 
+  const transcriptOf = (convId) => path.join(agDir, 'brain', convId, '.system_generated', 'logs', 'transcript.jsonl');
+  const rootOf = (convId, depth = 0) => {
+    const pid = parentMap.get(convId);
+    return pid && depth < 10 && byId.has(pid) ? rootOf(pid, depth + 1) : convId;
+  };
+  const contentMatch = new Map(); // root conversation id -> mentions the repo?
+  const mentionsRepo = (rootId) => {
+    if (!contentMatch.has(rootId)) contentMatch.set(rootId, transcriptMentionsRepo(transcriptOf(rootId), repoMarkers));
+    return contentMatch.get(rootId);
+  };
+
   const wsGroups = new Map(); // key -> { label, autoMatched, rows: [] }
   for (const row of summaries) {
     const uris = resolveWorkspaceUris(row.conversation_id);
-    const label = decodeWorkspaceLabel(uris);
-    const autoMatched = isMatchingRepoWorkspace(uris, repoMarkers);
+    let label = decodeWorkspaceLabel(uris);
+    let autoMatched = isMatchingRepoWorkspace(uris, repoMarkers);
+    // Chats opened without a project folder have no workspace; match them by the
+    // repo paths their own log mentions instead.
+    if (!autoMatched && label === 'unknown' && mentionsRepo(rootOf(row.conversation_id))) {
+      label = `${repoMarkers[0]} (found by file paths)`;
+      autoMatched = true;
+    }
     const key = `antigravity:${label}`;
     if (!wsGroups.has(key)) {
       wsGroups.set(key, { key, source: 'antigravity', label, autoMatched, rows: [] });

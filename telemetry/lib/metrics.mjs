@@ -238,7 +238,15 @@ export function extractFilePathsFromTool(toolName, args) {
     obj.notebook_path,
   ].filter((x) => typeof x === 'string' && x.length > 0);
 
-  return candidates;
+  // Antigravity logs each argument value JSON-encoded ("\"/path/file\"").
+  return candidates.map((x) => {
+    if (x.length > 1 && x.startsWith('"') && x.endsWith('"')) {
+      try {
+        return String(JSON.parse(x));
+      } catch {}
+    }
+    return x;
+  });
 }
 
 /**
