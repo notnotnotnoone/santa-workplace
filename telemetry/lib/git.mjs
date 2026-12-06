@@ -76,7 +76,7 @@ function git(repoRoot, args, opts = {}) {
  * namespace, refs/telemetry/*, so they can be read without touching anyone's branches.
  * Returns the refs to walk and whether the fetch worked.
  */
-export function collectHistoryRefs(repoRoot, { fetch = true } = {}) {
+export function collectHistoryRefs(repoRoot, { fetch = true, includePrRefs = true } = {}) {
   let fetched = false;
   if (fetch) {
     try {
@@ -84,11 +84,14 @@ export function collectHistoryRefs(repoRoot, { fetch = true } = {}) {
       fetched = true;
     } catch {}
   }
-  const refs = git(repoRoot, ['for-each-ref', '--format=%(refname)', 'refs/telemetry/pr', 'refs/telemetry/branches', 'refs/remotes/origin'])
+  const known = git(repoRoot, ['for-each-ref', '--format=%(refname)', 'refs/telemetry/pr', 'refs/telemetry/branches', 'refs/remotes/origin'])
     .split(/\r?\n/)
     .filter((r) => r && !/\/gh-pages$/.test(r) && !/\/HEAD$/.test(r));
-  const mainRef = refs.includes('refs/telemetry/branches/main') ? 'refs/telemetry/branches/main' : refs.includes('refs/remotes/origin/main') ? 'refs/remotes/origin/main' : 'HEAD';
-  return { refs: ['HEAD', ...refs], mainRef, fetched };
+  const mainRef = known.includes('refs/telemetry/branches/main') ? 'refs/telemetry/branches/main' : known.includes('refs/remotes/origin/main') ? 'refs/remotes/origin/main' : 'HEAD';
+  // Without the PR list we can't tell which commit on main is a squash copy of which
+  // branch, so walking other refs would count the same work twice. Main only, then.
+  const refs = includePrRefs ? ['HEAD', ...known] : [mainRef];
+  return { refs, mainRef, fetched, mainOnly: !includePrRefs };
 }
 
 /**
@@ -159,7 +162,8 @@ function survivingLineCounts(repoRoot, ref) {
 }
 
 export function scrapeGitHistory(repoRoot, roster, { prs = [], fetch = true } = {}) {
-  const { refs, mainRef, fetched } = collectHistoryRefs(repoRoot, { fetch });
+  const includePrRefs = prs.length > 0;
+  const { refs, mainRef, fetched, mainOnly } = collectHistoryRefs(repoRoot, { fetch, includePrRefs });
   const raw = git(repoRoot, ['log', '--numstat', '--format=@@@%H%x1f%h%x1f%aI%x1f%an%x1f%ae%x1f%P', ...refs]);
   const all = parseLog(raw);
   const selected = selectCommits(all, prs).sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
@@ -220,6 +224,6 @@ export function scrapeGitHistory(repoRoot, roster, { prs = [], fetch = true } = 
     totalLinesDeleted: cumDeleted,
     netSurvivingLines: cumAdded - cumDeleted,
     survivingLines: files.reduce((a, f) => a + f.survivingLines, 0),
-    history: { fetched, refsWalked: refs.length, commitsSeen: all.length, commitsCounted: commits.length, squashCopiesDropped: all.length - selected.length, mainRef },
+    history: { fetched, mainOnly, refsWalked: refs.length, commitsSeen: all.length, commitsCounted: commits.length, squashCopiesDropped: all.length - selected.length, mainRef },
   };
 }

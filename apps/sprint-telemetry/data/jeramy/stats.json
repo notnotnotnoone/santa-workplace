@@ -2,10 +2,10 @@
   "schemaVersion": "1.1.0",
   "contributorId": "jeramy",
   "contributorName": "Jeramy",
-  "exportedAt": "2026-12-06T18:19:38.808Z",
+  "exportedAt": "2026-12-06T19:12:18.997Z",
   "needsRerun": false,
   "rerunReasons": [],
-  "sessionCount": 11,
+  "sessionCount": 14,
   "sessions": [
     {
       "id": "c7085e1e-698a-4a70-86d2-9a10bc24f75b",
@@ -19,7 +19,7 @@
       "includedInParent": false,
       "costIncludesSubagents": true,
       "start": "2026-12-06T17:59:02.198Z",
-      "end": "2026-12-06T18:19:36.907Z",
+      "end": "2026-12-06T19:12:17.948Z",
       "workingTurns": [
         [
           "2026-12-06T17:59:02.198Z",
@@ -35,59 +35,87 @@
         ],
         [
           "2026-12-06T18:05:52.164Z",
-          "2026-12-06T18:19:36.907Z"
+          "2026-12-06T18:26:41.895Z"
+        ],
+        [
+          "2026-12-06T19:06:27.381Z",
+          "2026-12-06T19:06:42.381Z"
+        ],
+        [
+          "2026-12-06T19:06:39.984Z",
+          "2026-12-06T19:06:54.984Z"
+        ],
+        [
+          "2026-12-06T19:06:58.508Z",
+          "2026-12-06T19:12:17.948Z"
         ]
       ],
-      "computeHours": 0.2689125,
+      "computeHours": 0.4840313888888889,
       "primaryModel": "claude-opus-5-5",
       "models": {
         "claude-opus-5-5": {
           "tokens": {
-            "input": 34,
-            "cacheWrite": 0,
-            "cacheWrite1h": 55905,
-            "cacheRead": 1323092,
-            "output": 4412,
-            "thinking": 8438
+            "input": 266,
+            "cacheWrite": 108583,
+            "cacheWrite1h": 309946,
+            "cacheRead": 28300390,
+            "output": 109460,
+            "thinking": 32011
           },
-          "costUSD": 0.9689943999999999,
+          "costUSD": 11.513044999999991,
           "pricingBasis": "logged"
         }
       },
-      "totalTokens": 1391881,
-      "costUSD": 0.9689943999999999,
+      "totalTokens": 28860656,
+      "costUSD": 11.513044999999991,
       "tokenBuckets": {
         "2026-12-06T17:55:00.000Z": {
-          "tokens": 22016,
-          "costUSD": 0.0484591440641576
+          "tokens": 260526,
+          "costUSD": 0.37413659999999976
         },
         "2026-12-06T18:00:00.000Z": {
-          "tokens": 95607,
-          "costUSD": 0.0770475271007644
+          "tokens": 1131355,
+          "costUSD": 0.5948577999999995
         },
         "2026-12-06T18:05:00.000Z": {
-          "tokens": 308294,
-          "costUSD": 0.249509947641964
+          "tokens": 3648162,
+          "costUSD": 1.9263815999999987
         },
         "2026-12-06T18:10:00.000Z": {
-          "tokens": 546117,
-          "costUSD": 0.3304788231758943
+          "tokens": 6462415,
+          "costUSD": 2.5515147999999988
         },
         "2026-12-06T18:15:00.000Z": {
-          "tokens": 419847,
-          "costUSD": 0.26349895801721973
+          "tokens": 4968206,
+          "costUSD": 2.0343859999999987
+        },
+        "2026-12-06T18:20:00.000Z": {
+          "tokens": 1330044,
+          "costUSD": 0.3607305999999998
+        },
+        "2026-12-06T18:25:00.000Z": {
+          "tokens": 2361299,
+          "costUSD": 0.5718841999999997
+        },
+        "2026-12-06T19:05:00.000Z": {
+          "tokens": 4212889,
+          "costUSD": 1.7440739999999988
+        },
+        "2026-12-06T19:10:00.000Z": {
+          "tokens": 4485760,
+          "costUSD": 1.355079399999999
         }
       },
       "toolCounts": {
-        "reading": 3,
-        "editing": 5,
-        "terminal": 45,
-        "browser": 0,
-        "git": 16,
-        "subagent": 0,
-        "other": 9
+        "reading": 5,
+        "editing": 6,
+        "terminal": 64,
+        "browser": 3,
+        "git": 18,
+        "subagent": 1,
+        "other": 11
       },
-      "toolTotal": 78,
+      "toolTotal": 108,
       "toolEventsHourly": {
         "2026-12-06T17:00:00.000Z": {
           "reading": 0,
@@ -99,13 +127,22 @@
           "other": 1
         },
         "2026-12-06T18:00:00.000Z": {
-          "reading": 3,
+          "reading": 4,
           "editing": 5,
-          "terminal": 45,
-          "browser": 0,
+          "terminal": 53,
+          "browser": 3,
           "git": 13,
           "subagent": 0,
           "other": 8
+        },
+        "2026-12-06T19:00:00.000Z": {
+          "reading": 1,
+          "editing": 1,
+          "terminal": 11,
+          "browser": 0,
+          "git": 2,
+          "subagent": 1,
+          "other": 2
         }
       },
       "fileEdits": {
@@ -120,257 +157,182 @@
         },
         "telemetry/migrate-legacy.mjs": {
           "claude-opus-5-5": 1
+        },
+        "telemetry/README.md": {
+          "claude-opus-5-5": 1
         }
       },
-      "filesReadCount": 3,
-      "commandsRun": 61,
-      "spawnCalls": 0,
-      "subagentsSpawned": 0,
+      "filesReadCount": 5,
+      "commandsRun": 82,
+      "spawnCalls": 1,
+      "subagentsSpawned": 1,
       "autonomousRuns": [
         {
           "start": "2026-12-06T18:05:52.164Z",
-          "minutes": 13.745716666666667,
-          "toolCalls": 65,
+          "minutes": 20.82885,
+          "toolCalls": 77,
           "filesEdited": 4
+        },
+        {
+          "start": "2026-12-06T19:06:58.508Z",
+          "minutes": 5.324,
+          "toolCalls": 42,
+          "filesEdited": 1
         },
         {
           "start": "2026-12-06T17:59:02.198Z",
           "minutes": 1.2566666666666666,
           "toolCalls": 5,
           "filesEdited": 0
-        },
-        {
-          "start": "2026-12-06T18:01:56.672Z",
-          "minutes": 0.8823666666666666,
-          "toolCalls": 8,
-          "filesEdited": 0
         }
       ],
-      "humanWordsTyped": 41,
+      "humanWordsTyped": 58,
       "pastedWords": 0,
       "humanTimestamps": [
         "2026-12-06T17:59:02.198Z",
         "2026-12-06T18:00:46.326Z",
         "2026-12-06T18:01:56.672Z",
-        "2026-12-06T18:05:52.164Z"
+        "2026-12-06T18:05:52.164Z",
+        "2026-12-06T19:06:39.984Z",
+        "2026-12-06T19:06:58.508Z"
       ]
     },
     {
-      "id": "ada5640a-e95d-44f7-833d-1060091a4e7f",
+      "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a0ffdc13bcd218515",
       "source": "claude",
       "workspaceLabel": "santa-workplace",
-      "title": "Daniel's GitHub stage live request",
-      "subagentName": null,
-      "subagentType": null,
-      "isSubagent": false,
-      "parentSessionId": null,
+      "title": "Build stand-in decoration preview",
+      "subagentName": "Build stand-in decoration preview",
+      "subagentType": "general-purpose",
+      "isSubagent": true,
+      "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
       "includedInParent": false,
-      "costIncludesSubagents": true,
-      "start": "2026-12-06T17:10:10.907Z",
-      "end": "2026-12-06T18:19:36.374Z",
+      "costIncludesSubagents": false,
+      "start": "2026-12-06T18:11:47.791Z",
+      "end": "2026-12-06T19:12:13.513Z",
       "workingTurns": [
         [
-          "2026-12-06T17:10:10.907Z",
-          "2026-12-06T17:12:56.451Z"
-        ],
-        [
-          "2026-12-06T17:16:24.122Z",
-          "2026-12-06T17:18:31.120Z"
-        ],
-        [
-          "2026-12-06T17:24:17.512Z",
-          "2026-12-06T17:25:19.100Z"
-        ],
-        [
-          "2026-12-06T17:27:46.514Z",
-          "2026-12-06T17:28:01.514Z"
-        ],
-        [
-          "2026-12-06T17:53:17.827Z",
-          "2026-12-06T17:53:34.581Z"
-        ],
-        [
-          "2026-12-06T17:53:59.305Z",
-          "2026-12-06T17:54:14.305Z"
-        ],
-        [
-          "2026-12-06T17:55:13.828Z",
-          "2026-12-06T17:55:28.828Z"
-        ],
-        [
-          "2026-12-06T18:02:35.486Z",
-          "2026-12-06T18:02:50.486Z"
-        ],
-        [
-          "2026-12-06T18:04:36.458Z",
-          "2026-12-06T18:04:51.458Z"
-        ],
-        [
-          "2026-12-06T18:05:05.920Z",
-          "2026-12-06T18:05:20.920Z"
-        ],
-        [
-          "2026-12-06T18:05:19.183Z",
-          "2026-12-06T18:05:34.183Z"
-        ],
-        [
-          "2026-12-06T18:06:27.484Z",
-          "2026-12-06T18:06:42.484Z"
-        ],
-        [
-          "2026-12-06T18:06:47.443Z",
-          "2026-12-06T18:07:02.443Z"
-        ],
-        [
-          "2026-12-06T18:07:19.466Z",
-          "2026-12-06T18:19:36.374Z"
+          "2026-12-06T18:11:47.791Z",
+          "2026-12-06T19:12:13.513Z"
         ]
       ],
-      "computeHours": 0.34522,
+      "computeHours": 1.007145,
       "primaryModel": "claude-opus-5-5",
       "models": {
         "claude-opus-5-5": {
           "tokens": {
-            "input": 66,
-            "cacheWrite": 0,
-            "cacheWrite1h": 99551,
-            "cacheRead": 3565757,
-            "output": 12381,
-            "thinking": 27048
+            "input": 142,
+            "cacheWrite": 1326248,
+            "cacheWrite1h": 0,
+            "cacheRead": 17163852,
+            "output": 360755,
+            "thinking": 0
           },
-          "costUSD": 2.298403399999999,
-          "pricingBasis": "logged"
+          "costUSD": 17.279678399999998,
+          "pricingBasis": "exact"
         }
       },
-      "totalTokens": 3704803,
-      "costUSD": 2.298403399999999,
+      "totalTokens": 18850997,
+      "costUSD": 17.279678399999998,
       "tokenBuckets": {
-        "2026-12-06T17:10:00.000Z": {
-          "tokens": 205254,
-          "costUSD": 0.32461604353468043
-        },
-        "2026-12-06T17:15:00.000Z": {
-          "tokens": 196779,
-          "costUSD": 0.19372937694792106
-        },
-        "2026-12-06T17:25:00.000Z": {
-          "tokens": 177860,
-          "costUSD": 0.12068361323557845
-        },
-        "2026-12-06T17:50:00.000Z": {
-          "tokens": 186208,
-          "costUSD": 0.09022051589483397
-        },
-        "2026-12-06T17:55:00.000Z": {
-          "tokens": 153941,
-          "costUSD": 0.05917467704046361
-        },
-        "2026-12-06T18:00:00.000Z": {
-          "tokens": 77961,
-          "costUSD": 0.028378153309770702
-        },
-        "2026-12-06T18:05:00.000Z": {
-          "tokens": 465947,
-          "costUSD": 0.29407747931555256
-        },
         "2026-12-06T18:10:00.000Z": {
-          "tokens": 1000497,
-          "costUSD": 0.7142299942646458
+          "tokens": 1868379,
+          "costUSD": 1.1932314
         },
         "2026-12-06T18:15:00.000Z": {
-          "tokens": 1240358,
-          "costUSD": 0.473293546456552
+          "tokens": 314969,
+          "costUSD": 0.5055042
+        },
+        "2026-12-06T18:20:00.000Z": {
+          "tokens": 193684,
+          "costUSD": 0.7224534
+        },
+        "2026-12-06T18:25:00.000Z": {
+          "tokens": 1874207,
+          "costUSD": 2.4991098000000003
+        },
+        "2026-12-06T18:30:00.000Z": {
+          "tokens": 1859588,
+          "costUSD": 1.0209092
+        },
+        "2026-12-06T18:35:00.000Z": {
+          "tokens": 2681087,
+          "costUSD": 1.0849396
+        },
+        "2026-12-06T18:40:00.000Z": {
+          "tokens": 4288373,
+          "costUSD": 1.3979456
+        },
+        "2026-12-06T18:45:00.000Z": {
+          "tokens": 353583,
+          "costUSD": 0.16224760000000002
+        },
+        "2026-12-06T18:50:00.000Z": {
+          "tokens": 405089,
+          "costUSD": 1.0918614
+        },
+        "2026-12-06T19:00:00.000Z": {
+          "tokens": 937468,
+          "costUSD": 5.5256854
+        },
+        "2026-12-06T19:05:00.000Z": {
+          "tokens": 3530517,
+          "costUSD": 1.4255074000000003
+        },
+        "2026-12-06T19:10:00.000Z": {
+          "tokens": 544053,
+          "costUSD": 0.6502834000000001
         }
       },
       "toolCounts": {
-        "reading": 4,
-        "editing": 11,
-        "terminal": 19,
-        "browser": 16,
-        "git": 19,
+        "reading": 31,
+        "editing": 25,
+        "terminal": 41,
+        "browser": 0,
+        "git": 1,
         "subagent": 0,
-        "other": 17
+        "other": 1
       },
-      "toolTotal": 86,
+      "toolTotal": 99,
       "toolEventsHourly": {
-        "2026-12-06T17:00:00.000Z": {
-          "reading": 2,
-          "editing": 6,
-          "terminal": 4,
-          "browser": 0,
-          "git": 15,
-          "subagent": 0,
-          "other": 10
-        },
         "2026-12-06T18:00:00.000Z": {
-          "reading": 2,
-          "editing": 5,
-          "terminal": 15,
-          "browser": 16,
-          "git": 4,
+          "reading": 26,
+          "editing": 18,
+          "terminal": 38,
+          "browser": 0,
+          "git": 1,
           "subagent": 0,
-          "other": 7
+          "other": 1
+        },
+        "2026-12-06T19:00:00.000Z": {
+          "reading": 5,
+          "editing": 7,
+          "terminal": 3,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
         }
       },
       "fileEdits": {
-        "apps/sprint-telemetry/stage.js": {
-          "claude-opus-5-5": 1
+        ".superpowers/sdd/2026-12-06-desk-phase-3-decorations/preview/stand-ins.js": {
+          "claude-opus-5-5": 15
         },
-        "apps/sprint-telemetry/stage.css": {
-          "claude-opus-5-5": 1
+        ".superpowers/sdd/2026-12-06-desk-phase-3-decorations/preview/lineup.html": {
+          "claude-opus-5-5": 5
         },
-        "apps/sprint-telemetry/app.js": {
-          "claude-opus-5-5": 1
-        },
-        "apps/sprint-telemetry/remote.js": {
-          "claude-opus-5-5": 1
-        },
-        "apps/sprint-telemetry/remote.css": {
-          "claude-opus-5-5": 1
+        ".superpowers/sdd/2026-12-06-desk-phase-3-decorations/preview/shoot.mjs": {
+          "claude-opus-5-5": 5
         }
       },
-      "filesReadCount": 4,
-      "commandsRun": 38,
+      "filesReadCount": 31,
+      "commandsRun": 42,
       "spawnCalls": 0,
       "subagentsSpawned": 0,
-      "autonomousRuns": [
-        {
-          "start": "2026-12-06T18:07:19.466Z",
-          "minutes": 12.2818,
-          "toolCalls": 48,
-          "filesEdited": 5
-        },
-        {
-          "start": "2026-12-06T17:10:10.907Z",
-          "minutes": 2.7590666666666666,
-          "toolCalls": 16,
-          "filesEdited": 0
-        },
-        {
-          "start": "2026-12-06T17:16:24.122Z",
-          "minutes": 2.116633333333333,
-          "toolCalls": 8,
-          "filesEdited": 0
-        }
-      ],
-      "humanWordsTyped": 144,
+      "autonomousRuns": [],
+      "humanWordsTyped": 0,
       "pastedWords": 0,
-      "humanTimestamps": [
-        "2026-12-06T17:10:10.907Z",
-        "2026-12-06T17:16:24.122Z",
-        "2026-12-06T17:24:17.512Z",
-        "2026-12-06T17:27:46.514Z",
-        "2026-12-06T17:53:17.827Z",
-        "2026-12-06T17:53:59.305Z",
-        "2026-12-06T17:55:13.828Z",
-        "2026-12-06T18:02:35.486Z",
-        "2026-12-06T18:04:36.458Z",
-        "2026-12-06T18:05:05.920Z",
-        "2026-12-06T18:05:19.183Z",
-        "2026-12-06T18:06:27.484Z",
-        "2026-12-06T18:06:47.443Z",
-        "2026-12-06T18:07:19.466Z"
-      ]
+      "humanTimestamps": []
     },
     {
       "id": "7a23a963-7884-47d0-8345-5eecbceb31dd",
@@ -384,31 +346,35 @@
       "includedInParent": false,
       "costIncludesSubagents": false,
       "start": "2026-12-06T16:58:25.175Z",
-      "end": "2026-12-06T18:19:35.263Z",
+      "end": "2026-12-06T19:11:38.978Z",
       "workingTurns": [
         [
           "2026-12-06T16:58:25.175Z",
-          "2026-12-06T18:19:35.263Z"
+          "2026-12-06T18:54:28.765Z"
+        ],
+        [
+          "2026-12-06T18:58:04.918Z",
+          "2026-12-06T19:11:38.978Z"
         ]
       ],
-      "computeHours": 1.3528022222222222,
+      "computeHours": 2.160458333333333,
       "primaryModel": "claude-opus-5-5",
       "models": {
         "claude-opus-5-5": {
           "tokens": {
-            "input": 218,
+            "input": 454,
             "cacheWrite": 0,
-            "cacheWrite1h": 656762,
-            "cacheRead": 46309682,
-            "output": 455510,
+            "cacheWrite1h": 868553,
+            "cacheRead": 140964680,
+            "output": 567482,
             "thinking": 0
           },
-          "costUSD": 23.627104399999997,
+          "costUSD": 46.492816,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 47422172,
-      "costUSD": 23.627104399999997,
+      "totalTokens": 142401169,
+      "costUSD": 46.492816,
       "tokenBuckets": {
         "2026-12-06T16:55:00.000Z": {
           "tokens": 269043,
@@ -477,18 +443,62 @@
         "2026-12-06T18:15:00.000Z": {
           "tokens": 9832978,
           "costUSD": 2.5447072000000004
+        },
+        "2026-12-06T18:20:00.000Z": {
+          "tokens": 9560467,
+          "costUSD": 2.5082868
+        },
+        "2026-12-06T18:25:00.000Z": {
+          "tokens": 9144399,
+          "costUSD": 2.2949382
+        },
+        "2026-12-06T18:30:00.000Z": {
+          "tokens": 4708556,
+          "costUSD": 1.2599668
+        },
+        "2026-12-06T18:35:00.000Z": {
+          "tokens": 1585089,
+          "costUSD": 0.40318220000000005
+        },
+        "2026-12-06T18:40:00.000Z": {
+          "tokens": 8904721,
+          "costUSD": 2.2822443999999997
+        },
+        "2026-12-06T18:45:00.000Z": {
+          "tokens": 27055452,
+          "costUSD": 6.187716400000001
+        },
+        "2026-12-06T18:50:00.000Z": {
+          "tokens": 11344760,
+          "costUSD": 2.5610252000000004
+        },
+        "2026-12-06T18:55:00.000Z": {
+          "tokens": 880778,
+          "costUSD": 0.1889082
+        },
+        "2026-12-06T19:00:00.000Z": {
+          "tokens": 14434596,
+          "costUSD": 3.4891178000000007
+        },
+        "2026-12-06T19:05:00.000Z": {
+          "tokens": 3665936,
+          "costUSD": 0.8378156
+        },
+        "2026-12-06T19:10:00.000Z": {
+          "tokens": 3694243,
+          "costUSD": 0.8525100000000001
         }
       },
       "toolCounts": {
-        "reading": 27,
-        "editing": 111,
-        "terminal": 41,
-        "browser": 0,
-        "git": 14,
-        "subagent": 2,
-        "other": 9
+        "reading": 65,
+        "editing": 161,
+        "terminal": 98,
+        "browser": 9,
+        "git": 16,
+        "subagent": 3,
+        "other": 17
       },
-      "toolTotal": 204,
+      "toolTotal": 369,
       "toolEventsHourly": {
         "2026-12-06T16:00:00.000Z": {
           "reading": 1,
@@ -509,13 +519,22 @@
           "other": 8
         },
         "2026-12-06T18:00:00.000Z": {
-          "reading": 21,
-          "editing": 59,
-          "terminal": 13,
+          "reading": 55,
+          "editing": 102,
+          "terminal": 53,
+          "browser": 9,
+          "git": 1,
+          "subagent": 1,
+          "other": 6
+        },
+        "2026-12-06T19:00:00.000Z": {
+          "reading": 4,
+          "editing": 7,
+          "terminal": 17,
           "browser": 0,
-          "git": 0,
+          "git": 1,
           "subagent": 0,
-          "other": 0
+          "other": 2
         }
       },
       "fileEdits": {
@@ -523,119 +542,288 @@
           "claude-opus-5-5": 1
         },
         "apps/wishlist-globe/geo.js": {
-          "claude-opus-5-5": 13
+          "claude-opus-5-5": 17
         },
         "apps/wishlist-globe/data-places.js": {
           "claude-opus-5-5": 1
         },
         "apps/wishlist-globe/places.js": {
-          "claude-opus-5-5": 13
+          "claude-opus-5-5": 17
         },
         "apps/wishlist-globe/earth.js": {
-          "claude-opus-5-5": 14
+          "claude-opus-5-5": 19
         },
         "apps/wishlist-globe/app.js": {
-          "claude-opus-5-5": 10
+          "claude-opus-5-5": 20
         },
         "apps/wishlist-globe/app.css": {
-          "claude-opus-5-5": 4
+          "claude-opus-5-5": 7
         },
         "apps/wishlist-globe/bloom.js": {
-          "claude-opus-5-5": 9
+          "claude-opus-5-5": 11
         },
         "apps/wishlist-globe/town.js": {
-          "claude-opus-5-5": 31
+          "claude-opus-5-5": 40
+        },
+        ".claude/launch.json": {
+          "claude-opus-5-5": 2
+        },
+        ".check/pr-note-draft.md": {
+          "claude-opus-5-5": 1
         }
       },
-      "filesReadCount": 27,
-      "commandsRun": 55,
-      "spawnCalls": 2,
-      "subagentsSpawned": 2,
+      "filesReadCount": 65,
+      "commandsRun": 114,
+      "spawnCalls": 3,
+      "subagentsSpawned": 3,
       "autonomousRuns": [
         {
           "start": "2026-12-06T16:58:25.175Z",
-          "minutes": 81.16813333333333,
-          "toolCalls": 224,
-          "filesEdited": 9
+          "minutes": 116.05983333333333,
+          "toolCalls": 391,
+          "filesEdited": 11
+        },
+        {
+          "start": "2026-12-06T18:58:04.918Z",
+          "minutes": 13.567666666666666,
+          "toolCalls": 34,
+          "filesEdited": 1
         }
       ],
-      "humanWordsTyped": 29,
+      "humanWordsTyped": 32,
       "pastedWords": 0,
       "humanTimestamps": [
-        "2026-12-06T16:58:25.175Z"
+        "2026-12-06T16:58:25.175Z",
+        "2026-12-06T18:58:04.918Z"
       ]
     },
     {
-      "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a0ffdc13bcd218515",
+      "id": "c7085e1e-698a-4a70-86d2-9a10bc24f75b:sub:agent-a769871f7b9624bc4",
       "source": "claude",
       "workspaceLabel": "santa-workplace",
-      "title": "Build stand-in decoration preview",
-      "subagentName": "Build stand-in decoration preview",
+      "title": "Review telemetry tracker branch",
+      "subagentName": "Review telemetry tracker branch",
       "subagentType": "general-purpose",
       "isSubagent": true,
-      "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
-      "includedInParent": false,
+      "parentSessionId": "c7085e1e-698a-4a70-86d2-9a10bc24f75b",
+      "includedInParent": true,
       "costIncludesSubagents": false,
-      "start": "2026-12-06T18:11:47.791Z",
-      "end": "2026-12-06T18:17:21.670Z",
+      "start": "2026-12-06T19:07:50.499Z",
+      "end": "2026-12-06T19:11:00.444Z",
       "workingTurns": [
         [
-          "2026-12-06T18:11:47.791Z",
-          "2026-12-06T18:17:21.670Z"
+          "2026-12-06T19:07:50.499Z",
+          "2026-12-06T19:11:00.444Z"
         ]
       ],
-      "computeHours": 0.09274416666666667,
+      "computeHours": 0.0527625,
       "primaryModel": "claude-opus-5-5",
       "models": {
         "claude-opus-5-5": {
           "tokens": {
-            "input": 40,
-            "cacheWrite": 120116,
+            "input": 46,
+            "cacheWrite": 108583,
             "cacheWrite1h": 0,
-            "cacheRead": 2028578,
-            "output": 34614,
+            "cacheRead": 2522032,
+            "output": 16440,
             "thinking": 0
           },
-          "costUSD": 1.6987356,
+          "costUSD": 1.3763054,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 2183348,
-      "costUSD": 1.6987356,
-      "tokenBuckets": {
-        "2026-12-06T18:10:00.000Z": {
-          "tokens": 1868379,
-          "costUSD": 1.1932314
-        },
-        "2026-12-06T18:15:00.000Z": {
-          "tokens": 314969,
-          "costUSD": 0.5055042
-        }
-      },
+      "totalTokens": 2647101,
+      "costUSD": 1.3763054,
+      "tokenBuckets": {},
       "toolCounts": {
-        "reading": 5,
+        "reading": 0,
         "editing": 0,
-        "terminal": 16,
+        "terminal": 21,
         "browser": 0,
-        "git": 1,
+        "git": 2,
         "subagent": 0,
-        "other": 0
+        "other": 1
       },
-      "toolTotal": 22,
+      "toolTotal": 24,
       "toolEventsHourly": {
-        "2026-12-06T18:00:00.000Z": {
-          "reading": 5,
+        "2026-12-06T19:00:00.000Z": {
+          "reading": 0,
           "editing": 0,
-          "terminal": 16,
+          "terminal": 21,
           "browser": 0,
-          "git": 1,
+          "git": 2,
           "subagent": 0,
-          "other": 0
+          "other": 1
         }
       },
       "fileEdits": {},
-      "filesReadCount": 5,
-      "commandsRun": 17,
+      "filesReadCount": 0,
+      "commandsRun": 23,
+      "spawnCalls": 0,
+      "subagentsSpawned": 0,
+      "autonomousRuns": [],
+      "humanWordsTyped": 0,
+      "pastedWords": 0,
+      "humanTimestamps": []
+    },
+    {
+      "id": "686f5480-1e90-4737-b89b-473733f8659a",
+      "source": "claude",
+      "workspaceLabel": "santa-workplace",
+      "title": "GitHub Santa workplace issue 40",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "includedInParent": false,
+      "costIncludesSubagents": true,
+      "start": "2026-12-06T19:03:39.443Z",
+      "end": "2026-12-06T19:04:21.273Z",
+      "workingTurns": [
+        [
+          "2026-12-06T19:03:39.443Z",
+          "2026-12-06T19:04:21.273Z"
+        ]
+      ],
+      "computeHours": 0.011619444444444444,
+      "primaryModel": "claude-opus-5-5",
+      "models": {
+        "claude-opus-5-5": {
+          "tokens": {
+            "input": 16,
+            "cacheWrite": 0,
+            "cacheWrite1h": 57734,
+            "cacheRead": 691928,
+            "output": 2181,
+            "thinking": 917
+          },
+          "costUSD": 0.6622816,
+          "pricingBasis": "logged"
+        }
+      },
+      "totalTokens": 752776,
+      "costUSD": 0.6622816,
+      "tokenBuckets": {
+        "2026-12-06T19:00:00.000Z": {
+          "tokens": 752776,
+          "costUSD": 0.6622816
+        }
+      },
+      "toolCounts": {
+        "reading": 0,
+        "editing": 0,
+        "terminal": 0,
+        "browser": 0,
+        "git": 5,
+        "subagent": 0,
+        "other": 3
+      },
+      "toolTotal": 8,
+      "toolEventsHourly": {
+        "2026-12-06T19:00:00.000Z": {
+          "reading": 0,
+          "editing": 0,
+          "terminal": 0,
+          "browser": 0,
+          "git": 5,
+          "subagent": 0,
+          "other": 3
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 0,
+      "commandsRun": 5,
+      "spawnCalls": 0,
+      "subagentsSpawned": 0,
+      "autonomousRuns": [
+        {
+          "start": "2026-12-06T19:03:39.443Z",
+          "minutes": 0.6971666666666667,
+          "toolCalls": 8,
+          "filesEdited": 0
+        }
+      ],
+      "humanWordsTyped": 10,
+      "pastedWords": 0,
+      "humanTimestamps": [
+        "2026-12-06T19:03:39.443Z"
+      ]
+    },
+    {
+      "id": "7a23a963-7884-47d0-8345-5eecbceb31dd:sub:agent-ad154c2c40dcd51b2",
+      "source": "claude",
+      "workspaceLabel": "santa-workplace (worktree: wishlist-globe)",
+      "title": "Review Wishlist Globe rebuild",
+      "subagentName": "Review Wishlist Globe rebuild",
+      "subagentType": "general-purpose",
+      "isSubagent": true,
+      "parentSessionId": "7a23a963-7884-47d0-8345-5eecbceb31dd",
+      "includedInParent": false,
+      "costIncludesSubagents": false,
+      "start": "2026-12-06T18:47:22.868Z",
+      "end": "2026-12-06T18:59:55.804Z",
+      "workingTurns": [
+        [
+          "2026-12-06T18:47:22.868Z",
+          "2026-12-06T18:59:55.804Z"
+        ]
+      ],
+      "computeHours": 0.20914888888888888,
+      "primaryModel": "claude-opus-5-5",
+      "models": {
+        "claude-opus-5-5": {
+          "tokens": {
+            "input": 64,
+            "cacheWrite": 229676,
+            "cacheWrite1h": 0,
+            "cacheRead": 6554205,
+            "output": 75100,
+            "thinking": 0
+          },
+          "costUSD": 3.961477,
+          "pricingBasis": "exact"
+        }
+      },
+      "totalTokens": 6859045,
+      "costUSD": 3.961477,
+      "tokenBuckets": {
+        "2026-12-06T18:45:00.000Z": {
+          "tokens": 1530315,
+          "costUSD": 1.0884892
+        },
+        "2026-12-06T18:50:00.000Z": {
+          "tokens": 2493069,
+          "costUSD": 1.4237216
+        },
+        "2026-12-06T18:55:00.000Z": {
+          "tokens": 2835661,
+          "costUSD": 1.4492661999999998
+        }
+      },
+      "toolCounts": {
+        "reading": 7,
+        "editing": 2,
+        "terminal": 25,
+        "browser": 0,
+        "git": 1,
+        "subagent": 0,
+        "other": 1
+      },
+      "toolTotal": 36,
+      "toolEventsHourly": {
+        "2026-12-06T18:00:00.000Z": {
+          "reading": 7,
+          "editing": 2,
+          "terminal": 25,
+          "browser": 0,
+          "git": 1,
+          "subagent": 0,
+          "other": 1
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 7,
+      "commandsRun": 26,
       "spawnCalls": 0,
       "subagentsSpawned": 0,
       "autonomousRuns": [],
@@ -655,7 +843,7 @@
       "includedInParent": false,
       "costIncludesSubagents": false,
       "start": "2026-12-06T16:54:54.255Z",
-      "end": "2026-12-06T18:11:57.869Z",
+      "end": "2026-12-06T18:48:00.925Z",
       "workingTurns": [
         [
           "2026-12-06T16:54:54.255Z",
@@ -688,26 +876,42 @@
         [
           "2026-12-06T18:08:57.186Z",
           "2026-12-06T18:11:57.869Z"
+        ],
+        [
+          "2026-12-06T18:28:39.943Z",
+          "2026-12-06T18:28:54.943Z"
+        ],
+        [
+          "2026-12-06T18:39:51.868Z",
+          "2026-12-06T18:40:16.769Z"
+        ],
+        [
+          "2026-12-06T18:44:17.010Z",
+          "2026-12-06T18:45:20.401Z"
+        ],
+        [
+          "2026-12-06T18:47:43.660Z",
+          "2026-12-06T18:48:00.925Z"
         ]
       ],
-      "computeHours": 0.47055583333333334,
+      "computeHours": 0.5040438888888888,
       "primaryModel": "claude-opus-5-5",
       "models": {
         "claude-opus-5-5": {
           "tokens": {
-            "input": 168,
+            "input": 210,
             "cacheWrite": 0,
-            "cacheWrite1h": 299961,
-            "cacheRead": 17735844,
-            "output": 147074,
+            "cacheWrite1h": 317386,
+            "cacheRead": 23558065,
+            "output": 157664,
             "thinking": 0
           },
-          "costUSD": 8.889008800000001,
+          "costUSD": 10.404821,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 18183047,
-      "costUSD": 8.889008800000001,
+      "totalTokens": 24033325,
+      "costUSD": 10.404821,
       "tokenBuckets": {
         "2026-12-06T16:55:00.000Z": {
           "tokens": 832672,
@@ -748,18 +952,34 @@
         "2026-12-06T18:10:00.000Z": {
           "tokens": 2473710,
           "costUSD": 0.9189274000000001
+        },
+        "2026-12-06T18:25:00.000Z": {
+          "tokens": 1071785,
+          "costUSD": 0.2368562
+        },
+        "2026-12-06T18:35:00.000Z": {
+          "tokens": 357801,
+          "costUSD": 0.07652840000000001
+        },
+        "2026-12-06T18:40:00.000Z": {
+          "tokens": 1814962,
+          "costUSD": 0.5047364000000001
+        },
+        "2026-12-06T18:45:00.000Z": {
+          "tokens": 2605730,
+          "costUSD": 0.6976912
         }
       },
       "toolCounts": {
-        "reading": 5,
+        "reading": 7,
         "editing": 9,
-        "terminal": 38,
+        "terminal": 42,
         "browser": 0,
         "git": 14,
         "subagent": 4,
-        "other": 27
+        "other": 35
       },
-      "toolTotal": 97,
+      "toolTotal": 111,
       "toolEventsHourly": {
         "2026-12-06T16:00:00.000Z": {
           "reading": 0,
@@ -780,13 +1000,13 @@
           "other": 18
         },
         "2026-12-06T18:00:00.000Z": {
-          "reading": 0,
+          "reading": 2,
           "editing": 0,
-          "terminal": 11,
+          "terminal": 15,
           "browser": 0,
           "git": 0,
           "subagent": 2,
-          "other": 5
+          "other": 13
         }
       },
       "fileEdits": {
@@ -794,8 +1014,8 @@
           "claude-opus-5-5": 2
         }
       },
-      "filesReadCount": 5,
-      "commandsRun": 52,
+      "filesReadCount": 7,
+      "commandsRun": 56,
       "spawnCalls": 4,
       "subagentsSpawned": 4,
       "autonomousRuns": [
@@ -818,7 +1038,7 @@
           "filesEdited": 0
         }
       ],
-      "humanWordsTyped": 255,
+      "humanWordsTyped": 355,
       "pastedWords": 0,
       "humanTimestamps": [
         "2026-12-06T16:54:54.255Z",
@@ -827,7 +1047,266 @@
         "2026-12-06T17:11:37.671Z",
         "2026-12-06T17:15:21.905Z",
         "2026-12-06T17:21:36.007Z",
-        "2026-12-06T18:08:57.186Z"
+        "2026-12-06T18:08:57.186Z",
+        "2026-12-06T18:28:39.943Z",
+        "2026-12-06T18:39:51.868Z",
+        "2026-12-06T18:44:17.010Z",
+        "2026-12-06T18:47:43.660Z"
+      ]
+    },
+    {
+      "id": "ada5640a-e95d-44f7-833d-1060091a4e7f",
+      "source": "claude",
+      "workspaceLabel": "santa-workplace",
+      "title": "Daniel's GitHub stage live request",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "includedInParent": false,
+      "costIncludesSubagents": true,
+      "start": "2026-12-06T17:10:10.907Z",
+      "end": "2026-12-06T18:27:49.273Z",
+      "workingTurns": [
+        [
+          "2026-12-06T17:10:10.907Z",
+          "2026-12-06T17:12:56.451Z"
+        ],
+        [
+          "2026-12-06T17:16:24.122Z",
+          "2026-12-06T17:18:31.120Z"
+        ],
+        [
+          "2026-12-06T17:24:17.512Z",
+          "2026-12-06T17:25:19.100Z"
+        ],
+        [
+          "2026-12-06T17:27:46.514Z",
+          "2026-12-06T17:28:01.514Z"
+        ],
+        [
+          "2026-12-06T17:53:17.827Z",
+          "2026-12-06T17:53:34.581Z"
+        ],
+        [
+          "2026-12-06T17:53:59.305Z",
+          "2026-12-06T17:54:14.305Z"
+        ],
+        [
+          "2026-12-06T17:55:13.828Z",
+          "2026-12-06T17:55:28.828Z"
+        ],
+        [
+          "2026-12-06T18:02:35.486Z",
+          "2026-12-06T18:02:50.486Z"
+        ],
+        [
+          "2026-12-06T18:04:36.458Z",
+          "2026-12-06T18:04:51.458Z"
+        ],
+        [
+          "2026-12-06T18:05:05.920Z",
+          "2026-12-06T18:05:20.920Z"
+        ],
+        [
+          "2026-12-06T18:05:19.183Z",
+          "2026-12-06T18:05:34.183Z"
+        ],
+        [
+          "2026-12-06T18:06:27.484Z",
+          "2026-12-06T18:06:42.484Z"
+        ],
+        [
+          "2026-12-06T18:06:47.443Z",
+          "2026-12-06T18:07:02.443Z"
+        ],
+        [
+          "2026-12-06T18:07:19.466Z",
+          "2026-12-06T18:19:36.374Z"
+        ],
+        [
+          "2026-12-06T18:21:29.388Z",
+          "2026-12-06T18:21:44.388Z"
+        ],
+        [
+          "2026-12-06T18:22:30.599Z",
+          "2026-12-06T18:22:49.262Z"
+        ],
+        [
+          "2026-12-06T18:23:26.963Z",
+          "2026-12-06T18:24:06.500Z"
+        ],
+        [
+          "2026-12-06T18:25:10.489Z",
+          "2026-12-06T18:25:25.489Z"
+        ],
+        [
+          "2026-12-06T18:25:52.948Z",
+          "2026-12-06T18:26:17.988Z"
+        ],
+        [
+          "2026-12-06T18:27:25.774Z",
+          "2026-12-06T18:27:49.273Z"
+        ]
+      ],
+      "computeHours": 0.38320305555555556,
+      "primaryModel": "claude-opus-5-5",
+      "models": {
+        "claude-opus-5-5": {
+          "tokens": {
+            "input": 234,
+            "cacheWrite": 0,
+            "cacheWrite1h": 227674,
+            "cacheRead": 20727476,
+            "output": 59693,
+            "thinking": 50058
+          },
+          "costUSD": 8.162843200000001,
+          "pricingBasis": "logged"
+        }
+      },
+      "totalTokens": 21065135,
+      "costUSD": 8.162843200000001,
+      "tokenBuckets": {
+        "2026-12-06T17:10:00.000Z": {
+          "tokens": 826513,
+          "costUSD": 0.9463162
+        },
+        "2026-12-06T17:15:00.000Z": {
+          "tokens": 792385,
+          "costUSD": 0.5647572000000001
+        },
+        "2026-12-06T17:25:00.000Z": {
+          "tokens": 716202,
+          "costUSD": 0.3518152
+        },
+        "2026-12-06T17:50:00.000Z": {
+          "tokens": 749818,
+          "costUSD": 0.2630096
+        },
+        "2026-12-06T17:55:00.000Z": {
+          "tokens": 619885,
+          "costUSD": 0.17250520000000003
+        },
+        "2026-12-06T18:00:00.000Z": {
+          "tokens": 313930,
+          "costUSD": 0.08272760000000001
+        },
+        "2026-12-06T18:05:00.000Z": {
+          "tokens": 1876266,
+          "costUSD": 0.8572906
+        },
+        "2026-12-06T18:10:00.000Z": {
+          "tokens": 4028783,
+          "costUSD": 2.0821134
+        },
+        "2026-12-06T18:15:00.000Z": {
+          "tokens": 4994652,
+          "costUSD": 1.3797388
+        },
+        "2026-12-06T18:20:00.000Z": {
+          "tokens": 3321998,
+          "costUSD": 0.811471
+        },
+        "2026-12-06T18:25:00.000Z": {
+          "tokens": 2824703,
+          "costUSD": 0.6510984000000001
+        }
+      },
+      "toolCounts": {
+        "reading": 4,
+        "editing": 13,
+        "terminal": 20,
+        "browser": 16,
+        "git": 26,
+        "subagent": 0,
+        "other": 26
+      },
+      "toolTotal": 105,
+      "toolEventsHourly": {
+        "2026-12-06T17:00:00.000Z": {
+          "reading": 2,
+          "editing": 6,
+          "terminal": 4,
+          "browser": 0,
+          "git": 15,
+          "subagent": 0,
+          "other": 10
+        },
+        "2026-12-06T18:00:00.000Z": {
+          "reading": 2,
+          "editing": 7,
+          "terminal": 16,
+          "browser": 16,
+          "git": 11,
+          "subagent": 0,
+          "other": 16
+        }
+      },
+      "fileEdits": {
+        "apps/sprint-telemetry/stage.js": {
+          "claude-opus-5-5": 1
+        },
+        "apps/sprint-telemetry/stage.css": {
+          "claude-opus-5-5": 1
+        },
+        "apps/sprint-telemetry/app.js": {
+          "claude-opus-5-5": 1
+        },
+        "apps/sprint-telemetry/remote.js": {
+          "claude-opus-5-5": 1
+        },
+        "apps/sprint-telemetry/remote.css": {
+          "claude-opus-5-5": 1
+        }
+      },
+      "filesReadCount": 4,
+      "commandsRun": 46,
+      "spawnCalls": 0,
+      "subagentsSpawned": 0,
+      "autonomousRuns": [
+        {
+          "start": "2026-12-06T18:07:19.466Z",
+          "minutes": 12.2818,
+          "toolCalls": 48,
+          "filesEdited": 5
+        },
+        {
+          "start": "2026-12-06T17:10:10.907Z",
+          "minutes": 2.7590666666666666,
+          "toolCalls": 16,
+          "filesEdited": 0
+        },
+        {
+          "start": "2026-12-06T17:16:24.122Z",
+          "minutes": 2.116633333333333,
+          "toolCalls": 8,
+          "filesEdited": 0
+        }
+      ],
+      "humanWordsTyped": 184,
+      "pastedWords": 0,
+      "humanTimestamps": [
+        "2026-12-06T17:10:10.907Z",
+        "2026-12-06T17:16:24.122Z",
+        "2026-12-06T17:24:17.512Z",
+        "2026-12-06T17:27:46.514Z",
+        "2026-12-06T17:53:17.827Z",
+        "2026-12-06T17:53:59.305Z",
+        "2026-12-06T17:55:13.828Z",
+        "2026-12-06T18:02:35.486Z",
+        "2026-12-06T18:04:36.458Z",
+        "2026-12-06T18:05:05.920Z",
+        "2026-12-06T18:05:19.183Z",
+        "2026-12-06T18:06:27.484Z",
+        "2026-12-06T18:06:47.443Z",
+        "2026-12-06T18:07:19.466Z",
+        "2026-12-06T18:21:29.388Z",
+        "2026-12-06T18:22:30.599Z",
+        "2026-12-06T18:23:26.963Z",
+        "2026-12-06T18:25:10.489Z",
+        "2026-12-06T18:25:52.948Z",
+        "2026-12-06T18:27:25.774Z"
       ]
     },
     {

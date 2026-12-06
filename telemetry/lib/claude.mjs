@@ -101,6 +101,9 @@ export function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentS
   let customTitle = null;
   let agentName = null;
   let lastCostState = null;
+  let costStateAtMs = -Infinity;
+  let coveredRequests = new Set();
+  let lastTsMs = -Infinity;
 
   const reqMap = new Map(); // requestId -> { model, tokens, tsMs }
   const events = []; // { tsMs, kind: 'human' | 'agent' }
@@ -128,6 +131,7 @@ export function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentS
     if (obj.sessionId && !isSubagent) sessionId = obj.sessionId;
     const tsMs = obj.timestamp ? Date.parse(obj.timestamp) : NaN;
     const type = obj.type;
+    if (Number.isFinite(tsMs)) lastTsMs = Math.max(lastTsMs, tsMs);
 
     if (type === 'user') {
       const cls = classifyUserLine(obj);
@@ -197,7 +201,13 @@ export function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentS
 
     if (type === 'custom-title' && obj.customTitle) customTitle = obj.customTitle;
     else if (type === 'agent-name' && obj.agentName) agentName = obj.agentName;
-    else if (type === 'cost-state') lastCostState = obj; // cumulative: the last one wins
+    else if (type === 'cost-state') {
+      // Cumulative: the last one wins. Remember which requests it already covers, so
+      // spend logged after it (a session still running) can be added on top.
+      lastCostState = obj;
+      costStateAtMs = lastTsMs;
+      coveredRequests = new Set(reqMap.keys());
+    }
   }
 
   // Per-request rollup (always computed: it carries the real timing).
@@ -238,6 +248,9 @@ export function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentS
         ? { tokens: t, costUSD: loggedCost, pricingBasis: 'logged' }
         : { tokens: t, ...priceTokens(m, t, pricing) };
     }
+    for (const [key, r] of reqMap) {
+      if (!coveredRequests.has(key)) addRequestSpend(models, r, pricing);
+    }
   } else {
     for (const [m, t] of Object.entries(requestModels)) {
       models[m] = { tokens: t, ...priceTokens(m, t, pricing) };
@@ -251,7 +264,7 @@ export function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentS
 
   const title = sanitizeLabel(isSubagent ? subagentMeta?.description || customTitle || agentName : customTitle || agentName);
 
-  return finalizeSession({
+  const session = finalizeSession({
     id: isSubagent ? `${parentSessionId}:sub:${baseId}` : sessionId,
     source: 'claude',
     workspaceLabel,
@@ -277,15 +290,39 @@ export function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentS
     requestBuckets,
     toolEvents,
   });
+  Object.defineProperty(session, '_requests', { value: [...reqMap.values()], enumerable: false });
+  Object.defineProperty(session, '_costStateAtMs', { value: logged ? costStateAtMs : null, enumerable: false });
+  return session;
+}
+
+/** Add one request's tokens and list-price cost to a session's per-model totals. */
+function addRequestSpend(models, r, pricing) {
+  const entry = models[r.model] || (models[r.model] = { tokens: emptyTokenBreakdown(), costUSD: 0, pricingBasis: 'exact' });
+  addTokenBreakdowns(entry.tokens, r.tokens);
+  entry.costUSD = num(entry.costUSD) + priceTokens(r.model, r.tokens, pricing).costUSD;
 }
 
 /**
  * Finish a parent + its subagents: decide what counts, then build the parent's
  * time buckets and autonomous runs from everyone's real timing.
  */
-export function linkClaudeFamily(parent, children) {
+export function linkClaudeFamily(parent, children, pricing) {
   if (parent.costIncludesSubagents) {
-    for (const ch of children) ch.includedInParent = true;
+    // Helper requests made after the parent's last cost-state aren't in it yet.
+    let added = false;
+    for (const ch of children) {
+      ch.includedInParent = true;
+      for (const r of ch._requests || []) {
+        if (Number.isFinite(r.tsMs) && r.tsMs > parent._costStateAtMs) {
+          addRequestSpend(parent.models, r, pricing);
+          added = true;
+        }
+      }
+    }
+    if (added) {
+      parent.totalTokens = Object.values(parent.models).reduce((a, e) => a + sumTokens(e.tokens), 0);
+      parent.costUSD = Object.values(parent.models).reduce((a, e) => a + num(e.costUSD), 0);
+    }
     // Real timing from parent + subagent requests, scaled to the logged totals.
     const merged = {};
     for (const s of [parent, ...children]) {
@@ -340,7 +377,7 @@ export function discoverClaudeWorkspaces({ pricing, repoMarkers = ['santa-workpl
             if (sub) children.push(sub);
           }
         }
-        if (parent) sessions.push(...linkClaudeFamily(parent, children));
+        if (parent) sessions.push(...linkClaudeFamily(parent, children, pricing));
         else sessions.push(...children);
       }
       return sessions;

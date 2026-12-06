@@ -3,6 +3,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+
+// macOS ships python3 only; Windows usually has python.
+function runPython(py, dbPath) {
+  let lastErr;
+  for (const bin of ['python3', 'python']) {
+    try {
+      return execFileSync(bin, ['-c', py, dbPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
 import {
   TOOL_CATEGORIES,
   buildWorkingTurns,
@@ -95,7 +108,7 @@ con.row_factory = sqlite3.Row
 rows = [dict(r) for r in con.execute("""${sql}""")]
 print(json.dumps(rows))
 `;
-    const out = execFileSync('python', ['-c', py, dbPath], { encoding: 'utf8' });
+    const out = runPython(py, dbPath);
     return JSON.parse(out || '[]');
   }
 }

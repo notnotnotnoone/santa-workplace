@@ -3,6 +3,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+
+// macOS ships python3 only; Windows usually has python.
+function runPython(py, dbPath) {
+  let lastErr;
+  for (const bin of ['python3', 'python']) {
+    try {
+      return execFileSync(bin, ['-c', py, dbPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
 import {
   bucketKey,
   buildWorkingTurns,
@@ -50,11 +63,11 @@ function decodeWorkspaceLabel(workspaceUrisJson) {
   }
 }
 
-function readAntigravityDbRows(dbPath) {
-  // Primary: Node 22 built-in node:sqlite strictly read-only
+async function readAntigravityDbRows(dbPath) {
+  // Primary: Node 22 built-in node:sqlite strictly read-only. Awaited inside the try so a
+  // Node that still hides node:sqlite behind a flag falls through to Python instead of crashing.
   try {
-    // Dynamic import avoids top-level failure on older Node if fallback is needed
-    return import('node:sqlite').then(({ DatabaseSync }) => {
+    return await import('node:sqlite').then(({ DatabaseSync }) => {
       const db = new DatabaseSync(dbPath, { readOnly: true });
       try {
         const summaries = db
@@ -82,8 +95,8 @@ s = [dict(r) for r in con.execute('SELECT conversation_id, title, agent_name, wo
 p = [dict(r) for r in con.execute('SELECT conversation_id, parent_id FROM conversation_parents')]
 print(json.dumps({'summaries': s, 'parents': p}))
 `;
-    const out = execFileSync('python', ['-c', py, dbPath], { encoding: 'utf8' });
-    return Promise.resolve(JSON.parse(out));
+    const out = runPython(py, dbPath);
+    return JSON.parse(out);
   }
 }
 

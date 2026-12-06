@@ -41,7 +41,7 @@ test('logged parent: cost-state is the truth, subagent is kept but not counted a
   const sf = write('agent-abc.jsonl', subRows);
   const parent = parseClaudeJsonl(pf, { ...opts, isSubagent: false, parentSessionId: null });
   const sub = parseClaudeJsonl(sf, { ...opts, isSubagent: true, parentSessionId: parent.id });
-  linkClaudeFamily(parent, [sub]);
+  linkClaudeFamily(parent, [sub], pricing);
   assert.equal(parent.costUSD, 2.5, 'last cumulative cost-state wins');
   assert.deepEqual(parent.models['claude-opus-5-5'].tokens, { input: 50, cacheWrite: 100, cacheWrite1h: 200, cacheRead: 9000, output: 600, thinking: 300 });
   assert.equal(sub.includedInParent, true);
@@ -56,7 +56,7 @@ test('unlogged parent: parent and subagent are both counted from their requests'
   const sf = write('agent-def.jsonl', subRows);
   const parent = parseClaudeJsonl(pf, { ...opts, isSubagent: false, parentSessionId: null });
   const sub = parseClaudeJsonl(sf, { ...opts, isSubagent: true, parentSessionId: parent.id });
-  linkClaudeFamily(parent, [sub]);
+  linkClaudeFamily(parent, [sub], pricing);
   assert.equal(sub.includedInParent, false);
   assert.equal(parent.totalTokens, 3 * 1110);
   assert.equal(parent.models['claude-opus-5-5'].pricingBasis, 'exact');
@@ -78,4 +78,19 @@ test('tool time stays inside one working turn; spawn and edits are counted', () 
   assert.equal(parent.spawnCalls, 1);
   assert.deepEqual(parent.autonomousRuns[0], { start: at(0), minutes: 7, toolCalls: 2, filesEdited: 1 });
   assert.equal(JSON.stringify(parent).includes('_events'), false, 'working data never written');
+});
+
+test('spend after the last cost-state (a live session) is added on top, never dropped', () => {
+  const rows = [...parentRows.slice(0, 2), costState(2.5, 900, 300), ...parentRows.slice(2)];
+  const parent = parseClaudeJsonl(write('P5.jsonl', rows), { ...opts, isSubagent: false, parentSessionId: null });
+  const late = parseClaudeJsonl(write('agent-late.jsonl', [
+    { type: 'user', timestamp: at(20), message: { role: 'user', content: 'late helper task' } },
+    { type: 'assistant', timestamp: at(21), requestId: 'late1', message: { model: 'claude-opus-5-5', usage, content: [] } },
+  ]), { ...opts, isSubagent: true, parentSessionId: parent.id });
+  linkClaudeFamily(parent, [late], pricing);
+  // cost-state (2.5) + parent requests r2, r3 + late helper request, each 1110 tokens at list price
+  const perRequest = (10 * 4 + 1000 * 0.2 + 100 * 20) / 1e6;
+  assert.ok(Math.abs(parent.costUSD - (2.5 + 3 * perRequest)) < 1e-9, `got ${parent.costUSD}`);
+  assert.equal(parent.totalTokens, 50 + 300 + 9000 + 900 + 3 * 1110);
+  assert.equal(late.includedInParent, true);
 });

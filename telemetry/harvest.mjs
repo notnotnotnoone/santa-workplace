@@ -431,6 +431,12 @@ async function main() {
     }
 
     const finalSessions = sortedSessions.filter((s) => sessIncluded.get(`${s.source}:${s.id}`));
+    // A helper whose parent was left out no longer has a parent total to live in:
+    // count its own (per-request) spend instead of dropping it.
+    const keptIds = new Set(finalSessions.map((s) => `${s.source}:${s.id}`));
+    for (const s of finalSessions) {
+      if (s.includedInParent && !keptIds.has(`${s.source}:${s.parentSessionId}`)) s.includedInParent = false;
+    }
 
     // Save local preferences (gitignored)
     const nextPrefs = {

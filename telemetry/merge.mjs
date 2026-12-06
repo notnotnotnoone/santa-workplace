@@ -423,7 +423,7 @@ function printSummary(payload) {
   const { scale, engine, highlights: h, meta } = payload;
   section('Merge Summary');
   console.log(`  Tokens:    ${fmtCompact(scale.totalTokens)} · ${fmtUSD(scale.equivalentCostUSD)} equivalent API value · ${scale.totalAgentComputeHours.toFixed(1)} agent hours`);
-  console.log(`  Commits:   ${fmtInt(h.linesForged.commits)} real commits (${meta.history.squashCopiesDropped} squash copies dropped${meta.history.fetched ? '' : ', GitHub fetch FAILED: local history only'})`);
+  console.log(`  Commits:   ${fmtInt(h.linesForged.commits)} real commits (${meta.history.squashCopiesDropped} squash copies dropped${meta.history.mainOnly ? '; NO GitHub PR list, so main only: run with gh logged in for the full history' : meta.history.fetched ? '' : '; fetch failed, local refs only'})`);
   console.log(`  Lines:     ${fmtInt(h.linesForged.gross)} written · ${fmtInt(h.linesForged.surviving)} on main today · rewrite ratio ${h.linesForged.rewriteRatio.toFixed(2)}×`);
   console.log(`  Engine:    ${fmtInt(engine.totalActions)} tool actions · ${fmtInt(engine.subagentsSpawned)} helper agents · peak ${scale.peakSimultaneousAgents} at once`);
   console.log(`  Wow:       ${h.harryPotter.seriesRead.toFixed(0)}× Harry Potter read · ${h.readingYears.value.toFixed(1)} reading-years · peak hour ${fmtCompact(h.peak60MinBurn.tokens)} tokens` +
