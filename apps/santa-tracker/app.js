@@ -380,8 +380,11 @@
       if (!legs[index]) return { point: stops[index], index };
       const elapsed = time - stops[index].minute;
       const legMinutes = stops[index + 1].minute - stops[index].minute;
-      const dwell = Math.min(5, legMinutes * 0.26);
-      const fraction = (elapsed - dwell) / (legMinutes - dwell);
+      const departure = Math.min(5, legMinutes * 0.26);
+      const departureDistance = departure / legMinutes * 0.16;
+      const fraction = elapsed < departure
+        ? departureDistance * (elapsed / departure)
+        : departureDistance + (1 - departureDistance) * (elapsed - departure) / (legMinutes - departure);
       return { point: legs[index].pointAt(clamp(fraction, 0, 1)), index };
     }
 
@@ -535,7 +538,7 @@
       return maxGapFill * Math.hypot(round ? dx : Math.min(dx, 360 * scale() - dx), dy);
     }
 
-    function placeModels(point, index, budget) {
+    function placeModels(point, index, budget, lift) {
       const { models, key } = globe;
       const { forward, up, side, current, previous, transform } = tempOrientation;
       current.set(...sphereVector(point.lat, point.lon));
@@ -557,7 +560,8 @@
       up.crossVectors(side, forward).normalize();
       transform.makeBasis(forward, up, side);
       models.team.quaternion.setFromRotationMatrix(transform);
-      models.team.position.copy(current).multiplyScalar(1.027);
+      models.team.position.copy(current).multiplyScalar(1.027)
+        .addScaledVector(previous.set(...axes.north), lift / radius());
       const pixelsPerUnit = radius() * globe.teamExtent;
       const teamScale = Math.min(0.035 * sleighScale / Math.pow(view.zoom, 0.28), budget / pixelsPerUnit);
       models.team.visible = teamScale * pixelsPerUnit >= detailedMarkerMin;
@@ -568,13 +572,14 @@
       key.position.set(...axes.front).multiplyScalar(5).addScaledVector(up.set(...axes.north), 3).addScaledVector(side.set(...axes.east), -3);
     }
 
-    function drawGlobe(sun, point, index, budget) {
+    function drawGlobe(sun, point, index, budget, lift, animationStep) {
       paint.clearRect(0, 0, view.width, view.height);
       const previous = globe.last;
       if (previous && Math.abs(wrap(previous.lon - view.lon)) < 0.025 && Math.abs(previous.lat - view.lat) < 0.025
         && previous.zoom === view.zoom && Math.abs(wrap(previous.sun - sun.lon)) < 0.05
         && Math.abs(previous.minute - minute) < 0.02 && previous.centerY === globeCenterY()
-        && previous.leg === index && Math.abs(previous.budget - budget) < 0.25) return;
+        && previous.leg === index && Math.abs(previous.budget - budget) < 0.25
+        && previous.animationStep === animationStep) return;
       const { renderer, camera, scene, uniforms } = globe;
       if (view.zoom >= 1.7 && !globe.detailed) {
         globe.detailed = true;
@@ -602,9 +607,9 @@
       camera.updateProjectionMatrix();
       uniforms.facing.value.set(...axes.front);
       uniforms.sunlight.value.set(...sphereVector(sun.decl * degrees, sun.lon));
-      placeModels(point, index, budget);
+      placeModels(point, index, budget, lift);
       renderer.render(scene, camera);
-      globe.last = { lon: view.lon, lat: view.lat, zoom: view.zoom, sun: sun.lon, minute, centerY: globeCenterY(), leg: index, budget };
+      globe.last = { lon: view.lon, lat: view.lat, zoom: view.zoom, sun: sun.lon, minute, centerY: globeCenterY(), leg: index, budget, animationStep };
     }
 
     function drawBase() {
@@ -762,8 +767,9 @@
       paint.fillRect(2.2, -15.7, 0.65, 0.48);
     }
 
-    function drawBeacon(point, time, budget) {
+    function drawBeacon(point, time, budget, lift) {
       const marker = project(point, hasGlobe() ? 1.018 : 1);
+      marker.y -= lift;
       if (!visible(marker, 52)) return;
       const ahead = flightAt(clamp(minute + 0.6, 0, duration)).point;
       const behind = flightAt(clamp(minute - 0.6, 0, duration)).point;
@@ -904,7 +910,10 @@
       const sun = sunAt(cycleStart + minute * minuteMs);
       if (round) axes = globeAxes(view.lat, view.lon);
       const budget = markerBudget(index);
-      if (round) drawGlobe(sun, point, index, budget);
+      const moving = viewingLive && !reduced;
+      const lift = moving ? Math.sin(time * 0.0031) * Math.min(3.5, budget * 0.065) : 0;
+      const animationStep = moving && budget >= detailedMarkerMin ? Math.floor(time / 80) : -1;
+      if (round) drawGlobe(sun, point, index, budget, lift, animationStep);
       else {
         drawBase();
         drawNight(sun);
@@ -915,7 +924,7 @@
       drawLabels(sun, index);
       drawSnow(time);
       drawHouse();
-      drawBeacon(point, time, budget);
+      drawBeacon(point, time, budget, lift);
       drawArrival(time);
     }
 
