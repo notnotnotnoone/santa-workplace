@@ -29,5 +29,6 @@ NOEL.defineSlots([
   { id: 'polar-observatory', title: 'Polar Observatory', owner: 'jeramy', kind: 'app', object: 'telescope', size: [1040, 680], blurb: "Santa's view of the December night sky, with Polaris overhead.", mobile: true },
   { id: 'sprint-telemetry', title: 'Workshop Telemetry', owner: 'daniel', kind: 'app', object: 'ticker', size: [1120, 720], blurb: 'The hackathon sprint unrolled into five live telemetry exhibits.', mobile: true },
   { id: 'santa-tracker', title: 'Santa Tracker', owner: 'kherion', kind: 'app', object: 'atlas', blurb: "Follow Santa's Christmas Eve flight across an illuminated atlas.", mobile: false },
-  { id: 'wishlist-globe', title: 'Wishlist Globe', owner: 'gretsky', kind: 'app', object: 'book', size: [1080, 700], blurb: "Spin the dotted globe of Earth, open kids' wishlists, and grant them to the North Pole.", mobile: false }
+  { id: 'wishlist-globe', title: 'Wishlist Globe', owner: 'gretsky', kind: 'app', object: 'book', size: [1080, 700], blurb: "Spin the dotted globe of Earth, open kids' wishlists, and grant them to the North Pole.", mobile: false },
+  { id: 'polar-expedition', title: 'Polar Expedition', owner: 'jeramy', kind: 'app', object: 'ship-in-a-bottle', size: [1080, 680], blurb: "Sail Santa's Arctic ship under the aurora and spot North Pole creatures and landmarks.", mobile: true }
 ]);
