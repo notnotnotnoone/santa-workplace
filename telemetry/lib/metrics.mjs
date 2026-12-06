@@ -16,29 +16,49 @@ export function num(v, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+/*
+ * Token breakdown convention (every source parser follows it):
+ *   input        uncached input
+ *   cacheWrite   5-minute cache writes (or unsplit cache writes)
+ *   cacheWrite1h 1-hour cache writes
+ *   cacheRead    cache hits
+ *   output       visible output, WITHOUT thinking
+ *   thinking     thinking / reasoning output
+ * The six classes never overlap, so sumTokens never double counts.
+ */
+export const TOKEN_CLASSES = ['input', 'cacheWrite', 'cacheWrite1h', 'cacheRead', 'output', 'thinking'];
+
 export function emptyTokenBreakdown() {
-  return { input: 0, cacheWrite: 0, cacheRead: 0, output: 0, thinking: 0 };
+  return { input: 0, cacheWrite: 0, cacheWrite1h: 0, cacheRead: 0, output: 0, thinking: 0 };
 }
 
 export function sumTokens(tb) {
   if (!tb) return 0;
-  return num(tb.input) + num(tb.cacheWrite) + num(tb.cacheRead) + num(tb.output) + num(tb.thinking);
+  return TOKEN_CLASSES.reduce((acc, k) => acc + num(tb[k]), 0);
 }
 
 export function addTokenBreakdowns(target, src) {
   if (!src) return target;
-  target.input += num(src.input);
-  target.cacheWrite += num(src.cacheWrite);
-  target.cacheRead += num(src.cacheRead);
-  target.output += num(src.output);
-  target.thinking += num(src.thinking);
+  for (const k of TOKEN_CLASSES) target[k] = num(target[k]) + num(src[k]);
   return target;
 }
 
+export function scaleTokenBreakdown(tb, factor) {
+  const out = emptyTokenBreakdown();
+  for (const k of TOKEN_CLASSES) out[k] = num(tb?.[k]) * num(factor);
+  return out;
+}
+
+// Effort/tier suffixes some tools append to a model id (e.g. Antigravity's
+// "claude-sonnet-5-5-medium"). Claude ids are priced per model, not per effort,
+// so the suffix is dropped for them. Gemini ids keep theirs (it names the tier).
+const EFFORT_SUFFIX = /-(?:tiered-)?(?:minimal|low|medium|high|xhigh|max)$/i;
+
 export function normalizeModel(modelName) {
   if (!modelName || typeof modelName !== 'string') return null;
-  const trimmed = modelName.trim();
+  let trimmed = modelName.trim();
   if (!trimmed || trimmed === '<synthetic>' || trimmed === 'unknown') return null;
+  if (/^claude-/i.test(trimmed)) trimmed = trimmed.replace(EFFORT_SUFFIX, '');
   return trimmed;
 }
 
@@ -71,9 +91,11 @@ export function resolveRate(modelName, pricing) {
 
 export function priceTokens(modelName, tokens, pricing) {
   const { rate, basis } = resolveRate(modelName, pricing);
+  const rate1h = rate.cacheWrite1h ?? rate.cacheWrite;
   const cost =
     (num(tokens.input) * num(rate.input) +
       num(tokens.cacheWrite) * num(rate.cacheWrite) +
+      num(tokens.cacheWrite1h) * num(rate1h) +
       num(tokens.cacheRead) * num(rate.cacheRead) +
       num(tokens.output) * num(rate.output) +
       num(tokens.thinking) * num(rate.thinking)) /
@@ -216,7 +238,15 @@ export function extractFilePathsFromTool(toolName, args) {
     obj.notebook_path,
   ].filter((x) => typeof x === 'string' && x.length > 0);
 
-  return candidates;
+  // Antigravity logs each argument value JSON-encoded ("\"/path/file\"").
+  return candidates.map((x) => {
+    if (x.length > 1 && x.startsWith('"') && x.endsWith('"')) {
+      try {
+        return String(JSON.parse(x));
+      } catch {}
+    }
+    return x;
+  });
 }
 
 /**
@@ -403,4 +433,110 @@ export function sanitizeLabel(text, maxLen = 100) {
     cleaned = cleaned.slice(0, maxLen - 1).trimEnd() + '…';
   }
   return cleaned;
+}
+
+export function emptyCategoryCounts() {
+  const out = {};
+  for (const cat of TOOL_CATEGORIES) out[cat] = 0;
+  return out;
+}
+
+/** ISO start of the `minutes`-wide UTC bucket that contains tsMs. */
+export function bucketKey(tsMs, minutes) {
+  const w = minutes * 60_000;
+  return new Date(Math.floor(tsMs / w) * w).toISOString();
+}
+
+/**
+ * Hands-off runs: each real human prompt starts a run that lasts until the next one.
+ * `minutes` counts only active agent time inside the run (gaps over 10 minutes, such as
+ * waiting for a reply, are not counted). Returns the top 3 runs by active minutes.
+ */
+export function buildAutonomousRuns(events, toolEvents = [], maxGapMs = 10 * 60 * 1000) {
+  const sorted = (events || []).filter((e) => Number.isFinite(e.tsMs)).sort((a, b) => a.tsMs - b.tsMs);
+  const starts = sorted.filter((e) => e.kind === 'human').map((e) => e.tsMs);
+  const runs = [];
+  for (let i = 0; i < starts.length; i++) {
+    const from = starts[i];
+    const to = i + 1 < starts.length ? starts[i + 1] : Infinity;
+    let last = from;
+    let activeMs = 0;
+    for (const e of sorted) {
+      if (e.tsMs <= from || e.tsMs >= to || e.kind !== 'agent') continue;
+      const gap = e.tsMs - last;
+      if (gap <= maxGapMs) activeMs += gap;
+      last = e.tsMs;
+    }
+    if (activeMs <= 0) continue;
+    const inRun = toolEvents.filter((t) => t.tsMs > from && t.tsMs < to);
+    const files = new Set(inRun.flatMap((t) => t.editedPaths || []));
+    runs.push({
+      start: new Date(from).toISOString(),
+      minutes: num(activeMs / 60_000),
+      toolCalls: inRun.length,
+      filesEdited: files.size,
+    });
+  }
+  return runs.sort((a, b) => b.minutes - a.minutes).slice(0, 3);
+}
+
+/**
+ * Build the exported session shape from a parser's raw results. Working data that
+ * must never be written to disk (`_events`, `_toolEvents`, `_requestBuckets`) is kept
+ * as non-enumerable properties, so JSON.stringify drops it automatically.
+ */
+export function finalizeSession(r) {
+  const workingTurns = r.workingTurnsMs.map(([s, e]) => [new Date(s).toISOString(), new Date(e).toISOString()]);
+  const computeMs = r.workingTurnsMs.reduce((acc, [s, e]) => acc + (e - s), 0);
+  const allTs = r.events.map((e) => e.tsMs).filter(Number.isFinite);
+  let totalTokens = 0;
+  let costUSD = 0;
+  let primaryModel = null;
+  let best = -1;
+  for (const [m, entry] of Object.entries(r.models)) {
+    const t = sumTokens(entry.tokens);
+    totalTokens += t;
+    costUSD += num(entry.costUSD);
+    if (t > best) {
+      best = t;
+      primaryModel = m;
+    }
+  }
+  const session = {
+    id: r.id,
+    source: r.source,
+    workspaceLabel: r.workspaceLabel,
+    title: r.title ?? null,
+    subagentName: r.subagentName ?? null,
+    subagentType: r.subagentType ?? null,
+    isSubagent: Boolean(r.isSubagent),
+    parentSessionId: r.parentSessionId ?? null,
+    includedInParent: Boolean(r.includedInParent),
+    costIncludesSubagents: Boolean(r.costIncludesSubagents),
+    start: allTs.length ? new Date(Math.min(...allTs)).toISOString() : null,
+    end: allTs.length ? new Date(Math.max(...allTs)).toISOString() : null,
+    workingTurns,
+    computeHours: num(computeMs / 3_600_000),
+    primaryModel: primaryModel || 'unknown',
+    models: r.models,
+    totalTokens,
+    costUSD: num(costUSD),
+    tokenBuckets: r.requestBuckets || {},
+    toolCounts: r.toolCounts,
+    toolTotal: Object.values(r.toolCounts).reduce((a, b) => a + b, 0),
+    toolEventsHourly: r.toolEventsHourly,
+    fileEdits: r.fileEdits,
+    filesReadCount: r.filesReadCount,
+    commandsRun: r.commandsRun,
+    spawnCalls: r.isSubagent ? 0 : num(r.spawnCalls),
+    subagentsSpawned: r.isSubagent ? 0 : num(r.spawnCalls),
+    autonomousRuns: r.isSubagent ? [] : buildAutonomousRuns(r.events, r.toolEvents),
+    humanWordsTyped: r.isSubagent ? 0 : num(r.humanWordsTyped),
+    pastedWords: r.isSubagent ? 0 : num(r.pastedWords),
+    humanTimestamps: r.isSubagent ? [] : r.humanTimestamps || [],
+  };
+  Object.defineProperty(session, '_events', { value: r.events, enumerable: false });
+  Object.defineProperty(session, '_toolEvents', { value: r.toolEvents || [], enumerable: false });
+  Object.defineProperty(session, '_requestBuckets', { value: r.requestBuckets || {}, enumerable: false });
+  return session;
 }

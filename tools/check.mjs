@@ -235,11 +235,11 @@ const VIEWPORTS = [
 ];
 const DESKS = [{ name: 'classic', query: '' }, { name: '3d', query: '?desk=3d' }];
 /*
- * The Outside's budget at the frozen ladder level (software WebGL): measured 2026-12-05 at 68 draw calls and 191 814
- * triangles (rising to about 75 and 193 000 as the world's actors appear), times 1.25 and rounded up.
+ * The Outside's budget at the frozen ladder level (software WebGL): measured 2026-12-06 after the Polar Observatory
+ * wildlife expansion (#27) at 134 draw calls and 211 834 triangles, times 1.25 and rounded up.
  */
-const OUTSIDE_BUDGET_CALLS = 85;
-const OUTSIDE_BUDGET_TRIANGLES = 240000;
+const OUTSIDE_BUDGET_CALLS = 170;
+const OUTSIDE_BUDGET_TRIANGLES = 265000;
 /* A roster that fills every App and Toy Spot on the 3D desk (8 Apps, 4 Toys, 2 Gadgets), to check the full layout. */
 const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
@@ -701,14 +701,15 @@ for (const { desk, vp, vi } of RUNS) {
       const ax = arrow.x + arrow.width / 2;
       const ay = arrow.y + arrow.height / 2;
       await page.mouse.move(ax, ay);
+      const fBefore = await page.evaluate(() => NOEL.desk3d._debug.frames());
       await page.mouse.click(ax, ay);
-      await sleep(600);
+      // Motion is timed by frames (software WebGL at projector size can take seconds per frame), so wait on frames rather than a short sleep.
+      await page.waitForFunction((f) => NOEL.desk3d._debug.frames() >= f + 2, fBefore, { timeout: 30000 }).catch(() => {});
       const held = await page.evaluate(() => NOEL.desk3d._debug.headYaw());
       if (Math.abs(held) > 3) fail(`3d desk @ ${vp.name}`, `the head swung ${held.toFixed(1)}° after Put down; it should hold the centre until the pointer moves`);
       await page.mouse.move(ax + 100, ay);
-      await sleep(800);
-      const followed = await page.evaluate(() => NOEL.desk3d._debug.headYaw());
-      if (Math.abs(followed - held) < 1) fail(`3d desk @ ${vp.name}`, 'head-follow did not resume after the pointer moved 100 px');
+      const resumed = await page.waitForFunction((h) => Math.abs(NOEL.desk3d._debug.headYaw() - h) >= 1, held, { timeout: 30000 }).then(() => true, () => false);
+      if (!resumed) fail(`3d desk @ ${vp.name}`, 'head-follow did not resume after the pointer moved 100 px');
     }
   }
 
@@ -731,8 +732,8 @@ for (const { desk, vp, vi } of RUNS) {
       NOEL.desk3d._debug.disposeOutside();
       NOEL.desk3d._debug.disposeOutside();
       const f0 = NOEL.desk3d._debug.frames();
-      // (software WebGL at the projector's size can take a while over a frame once the Sky's aurora is back)
-      for (let i = 0; i < 30 && NOEL.desk3d._debug.frames() <= f0; i++) await wait(100);
+      // (software WebGL at the projector's size can take several seconds over a frame once the Sky's aurora is back)
+      for (let i = 0; i < 300 && NOEL.desk3d._debug.frames() <= f0; i++) await wait(100);
       return {
         state: NOEL.desk3d._debug.outside().state,
         canvas: !!document.querySelector('.desk__outside'),

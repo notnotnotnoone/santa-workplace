@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node --no-warnings harvest.mjs",
     "harvest": "node --no-warnings harvest.mjs",
-    "merge": "node --no-warnings merge.mjs"
+    "merge": "node --no-warnings merge.mjs",
+    "test": "node --test test/*.test.mjs"
   }
 }
