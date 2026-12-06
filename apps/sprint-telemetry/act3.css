@@ -1,1 +1,757 @@
-/* apps/sprint-telemetry/act3.css: placeholder, filled in by its build task. */
+/*
+ * apps/sprint-telemetry/act3.css
+ * Act III, "Through The Agent's Eyes". The stage is the agent's field of view: a viewfinder in the corners, a
+ * stopwatch and the HUMAN TOUCHES counter on top, a big shutter word at the bottom, and paper sheets in between.
+ *
+ * Everything inside .stx3-board is laid out on a 1280 x 800 artboard in units of --u (set by act3.js to
+ * min(width / 1280, height / 800) px), so the act holds at any size and aspect. The HUD sits in the real corners.
+ * At 1280 x 800 (--u = 1px) no stage text is under 28px. Colours come from the palette in app.css only.
+ */
+
+.app-sprint-telemetry .stx3 {
+  --u: 1px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--stx-ink);
+}
+
+/* ------------------------------------------------------------------ the coral flash (under the sheets) */
+
+.app-sprint-telemetry .stx3-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 45%, var(--stx-coral) 0%, var(--stx-coral-soft) 70%);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ viewfinder corners */
+
+.app-sprint-telemetry .stx3-frame {
+  position: absolute;
+  inset: calc(var(--u) * 14);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.app-sprint-telemetry .stx3-corner {
+  position: absolute;
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 40);
+  fill: none;
+  stroke: var(--stx-graphite);
+  stroke-width: 2.5;
+  stroke-linecap: square;
+}
+
+.app-sprint-telemetry .stx3-corner.is-tl { top: 0; left: 0; }
+.app-sprint-telemetry .stx3-corner.is-tr { top: 0; right: 0; transform: rotate(90deg); }
+.app-sprint-telemetry .stx3-corner.is-br { right: 0; bottom: 0; transform: rotate(180deg); }
+.app-sprint-telemetry .stx3-corner.is-bl { bottom: 0; left: 0; transform: rotate(270deg); }
+
+/* ------------------------------------------------------------------ HUD */
+
+.app-sprint-telemetry .stx3-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.app-sprint-telemetry .stx3-clock {
+  position: absolute;
+  top: calc(var(--u) * 30);
+  left: calc(var(--u) * 46 + 40px); /* clear of the 3D desk's put-down button in the top-left corner */
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  font-family: var(--stx-mono);
+  font-size: calc(var(--u) * 44);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-sprint-telemetry .stx3-paused {
+  display: none;
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 30);
+  fill: var(--stx-ink);
+}
+
+.app-sprint-telemetry .stx3.is-paused .stx3-paused {
+  display: block;
+}
+
+.app-sprint-telemetry .stx3.is-paused .stx3-clock-t {
+  opacity: 0.4;
+}
+
+.app-sprint-telemetry .stx3-touch {
+  position: absolute;
+  top: calc(var(--u) * 36);
+  right: calc(var(--u) * 46);
+  font-family: var(--stx-sans);
+  font-size: calc(var(--u) * 28);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-sprint-telemetry .stx3-touch b {
+  display: inline-block;
+  min-width: 0.7em;
+  font-size: calc(var(--u) * 40);
+  font-weight: 800;
+  text-align: center;
+  vertical-align: -0.12em;
+}
+
+/* The beat track: one hairline, six ticks, a dot riding the sequence. */
+.app-sprint-telemetry .stx3-track {
+  position: absolute;
+  top: calc(var(--u) * 52);
+  left: calc(50% - var(--u) * 170);
+  width: calc(var(--u) * 340);
+  height: calc(var(--u) * 2);
+  background: var(--stx-graphite-faint);
+}
+
+.app-sprint-telemetry .stx3-track i {
+  position: absolute;
+  top: calc(var(--u) * -5);
+  width: calc(var(--u) * 2);
+  height: calc(var(--u) * 12);
+  background: var(--stx-graphite);
+}
+
+.app-sprint-telemetry .stx3-track b {
+  position: absolute;
+  top: calc(var(--u) * -6);
+  left: 0;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  margin-left: calc(var(--u) * -7);
+  border-radius: 50%;
+  background: var(--stx-ink);
+}
+
+/* ------------------------------------------------------------------ the board (1280 x 800 artboard) */
+
+.app-sprint-telemetry .stx3-board {
+  position: absolute;
+  left: calc(50% - var(--u) * 640);
+  top: calc(50% - var(--u) * 400);
+  z-index: 1;
+  width: calc(var(--u) * 1280);
+  height: calc(var(--u) * 800);
+}
+
+.app-sprint-telemetry .stx3-eye {
+  position: absolute;
+  left: calc(var(--u) * 120);
+  top: calc(var(--u) * 104);
+  width: calc(var(--u) * 1040);
+  height: calc(var(--u) * 560);
+  will-change: transform;
+}
+
+.app-sprint-telemetry .stx3-vision,
+.app-sprint-telemetry .stx3-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.app-sprint-telemetry .stx3-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+}
+
+/* Paper: every sheet the agent looks at. */
+.app-sprint-telemetry .stx3-paper,
+.app-sprint-telemetry .stx3-card,
+.app-sprint-telemetry .stx3-sheet,
+.app-sprint-telemetry .stx3-browser {
+  background: var(--stx-cream);
+  border: calc(var(--u) * 1.5) solid var(--stx-ink);
+  border-radius: calc(var(--u) * 6);
+  box-shadow: 0 calc(var(--u) * 22) calc(var(--u) * 44) calc(var(--u) * -20) var(--stx-shadow);
+}
+
+/* Typed lines: the caret sits after the line once it is typed. */
+.app-sprint-telemetry .stx3-line {
+  position: relative;
+  white-space: pre-wrap;
+}
+
+.app-sprint-telemetry .stx3-type {
+  display: inline;
+}
+
+.app-sprint-telemetry .stx3-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.12em;
+  vertical-align: -0.18em;
+  background: var(--stx-ink);
+  opacity: 0;
+  animation: stx3-blink 0.9s steps(1, end) infinite;
+}
+
+.app-sprint-telemetry .stx3.is-reduced .stx3-caret,
+.app-sprint-telemetry .stx3.is-reduced .stx3-rev-scan {
+  animation: none;
+}
+
+@keyframes stx3-blink {
+  0% { visibility: visible; }
+  50% { visibility: hidden; }
+}
+
+/* ------------------------------------------------------------------ 1. task */
+
+.app-sprint-telemetry .stx3-card {
+  position: relative;
+  width: calc(var(--u) * 880);
+  padding: calc(var(--u) * 54) calc(var(--u) * 60) calc(var(--u) * 50);
+  background: var(--stx-cream-deep);
+}
+
+.app-sprint-telemetry .stx3-pin {
+  position: absolute;
+  top: calc(var(--u) * -20);
+  left: calc(50% - var(--u) * 20);
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 40);
+  fill: var(--stx-ink);
+}
+
+.app-sprint-telemetry .stx3-pin .stx3-pin-hi {
+  fill: var(--stx-cream);
+}
+
+.app-sprint-telemetry .stx3-card-text {
+  margin: 0;
+  font-family: var(--stx-serif);
+  font-size: calc(var(--u) * 48);
+  line-height: 1.16;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+.app-sprint-telemetry .stx3-cmds {
+  width: calc(var(--u) * 880);
+  margin-top: calc(var(--u) * 34);
+  padding-left: calc(var(--u) * 8);
+  font-family: var(--stx-mono);
+  font-size: calc(var(--u) * 28);
+  line-height: 1.55;
+  color: var(--stx-ink-soft);
+}
+
+/* ------------------------------------------------------------------ 2. read */
+
+.app-sprint-telemetry .stx3-sheets {
+  position: relative;
+  width: calc(var(--u) * 600);
+  height: calc(var(--u) * 380);
+}
+
+.app-sprint-telemetry .stx3-sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: calc(var(--u) * 36) calc(var(--u) * 44);
+}
+
+.app-sprint-telemetry .stx3-sheet-name {
+  font-family: var(--stx-mono);
+  font-size: calc(var(--u) * 30);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.app-sprint-telemetry .stx3-bars {
+  position: relative;
+  margin-top: calc(var(--u) * 30);
+}
+
+.app-sprint-telemetry .stx3-bars i {
+  display: block;
+  height: calc(var(--u) * 11);
+  margin: calc(var(--u) * 17) 0;
+  border-radius: calc(var(--u) * 6);
+  background: var(--stx-graphite-faint);
+}
+
+/* The scan bar: a hairline with a soft wake above it, swept top to bottom. */
+.app-sprint-telemetry .stx3-scan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.app-sprint-telemetry .stx3-scan i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * -70);
+  height: calc(var(--u) * 70);
+  border-bottom: calc(var(--u) * 3) solid var(--stx-ink);
+  background: linear-gradient(to bottom, transparent, var(--stx-rule));
+}
+
+/* ------------------------------------------------------------------ 3. write */
+
+.app-sprint-telemetry .stx3-code,
+.app-sprint-telemetry .stx3-term {
+  width: calc(var(--u) * 980);
+  padding: calc(var(--u) * 38) calc(var(--u) * 52) calc(var(--u) * 44);
+  font-family: var(--stx-mono);
+}
+
+.app-sprint-telemetry .stx3-code-head {
+  margin-bottom: calc(var(--u) * 22);
+  padding-bottom: calc(var(--u) * 16);
+  border-bottom: calc(var(--u) * 1.5) solid var(--stx-rule);
+  font-size: calc(var(--u) * 28);
+  color: var(--stx-graphite);
+}
+
+.app-sprint-telemetry .stx3-code .stx3-line {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------------ 4. fail */
+
+.app-sprint-telemetry .stx3-term .stx3-line {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.62;
+}
+
+.app-sprint-telemetry .stx3-term .is-cmd {
+  color: var(--stx-ink-soft);
+}
+
+.app-sprint-telemetry .stx3-term .is-err {
+  color: var(--stx-coral);
+  font-weight: 600;
+}
+
+.app-sprint-telemetry .stx3-term .is-err .stx3-caret {
+  background: var(--stx-coral);
+}
+
+.app-sprint-telemetry .stx3-term .is-hero {
+  margin-bottom: calc(var(--u) * 74);
+}
+
+.app-sprint-telemetry .stx3-term .stx3-dim {
+  color: var(--stx-graphite);
+}
+
+.app-sprint-telemetry .stx3-term .is-ok,
+.app-sprint-telemetry .stx3-term .is-pass {
+  color: var(--stx-emerald);
+  font-weight: 600;
+}
+
+.app-sprint-telemetry .stx3-check,
+.app-sprint-telemetry .stx3-send,
+.app-sprint-telemetry .stx3-eyeicon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.4em;
+  vertical-align: -0.14em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The red-marker circle on the cause, and its hand-written note (Caveat, from vendor/caveat). */
+.app-sprint-telemetry .stx3-mark {
+  position: relative;
+  display: inline-block;
+}
+
+.app-sprint-telemetry .stx3-ring {
+  position: absolute;
+  left: -24%;
+  top: -22%;
+  width: 150%;
+  height: 150%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--stx-coral);
+  stroke-width: 6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+/* pathLength="1" on both paths: dash 1 + offset 1 hides the stroke, offset 0 has it fully drawn. */
+.app-sprint-telemetry .stx3-ring path,
+.app-sprint-telemetry .stx3-arrow path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.app-sprint-telemetry .stx3-note {
+  position: absolute;
+  top: 112%;
+  left: 58%;
+  display: flex;
+  align-items: flex-end;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.app-sprint-telemetry .stx3-arrow {
+  width: calc(var(--u) * 72);
+  height: calc(var(--u) * 46);
+  overflow: visible;
+  fill: none;
+  stroke: var(--stx-coral);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-sprint-telemetry .stx3-note-text {
+  display: inline-block;
+  margin: 0 0 calc(var(--u) * -12) calc(var(--u) * 6);
+  font-family: 'Caveat', var(--stx-serif);
+  font-size: calc(var(--u) * 50);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--stx-coral);
+  transform: rotate(-4deg);
+}
+
+/* ------------------------------------------------------------------ 5. look */
+
+.app-sprint-telemetry .stx3-browser {
+  width: calc(var(--u) * 840);
+  overflow: hidden;
+}
+
+.app-sprint-telemetry .stx3-chrome {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  height: calc(var(--u) * 54);
+  padding: 0 calc(var(--u) * 18);
+  border-bottom: calc(var(--u) * 1.5) solid var(--stx-ink);
+  background: var(--stx-cream-deep);
+  font-size: calc(var(--u) * 28);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-sprint-telemetry .stx3-chrome-name {
+  font-family: var(--stx-sans);
+  font-weight: 650;
+}
+
+.app-sprint-telemetry .stx3-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 4);
+  background: var(--stx-cream);
+  font-family: var(--stx-mono);
+  color: var(--stx-ink-soft);
+  text-overflow: ellipsis;
+}
+
+.app-sprint-telemetry .stx3-viewport {
+  position: relative;
+  height: calc(var(--u) * 396);
+  overflow: hidden;
+}
+
+.app-sprint-telemetry .stx3-shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+  -webkit-user-drag: none;
+}
+
+.app-sprint-telemetry .stx3-reticle {
+  position: absolute;
+  pointer-events: none;
+}
+
+.app-sprint-telemetry .stx3-reticle .stx3-corner {
+  width: calc(var(--u) * 34);
+  height: calc(var(--u) * 34);
+  stroke: var(--stx-cream);
+  stroke-width: 3;
+}
+
+.app-sprint-telemetry .stx3-cross {
+  position: absolute;
+  left: calc(50% - var(--u) * 12);
+  top: calc(50% - var(--u) * 12);
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+  background:
+    linear-gradient(var(--stx-cream), var(--stx-cream)) 50% 0 / calc(var(--u) * 2) 100% no-repeat,
+    linear-gradient(var(--stx-cream), var(--stx-cream)) 0 50% / 100% calc(var(--u) * 2) no-repeat;
+}
+
+.app-sprint-telemetry .stx3-ok {
+  position: absolute;
+  right: calc(var(--u) * 22);
+  bottom: calc(var(--u) * 22);
+  padding: calc(var(--u) * 10) calc(var(--u) * 18);
+  border: calc(var(--u) * 3) solid var(--stx-emerald);
+  border-radius: calc(var(--u) * 4);
+  background: var(--stx-cream);
+  font-family: var(--stx-sans);
+  font-size: calc(var(--u) * 30);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--stx-emerald);
+}
+
+.app-sprint-telemetry .stx3-shots {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: calc(var(--u) * 56);
+  row-gap: calc(var(--u) * 6);
+  margin-top: calc(var(--u) * 22);
+  font-family: var(--stx-mono);
+  font-size: calc(var(--u) * 28);
+  line-height: 1.3;
+  color: var(--stx-ink-soft);
+}
+
+.app-sprint-telemetry .stx3-shotname {
+  white-space: nowrap;
+}
+
+.app-sprint-telemetry .stx3-shotname .stx3-check {
+  margin: 0 0 0 0.35em;
+  color: var(--stx-emerald);
+}
+
+/* ------------------------------------------------------------------ 6. review */
+
+.app-sprint-telemetry .stx3-s-review {
+  gap: calc(var(--u) * 28);
+}
+
+.app-sprint-telemetry .stx3-split {
+  position: relative;
+  width: calc(var(--u) * 980);
+  height: calc(var(--u) * 290);
+}
+
+.app-sprint-telemetry .stx3-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 48.5%;
+  display: flex;
+}
+
+.app-sprint-telemetry .stx3-panel .stx3-paper {
+  width: 100%;
+  padding: calc(var(--u) * 32) calc(var(--u) * 34);
+}
+
+.app-sprint-telemetry .stx3-p-agent {
+  left: 0;
+}
+
+.app-sprint-telemetry .stx3-p-agent .is-send {
+  font-family: var(--stx-serif);
+  font-size: calc(var(--u) * 42);
+  line-height: 1.18;
+}
+
+.app-sprint-telemetry .stx3-p-agent .stx3-send {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.02em;
+  stroke-width: 2.4;
+}
+
+.app-sprint-telemetry .stx3-p-rev {
+  right: 0;
+}
+
+.app-sprint-telemetry .stx3-p-rev .stx3-paper {
+  border-style: dashed;
+}
+
+.app-sprint-telemetry .stx3-rev-head {
+  font-family: var(--stx-sans);
+  font-size: calc(var(--u) * 28);
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.app-sprint-telemetry .stx3-rev-bars {
+  overflow: hidden;
+  margin-top: calc(var(--u) * 12);
+}
+
+.app-sprint-telemetry .stx3-rev-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--u) * 54);
+  border-bottom: calc(var(--u) * 3) solid var(--stx-ink);
+  background: linear-gradient(to bottom, transparent, var(--stx-rule));
+  animation: stx3-scan 1.6s cubic-bezier(0.77, 0, 0.175, 1) infinite alternate;
+}
+
+@keyframes stx3-scan {
+  from { transform: translateY(-80%); }
+  to { transform: translateY(300%); }
+}
+
+/* The agent's own final check, under the split: the command, then PASS on the same row. */
+.app-sprint-telemetry .stx3-final .is-cmd,
+.app-sprint-telemetry .stx3-final .is-pass {
+  flex: none;
+  white-space: nowrap;
+}
+
+.app-sprint-telemetry .stx3-final {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 28);
+  padding: calc(var(--u) * 26) calc(var(--u) * 40);
+}
+
+.app-sprint-telemetry .stx3-final .stx3-caret {
+  display: none;
+}
+
+.app-sprint-telemetry .stx3-final .is-pass {
+  font-family: var(--stx-sans);
+  font-size: calc(var(--u) * 42);
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+/* ALL CHECKS PASSED: the emerald stamp over the split view. */
+.app-sprint-telemetry .stx3-pass {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * 300);
+  translate: -50% -50%;
+  padding: calc(var(--u) * 22) calc(var(--u) * 44) calc(var(--u) * 20);
+  border: calc(var(--u) * 4) solid var(--stx-emerald);
+  border-radius: calc(var(--u) * 8);
+  background: var(--stx-cream);
+  box-shadow: 0 0 0 calc(var(--u) * 10) var(--stx-emerald-soft);
+  font-family: var(--stx-sans);
+  font-size: calc(var(--u) * 84);
+  font-weight: 850;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--stx-emerald);
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ the shutter word */
+
+.app-sprint-telemetry .stx3-shutter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 676);
+  height: calc(var(--u) * 104);
+}
+
+.app-sprint-telemetry .stx3-word {
+  position: absolute;
+  inset: 0;
+  font-family: var(--stx-sans);
+  font-size: calc(var(--u) * 92);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  line-height: calc(var(--u) * 104);
+  text-align: center;
+  color: var(--stx-ink);
+}
+
+.app-sprint-telemetry .stx3-word:last-child {
+  color: var(--stx-emerald);
+}
+
+/* ------------------------------------------------------------------ cue 1: the receipt */
+
+.app-sprint-telemetry .stx3-receipt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 34);
+  visibility: hidden;
+}
+
+.app-sprint-telemetry .stx3-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+}
+
+.app-sprint-telemetry .stx3-group b {
+  font-family: var(--stx-serif);
+  font-size: calc(var(--u) * 140);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.app-sprint-telemetry .stx3-group span {
+  font-family: var(--stx-sans);
+  font-size: calc(var(--u) * 28);
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: var(--stx-ink-soft);
+}
+
+.app-sprint-telemetry .stx3-group.is-hero b {
+  color: var(--stx-emerald);
+}
+
+.app-sprint-telemetry .stx3-dot {
+  width: calc(var(--u) * 12);
+  height: calc(var(--u) * 12);
+  margin-bottom: calc(var(--u) * 44);
+  border-radius: 50%;
+  background: var(--stx-graphite);
+}
