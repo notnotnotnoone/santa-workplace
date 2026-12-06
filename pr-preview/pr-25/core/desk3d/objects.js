@@ -1,0 +1,160 @@
+/*
+ * core/desk3d/objects.js: the placeholder Objects on their Spots, each with its handwritten label, and the two
+ * placeholder Decorations at the desk's far ends. Daniel-owned.
+ * An Object is a rounded box sized to its Spot's footprint, coloured by kind, taller toward the back; real models
+ * replace them. Its label lies on the Blotter just in front of it, turned with it.
+ * Decorations (a tree on sideLeft, a stack of presents on sideRight) are static scenery: no label, no slotId,
+ * never clickable. Placeholder Decorations, replaced in the style pass.
+ * Units are metres; the desk top is at y 0.75.
+ */
+(function () {
+  'use strict';
+
+  var OBJECT = {
+    desk: 0.75,           // the desk top: Objects stand on it
+    height: [0.08, 0.22], // at the front .. at the back, rising on a curve: low across the front half, tall at the back
+    z: [0.1, -0.5],       // where the height (and the label growth) reaches its front and back values
+    smallRise: 0.5,       // Toy Spots rise half as much toward the back, so they stay low and hide less
+    radius: 0.012,        // rounded-box corners
+    segments: 2,
+    labelGap: 0.05,       // from the Object's front face to its label's centre
+    labelWidth: 0.24,     // a label is as wide as its Object's footprint, but never narrower than this (before growth)
+    labelDepth: 0.05,     // and no deeper than this (before growth): a short title is scaled down to it, rather
+                          // than written in huge letters
+    labelGrow: 0.4        // labels are written bigger toward the back (+40% at the back), against the perspective
+  };
+
+  var TREE = {
+    trunk: [0.03, 0.09],                                          // radius, height
+    tiers: [[0.18, 0.22], [0.145, 0.19], [0.11, 0.16], [0.07, 0.13]], // cones, bottom up: radius, height
+    overlap: 0.4,                                                 // each cone starts this far down the one below
+    segments: 14
+  };
+
+  /* Bottom up: size [w, h, d], at [x, z] in the Spot's frame, on: index of the present it sits on (or the desk). */
+  var PRESENTS = [
+    { size: [0.22, 0.15, 0.19], at: [0.04, 0.0], rotY: 0.1, colour: 'present1' },
+    { size: [0.15, 0.12, 0.13], at: [0.05, 0.01], rotY: -0.25, colour: 'present2', on: 0 },
+    { size: [0.09, 0.08, 0.09], at: [0.06, 0.0], rotY: 0.5, colour: 'present1', on: 1 },
+    { size: [0.12, 0.1, 0.11], at: [-0.04, 0.14], rotY: 0.35, colour: 'present2' }
+  ];
+  var RIBBON = { width: 0.018, proud: 0.002 }; // the ribbon cross: band width, and how far it stands off the box
+
+  var materials = {};
+  function material(name) {
+    if (!materials[name]) materials[name] = new THREE.MeshStandardMaterial({ color: NOEL.desk3d.PLACEHOLDER[name] });
+    return materials[name];
+  }
+
+  /* 0 at the front of the layout .. 1 at the back. */
+  function backness(spot) {
+    return Math.min(1, Math.max(0, (OBJECT.z[0] - spot.z) / (OBJECT.z[0] - OBJECT.z[1])));
+  }
+
+  function heightAt(spot) {
+    var h = OBJECT.height;
+    var t = backness(spot);
+    return h[0] + (h[1] - h[0]) * t * t * (spot.size === 'small' ? OBJECT.smallRise : 1);
+  }
+
+  /* The label in front of an Object `depth` deep on `spot`. */
+  function label(title, spot, depth) {
+    var grow = 1 + OBJECT.labelGrow * backness(spot);
+    var mesh = NOEL.desk3d.makeLabel(title, { width: Math.max(OBJECT.labelWidth, spot.footprint[0]) * grow });
+    var labelDepth = mesh.geometry.parameters.height;
+    if (labelDepth > OBJECT.labelDepth * grow) mesh.scale.setScalar(OBJECT.labelDepth * grow / labelDepth);
+    var ahead = depth / 2 + OBJECT.labelGap;
+    mesh.position.x = spot.x + Math.sin(spot.rotY) * ahead; // along the Object's own front direction
+    mesh.position.z = spot.z + Math.cos(spot.rotY) * ahead;
+    mesh.rotation.z = spot.rotY; // the label lies flat, so its own z is world up: this turns it like the Object
+    return mesh;
+  }
+
+  /* One placeholder Object (plus its label) per assignment from assignSpots. */
+  function buildObjects(scene, assignments) {
+    var meshes = assignments.map(function (a) {
+      var spot = NOEL.desk3d.SPOTS[a.spot];
+      var w = spot.footprint[0];
+      var d = spot.footprint[1];
+      var h = heightAt(spot);
+      var mesh = new THREE.Mesh(
+        new THREE.RoundedBoxGeometry(w, h, d, OBJECT.segments, OBJECT.radius),
+        material(a.slot.kind)
+      );
+      mesh.position.set(spot.x, OBJECT.desk + h / 2, spot.z);
+      mesh.rotation.y = spot.rotY;
+      mesh.userData.slotId = a.slot.id;
+      mesh.userData.spot = a.spot;
+      mesh.userData.kind = a.slot.kind;
+      scene.add(mesh);
+      var tag = label(a.slot.title, spot, d);
+      tag.userData.slotId = a.slot.id; // clicking the label picks its Object (picking.js)
+      scene.add(tag);
+      return mesh;
+    });
+    return {
+      meshes: meshes,
+      byId: function (id) {
+        for (var i = 0; i < meshes.length; i++) if (meshes[i].userData.slotId === id) return meshes[i];
+        return null;
+      }
+    };
+  }
+
+  function box(size, colour) {
+    return new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material(colour));
+  }
+
+  /* A cone stack on a short trunk. */
+  function tree() {
+    var group = new THREE.Group();
+    var r = TREE.trunk[0];
+    var trunk = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r, TREE.trunk[1], 10), material('trunk'));
+    trunk.position.y = TREE.trunk[1] / 2;
+    group.add(trunk);
+    var y = TREE.trunk[1];
+    TREE.tiers.forEach(function (tier) {
+      var cone = new THREE.Mesh(new THREE.ConeGeometry(tier[0], tier[1], TREE.segments), material('tree'));
+      cone.position.y = y + tier[1] / 2;
+      group.add(cone);
+      y += tier[1] * (1 - TREE.overlap);
+    });
+    return group;
+  }
+
+  /* A few wrapped boxes, slightly askew, each with a ribbon cross over the top. */
+  function presents() {
+    var group = new THREE.Group();
+    var tops = []; // the height of each present's lid, for the ones stacked on it
+    PRESENTS.forEach(function (p) {
+      var s = p.size;
+      var band = s[1] + 2 * RIBBON.proud;
+      var gift = new THREE.Group();
+      gift.add(box(s, p.colour));
+      gift.add(box([s[0] + 2 * RIBBON.proud, band, RIBBON.width], 'ribbon'));
+      gift.add(box([RIBBON.width, band, s[2] + 2 * RIBBON.proud], 'ribbon'));
+      var base = p.on === undefined ? 0 : tops[p.on];
+      gift.position.set(p.at[0], base + s[1] / 2, p.at[1]);
+      gift.rotation.y = p.rotY;
+      tops.push(base + s[1]);
+      group.add(gift);
+    });
+    return group;
+  }
+
+  function place(group, spot) {
+    group.position.set(spot.x, OBJECT.desk, spot.z);
+    group.rotation.y = spot.rotY;
+    return group;
+  }
+
+  /* The two core Decorations on the side Spots. */
+  function buildDecorations(scene) {
+    var S = NOEL.desk3d.SPOTS;
+    scene.add(place(tree(), S.sideLeft));
+    scene.add(place(presents(), S.sideRight));
+  }
+
+  NOEL.desk3d.buildObjects = buildObjects;
+  NOEL.desk3d.buildDecorations = buildDecorations;
+})();
