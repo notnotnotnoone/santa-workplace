@@ -263,17 +263,21 @@
       }
     });
 
+    // Escape with Receipts open closes only Receipts. Capture phase on window runs before the classic desk's
+    // document listener (core/windows.js), which would otherwise close the whole window first.
+    ctx.on(window, 'keydown', function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (receipts && receipts.isOpen()) {
+        e.preventDefault();
+        receipts.close();
+      }
+      // otherwise left alone: on the 3D desk Escape puts the app down, on the classic desk it closes the window
+    }, true);
+
     ctx.on(window, 'keydown', function (e) {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTypingTarget(e.target)) return;
-
-      if (e.key === 'Escape') {
-        if (receipts && receipts.isOpen()) {
-          e.preventDefault();
-          receipts.close();
-        }
-        return; // otherwise left alone: on the 3D desk, Escape puts the app down
-      }
+      if (e.key === 'Escape') return; // handled above
 
       // The active act may claim a key first (Act III pauses its replay on Space).
       var claimer = current && (typeof current.inst.key === 'function' ? current.inst
