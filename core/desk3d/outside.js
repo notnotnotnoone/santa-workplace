@@ -11,7 +11,7 @@
  * The first drawn frame takes over from the Sky (the aurora canvas), which is paused behind it.
  * The Outside gives way before the desk does: a degrade ladder (outside-ladder.js) watches the desk's frame time and
  * steps the Outside down (a smaller picture, drawn every other or every third frame, then a still that is drawn again
- * only when the weather, the size or the view changes). Software WebGL and reduced motion start at the still.
+ * only when the size or the view changes). Software WebGL and reduced motion start at the still.
  */
 (function () {
   'use strict';
@@ -35,16 +35,6 @@
     brightness: 1                 // CSS brightness() on the Outside's canvas (projectors crush dark colours)
   };
 
-  /*
-   * The weather's effect on the Outside, by world.weather: how bright the aurora is (core/aurora.js's INTENSITY), and the
-   * observatory's own storm and haze (its setWeather). The current values ease toward these at WEATHER_EASE per second.
-   */
-  var WEATHER = {
-    clear: { aurora: 1.0, storm: 0, haze: 0 },
-    snow: { aurora: 0.6, storm: 0, haze: 1 },
-    blizzard: { aurora: 0.18, storm: 1, haze: 0.6 }
-  };
-  var WEATHER_EASE = 1.5;
   var MOON = { azOffset: 25, alt: 22, lit: 0.6 }; // the moon: degrees to the right of the Cabin's facing, altitude, light
 
   /*
@@ -61,7 +51,7 @@
 
   /* The observatory's colour names (keep in step with the palette list in apps/polar-observatory/app.js). */
   var COLOUR_NAMES = ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice',
-    'amber', 'cloud', 'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow',
+    'amber', 'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow',
     'pbr-snow-shade', 'ocean', 'ocean-scatter', 'ice-glacier', 'ice-band', 'ice-crevice', 'ice-deep', 'bear-fur',
     'bear-nose', 'pine', 'pine-trunk', 'lantern', 'rock', 'hat-red', 'hat-trim', 'timber', 'timber-dark', 'whale',
     'tusk', 'fox', 'owl', 'reindeer', 'reindeer-pale', 'antler', 'smoke', 'lighthouse', 'gift-a', 'gift-b', 'gift-c'];
@@ -148,19 +138,17 @@
     var restRect = { left: 0, top: 0, width: 0, height: 0 };
     var crop = { fullW: 0, fullH: 0, x: 0, y: 0 };
     var view = { w: 0, h: 0, cropX: 0, cropY: 0, fullW: 0, fullH: 0, S: 0, basis: null, moonDir: null };
-    var weather = { aurora: 1, storm: 0, haze: 0 }; // the current, eased values
-    var weatherSet = false;
     var eye = null;
     var s = { // the world's per-frame state, reused every frame
-      r: null, u: null, f: null, S: 1, W: 1, H: 1, dpr: 1, quality: 1, t: 0, aurora: 1, curtains: CURTAINS, storm: 0,
-      haze: 0, moonDir: [0, 0, 0], moonLit: 0, calm: false, eye: null, crop: crop
+      r: null, u: null, f: null, S: 1, W: 1, H: 1, dpr: 1, quality: 1, t: 0, aurora: 1, curtains: CURTAINS,
+      moonDir: [0, 0, 0], moonLit: 0, calm: false, eye: null, crop: crop
     };
     var clock = 0;
     var stats = { calls: 0, triangles: 0 };
     var cabinHidden = false;
     var ladder = null;      // the degrade ladder, made when the world goes live
     var frameNo = 0;
-    var painted = { target: null, az: NaN, alt: NaN, maps: false }; // what the last drawn picture showed (for the still level)
+    var painted = { az: NaN, alt: NaN, maps: false }; // what the last drawn picture showed (for the still level)
     var lastAim = { az: NaN, alt: NaN }; // the head's aim last frame, and how many frames it has held still since
     var restFrames = 0;
     var paints = 0;                      // pictures drawn so far (debug)
@@ -258,7 +246,7 @@
     }
 
     /*
-     * Every frame: moves the weather and the clock on and keeps the canvas over the window `rect` (CSS px); then, when
+     * Every frame: moves the clock on and keeps the canvas over the window `rect` (CSS px); then, when
      * the ladder's level says so (or `force`), draws the Outside looking where the Seat's head looks.
      */
     function draw(rect, dt, force) {
@@ -276,15 +264,6 @@
       var resized = sizeBuffer(still && sharpStill ? 1 : spec.quality);
       if (!still) clock += dt; // the still level stops the clock: nothing moves
 
-      // The weather eases toward the current world.weather every frame (it snaps there the first time, and at the still level).
-      var target = WEATHER[NOEL.state.get('world.weather')] || WEATHER.clear;
-      var ease = weatherSet && !still ? 1 - Math.exp(-WEATHER_EASE * dt) : 1;
-      weatherSet = true;
-      weather.aurora += (target.aurora - weather.aurora) * ease;
-      weather.storm += (target.storm - weather.storm) * ease;
-      weather.haze += (target.haze - weather.haze) * ease;
-      s.aurora = weather.aurora; s.storm = weather.storm; s.haze = weather.haze;
-
       // Where the head looks: turning right (yaw falls) looks to a higher azimuth, looking up raises the altitude.
       aim.az = world.cabin.az + OUTSIDE.azOffset - (camera.rotation.y - look.yaw) / DEG;
       aim.alt = OUTSIDE.altOffset + (camera.rotation.x - look.pitch) / DEG;
@@ -301,7 +280,7 @@
       crop.x = left * k;
       crop.y = top * k;
 
-      // Draw now? Every `every`-th frame; at the still level only when the weather or the buffer changed, the world's
+      // Draw now? Every `every`-th frame; at the still level only when the buffer changed, the world's
       // snow maps have just finished loading, or the head has come to rest (10 frames) looking somewhere new. While the
       // head moves the still is not redrawn: the canvas follows the window, so the picture stays put in it.
       frameNo++;
@@ -310,10 +289,10 @@
       restFrames = turning ? 0 : restFrames + 1;
       var moved = Math.abs(aim.az - painted.az) > 0.25 || Math.abs(aim.alt - painted.alt) > 0.25;
       var mapsIn = !world.mapsReady || world.mapsReady();
-      var paint = force || resized || (still ? target !== painted.target || (mapsIn && !painted.maps) || (moved && restFrames >= 10) : frameNo % spec.every === 0);
+      var paint = force || resized || (still ? (mapsIn && !painted.maps) || (moved && restFrames >= 10) : frameNo % spec.every === 0);
       if (!paint) return;
       paints++;
-      painted.target = target; painted.az = aim.az; painted.alt = aim.alt; painted.maps = mapsIn;
+      painted.az = aim.az; painted.alt = aim.alt; painted.maps = mapsIn;
       s.calm = spec.calm;
 
       s.r = basis.r; s.u = basis.u; s.f = basis.f;
@@ -324,14 +303,13 @@
       view.w = size.W; view.h = size.H; view.cropX = crop.x; view.cropY = crop.y;
       view.fullW = crop.fullW; view.fullH = crop.fullH; view.S = s.S;
       view.basis = basis; view.moonDir = s.moonDir;
-      NOEL.desk3d.outsideSky.draw(g, view, aim, clock, weather);
+      NOEL.desk3d.outsideSky.draw(g, view, aim, clock);
       if (world.auroraReady) {
         g.globalCompositeOperation = 'lighter';
         g.drawImage(world.renderAurora(s), 0, 0, size.W, size.H);
         g.globalCompositeOperation = 'source-over';
       }
       g.drawImage(world.render(s), 0, 0, size.W, size.H);
-      NOEL.desk3d.outsideSky.drawWeather(g, view, clock, weather); // veil, storm cloud and snow, in front of the landscape
       var st = world.stats();
       stats.calls = st.calls;
       stats.triangles = st.triangles;
@@ -390,8 +368,8 @@
         var sk = NOEL.desk3d.outsideSky.stats();
         return {
           state: state, reason: reason, level: ladder ? ladder.level() : 0, running: !paused && state === 'live',
-          size: [size.W, size.H], azimuth: ((aim.az % 360) + 360) % 360, altitude: aim.alt, aurora: weather.aurora, storm: weather.storm, haze: weather.haze,
-          calls: stats.calls, triangles: stats.triangles, paints: paints, stars: sk.stars, flakes: sk.flakes
+          size: [size.W, size.H], azimuth: ((aim.az % 360) + 360) % 360, altitude: aim.alt, 
+          calls: stats.calls, triangles: stats.triangles, paints: paints, stars: sk.stars
         };
       }
     };

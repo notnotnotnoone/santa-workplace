@@ -121,16 +121,6 @@
   box-shadow: 0 0 10px var(--wg-amber-glow);
 }
 
-.app-wishlist-globe .wg-weather-pill {
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--wg-glass-bg);
-  border: 1px solid var(--wg-glass-border);
-  font-size: 0.74rem;
-  color: var(--wg-ink-muted);
-  letter-spacing: 0.01em;
-}
-
 /* Hover tooltip over a glowing light */
 .app-wishlist-globe .wg-tooltip {
   position: absolute;

@@ -1,17 +1,12 @@
 /*
  * core/desk.js: Santa's desk (first-pass chrome). Daniel-owned.
- * Sky, hero wordmark, top bar, the dock, the search palette (Ctrl/Cmd+K), snowfall,
+ * Sky, hero wordmark, top bar, the dock, the search palette (Ctrl/Cmd+K),
  * shooting stars and click sparks, toasts, the phone notice, and #app deep links.
  * This file is where the desk's look evolves; apps never depend on its internals.
  */
 (function () {
   'use strict';
 
-  var WEATHER = [
-    { id: 'clear', label: 'Clear' },
-    { id: 'snow', label: 'Snow' },
-    { id: 'blizzard', label: 'Blizzard' }
-  ];
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -31,7 +26,6 @@
           '<span class="topbar__search-label">Search apps</span>' +
           '<kbd>' + (isMac ? '&#8984;K' : 'Ctrl K') + '</kbd>' +
         '</button>' +
-        '<div class="topbar__weather" role="group" aria-label="Weather"></div>' +
         '<time class="topbar__clock"></time>' +
       '</header>' +
       '<div class="win-layer"></div>' +
@@ -40,7 +34,6 @@
 
     NOEL.windows.init(desk.querySelector('.win-layer'));
     NOEL.aurora.mount(desk.querySelector('.desk__sky'));
-    mountWeather(desk.querySelector('.topbar__weather'));
     mountClock(desk.querySelector('.topbar__clock'));
     mountFx(desk, desk.querySelector('.desk__fx'));
     mountToasts(desk.querySelector('.toasts'));
@@ -219,26 +212,6 @@
 
   /* ------------------------------------------------------------------ top bar */
 
-  function mountWeather(group) {
-    WEATHER.forEach(function (w) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip';
-      b.textContent = w.label;
-      b.dataset.weather = w.id;
-      b.addEventListener('click', function () { NOEL.state.set('world.weather', w.id); });
-      group.appendChild(b);
-    });
-    function sync(value) {
-      group.querySelectorAll('.chip').forEach(function (b) {
-        b.setAttribute('aria-pressed', String(b.dataset.weather === value));
-      });
-      document.documentElement.dataset.weather = value;
-    }
-    sync(NOEL.state.get('world.weather'));
-    NOEL.state.watch('world.weather', sync);
-  }
-
   function mountClock(el) {
     function tick() {
       var now = new Date();
@@ -285,21 +258,16 @@
     desk.appendChild(n);
   }
 
-  /* ------------------------------------------------------------------ fx: snow, sparks, shooting stars */
+  /* ------------------------------------------------------------------ fx: sparks, shooting stars */
 
   function mountFx(desk, canvas) {
     var g = canvas.getContext('2d');
-    var flakes = [];
     var sparks = [];
     var stars = [];
-    var target = 0;
-    var wind = 0;
     var dpr = 1;
     var running = false;
     var last = 0;
     var nextStar = performance.now() + 4000;
-    var COUNTS = { clear: 0, snow: 110, blizzard: 420 };
-    var WIND = { clear: 0, snow: 12, blizzard: 140 };
     var colors = {};
 
     function readColors() {
@@ -315,28 +283,11 @@
       canvas.height = innerHeight * dpr;
     }
 
-    function flake(anywhere) {
-      return {
-        x: Math.random() * innerWidth,
-        y: anywhere ? Math.random() * innerHeight : -8,
-        r: 0.8 + Math.random() * 2.2,
-        vy: 20 + Math.random() * 40,
-        phase: Math.random() * Math.PI * 2
-      };
-    }
-
     function wake() {
       if (running) return;
       running = true;
       last = performance.now();
       requestAnimationFrame(step);
-    }
-
-    function setWeather(value) {
-      target = reduceMotion.matches ? 0 : COUNTS[value];
-      wind = WIND[value];
-      while (flakes.length < target) flakes.push(flake(true));
-      wake();
     }
 
     function burst(x, y) {
@@ -373,28 +324,11 @@
 
       if (t > nextStar) {
         nextStar = t + 9000 + Math.random() * 14000;
-        if (NOEL.state.get('world.weather') !== 'blizzard') shootingStar();
+        shootingStar();
       }
 
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, innerWidth, innerHeight);
-
-      // snow
-      g.fillStyle = colors.ink;
-      for (var i = flakes.length - 1; i >= 0; i--) {
-        var f = flakes[i];
-        f.y += f.vy * dt * (1 + wind / 120);
-        f.x += (wind + Math.sin(t / 900 + f.phase) * 14) * dt;
-        if (f.y > innerHeight + 8 || f.x > innerWidth + 20) {
-          if (flakes.length > target) { flakes.splice(i, 1); continue; }
-          flakes[i] = flake(false);
-          if (wind > 40) flakes[i].x = Math.random() * innerWidth - 200;
-        }
-        g.globalAlpha = 0.18 + f.r / 9;
-        g.beginPath();
-        g.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        g.fill();
-      }
 
       // shooting stars
       g.lineCap = 'round';
@@ -435,7 +369,7 @@
       g.globalAlpha = 1;
 
       var ambient = !reduceMotion.matches; // shooting stars keep the loop alive
-      if (!flakes.length && !sparks.length && !stars.length && !ambient) { running = false; return; }
+      if (!sparks.length && !stars.length && !ambient) { running = false; return; }
       requestAnimationFrame(step);
     }
 
@@ -449,8 +383,6 @@
     readColors();
     resize();
     window.addEventListener('resize', resize);
-    setWeather(NOEL.state.get('world.weather'));
-    NOEL.state.watch('world.weather', setWeather);
     wake();
   }
 

@@ -424,7 +424,6 @@
               '<span class="wg-counter-text">0 granted</span>' +
             '</span>' +
           '</div>' +
-          '<div class="wg-weather-pill">North Pole sky: clear</div>' +
         '</div>' +
         '<div class="wg-tooltip" aria-hidden="true"></div>' +
         '<aside class="wg-card" aria-live="polite">' +
@@ -468,7 +467,6 @@
       var stageEl = root.querySelector('.wg-stage');
       var canvasEl = root.querySelector('.wg-canvas');
       var counterTextEl = root.querySelector('.wg-counter-text');
-      var weatherPillEl = root.querySelector('.wg-weather-pill');
       var tooltipEl = root.querySelector('.wg-tooltip');
       var cardEl = root.querySelector('.wg-card');
       var cardPlaceEl = root.querySelector('.wg-card-place');
@@ -1039,37 +1037,6 @@
       });
       persistGranted();
 
-      /* Weather-reactive ambient snow particles */
-      var snowCount = 160;
-      var snowPos = new Float32Array(snowCount * 3);
-      for (var k = 0; k < snowCount; k++) {
-        snowPos[k * 3] = (Math.random() - 0.5) * 10;
-        snowPos[k * 3 + 1] = (Math.random() - 0.5) * 7;
-        snowPos[k * 3 + 2] = (Math.random() - 0.5) * 10;
-      }
-      var snowGeo = trackGeo(new THREE.BufferGeometry());
-      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
-      var snowMat = trackMat(new THREE.PointsMaterial({
-        color: new THREE.Color(colPoleCore),
-        size: 0.036,
-        map: dotTex,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false
-      }));
-      scene.add(new THREE.Points(snowGeo, snowMat));
-
-      var currentWeather = ctx.state.get('world.weather') || 'clear';
-      function applyWeather(w) {
-        currentWeather = w || 'clear';
-        weatherPillEl.textContent = 'North Pole sky: ' + currentWeather;
-        if (currentWeather === 'clear') snowMat.opacity = 0;
-        else if (currentWeather === 'snow') snowMat.opacity = 0.45;
-        else snowMat.opacity = 0.78;
-      }
-      applyWeather(currentWeather);
-      ctx.state.watch('world.weather', applyWeather);
-
       /* Focus camera smoothly on a city (and gently zoom closer so nearby city lights bloom!) */
       function focusCity(city, zoomCloser) {
         var pos = latLonToVec3(city.lat, city.lon, 1).normalize();
@@ -1381,20 +1348,6 @@
             arc.sparkT = (arc.sparkT + clampedDt * 0.26) % 1;
             arc.spark.position.copy(arc.curve.getPoint(arc.sparkT));
           }
-        }
-
-        /* Ambient snow particles when weather is snow/blizzard */
-        if (snowMat.opacity > 0) {
-          var speed = currentWeather === 'blizzard' ? 1.35 : 0.45;
-          var drift = currentWeather === 'blizzard' ? 0.9 : 0.15;
-          var arr = snowGeo.attributes.position.array;
-          for (var p = 0; p < snowCount; p++) {
-            arr[p * 3] += clampedDt * drift;
-            arr[p * 3 + 1] -= clampedDt * speed;
-            if (arr[p * 3 + 1] < -3.5) arr[p * 3 + 1] = 3.5;
-            if (arr[p * 3] > 5) arr[p * 3] = -5;
-          }
-          snowGeo.attributes.position.needsUpdate = true;
         }
 
         renderer.render(scene, camera);

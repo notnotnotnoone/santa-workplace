@@ -115,9 +115,9 @@ NOEL.registerApp({
   mount(root, ctx) {                // root = your app's container element (has class .app-<id>)
     root.innerHTML = '<canvas></canvas>';
 
-    // Shared state: read anything declared, set only keys you own, watch for changes
-    const weather = ctx.state.get('world.weather');
-    ctx.state.watch('world.weather', (now, before) => { /* react */ });
+    // Shared state: read anything declared in core/contract.js, set only keys you own, watch for changes
+    const value = ctx.state.get('some.key');
+    ctx.state.watch('some.key', (now, before) => { /* react */ });
 
     // Events: emit and listen to declared events only
     ctx.events.emit('desk:notify', { title: 'Hello from <id>' });
