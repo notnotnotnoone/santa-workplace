@@ -1,6 +1,6 @@
 # Phase 1.5: the Outside
 
-**Status:** design approved in conversation, awaiting Daniel's read of this doc · **Date:** 2026-12-05 · **Submission:** Tuesday 2026-12-08
+**Status:** built (hand test on a school laptop and the projector still to do) · **Date:** 2026-12-05 · **Submission:** Tuesday 2026-12-08
 **Words:** [CONTEXT.md](../../../CONTEXT.md) is the glossary; this doc uses its terms exactly (**Cabin**, **Outside**, **Sky**).
 **Parent design:** [2026-12-04-3d-desk-design.md](2026-12-04-3d-desk-design.md). This phase sits between phase 1 (the desk stands) and phase 2 (the desk works).
 

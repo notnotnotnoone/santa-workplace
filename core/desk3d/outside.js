@@ -9,6 +9,9 @@
  * (outside-sky.js), then the world's aurora added on, then the world itself. The camera is the Cabin's window
  * (OUTSIDE.eyeLocal) looking where the Seat's head looks; only the window's part of the picture is rendered.
  * The first drawn frame takes over from the Sky (the aurora canvas), which is paused behind it.
+ * The Outside gives way before the desk does: a degrade ladder (outside-ladder.js) watches the desk's frame time and
+ * steps the Outside down (a smaller picture, drawn every other or every third frame, then a still that is drawn again
+ * only when the weather, the size or the view changes). Software WebGL and reduced motion start at the still.
  */
 (function () {
   'use strict';
@@ -155,6 +158,12 @@
     var clock = 0;
     var stats = { calls: 0, triangles: 0 };
     var cabinHidden = false;
+    var ladder = null;      // the degrade ladder, made when the world goes live
+    var frameNo = 0;
+    var painted = { target: null, az: NaN, alt: NaN, maps: false }; // what the last drawn picture showed (for the still level)
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var sharpStill = false; // the still is there for reduced motion, not for a slow machine: draw it at full size
+    var FULL = { quality: 1, every: 1, calm: false };
 
     /* The light and exposure live inside the world's renderer; the Outside's overall brightness is a CSS filter. */
     function applyBrightness() {
@@ -199,17 +208,22 @@
         if (!world.software && performance.now() >= until) break;
       }
       if (world.failed) fallback(world.error || 'the world failed to build');
-      else if (world.ready) state = 'live'; // the first drawn frame (this one) turns the canvas on
+      else if (world.ready) {
+        state = 'live'; // the first drawn frame (this one) turns the canvas on
+        ladder = NOEL.desk3d.createLadder({ startLevel: world.software || reduceMotion.matches ? 3 : 0 });
+        sharpStill = reduceMotion.matches; // (even on software WebGL: the head never moves, so it is drawn only on a change)
+      }
     }
 
     /*
      * The buffer: the window's largest on-screen box over the head's range times OUTSIDE.margin, scaled to fit the megapixel budget, and the
-     * Seat's resting yaw and pitch. Sized again only when the screen or the field of view changes.
+     * Seat's resting yaw and pitch, all scaled by the ladder's quality. Sized again only when the screen, the field of
+     * view or the ladder's quality changes; returns true when it was (the canvas is then blank until drawn).
      */
-    function sizeBuffer() {
+    function sizeBuffer(quality) {
       var camera = scene.camera;
-      var key = innerWidth + 'x' + innerHeight + '@' + camera.fov;
-      if (key === size.key) return;
+      var key = innerWidth + 'x' + innerHeight + '@' + camera.fov + 'q' + quality;
+      if (key === size.key) return false;
       var rest = scene.restCamera();
       look = { yaw: rest.rotation.y, pitch: rest.rotation.x };
       // The window's largest on-screen box anywhere in the head's range (turning toward it makes it bigger).
@@ -227,7 +241,7 @@
       size.key = key;
       size.bw = Math.ceil(w * OUTSIDE.margin);
       size.bh = Math.ceil(h * OUTSIDE.margin);
-      size.k = Math.min(1, Math.sqrt(OUTSIDE.maxMegapixels * 1e6 / (size.bw * size.bh)));
+      size.k = Math.min(1, Math.sqrt(OUTSIDE.maxMegapixels * 1e6 / (size.bw * size.bh))) * quality;
       size.W = Math.max(1, Math.floor(size.bw * size.k)); // (floor, so rounding never takes the area past the budget)
       size.H = Math.max(1, Math.floor(size.bh * size.k));
       canvas.width = size.W; // (resizing clears the canvas and resets its 2D context)
@@ -237,11 +251,17 @@
       canvas.style.width = size.bw + 'px';
       canvas.style.height = size.bh + 'px';
       g = canvas.getContext('2d');
+      return true;
     }
 
-    /* Draws the Outside through the window `rect` (CSS px), looking where the Seat's head looks. */
-    function draw(rect, dt) {
+    /*
+     * Every frame: moves the weather and the clock on and keeps the canvas over the window `rect` (CSS px); then, when
+     * the ladder's level says so (or `force`), draws the Outside looking where the Seat's head looks.
+     */
+    function draw(rect, dt, force) {
       var camera = scene.camera;
+      var spec = ladder ? ladder.spec() : FULL;
+      var still = spec.every === 0;
       if (!eye) {
         eye = world.cabin.toWorld(OUTSIDE.eyeLocal);
         s.eye = eye;
@@ -250,12 +270,12 @@
         s.moonLit = MOON.lit;
       }
       if (!cabinHidden) { world.hideCabin(true); cabinHidden = true; } // the camera sits inside the cabin's own walls
-      sizeBuffer();
-      clock += dt;
+      var resized = sizeBuffer(still && sharpStill ? 1 : spec.quality);
+      if (!still) clock += dt; // the still level stops the clock: nothing moves
 
-      // The weather eases toward the current world.weather every frame (it snaps there the first time).
+      // The weather eases toward the current world.weather every frame (it snaps there the first time, and at the still level).
       var target = WEATHER[NOEL.state.get('world.weather')] || WEATHER.clear;
-      var ease = weatherSet ? 1 - Math.exp(-WEATHER_EASE * dt) : 1;
+      var ease = weatherSet && !still ? 1 - Math.exp(-WEATHER_EASE * dt) : 1;
       weatherSet = true;
       weather.aurora += (target.aurora - weather.aurora) * ease;
       weather.storm += (target.storm - weather.storm) * ease;
@@ -277,6 +297,16 @@
       crop.fullH = innerHeight * k;
       crop.x = left * k;
       crop.y = top * k;
+
+      // Draw now? Every `every`-th frame; at the still level only when the weather, the buffer or the view changed, or
+      // the world's snow maps have just finished loading (a moving head redraws at most every third frame).
+      frameNo++;
+      var moved = Math.abs(aim.az - painted.az) > 0.25 || Math.abs(aim.alt - painted.alt) > 0.25;
+      var mapsIn = !world.mapsReady || world.mapsReady();
+      var paint = force || resized || (still ? target !== painted.target || (mapsIn && !painted.maps) || (moved && frameNo % 3 === 0) : frameNo % spec.every === 0);
+      if (!paint) return;
+      painted.target = target; painted.az = aim.az; painted.alt = aim.alt; painted.maps = mapsIn;
+      s.calm = spec.calm;
 
       s.r = basis.r; s.u = basis.u; s.f = basis.f;
       s.S = (innerHeight / 2) / Math.tan(camera.fov * DEG / 2) * k * OUTSIDE.zoom;
@@ -311,17 +341,25 @@
         if (!world || paused || (state !== 'loading' && state !== 'live')) return;
         try {
           if (state === 'loading') build();
-          if (state === 'live') draw(rect, dt);
+          if (state === 'live') {
+            ladder.sample(dt);
+            draw(rect, dt, false);
+          }
         } catch (e) { fallback(e); }
       },
-      pause: function () { paused = true; },
+      pause: function () {
+        paused = true;
+        if (ladder) ladder.clear(); // the first frames back are judged afresh
+      },
       resume: function () {
         paused = false;
         if (skyPaused) sky.pause(); // the desk has just resumed the Sky; the Outside still covers it
       },
+      /* Frees the world and removes the canvas; the Sky takes the window back. Calling it again does nothing more. */
       dispose: function () {
         if (world) { try { world.dispose(); } catch (e) { /* already gone */ } world = null; }
         canvas.classList.remove('is-live');
+        canvas.remove();
         if (skyPaused) { skyPaused = false; sky.resume(); }
         state = 'disposed';
       },
@@ -336,14 +374,14 @@
         applyBrightness();
         if (state === 'live' && !paused) {
           var rect = NOEL.desk3d.windowRect(scene.camera, { left: 0, top: 0, width: 0, height: 0 });
-          try { draw(rect, 0); } catch (e) { fallback(e); }
+          try { draw(rect, 0, true); } catch (e) { fallback(e); }
         }
         return JSON.parse(JSON.stringify(OUTSIDE));
       },
       debug: function () {
         var sk = NOEL.desk3d.outsideSky.stats();
         return {
-          state: state, reason: reason, level: 0, running: !paused && state === 'live',
+          state: state, reason: reason, level: ladder ? ladder.level() : 0, running: !paused && state === 'live',
           size: [size.W, size.H], azimuth: ((aim.az % 360) + 360) % 360, altitude: aim.alt, aurora: weather.aurora, storm: weather.storm, haze: weather.haze,
           calls: stats.calls, triangles: stats.triangles, stars: sk.stars, flakes: sk.flakes
         };
