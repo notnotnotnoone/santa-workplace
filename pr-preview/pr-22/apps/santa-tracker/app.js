@@ -10,6 +10,14 @@
   const scripts = new Map();
   let cachedPlate;
   let globeSurface;
+  const sleighBody = new Path2D('M-12 -3 L-7 -1 L8 -1 Q13 -1 13 3 L10 7 L-10 7 Q-14 4 -12 -3Z');
+  const runners = new Path2D('M-14 8 Q-13 11 -8 11 H9 Q14 11 15 7 M-7 7 V11 M7 7 V11');
+  const deerBody = new Path2D('M-6 -2 Q-3 -5 2 -3 L5 -4 L6 -7 Q9 -9 11 -6 L10 -4 H8 L6 0 Q5 2 1 2 L-4 1Z');
+  const deerLegs = new Path2D('M-4 0 L-6 4 L-9 3 M-1 1 L0 5 L3 5 M4 0 L6 3 L9 2 M6 -7 L5 -11 M7 -8 L8 -12 M8 -10 L10 -12');
+  const santaCoat = new Path2D('M-2 -9 Q1 -10 4 -7 L5 -2 H-4 L-4 -5Z');
+  const santaHat = new Path2D('M-2 -11 L-1 -16 Q0 -18 3 -15 L4 -12Z');
+  const houseWalls = new Path2D('M-8 -3 H8 V8 H-8Z');
+  const houseRoof = new Path2D('M-10 -2 L0 -12 L10 -2 L8 -1 L0 -8 L-8 -1Z');
 
   function loadScript(file) {
     if (!scripts.has(file)) {
@@ -113,6 +121,15 @@
     };
   }
 
+  function atlasTexture(renderer, plate) {
+    const texture = new THREE.CanvasTexture(plate);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.magFilter = THREE.LinearFilter;
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return texture;
+  }
+
   function getGlobe(plate, ink) {
     if (globeSurface !== undefined) return globeSurface;
     const surface = document.createElement('canvas');
@@ -122,11 +139,8 @@
     if (!gl || typeof THREE === 'undefined') return (globeSurface = null);
     const renderer = new THREE.WebGLRenderer({ canvas: surface, context: gl, antialias: true });
     renderer.setClearColor(ink.night);
-    const texture = new THREE.CanvasTexture(plate);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const uniforms = {
-      atlas: { value: texture },
+      atlas: { value: atlasTexture(renderer, plate) },
       sunlight: { value: new THREE.Vector3() },
       facing: { value: new THREE.Vector3() },
       midnight: { value: new THREE.Color(ink.night) },
@@ -150,7 +164,7 @@
         void main() {
           vec3 normal = normalize(positionOnGlobe);
           vec2 location = vec2(0.5 + atan(normal.x, normal.z) / 6.2831853,
-                               0.5 + asin(normal.y) / 3.14159265);
+                               0.5 + asin(clamp(normal.y, -1.0, 1.0)) / 3.14159265);
           vec3 surface = texture2D(atlas, location).rgb;
           float day = smoothstep(-0.12, 0.14, dot(normal, sunlight));
           float side = 1.0 - max(0.0, dot(normal, facing));
@@ -164,20 +178,21 @@
     const scene = new THREE.Scene();
     scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), material));
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-    globeSurface = { surface, renderer, camera, scene, uniforms, last: null, lost: false };
+    globeSurface = { surface, renderer, camera, scene, uniforms, last: null, lost: false, detailed: false };
     // Reuse the one context and its fixed geometry across Desk opens.
     return globeSurface;
   }
 
-  function chartPlate(geometry, ink) {
+  function chartPlate(geometry, ink, width = 3600) {
     const plate = document.createElement('canvas');
-    plate.width = 3600;
-    plate.height = 1800;
+    plate.width = width;
+    plate.height = width / 2;
     const paint = plate.getContext('2d');
+    if (!paint) return null;
     paint.fillStyle = ink.ocean;
     paint.fillRect(0, 0, plate.width, plate.height);
     paint.save();
-    paint.scale(10, 10);
+    paint.scale(width / 360, width / 360);
     const outline = (target, line, close) => {
       target.moveTo(180 + line[0] / 100, 90 - line[1] / 100);
       for (let i = 2; i < line.length; i += 2) target.lineTo(180 + line[i] / 100, 90 - line[i + 1] / 100);
@@ -218,7 +233,7 @@
     ['ARCTIC OCEAN', 77, -28], ['NORTH AMERICA', 48, -106], ['SOUTH AMERICA', -14, -58],
     ['EUROPE', 55, 20], ['AFRICA', 10, 19], ['ASIA', 52, 87], ['AUSTRALIA', -25, 132],
     ['ATLANTIC OCEAN', 12, -41], ['PACIFIC OCEAN', 27, -156], ['INDIAN OCEAN', -25, 79],
-    ['SOUTHERN OCEAN', -58, 160], ['NORTH POLE', 84, 146]
+    ['SOUTHERN OCEAN', -58, 160]
   ];
 
   function mountAtlas(root, ctx, { geometry, route }) {
@@ -269,7 +284,7 @@
     const leg = controls.querySelector('[data-leg]');
     const utc = controls.querySelector('[data-utc]');
     const local = controls.querySelector('[data-local]');
-    const ink = Object.fromEntries(['ocean', 'land', 'border', 'coast', 'graticule', 'night', 'gold', 'text', 'shade', 'crimson']
+    const ink = Object.fromEntries(['ocean', 'land', 'border', 'coast', 'graticule', 'night', 'gold', 'text', 'shade', 'crimson', 'deer', 'house']
       .map(name => [name, ctx.token(`--atlas-${name}`)]));
     const serif = ctx.token('--font-display');
     const plate = cachedPlate ??= chartPlate(geometry, ink);
@@ -283,6 +298,9 @@
       const format = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
       return { name, lat, lon, note, format, id };
     });
+    const pole = { id: cities.length, name: 'North Pole', lat: 90, lon: 0, note: 'Santa’s house sits at the top of the globe.' };
+    const placesToSelect = [...cities, pole];
+    select.add(new Option(pole.name, String(pole.id)));
     for (const city of [...cities].sort((a, b) => a.name.localeCompare(b.name))) {
       select.add(new Option(city.name, String(city.id)));
     }
@@ -418,8 +436,10 @@
       select.value = index < 0 ? '' : String(index);
       cityPanel.hidden = index < 0;
       if (index >= 0) {
-        cityName.textContent = cities[index].name;
-        cityNote.textContent = cities[index].note;
+        const place = placesToSelect[index];
+        cityName.textContent = place.name;
+        cityNote.textContent = place.note;
+        watch.hidden = index === pole.id;
         watch.textContent = index === pinned ? 'Unwatch city' : 'Watch city';
       }
       eta.textContent = '';
@@ -456,15 +476,19 @@
 
     function aimAtZoomPoint(world, u, v) {
       const lon = Math.atan2(world[0], world[2]) * degrees;
-      const horizontal = Math.max(1e-8, Math.hypot(world[0], world[2]));
-      const delta = Math.asin(clamp(u / horizontal, -1, 1)) * degrees;
-      const primary = wrap(lon - delta);
-      const alternate = wrap(lon - (180 - delta));
-      view.lon = Math.abs(wrap(primary - view.lon)) <= Math.abs(wrap(alternate - view.lon)) ? primary : alternate;
-      const along = horizontal * Math.cos((lon - view.lon) * radians);
-      const vertical = Math.max(1e-8, Math.hypot(world[1], along));
-      const elevation = Math.atan2(world[1], along) - Math.asin(clamp(v / vertical, -1, 1));
-      view.lat = clamp(elevation * degrees, -82, 82);
+      const horizontal = Math.hypot(world[0], world[2]);
+      if (horizontal < 1e-8 || Math.abs(u) > horizontal) return;
+      const delta = Math.asin(u / horizontal) * degrees;
+      const front = Math.cos((lon - view.lon) * radians) >= 0;
+      const nextLon = wrap(lon - (front ? delta : 180 - delta));
+      const along = horizontal * Math.cos((lon - nextLon) * radians);
+      const vertical = Math.hypot(world[1], along);
+      if (vertical < 1e-8 || Math.abs(v) > vertical) return;
+      const nextLat = (Math.atan2(world[1], along) - Math.asin(v / vertical)) * degrees;
+      // Near a pole or the limb, fall back to center zoom instead of flipping the camera.
+      if (Math.abs(nextLat) > 82 || Math.abs(nextLat - view.lat) > 40 || Math.abs(wrap(nextLon - view.lon)) > 45) return;
+      view.lon = nextLon;
+      view.lat = nextLat;
     }
 
     function resizeGlobe() {
@@ -481,6 +505,22 @@
       if (previous && Math.abs(wrap(previous.lon - view.lon)) < 0.025 && Math.abs(previous.lat - view.lat) < 0.025
         && previous.zoom === view.zoom && Math.abs(wrap(previous.sun - sun.lon)) < 0.05) return;
       const { renderer, camera, scene, uniforms } = globe;
+      if (view.zoom >= 1.7 && !globe.detailed) {
+        globe.detailed = true;
+        const maxWidth = Math.min(6400, renderer.capabilities.maxTextureSize);
+        if (maxWidth > plate.width) {
+          try {
+            const detailedPlate = chartPlate(geometry, ink, maxWidth);
+            if (detailedPlate) {
+              const oldTexture = uniforms.atlas.value;
+              uniforms.atlas.value = atlasTexture(renderer, detailedPlate);
+              oldTexture.dispose();
+            }
+          } catch {
+            // The original atlas still works if the browser cannot allocate a larger canvas.
+          }
+        }
+      }
       const r = radius();
       camera.left = -view.width / (2 * r);
       camera.right = -camera.left;
@@ -557,7 +597,7 @@
         const location = { lat, lon };
         const p = project(location);
         if (!visible(p, 40)) continue;
-        paint.fillStyle = darkAt(location, sun) || name.includes('OCEAN') || name === 'NORTH POLE' ? ink.text : ink.shade;
+        paint.fillStyle = darkAt(location, sun) || name.includes('OCEAN') ? ink.text : ink.shade;
         paint.globalAlpha = 0.62;
         paint.fillText(name, p.x, p.y);
       }
@@ -618,13 +658,11 @@
 
     function drawBeacon(point, time) {
       const marker = project(point, hasGlobe() ? 1.018 : 1);
-      if (!visible(marker, 24)) return;
+      if (!visible(marker, 52)) return;
       const ahead = flightAt(clamp(minute + 0.6, 0, duration)).point;
       const behind = flightAt(clamp(minute - 0.6, 0, duration)).point;
-      const heading = hasGlobe() ? {
-        x: project(ahead).x - project(behind).x,
-        y: project(ahead).y - project(behind).y
-      } : { x: wrap(ahead.lon - behind.lon), y: behind.lat - ahead.lat };
+      const head = project(ahead);
+      const tail = project(behind);
       if (!reduced) {
         for (let index = 17; index > 0; index--) {
           const older = flightAt(Math.max(0, minute - index * 0.95)).point;
@@ -632,31 +670,90 @@
           drawTrack([older, newer], ink.gold, 1.1 + (18 - index) * 0.13, (18 - index) / 24);
         }
       }
+      const headingX = head.x - tail.x;
+      const headingY = head.y - tail.y;
+      const direction = (hasGlobe() ? headingX : wrap(ahead.lon - behind.lon)) < 0 ? -1 : 1;
+      const pitch = clamp(Math.atan2(headingY * direction, Math.abs(headingX)), -0.44, 0.44);
+      const size = clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22);
       paint.save();
       paint.translate(marker.x, marker.y);
-      paint.rotate(Math.atan2(heading.y, heading.x));
-      paint.shadowColor = ink.gold;
-      paint.shadowBlur = reduced || !viewingLive ? 12 : 13 + 3 * Math.sin(time / 380);
-      paint.beginPath();
-      paint.moveTo(-11, -5);
-      paint.lineTo(2, -5);
-      paint.quadraticCurveTo(11, -5, 12, 0);
-      paint.quadraticCurveTo(11, 5, 2, 5);
-      paint.lineTo(-11, 5);
-      paint.quadraticCurveTo(-8, 0, -11, -5);
-      paint.closePath();
-      paint.fillStyle = ink.crimson;
-      paint.fill();
+      paint.rotate(pitch);
+      paint.scale(size * direction, size);
+      paint.lineCap = 'round';
+      paint.lineJoin = 'round';
+
       paint.strokeStyle = ink.gold;
-      paint.lineWidth = 1.5;
-      paint.stroke();
-      paint.shadowBlur = 0;
+      paint.lineWidth = 0.7;
       paint.beginPath();
-      paint.moveTo(-10, -8);
-      paint.lineTo(7, -8);
-      paint.moveTo(-10, 8);
-      paint.lineTo(7, 8);
+      paint.moveTo(10, 0);
+      paint.lineTo(44, -7);
+      paint.moveTo(10, 2);
+      paint.lineTo(44, 6);
       paint.stroke();
+      for (const [x, y] of [[25, -6], [25, 6], [43, -6], [43, 6]]) {
+        paint.save();
+        paint.translate(x, y);
+        paint.fillStyle = ink.deer;
+        paint.fill(deerBody);
+        paint.strokeStyle = ink.deer;
+        paint.lineWidth = 1.1;
+        paint.stroke(deerLegs);
+        paint.restore();
+      }
+
+      paint.fillStyle = ink.deer;
+      paint.beginPath();
+      paint.ellipse(-8, -5, 4.5, 5, -0.3, 0, Math.PI * 2);
+      paint.fill();
+      paint.fillStyle = ink.crimson;
+      paint.fill(santaCoat);
+      paint.fill(santaHat);
+      paint.fillStyle = ink.text;
+      paint.beginPath();
+      paint.ellipse(2, -10, 2.5, 3.2, -0.1, 0, Math.PI * 2);
+      paint.moveTo(-0.4, -15.9);
+      paint.arc(-1.6, -15.9, 1.2, 0, Math.PI * 2);
+      paint.fill();
+      paint.fillRect(-2.3, -12.5, 6.7, 1.35);
+
+      paint.shadowColor = ink.gold;
+      paint.shadowBlur = reduced || !viewingLive ? 8 : 9 + 2 * Math.sin(time / 380);
+      paint.fillStyle = ink.crimson;
+      paint.fill(sleighBody);
+      paint.strokeStyle = ink.gold;
+      paint.lineWidth = 1.2;
+      paint.stroke(sleighBody);
+      paint.shadowBlur = 0;
+      paint.stroke(runners);
+      paint.restore();
+    }
+
+    function drawHouse() {
+      const position = project(pole);
+      if (!visible(position, 22)) return;
+      paint.save();
+      paint.translate(position.x, position.y);
+      paint.lineJoin = 'round';
+      paint.lineWidth = 1.1;
+      paint.strokeStyle = ink.gold;
+      paint.fillStyle = ink.house;
+      paint.fill(houseWalls);
+      paint.stroke(houseWalls);
+      paint.fillStyle = ink.text;
+      paint.fill(houseRoof);
+      paint.fillStyle = ink.gold;
+      paint.fillRect(-5, 1, 3, 3);
+      paint.fillRect(3, 1, 3, 3);
+      paint.fillStyle = ink.night;
+      paint.fillRect(-1.3, 3.6, 2.6, 4.4);
+      paint.textAlign = 'center';
+      paint.textBaseline = 'middle';
+      paint.font = `600 13px ${serif}`;
+      paint.strokeStyle = ink.night;
+      paint.lineWidth = 3;
+      paint.strokeText(pole.name, 0, -23);
+      paint.fillStyle = ink.gold;
+      paint.fillText(pole.name, 0, -23);
       paint.restore();
     }
 
@@ -700,6 +797,7 @@
       paint.setLineDash([]);
       drawLabels(sun, index);
       drawSnow(time);
+      drawHouse();
       drawBeacon(point, time);
       drawArrival(time);
     }
@@ -731,7 +829,7 @@
         const bounds = canvas.getBoundingClientRect();
         let closest = 13;
         let index = -1;
-        cities.forEach(stop => {
+        placesToSelect.forEach(stop => {
           const pos = project(stop);
           if (pos.hidden) return;
           const distance = Math.hypot(event.clientX - bounds.left - pos.x, event.clientY - bounds.top - pos.y);
@@ -778,7 +876,14 @@
       updateReadouts();
       needsPaint = true;
     });
-    ctx.on(select, 'change', () => chooseCity(select.value === '' ? -1 : Number(select.value)));
+    ctx.on(select, 'change', () => {
+      const index = select.value === '' ? -1 : Number(select.value);
+      if (index === pole.id) {
+        setFollowing(false);
+        view.lat = 82;
+      }
+      chooseCity(index);
+    });
     ctx.on(watch, 'click', () => {
       pinned = pinned === selected ? -1 : selected;
       pinnedAt = Date.now();
