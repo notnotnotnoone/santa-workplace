@@ -92,7 +92,7 @@ export function scrapeGitHubMetadata(repoRoot, roster, { enabled = true } = {}) 
         '--limit',
         '200',
         '--json',
-        'number,title,author,state,createdAt,mergedAt,additions,deletions,changedFiles,body,comments,reviews,mergeCommit,headRefOid,headRefName',
+        'number,author,state,createdAt,mergedAt,additions,deletions,changedFiles,body,comments,reviews,mergeCommit,headRefOid,headRefName',
       ],
       repoRoot
     );
@@ -155,7 +155,6 @@ export function scrapeGitHubMetadata(repoRoot, roster, { enabled = true } = {}) 
       additions: num(pr.additions),
       deletions: num(pr.deletions),
       changedFiles: num(pr.changedFiles),
-      title: typeof pr.title === 'string' ? pr.title.slice(0, 120) : '',
       authorLogin: pr.author?.login || null,
       mergeCommitSha: pr.mergedAt ? pr.mergeCommit?.oid || null : null,
       headSha: pr.headRefOid || null,

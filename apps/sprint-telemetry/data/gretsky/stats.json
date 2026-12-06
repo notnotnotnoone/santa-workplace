@@ -1,8 +1,16 @@
 {
-  "schemaVersion": "1.0.0",
-  "contributorId": "zefa77",
-  "contributorName": "Zefa77",
+  "schemaVersion": "1.1.0",
+  "contributorId": "gretsky",
+  "contributorName": "Gretsky",
   "exportedAt": "2026-12-06T17:16:02.691Z",
+  "migratedAt": "2026-12-06T18:19:10.191Z",
+  "migratedFrom": "telemetry/exports/zefa77.json",
+  "needsRerun": true,
+  "rerunReasons": [
+    "Antigravity steps with no model tag were dropped by the old tracker; only a re-run can recover them.",
+    "Typed-word counts may still include pasted text and app-added messages; a re-run counts only what was typed.",
+    "Hands-off runs and the per-minute burn timeline need the original logs."
+  ],
   "sessionCount": 11,
   "sessions": [
     {
@@ -33,16 +41,17 @@
           "tokens": {
             "input": 64243,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 155874,
             "output": 1626,
-            "thinking": 54
+            "thinking": 0
           },
-          "costUSD": 0.116588,
+          "costUSD": 0.116048,
           "pricingBasis": "family-tier"
         }
       },
-      "totalTokens": 221797,
-      "costUSD": 0.116588,
+      "totalTokens": 221743,
+      "costUSD": 0.116048,
       "toolCounts": {
         "reading": 0,
         "editing": 0,
@@ -67,12 +76,15 @@
       "fileEdits": {},
       "filesReadCount": 0,
       "commandsRun": 7,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 77,
       "humanTimestamps": [
         "2026-12-06T17:11:24.000Z",
         "2026-12-06T17:13:36.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "4ab66a6c-652a-47ec-b176-ac23295781be",
@@ -118,16 +130,17 @@
           "tokens": {
             "input": 438523,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 3774475,
             "output": 42803,
-            "thinking": 2170
+            "thinking": 0
           },
-          "costUSD": 1.469693125,
+          "costUSD": 1.447993125,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 4257971,
-      "costUSD": 1.469693125,
+      "totalTokens": 4255801,
+      "costUSD": 1.447993125,
       "toolCounts": {
         "reading": 15,
         "editing": 5,
@@ -177,7 +190,6 @@
       },
       "filesReadCount": 15,
       "commandsRun": 8,
-      "subagentsSpawned": 2,
       "humanWordsTyped": 771,
       "humanTimestamps": [
         "2026-12-05T23:40:13.000Z",
@@ -185,7 +197,11 @@
         "2026-12-05T23:58:10.000Z",
         "2026-12-06T00:00:43.000Z",
         "2026-12-06T00:02:09.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "9e1ce3da-98d0-4f2f-a721-2e5456735edc",
@@ -215,16 +231,17 @@
           "tokens": {
             "input": 30883,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 79602,
             "output": 715,
-            "thinking": 116
+            "thinking": 0
           },
-          "costUSD": 0.056864,
+          "costUSD": 0.055704,
           "pricingBasis": "family-tier"
         }
       },
-      "totalTokens": 111316,
-      "costUSD": 0.056864,
+      "totalTokens": 111200,
+      "costUSD": 0.055704,
       "toolCounts": {
         "reading": 0,
         "editing": 0,
@@ -249,12 +266,15 @@
       "fileEdits": {},
       "filesReadCount": 0,
       "commandsRun": 3,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 88,
       "humanTimestamps": [
         "2026-12-06T02:05:13.000Z",
         "2026-12-06T02:05:50.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "a1f7906c-be64-4a00-a249-0c3eca53eb79",
@@ -308,16 +328,17 @@
           "tokens": {
             "input": 374627,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 6364325,
             "output": 53825,
-            "thinking": 2249
+            "thinking": 0
           },
-          "costUSD": 1.824564375,
+          "costUSD": 1.802074375,
           "pricingBasis": "family-tier"
         }
       },
-      "totalTokens": 6795026,
-      "costUSD": 1.824564375,
+      "totalTokens": 6792777,
+      "costUSD": 1.802074375,
       "toolCounts": {
         "reading": 22,
         "editing": 11,
@@ -349,7 +370,6 @@
       },
       "filesReadCount": 22,
       "commandsRun": 20,
-      "subagentsSpawned": 1,
       "humanWordsTyped": 221,
       "humanTimestamps": [
         "2026-12-06T01:11:01.000Z",
@@ -360,7 +380,11 @@
         "2026-12-06T01:45:43.000Z",
         "2026-12-06T01:47:15.000Z",
         "2026-12-06T02:03:52.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "f1bb4b10-fe2c-4185-a01d-e0dcec0cda71",
@@ -386,16 +410,17 @@
           "tokens": {
             "input": 81005,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 354697,
             "output": 5196,
-            "thinking": 577
+            "thinking": 0
           },
-          "costUSD": 0.203323375,
+          "costUSD": 0.197553375,
           "pricingBasis": "family-tier"
         }
       },
-      "totalTokens": 441475,
-      "costUSD": 0.203323375,
+      "totalTokens": 440898,
+      "costUSD": 0.197553375,
       "toolCounts": {
         "reading": 0,
         "editing": 0,
@@ -420,9 +445,12 @@
       "fileEdits": {},
       "filesReadCount": 0,
       "commandsRun": 0,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 0,
-      "humanTimestamps": []
+      "humanTimestamps": [],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "f31983a0-b7da-4f24-a2fd-5617ba671e46",
@@ -480,16 +508,17 @@
           "tokens": {
             "input": 292408,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 7267580,
             "output": 66313,
-            "thinking": 3908
+            "thinking": 0
           },
-          "costUSD": 1.9761675,
+          "costUSD": 1.9370875,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 7630209,
-      "costUSD": 1.9761675,
+      "totalTokens": 7626301,
+      "costUSD": 1.9370875,
       "toolCounts": {
         "reading": 26,
         "editing": 10,
@@ -530,7 +559,6 @@
       },
       "filesReadCount": 26,
       "commandsRun": 10,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 1033,
       "humanTimestamps": [
         "2026-12-06T00:08:22.000Z",
@@ -542,7 +570,11 @@
         "2026-12-06T00:35:52.000Z",
         "2026-12-06T00:51:26.000Z",
         "2026-12-06T00:58:36.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "c444c292-561c-4d5f-a206-54344f15ef76",
@@ -568,16 +600,17 @@
           "tokens": {
             "input": 27474,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 72144,
             "output": 3342,
-            "thinking": 430
+            "thinking": 0
           },
-          "costUSD": 0.0810805,
+          "costUSD": 0.0767805,
           "pricingBasis": "family-tier"
         }
       },
-      "totalTokens": 103390,
-      "costUSD": 0.0810805,
+      "totalTokens": 102960,
+      "costUSD": 0.0767805,
       "toolCounts": {
         "reading": 0,
         "editing": 0,
@@ -602,9 +635,12 @@
       "fileEdits": {},
       "filesReadCount": 0,
       "commandsRun": 0,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 0,
-      "humanTimestamps": []
+      "humanTimestamps": [],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "83422ace-9d63-47d0-be3c-6ff0aeb6a42c",
@@ -686,16 +722,17 @@
           "tokens": {
             "input": 636384,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 7657424,
             "output": 92519,
-            "thinking": 5268
+            "thinking": 0
           },
-          "costUSD": 2.730528,
+          "costUSD": 2.677848,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 8391595,
-      "costUSD": 2.730528,
+      "totalTokens": 8386327,
+      "costUSD": 2.677848,
       "toolCounts": {
         "reading": 22,
         "editing": 9,
@@ -748,7 +785,6 @@
       },
       "filesReadCount": 22,
       "commandsRun": 32,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 846,
       "humanTimestamps": [
         "2026-12-05T21:59:16.000Z",
@@ -766,7 +802,11 @@
         "2026-12-05T23:07:08.000Z",
         "2026-12-05T23:09:30.000Z",
         "2026-12-05T23:36:34.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "5d137a8b-f1aa-4528-8ff6-518a35dcfce8",
@@ -792,16 +832,17 @@
           "tokens": {
             "input": 47780,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 231845,
             "output": 2235,
-            "thinking": 232
+            "thinking": 0
           },
-          "costUSD": 0.113375625,
+          "costUSD": 0.111055625,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 282092,
-      "costUSD": 0.113375625,
+      "totalTokens": 281860,
+      "costUSD": 0.111055625,
       "toolCounts": {
         "reading": 3,
         "editing": 0,
@@ -835,11 +876,14 @@
       "fileEdits": {},
       "filesReadCount": 3,
       "commandsRun": 5,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 76,
       "humanTimestamps": [
         "2026-12-05T22:58:38.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "1ef74527-7874-4890-a015-50744a4405ce",
@@ -913,16 +957,17 @@
           "tokens": {
             "input": 202740,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 2098164,
             "output": 19628,
-            "thinking": 2097
+            "thinking": 0
           },
-          "costUSD": 0.7329455,
+          "costUSD": 0.7119755,
           "pricingBasis": "exact"
         }
       },
-      "totalTokens": 2322629,
-      "costUSD": 0.7329455,
+      "totalTokens": 2320532,
+      "costUSD": 0.7119755,
       "toolCounts": {
         "reading": 12,
         "editing": 1,
@@ -960,7 +1005,6 @@
       },
       "filesReadCount": 12,
       "commandsRun": 20,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 716,
       "humanTimestamps": [
         "2026-12-05T19:04:20.000Z",
@@ -976,7 +1020,11 @@
         "2026-12-05T20:13:58.000Z",
         "2026-12-05T20:15:54.000Z",
         "2026-12-05T20:17:31.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     },
     {
       "id": "dcbfca0c-7807-4828-86dd-da9ed280d099",
@@ -1018,16 +1066,17 @@
           "tokens": {
             "input": 53721,
             "cacheWrite": 0,
+            "cacheWrite1h": 0,
             "cacheRead": 311247,
             "output": 5455,
-            "thinking": 447
+            "thinking": 0
           },
-          "costUSD": 0.165077125,
+          "costUSD": 0.160607125,
           "pricingBasis": "family-tier"
         }
       },
-      "totalTokens": 370870,
-      "costUSD": 0.165077125,
+      "totalTokens": 370423,
+      "costUSD": 0.160607125,
       "toolCounts": {
         "reading": 6,
         "editing": 0,
@@ -1052,7 +1101,6 @@
       "fileEdits": {},
       "filesReadCount": 6,
       "commandsRun": 4,
-      "subagentsSpawned": 0,
       "humanWordsTyped": 206,
       "humanTimestamps": [
         "2026-12-05T18:53:34.000Z",
@@ -1060,7 +1108,11 @@
         "2026-12-05T18:55:21.000Z",
         "2026-12-05T18:57:59.000Z",
         "2026-12-05T18:59:14.000Z"
-      ]
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
     }
   ]
 }

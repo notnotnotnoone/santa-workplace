@@ -118,7 +118,7 @@ function parseLog(raw) {
   for (const line of raw.split(/\r?\n/)) {
     if (line.startsWith('@@@')) {
       if (current) commits.push(current);
-      const [hash, shortHash, timestamp, authorName, authorEmail, parentsStr, ...subj] = line.slice(3).split('\u001f');
+      const [hash, shortHash, timestamp, authorName, authorEmail, parentsStr] = line.slice(3).split('\u001f');
       current = {
         hash,
         shortHash,
@@ -126,7 +126,6 @@ function parseLog(raw) {
         authorName,
         authorEmail,
         parents: (parentsStr || '').trim().split(/\s+/).filter(Boolean),
-        message: subj.join(' ').slice(0, 100),
         files: [],
       };
       continue;
@@ -161,7 +160,7 @@ function survivingLineCounts(repoRoot, ref) {
 
 export function scrapeGitHistory(repoRoot, roster, { prs = [], fetch = true } = {}) {
   const { refs, mainRef, fetched } = collectHistoryRefs(repoRoot, { fetch });
-  const raw = git(repoRoot, ['log', '--numstat', '--format=@@@%H%x1f%h%x1f%aI%x1f%an%x1f%ae%x1f%P%x1f%s', ...refs]);
+  const raw = git(repoRoot, ['log', '--numstat', '--format=@@@%H%x1f%h%x1f%aI%x1f%an%x1f%ae%x1f%P', ...refs]);
   const all = parseLog(raw);
   const selected = selectCommits(all, prs).sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
 
@@ -185,7 +184,7 @@ export function scrapeGitHistory(repoRoot, roster, { prs = [], fetch = true } = 
       st.lastModified = c.timestamp;
       fileStats.set(f.path, st);
     }
-    return { hash: c.hash, shortHash: c.shortHash, timestamp: c.timestamp, message: c.message, contributorId: who.id, contributorName: who.name, isMerge: c.parents.length > 1, squashOfPr: c.squashOfPr || null, added, deleted, filesChanged };
+    return { hash: c.hash, shortHash: c.shortHash, timestamp: c.timestamp, contributorId: who.id, contributorName: who.name, isMerge: c.parents.length > 1, squashOfPr: c.squashOfPr || null, added, deleted, filesChanged };
   });
 
   let cumAdded = 0;
@@ -193,7 +192,7 @@ export function scrapeGitHistory(repoRoot, roster, { prs = [], fetch = true } = 
   const evolution = commits.map((c) => {
     cumAdded += c.added;
     cumDeleted += c.deleted;
-    return { timestamp: c.timestamp, shortHash: c.shortHash, message: c.message, contributorId: c.contributorId, added: c.added, deleted: c.deleted, cumAdded, cumDeleted, netLines: cumAdded - cumDeleted };
+    return { timestamp: c.timestamp, shortHash: c.shortHash, contributorId: c.contributorId, added: c.added, deleted: c.deleted, cumAdded, cumDeleted, netLines: cumAdded - cumDeleted };
   });
 
   const lineCounts = survivingLineCounts(repoRoot, mainRef);

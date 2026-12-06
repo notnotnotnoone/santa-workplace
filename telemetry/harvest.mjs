@@ -23,11 +23,12 @@ import { discoverClaudeWorkspaces } from './lib/claude.mjs';
 import { discoverCodexWorkspaces } from './lib/codex.mjs';
 import { detectLocalContributor } from './lib/git.mjs';
 import { num } from './lib/metrics.mjs';
+import { validatePrivacyAndIntegrity } from './merge.mjs';
 
 const TELEMETRY_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(TELEMETRY_DIR, '..');
 const PREFS_PATH = path.join(TELEMETRY_DIR, '.local-prefs.json');
-const EXPORTS_DIR = path.join(TELEMETRY_DIR, 'exports');
+const DATA_DIR = path.join(REPO_ROOT, 'apps', 'sprint-telemetry', 'data');
 
 function parseArgs(argv) {
   const out = {
@@ -52,8 +53,10 @@ function loadJson(filePath, fallback) {
 function summarizeWorkspace(ws) {
   const topSessions = ws.sessions.filter((s) => !s.isSubagent);
   const subSessions = ws.sessions.filter((s) => s.isSubagent);
-  const tokens = ws.sessions.reduce((a, s) => a + num(s.totalTokens), 0);
-  const cost = ws.sessions.reduce((a, s) => a + num(s.costUSD), 0);
+  // Helper agents already inside their parent's logged total are not added again.
+  const counted = ws.sessions.filter((s) => !s.includedInParent);
+  const tokens = counted.reduce((a, s) => a + num(s.totalTokens), 0);
+  const cost = counted.reduce((a, s) => a + num(s.costUSD), 0);
   const computeMs = ws.sessions.reduce((a, s) => a + num(s.computeHours) * 3_600_000, 0);
   const starts = ws.sessions.map((s) => (s.start ? Date.parse(s.start) : NaN)).filter(Number.isFinite);
   const ends = ws.sessions.map((s) => (s.end ? Date.parse(s.end) : NaN)).filter(Number.isFinite);
@@ -178,7 +181,8 @@ async function main() {
       const knownIds = (roster.contributors || []).map((p) => p.id).join(', ');
       const ans = (await rl.question(`  Confirm contributor [${contributorId}] (or type handle: ${knownIds}): `)).trim();
       if (ans) {
-        contributorId = ans.toLowerCase();
+        const typed = ans.toLowerCase();
+        contributorId = (roster.contributors || []).find((p) => p.id === typed || (p.legacyIds || []).includes(typed) || (p.githubLogins || []).some((l) => l.toLowerCase() === typed))?.id || typed;
         contributorName =
           (roster.contributors || []).find((p) => p.id === contributorId)?.name || ans;
       }
@@ -436,45 +440,41 @@ async function main() {
     };
     fs.writeFileSync(PREFS_PATH, JSON.stringify(nextPrefs, null, 2) + '\n', 'utf8');
 
-    // 4. Write contributor export
-    section('4. Privacy Audit & Export');
-    fs.mkdirSync(EXPORTS_DIR, { recursive: true });
-    const exportPath = path.join(EXPORTS_DIR, `${contributorId}.json`);
-    const exportPayload = {
-      schemaVersion: '1.0.0',
+    // 4. Write this person's stats file inside the app
+    section('4. Privacy Audit & Save');
+    const statsRel = `apps/sprint-telemetry/data/${contributorId}/stats.json`;
+    const statsPath = path.join(DATA_DIR, contributorId, 'stats.json');
+    const statsPayload = {
+      schemaVersion: '1.1.0',
       contributorId,
       contributorName,
       exportedAt: new Date().toISOString(),
+      needsRerun: false,
+      rerunReasons: [],
       sessionCount: finalSessions.length,
       sessions: finalSessions,
     };
-    fs.writeFileSync(exportPath, JSON.stringify(exportPayload, null, 2) + '\n', 'utf8');
+    validatePrivacyAndIntegrity(statsPayload);
+    fs.mkdirSync(path.dirname(statsPath), { recursive: true });
+    fs.writeFileSync(statsPath, JSON.stringify(statsPayload, null, 2) + '\n', 'utf8');
 
-    const totalTok = finalSessions.reduce((a, s) => a + num(s.totalTokens), 0);
-    const totalCost = finalSessions.reduce((a, s) => a + num(s.costUSD), 0);
+    const counted = finalSessions.filter((s) => !s.includedInParent);
+    const totalTok = counted.reduce((a, s) => a + num(s.totalTokens), 0);
+    const totalCost = counted.reduce((a, s) => a + num(s.costUSD), 0);
     const totalHrs = finalSessions.reduce((a, s) => a + num(s.computeHours), 0);
-
     console.log(c.green('  ✓ Raw prompts, chat contents, thinking traces, and home paths stripped.'));
     console.log(
-      `  ✓ Wrote ${c.bold(`telemetry/exports/${contributorId}.json`)}: ` +
-        `${fmtInt(finalSessions.length)} sessions, ${fmtCompact(totalTok)} tokens, ` +
+      `  ✓ Wrote ${c.bold(statsRel)}: ${fmtInt(finalSessions.length)} sessions, ${fmtCompact(totalTok)} tokens, ` +
         `${fmtUSD(totalCost)}, ${totalHrs.toFixed(2)}h active compute.`
     );
 
-    // 5. Optional merge
-    let shouldMerge = args.merge;
-    if (shouldMerge === null) {
-      if (rl) {
-        const ans = (await rl.question('\n  Run merge now to update telemetry/dist/telemetry-data.js? [Y/n]: ')).trim().toLowerCase();
-        shouldMerge = ans === '' || ans === 'y' || ans === 'yes';
-      } else {
-        shouldMerge = true;
-      }
-    }
-
-    if (shouldMerge) {
+    // 5. Merge everyone and update the app (default; --no-merge skips)
+    if (args.merge !== false) {
       const { runMerge } = await import('./merge.mjs');
       await runMerge({ noGithub: args.noGithub });
+      console.log(c.bold(`\n  Next: commit your stats so the team sees them:`));
+      console.log(`    git add ${statsRel} apps/sprint-telemetry/telemetry-data.js`);
+      console.log(`    git commit -m "Telemetry: update ${contributorId} stats"`);
     }
   } finally {
     if (rl) rl.close();
