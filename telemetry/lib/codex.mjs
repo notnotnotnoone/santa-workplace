@@ -3,6 +3,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+
+// macOS ships python3 only; Windows usually has python.
+function runPython(py, dbPath) {
+  let lastErr;
+  for (const bin of ['python3', 'python']) {
+    try {
+      return execFileSync(bin, ['-c', py, dbPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
 import {
   TOOL_CATEGORIES,
   buildWorkingTurns,
@@ -17,6 +30,8 @@ import {
   sanitizeLabel,
   sumTokens,
   toRepoRelPath,
+  bucketKey,
+  finalizeSession,
 } from './metrics.mjs';
 
 function emptyCategoryCounts() {
@@ -93,7 +108,7 @@ con.row_factory = sqlite3.Row
 rows = [dict(r) for r in con.execute("""${sql}""")]
 print(json.dumps(rows))
 `;
-    const out = execFileSync('python', ['-c', py, dbPath], { encoding: 'utf8' });
+    const out = runPython(py, dbPath);
     return JSON.parse(out || '[]');
   }
 }
@@ -130,7 +145,7 @@ function extractTextFromContent(content) {
     .join(' ');
 }
 
-function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repoMarkers }) {
+export function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repoMarkers }) {
   if (!filePath || !fs.existsSync(filePath)) return null;
   const raw = fs.readFileSync(filePath, 'utf8');
   const lines = raw.split(/\r?\n/);
@@ -154,7 +169,10 @@ function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repo
   const fileEdits = {};
   let filesReadCount = 0;
   let commandsRun = 0;
-  let subagentsSpawned = 0;
+  let spawnCalls = 0;
+  const toolEvents = [];
+  const burn = {}; // 5-minute bucket -> { tokens, costUSD } from cumulative snapshots
+  let lastTotal = 0;
 
   for (const line of lines) {
     if (!line || !line.trim()) continue;
@@ -209,6 +227,13 @@ function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repo
             bestUsage.thinking = Math.max(bestUsage.thinking, num(tu.reasoning_output_tokens));
             bestUsage.total = Math.max(bestUsage.total, num(tu.total_tokens));
           }
+          const total = num(tu.total_tokens) || num(tu.input_tokens) + num(tu.output_tokens);
+          if (Number.isFinite(tsMs) && total > lastTotal) {
+            const k = bucketKey(tsMs, 5);
+            const b = burn[k] || (burn[k] = { tokens: 0, costUSD: 0 });
+            b.tokens += total - lastTotal;
+            lastTotal = total;
+          }
         }
         continue;
       }
@@ -243,7 +268,7 @@ function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repo
       const pt = p.type;
       if (pt === 'message') {
         if (p.role === 'user') {
-          const words = countWords(extractTextFromContent(p.content));
+          const words = countWords(extractTextFromContent(p.content).replace(/<([a-z_-]+)\b[^>]*>[\s\S]*?<\/\1>/gi, ' '));
           if (words > 0) {
             msgUserWords += words;
             if (!sawItemUserMsg && Number.isFinite(tsMs)) {
@@ -270,12 +295,14 @@ function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repo
 
         if (cat === 'reading') filesReadCount += 1;
         if (cat === 'terminal' || cat === 'git') commandsRun += 1;
-        if (cat === 'subagent') subagentsSpawned += 1;
+        if (toolName === 'spawn_agent') spawnCalls += 1;
 
+        const editedPaths = [];
         if (Number.isFinite(tsMs)) {
-          const hourIso = new Date(Math.floor(tsMs / 3_600_000) * 3_600_000).toISOString();
+          const hourIso = bucketKey(tsMs, 60);
           if (!toolEventsHourly[hourIso]) toolEventsHourly[hourIso] = emptyCategoryCounts();
           toolEventsHourly[hourIso][cat] += 1;
+          toolEvents.push({ tsMs, editedPaths });
         }
 
         if (cat === 'editing') {
@@ -283,6 +310,7 @@ function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repo
           for (const fp of paths) {
             const rel = toRepoRelPath(fp, repoMarkers);
             if (!rel) continue;
+            editedPaths.push(rel);
             if (!fileEdits[rel]) fileEdits[rel] = {};
             fileEdits[rel][currentModel] = num(fileEdits[rel][currentModel]) + 1;
           }
@@ -291,88 +319,93 @@ function parseCodexRollout(filePath, { threadMeta, workspaceLabel, pricing, repo
     }
   }
 
-  const tokens = emptyTokenBreakdown();
-  if (bestUsage) {
-    const compSum = bestUsage.input + bestUsage.cacheWrite + bestUsage.cacheRead + bestUsage.output + bestUsage.thinking;
-    if (compSum > 0) {
-      tokens.input = bestUsage.input;
-      tokens.cacheWrite = bestUsage.cacheWrite;
-      tokens.cacheRead = bestUsage.cacheRead;
-      tokens.output = bestUsage.output;
-      tokens.thinking = bestUsage.thinking;
-    } else if (bestUsage.total > 0) {
-      // Codex Desktop sometimes logs only total_tokens with 0 component fields
-      tokens.input = bestUsage.total;
-    }
-  } else if (num(threadMeta?.tokens_used) > 0) {
-    tokens.input = num(threadMeta.tokens_used);
-  }
+  const { tokens, totalOnly } = bestUsage
+    ? codexUsageToTokens(bestUsage)
+    : { tokens: { ...emptyTokenBreakdown(), input: num(threadMeta?.tokens_used) }, totalOnly: num(threadMeta?.tokens_used) > 0 };
 
   const models = {};
   const totalTokens = sumTokens(tokens);
-  let totalCostUSD = 0;
   if (totalTokens > 0 || Object.values(toolCounts).some((v) => v > 0)) {
     const priced = priceTokens(currentModel, tokens, pricing);
-    models[currentModel] = {
-      tokens,
-      costUSD: priced.costUSD,
-      pricingBasis: priced.pricingBasis,
-    };
-    totalCostUSD = priced.costUSD;
+    models[currentModel] = { tokens, costUSD: priced.costUSD, pricingBasis: totalOnly ? 'total-only-estimate' : priced.pricingBasis };
   }
-
-  const workingTurnsMs = buildWorkingTurns(events);
-  const workingTurns = workingTurnsMs.map(([s, e]) => [new Date(s).toISOString(), new Date(e).toISOString()]);
-  const computeMs = workingTurnsMs.reduce((acc, [s, e]) => acc + (e - s), 0);
-
-  const allTs = events.map((e) => e.tsMs).filter(Number.isFinite);
-  const startIso = allTs.length
-    ? new Date(Math.min(...allTs)).toISOString()
-    : threadMeta?.created_at
-      ? new Date(num(threadMeta.created_at) * 1000).toISOString()
-      : null;
-  const endIso = allTs.length
-    ? new Date(Math.max(...allTs)).toISOString()
-    : threadMeta?.updated_at
-      ? new Date(num(threadMeta.updated_at) * 1000).toISOString()
-      : null;
+  // Spread cost over the burn buckets in proportion to tokens.
+  const bucketTotal = Object.values(burn).reduce((a, x) => a + x.tokens, 0);
+  const cost = num(models[currentModel]?.costUSD);
+  for (const b of Object.values(burn)) b.costUSD = bucketTotal > 0 ? (cost * b.tokens) / bucketTotal : 0;
 
   const humanWordsTyped = sawItemUserMsg ? itemUserWords : msgUserWords;
   const toolTotal = Object.values(toolCounts).reduce((a, b) => a + b, 0);
+  if (totalTokens === 0 && toolTotal === 0 && humanWordsTyped === 0) return null;
 
-  if (totalTokens === 0 && toolTotal === 0 && humanWordsTyped === 0 && workingTurns.length === 0) {
-    return null;
-  }
-
-  return {
+  const session = finalizeSession({
     id: sessionId,
     source: 'codex',
     workspaceLabel,
     title: sanitizeLabel(threadMeta?.name || threadMeta?.title),
-    subagentName: isSubagent
-      ? sanitizeLabel(threadMeta?.agent_nickname || threadMeta?.name || threadMeta?.title)
-      : null,
+    subagentName: isSubagent ? sanitizeLabel(threadMeta?.agent_nickname || threadMeta?.name || threadMeta?.title) : null,
     subagentType: isSubagent ? sanitizeLabel(threadMeta?.agent_role) : null,
     isSubagent,
     parentSessionId,
-    start: startIso,
-    end: endIso,
-    workingTurns,
-    computeHours: num(computeMs / 3_600_000),
-    primaryModel: currentModel,
+    events: events.length ? events : [threadMeta?.created_at, threadMeta?.updated_at].filter(Boolean).map((t) => ({ tsMs: num(t) * 1000, kind: 'agent' })),
+    workingTurnsMs: buildWorkingTurns(events),
     models,
-    totalTokens,
-    costUSD: num(totalCostUSD),
     toolCounts,
-    toolTotal,
     toolEventsHourly,
     fileEdits,
     filesReadCount,
     commandsRun,
-    subagentsSpawned: isSubagent ? 0 : subagentsSpawned,
+    spawnCalls,
     humanWordsTyped,
+    pastedWords: 0,
     humanTimestamps,
-  };
+    requestBuckets: burn,
+    toolEvents,
+  });
+  session.totalOnlyTokens = Boolean(totalOnly);
+  return session;
+}
+
+/**
+ * OpenAI usage fields overlap: input_tokens INCLUDES cached_input_tokens and
+ * output_tokens INCLUDES reasoning_output_tokens. Split them so nothing is counted
+ * twice. When only total_tokens was logged, the split is unknown (flagged).
+ */
+export function codexUsageToTokens(u) {
+  const t = emptyTokenBreakdown();
+  const detailed = num(u.input) + num(u.output) + num(u.cacheRead) + num(u.thinking) > 0;
+  if (detailed) {
+    t.cacheRead = num(u.cacheRead);
+    t.input = Math.max(0, num(u.input) - t.cacheRead);
+    t.thinking = num(u.thinking);
+    t.output = Math.max(0, num(u.output) - t.thinking);
+    t.cacheWrite = num(u.cacheWrite);
+    return { tokens: t, totalOnly: false };
+  }
+  t.input = num(u.total);
+  return { tokens: t, totalOnly: num(u.total) > 0 };
+}
+
+/**
+ * Total-only threads: split their tokens with the cached/uncached/output mix seen in
+ * this person's detailed Codex threads (if any), then re-price. Still flagged.
+ */
+export function applyObservedMix(sessions, pricing) {
+  const mix = emptyTokenBreakdown();
+  for (const s of sessions) if (!s.totalOnlyTokens) for (const m of Object.values(s.models)) for (const k of Object.keys(mix)) mix[k] += num(m.tokens[k]);
+  const mixTotal = sumTokens(mix);
+  if (mixTotal <= 0) return sessions;
+  for (const s of sessions) {
+    if (!s.totalOnlyTokens) continue;
+    for (const [model, entry] of Object.entries(s.models)) {
+      const total = sumTokens(entry.tokens);
+      for (const k of Object.keys(mix)) entry.tokens[k] = Math.round((total * mix[k]) / mixTotal);
+      entry.costUSD = priceTokens(model, entry.tokens, pricing).costUSD;
+      entry.pricingBasis = 'total-only-estimate';
+    }
+    s.costUSD = Object.values(s.models).reduce((a, e) => a + num(e.costUSD), 0);
+  }
+  return sessions;
 }
 
 export async function discoverCodexWorkspaces({
@@ -456,7 +489,7 @@ export async function discoverCodexWorkspaces({
         });
         if (parsed) sessions.push(parsed);
       }
-      return sessions;
+      return applyObservedMix(sessions, pricing);
     };
 
     const eager = group.autoMatched || (includeKeys && includeKeys.has(group.key));

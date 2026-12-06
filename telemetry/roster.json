@@ -4,29 +4,30 @@
       "id": "daniel",
       "name": "Daniel",
       "gitNames": ["Daniel", "notnotnotnoone"],
-      "gitEmails": ["lidaniel645@gmail.com"],
+      "gitEmails": ["lidaniel645@gmail.com", "notnotnotnoone@users.noreply.github.com"],
       "githubLogins": ["notnotnotnoone"]
     },
     {
       "id": "jeramy",
       "name": "Jeramy",
       "gitNames": ["Jeramy", "EvoCat123"],
-      "gitEmails": ["jmm120915@gmail.com"],
+      "gitEmails": ["jmm120915@gmail.com", "EvoCat123@users.noreply.github.com"],
       "githubLogins": ["EvoCat123"]
     },
     {
       "id": "gretsky",
       "name": "Gretsky",
-      "gitNames": ["Gretsky"],
-      "gitEmails": [],
-      "githubLogins": []
+      "gitNames": ["Gretsky", "Zefa77"],
+      "gitEmails": ["Gretzky_Smith99@icloud.com", "350050322+Zefa77@users.noreply.github.com", "Zefa77@users.noreply.github.com"],
+      "githubLogins": ["Zefa77"],
+      "legacyIds": ["zefa77"]
     },
     {
       "id": "kherion",
       "name": "Kherion",
-      "gitNames": ["Kherion"],
-      "gitEmails": [],
-      "githubLogins": []
+      "gitNames": ["Kherion", "heybroski12"],
+      "gitEmails": ["kheironhero@gmail.com", "365288065+heybroski12@users.noreply.github.com", "heybroski12@users.noreply.github.com"],
+      "githubLogins": ["heybroski12"]
     }
   ]
 }

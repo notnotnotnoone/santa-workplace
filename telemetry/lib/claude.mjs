@@ -1,15 +1,30 @@
-/* Strictly read-only Claude Code local session & subagent log parser. */
+/* Strictly read-only Claude Code local session & subagent log parser.
+ *
+ * Accounting rules (verified against real logs, Dec 2026):
+ * - A top-level session's last `cost-state` line is cumulative and ALREADY includes
+ *   every subagent it spawned. When it exists, it is the session's token/cost truth and
+ *   its subagents are kept for the timeline but marked `includedInParent` (never summed).
+ * - Without a `cost-state`, the parent and each subagent are priced from their own
+ *   per-request usage and all of them count.
+ * - `outputTokens` already contains `thinkingTokens`; we store output WITHOUT thinking.
+ * - Only words a person actually typed count as human words: not tool results, not
+ *   injected reminders/notifications, not pasted text, and never anything in a
+ *   subagent log (those prompts are written by the orchestrating agent).
+ */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  TOOL_CATEGORIES,
   addTokenBreakdowns,
+  bucketKey,
+  buildAutonomousRuns,
   buildWorkingTurns,
   categorizeTool,
   countWords,
+  emptyCategoryCounts,
   emptyTokenBreakdown,
   extractFilePathsFromTool,
+  finalizeSession,
   isMatchingRepoWorkspace,
   normalizeModel,
   num,
@@ -19,8 +34,10 @@ import {
   toRepoRelPath,
 } from './metrics.mjs';
 
+// Tools that start a new agent in Claude Code (messaging/waiting tools are not spawns).
+const CLAUDE_SPAWN_TOOLS = new Set(['Agent', 'Task']);
+
 function sanitizeWorkspaceSlug(dirName) {
-  // Convert e.g. C--projects-products-santa-workplace--claude-worktrees-foo to a clean label
   const wtIdx = dirName.indexOf('--claude-worktrees-');
   if (wtIdx !== -1) {
     const base = dirName.slice(0, wtIdx).split('-').slice(-2).join('-');
@@ -31,51 +48,79 @@ function sanitizeWorkspaceSlug(dirName) {
   return parts.slice(-2).join('-') || dirName;
 }
 
-function emptyCategoryCounts() {
-  const out = {};
-  for (const cat of TOOL_CATEGORIES) out[cat] = 0;
-  return out;
+// Text wrapped in these tags was injected by the app or pasted, not typed.
+const INJECTED_BLOCK = /<(pasted_content|system-reminder|task-notification|side-sessions-event|ci-monitor-event|command-[a-z-]+|local-command-[a-z-]+|bash-[a-z-]+)\b[^>]*>[\s\S]*?<\/\1\b[^>]*>/gi;
+const PASTED_BLOCK = /<pasted_content\b[^>]*>([\s\S]*?)<\/pasted_content\b[^>]*>/gi;
+const NOT_A_PROMPT = /^\s*(?:<[a-z-]+[\s>]|\[Request interrupted|Caveat:)/i;
+
+export function classifyUserLine(obj) {
+  const content = obj?.message?.content;
+  const blocks = Array.isArray(content) ? content : null;
+  if (blocks && blocks.some((b) => b && b.type === 'tool_result')) return { kind: 'tool-result', typedWords: 0, pastedWords: 0 };
+  if (obj.isMeta || obj.isCompactSummary || obj.isVisibleInTranscriptOnly) return { kind: 'injected', typedWords: 0, pastedWords: 0 };
+  if (obj.origin && obj.origin.kind && obj.origin.kind !== 'human') return { kind: 'injected', typedWords: 0, pastedWords: 0 };
+
+  const text = typeof content === 'string'
+    ? content
+    : (blocks || []).filter((b) => b && b.type === 'text' && typeof b.text === 'string').map((b) => b.text).join(' ');
+  if (!text.trim()) return { kind: 'injected', typedWords: 0, pastedWords: 0 };
+
+  let pastedWords = 0;
+  for (const m of text.matchAll(PASTED_BLOCK)) pastedWords += countWords(m[1]);
+  const typed = text.replace(INJECTED_BLOCK, ' ');
+  if (!typed.trim() && pastedWords === 0) return { kind: 'injected', typedWords: 0, pastedWords: 0 };
+  if (NOT_A_PROMPT.test(typed) && pastedWords === 0) return { kind: 'injected', typedWords: 0, pastedWords: 0 };
+  return { kind: 'prompt', typedWords: countWords(typed), pastedWords };
 }
 
-function extractUserText(msg) {
-  if (!msg) return '';
-  const content = msg.content;
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) {
-    return content
-      .filter((b) => b && b.type === 'text' && typeof b.text === 'string')
-      .map((b) => b.text)
-      .join(' ');
+function usageToTokens(usage) {
+  const t = emptyTokenBreakdown();
+  t.input = num(usage.input_tokens);
+  const cc = usage.cache_creation || {};
+  const w5 = num(cc.ephemeral_5m_input_tokens);
+  const w1 = num(cc.ephemeral_1h_input_tokens);
+  if (w5 + w1 > 0) {
+    t.cacheWrite = w5;
+    t.cacheWrite1h = w1;
+  } else {
+    t.cacheWrite = num(usage.cache_creation_input_tokens);
   }
-  return '';
+  t.cacheRead = num(usage.cache_read_input_tokens);
+  t.output = num(usage.output_tokens); // per-request logs don't split thinking out
+  return t;
 }
 
-function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionId, subagentMeta = null, pricing, repoMarkers }) {
-  const raw = fs.readFileSync(filePath, 'utf8');
-  const lines = raw.split(/\r?\n/);
+function maxInto(target, src) {
+  for (const k of Object.keys(src)) target[k] = Math.max(num(target[k]), num(src[k]));
+}
 
+export function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionId, subagentMeta = null, pricing, repoMarkers }) {
+  const raw = fs.readFileSync(filePath, 'utf8');
   const baseId = path.basename(filePath, '.jsonl');
   let sessionId = baseId;
   let customTitle = null;
   let agentName = null;
-
-  // Deduplicate assistant streaming chunks by requestId (or uuid/message.id)
-  const reqMap = new Map();
   let lastCostState = null;
+  let costStateAtMs = -Infinity;
+  let coveredRequests = new Set();
+  let lastTsMs = -Infinity;
 
-  const events = []; // { tsMs, kind }
+  const reqMap = new Map(); // requestId -> { model, tokens, tsMs }
+  const events = []; // { tsMs, kind: 'human' | 'agent' }
+  const toolEvents = []; // { tsMs, editedPaths: string[] }
   const humanTimestamps = [];
   let humanWordsTyped = 0;
+  let pastedWords = 0;
 
   const toolCounts = emptyCategoryCounts();
-  const toolEventsHourly = {}; // { [hourIso]: { ...cats } }
+  const toolEventsHourly = {};
   const seenToolIds = new Set();
-  const fileEdits = {}; // { [repoRelPath]: { [model]: count } }
+  const fileEdits = {};
   let filesReadCount = 0;
   let commandsRun = 0;
-  let subagentsSpawned = 0;
+  let spawnCalls = 0;
 
-  for (const line of lines) {
+  for (const line of raw.split(/\r?\n/)) {
     if (!line || !line.trim()) continue;
     let obj;
     try {
@@ -83,22 +128,25 @@ function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionI
     } catch {
       continue;
     }
-
-    if (obj.sessionId && !isSubagent) {
-      sessionId = obj.sessionId;
-    }
-
+    if (obj.sessionId && !isSubagent) sessionId = obj.sessionId;
     const tsMs = obj.timestamp ? Date.parse(obj.timestamp) : NaN;
     const type = obj.type;
+    if (Number.isFinite(tsMs)) lastTsMs = Math.max(lastTsMs, tsMs);
 
-    if (type === 'user' && !obj.isMeta) {
-      const txt = extractUserText(obj.message);
-      const words = countWords(txt);
-      if (words > 0 && !txt.startsWith('<command-')) {
-        humanWordsTyped += words;
-        if (Number.isFinite(tsMs)) humanTimestamps.push(new Date(tsMs).toISOString());
+    if (type === 'user') {
+      const cls = classifyUserLine(obj);
+      if (cls.kind === 'prompt') {
+        // In a subagent log the "prompt" was written by the parent agent: it starts a
+        // working turn but is not human work.
+        if (Number.isFinite(tsMs)) events.push({ tsMs, kind: 'human' });
+        if (!isSubagent) {
+          humanWordsTyped += cls.typedWords;
+          pastedWords += cls.pastedWords;
+          if (cls.typedWords > 0 && Number.isFinite(tsMs)) humanTimestamps.push(new Date(tsMs).toISOString());
+        }
+      } else if (cls.kind === 'tool-result' && Number.isFinite(tsMs)) {
+        events.push({ tsMs, kind: 'agent' });
       }
-      if (Number.isFinite(tsMs)) events.push({ tsMs, kind: 'human' });
       continue;
     }
 
@@ -107,252 +155,230 @@ function parseClaudeJsonl(filePath, { workspaceLabel, isSubagent, parentSessionI
       const msg = obj.message || {};
       const model = normalizeModel(msg.model || obj.requestedModel);
       const reqKey = obj.requestId || msg.id || obj.uuid;
-      const usage = msg.usage || {};
-
       if (model && reqKey) {
-        const prev = reqMap.get(reqKey) || {
-          model,
-          input: 0,
-          cacheWrite: 0,
-          cacheRead: 0,
-          output: 0,
-          thinking: 0,
-          tsMs: Number.isFinite(tsMs) ? tsMs : null,
-        };
+        const prev = reqMap.get(reqKey) || { model, tokens: emptyTokenBreakdown(), tsMs: null };
         prev.model = model;
-        prev.input = Math.max(prev.input, num(usage.input_tokens));
-        prev.cacheWrite = Math.max(prev.cacheWrite, num(usage.cache_creation_input_tokens));
-        prev.cacheRead = Math.max(prev.cacheRead, num(usage.cache_read_input_tokens));
-        prev.output = Math.max(prev.output, num(usage.output_tokens));
-        const outDet = usage.output_tokens_details || {};
-        prev.thinking = Math.max(prev.thinking, num(outDet.reasoning_tokens || outDet.thinking_tokens));
+        maxInto(prev.tokens, usageToTokens(msg.usage || {}));
         if (Number.isFinite(tsMs)) prev.tsMs = tsMs;
         reqMap.set(reqKey, prev);
       }
 
-      const content = msg.content;
-      if (Array.isArray(content)) {
-        for (const block of content) {
+      if (Array.isArray(msg.content)) {
+        for (const block of msg.content) {
           if (!block || block.type !== 'tool_use') continue;
           const toolId = block.id || `${reqKey}:${block.name}:${seenToolIds.size}`;
           if (seenToolIds.has(toolId)) continue;
           seenToolIds.add(toolId);
 
           const cat = categorizeTool(block.name, block.input);
-          toolCounts[cat] = num(toolCounts[cat]) + 1;
-
+          toolCounts[cat] += 1;
           if (cat === 'reading') filesReadCount += 1;
           if (cat === 'terminal' || cat === 'git') commandsRun += 1;
-          if (cat === 'subagent') subagentsSpawned += 1;
+          if (CLAUDE_SPAWN_TOOLS.has(block.name)) spawnCalls += 1;
 
-          if (Number.isFinite(tsMs)) {
-            const hourIso = new Date(Math.floor(tsMs / 3_600_000) * 3_600_000).toISOString();
-            if (!toolEventsHourly[hourIso]) toolEventsHourly[hourIso] = emptyCategoryCounts();
-            toolEventsHourly[hourIso][cat] += 1;
-          }
-
-          if (cat === 'editing' && model) {
-            const paths = extractFilePathsFromTool(block.name, block.input);
-            for (const p of paths) {
+          const editedPaths = [];
+          if (cat === 'editing') {
+            for (const p of extractFilePathsFromTool(block.name, block.input)) {
               const rel = toRepoRelPath(p, repoMarkers);
               if (!rel) continue;
-              if (!fileEdits[rel]) fileEdits[rel] = {};
-              fileEdits[rel][model] = num(fileEdits[rel][model]) + 1;
+              editedPaths.push(rel);
+              if (model) {
+                if (!fileEdits[rel]) fileEdits[rel] = {};
+                fileEdits[rel][model] = num(fileEdits[rel][model]) + 1;
+              }
             }
+          }
+          if (Number.isFinite(tsMs)) {
+            const hourIso = bucketKey(tsMs, 60);
+            if (!toolEventsHourly[hourIso]) toolEventsHourly[hourIso] = emptyCategoryCounts();
+            toolEventsHourly[hourIso][cat] += 1;
+            toolEvents.push({ tsMs, editedPaths });
           }
         }
       }
       continue;
     }
 
-    if (type === 'custom-title' && obj.customTitle) {
-      customTitle = obj.customTitle;
-      continue;
-    }
-
-    if (type === 'agent-name' && obj.agentName) {
-      agentName = obj.agentName;
-      continue;
-    }
-
-    if (type === 'cost-state') {
+    if (type === 'custom-title' && obj.customTitle) customTitle = obj.customTitle;
+    else if (type === 'agent-name' && obj.agentName) agentName = obj.agentName;
+    else if (type === 'cost-state') {
+      // Cumulative: the last one wins. Remember which requests it already covers, so
+      // spend logged after it (a session still running) can be added on top.
       lastCostState = obj;
+      costStateAtMs = lastTsMs;
+      coveredRequests = new Set(reqMap.keys());
     }
   }
 
-  // Aggregate per-model token breakdown from deduplicated requests
-  const models = {};
+  // Per-request rollup (always computed: it carries the real timing).
+  const requestModels = {};
+  const requestBuckets = {}; // 5-minute bucket -> { tokens, costUSD }
   for (const r of reqMap.values()) {
-    if (!models[r.model]) {
-      models[r.model] = {
-        tokens: emptyTokenBreakdown(),
-        costUSD: 0,
-        pricingBasis: 'family-tier',
-      };
+    if (!requestModels[r.model]) requestModels[r.model] = emptyTokenBreakdown();
+    addTokenBreakdowns(requestModels[r.model], r.tokens);
+    if (Number.isFinite(r.tsMs)) {
+      const k = bucketKey(r.tsMs, 5);
+      const b = requestBuckets[k] || (requestBuckets[k] = { tokens: 0, costUSD: 0 });
+      b.tokens += sumTokens(r.tokens);
+      b.costUSD += priceTokens(r.model, r.tokens, pricing).costUSD;
     }
-    addTokenBreakdowns(models[r.model].tokens, r);
   }
 
-  // Prefer Claude's exact logged cost-state when present and valid
-  const loggedUsage = lastCostState && !lastCostState.hasUnknownModelCost ? lastCostState.modelUsage : null;
-  if (loggedUsage && typeof loggedUsage === 'object') {
-    for (const [rawM, mu] of Object.entries(loggedUsage)) {
+  const models = {};
+  const logged = !isSubagent && lastCostState && !lastCostState.hasUnknownModelCost && lastCostState.modelUsage;
+  if (logged) {
+    for (const [rawM, mu] of Object.entries(lastCostState.modelUsage)) {
       const m = normalizeModel(rawM);
       if (!m || !mu) continue;
-      if (!models[m]) {
-        models[m] = {
-          tokens: emptyTokenBreakdown(),
-          costUSD: 0,
-          pricingBasis: 'logged',
-        };
+      const t = emptyTokenBreakdown();
+      t.input = num(mu.inputTokens);
+      const w5 = num(mu.cacheCreationEphemeral5mInputTokens);
+      const w1 = num(mu.cacheCreationEphemeral1hInputTokens);
+      if (w5 + w1 > 0) {
+        t.cacheWrite = w5;
+        t.cacheWrite1h = w1;
+      } else {
+        t.cacheWrite = num(mu.cacheCreationInputTokens);
       }
-      // Reconcile thinkingTokens if cost-state captured them and streaming chunks didn't
-      models[m].tokens.thinking = Math.max(models[m].tokens.thinking, num(mu.thinkingTokens));
-      models[m].tokens.input = Math.max(models[m].tokens.input, num(mu.inputTokens));
-      models[m].tokens.cacheWrite = Math.max(models[m].tokens.cacheWrite, num(mu.cacheCreationInputTokens));
-      models[m].tokens.cacheRead = Math.max(models[m].tokens.cacheRead, num(mu.cacheReadInputTokens));
-      models[m].tokens.output = Math.max(models[m].tokens.output, num(mu.outputTokens));
-      if (num(mu.costUSD) > 0) {
-        models[m].costUSD = num(mu.costUSD);
-        models[m].pricingBasis = 'logged';
-      }
+      t.cacheRead = num(mu.cacheReadInputTokens);
+      t.thinking = Math.min(num(mu.thinkingTokens), num(mu.outputTokens));
+      t.output = num(mu.outputTokens) - t.thinking;
+      const loggedCost = num(mu.costUSD);
+      models[m] = loggedCost > 0
+        ? { tokens: t, costUSD: loggedCost, pricingBasis: 'logged' }
+        : { tokens: t, ...priceTokens(m, t, pricing) };
     }
-  }
-
-  // Price any model without a logged costUSD
-  for (const [m, entry] of Object.entries(models)) {
-    if (entry.pricingBasis !== 'logged') {
-      const priced = priceTokens(m, entry.tokens, pricing);
-      entry.costUSD = priced.costUSD;
-      entry.pricingBasis = priced.pricingBasis;
+    for (const [key, r] of reqMap) {
+      if (!coveredRequests.has(key)) addRequestSpend(models, r, pricing);
+    }
+  } else {
+    for (const [m, t] of Object.entries(requestModels)) {
+      models[m] = { tokens: t, ...priceTokens(m, t, pricing) };
     }
   }
 
   const workingTurnsMs = buildWorkingTurns(events);
-  const workingTurns = workingTurnsMs.map(([s, e]) => [new Date(s).toISOString(), new Date(e).toISOString()]);
-  const computeMs = workingTurnsMs.reduce((acc, [s, e]) => acc + (e - s), 0);
-
-  const allTs = events.map((e) => e.tsMs).filter(Number.isFinite);
-  const startIso = allTs.length ? new Date(Math.min(...allTs)).toISOString() : null;
-  const endIso = allTs.length ? new Date(Math.max(...allTs)).toISOString() : null;
-
-  let totalTokens = 0;
-  let totalCostUSD = 0;
-  let primaryModel = null;
-  let primaryModelTokens = -1;
-  for (const [m, entry] of Object.entries(models)) {
-    const t = sumTokens(entry.tokens);
-    totalTokens += t;
-    totalCostUSD += num(entry.costUSD);
-    if (t > primaryModelTokens) {
-      primaryModelTokens = t;
-      primaryModel = m;
-    }
-  }
-
   const toolTotal = Object.values(toolCounts).reduce((a, b) => a + b, 0);
+  const totalTokens = Object.values(models).reduce((a, e) => a + sumTokens(e.tokens), 0);
+  if (totalTokens === 0 && toolTotal === 0 && humanWordsTyped === 0) return null;
 
-  // Skip empty/metadata-only stub files
-  if (totalTokens === 0 && toolTotal === 0 && humanWordsTyped === 0 && workingTurns.length === 0) {
-    return null;
-  }
+  const title = sanitizeLabel(isSubagent ? subagentMeta?.description || customTitle || agentName : customTitle || agentName);
 
-  const title = sanitizeLabel(
-    isSubagent ? subagentMeta?.description || customTitle || agentName : customTitle || agentName
-  );
-  const subagentName = isSubagent
-    ? sanitizeLabel(subagentMeta?.description || agentName || customTitle)
-    : null;
-  const subagentType = isSubagent ? sanitizeLabel(subagentMeta?.agentType) : null;
-
-  return {
-    id: isSubagent ? `${sessionId}:sub:${baseId}` : sessionId,
+  const session = finalizeSession({
+    id: isSubagent ? `${parentSessionId}:sub:${baseId}` : sessionId,
     source: 'claude',
     workspaceLabel,
     title,
-    subagentName,
-    subagentType,
+    subagentName: isSubagent ? sanitizeLabel(subagentMeta?.description || agentName || customTitle) : null,
+    subagentType: isSubagent ? sanitizeLabel(subagentMeta?.agentType) : null,
     isSubagent,
     parentSessionId: isSubagent ? parentSessionId : null,
-    start: startIso,
-    end: endIso,
-    workingTurns,
-    computeHours: num(computeMs / 3_600_000),
-    primaryModel: primaryModel || 'unknown',
+    costIncludesSubagents: Boolean(logged),
+    includedInParent: false,
+    events,
+    workingTurnsMs,
     models,
-    totalTokens,
-    costUSD: num(totalCostUSD),
     toolCounts,
-    toolTotal,
     toolEventsHourly,
     fileEdits,
     filesReadCount,
     commandsRun,
-    subagentsSpawned: isSubagent ? 0 : subagentsSpawned,
+    spawnCalls,
     humanWordsTyped,
+    pastedWords,
     humanTimestamps,
-  };
+    requestBuckets,
+    toolEvents,
+  });
+  Object.defineProperty(session, '_requests', { value: [...reqMap.values()], enumerable: false });
+  Object.defineProperty(session, '_costStateAtMs', { value: logged ? costStateAtMs : null, enumerable: false });
+  return session;
 }
 
-export function discoverClaudeWorkspaces({
-  pricing,
-  repoMarkers = ['santa-workplace', 'santa_workplace'],
-  includeKeys = null,
-}) {
+/** Add one request's tokens and list-price cost to a session's per-model totals. */
+function addRequestSpend(models, r, pricing) {
+  const entry = models[r.model] || (models[r.model] = { tokens: emptyTokenBreakdown(), costUSD: 0, pricingBasis: 'exact' });
+  addTokenBreakdowns(entry.tokens, r.tokens);
+  entry.costUSD = num(entry.costUSD) + priceTokens(r.model, r.tokens, pricing).costUSD;
+}
+
+/**
+ * Finish a parent + its subagents: decide what counts, then build the parent's
+ * time buckets and autonomous runs from everyone's real timing.
+ */
+export function linkClaudeFamily(parent, children, pricing) {
+  if (parent.costIncludesSubagents) {
+    // Helper requests made after the parent's last cost-state aren't in it yet.
+    let added = false;
+    for (const ch of children) {
+      ch.includedInParent = true;
+      for (const r of ch._requests || []) {
+        if (Number.isFinite(r.tsMs) && r.tsMs > parent._costStateAtMs) {
+          addRequestSpend(parent.models, r, pricing);
+          added = true;
+        }
+      }
+    }
+    if (added) {
+      parent.totalTokens = Object.values(parent.models).reduce((a, e) => a + sumTokens(e.tokens), 0);
+      parent.costUSD = Object.values(parent.models).reduce((a, e) => a + num(e.costUSD), 0);
+    }
+    // Real timing from parent + subagent requests, scaled to the logged totals.
+    const merged = {};
+    for (const s of [parent, ...children]) {
+      for (const [k, b] of Object.entries(s._requestBuckets || {})) {
+        const t = merged[k] || (merged[k] = { tokens: 0, costUSD: 0 });
+        t.tokens += b.tokens;
+        t.costUSD += b.costUSD;
+      }
+    }
+    const rawTok = Object.values(merged).reduce((a, b) => a + b.tokens, 0);
+    const rawCost = Object.values(merged).reduce((a, b) => a + b.costUSD, 0);
+    const kTok = rawTok > 0 ? parent.totalTokens / rawTok : 0;
+    const kCost = rawCost > 0 ? parent.costUSD / rawCost : 0;
+    parent.tokenBuckets = {};
+    for (const [k, b] of Object.entries(merged)) {
+      parent.tokenBuckets[k] = { tokens: Math.round(b.tokens * kTok), costUSD: num(b.costUSD * kCost) };
+    }
+    for (const ch of children) ch.tokenBuckets = {};
+  }
+  parent.autonomousRuns = buildAutonomousRuns(parent._events, [parent, ...children].flatMap((s) => s._toolEvents || []));
+  return [parent, ...children];
+}
+
+export function discoverClaudeWorkspaces({ pricing, repoMarkers = ['santa-workplace', 'santa_workplace'], includeKeys = null }) {
   const projectsDir = path.join(os.homedir(), '.claude', 'projects');
   if (!fs.existsSync(projectsDir)) return [];
 
-  const entries = fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory());
   const workspaces = [];
-
-  for (const entry of entries) {
+  for (const entry of fs.readdirSync(projectsDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
     const wsPath = path.join(projectsDir, entry.name);
     const key = `claude:${entry.name}`;
     const autoMatched = isMatchingRepoWorkspace(entry.name, repoMarkers);
     const workspaceLabel = sanitizeWorkspaceSlug(entry.name);
-
-    const topJsonls = fs.readdirSync(wsPath, { withFileTypes: true })
-      .filter((f) => f.isFile() && f.name.endsWith('.jsonl'));
+    const topJsonls = fs.readdirSync(wsPath, { withFileTypes: true }).filter((f) => f.isFile() && f.name.endsWith('.jsonl'));
     if (topJsonls.length === 0) continue;
 
     const loadSessions = () => {
       const sessions = [];
       for (const f of topJsonls) {
-        const full = path.join(wsPath, f.name);
-        const parsed = parseClaudeJsonl(full, {
-          workspaceLabel,
-          isSubagent: false,
-          parentSessionId: null,
-          pricing,
-          repoMarkers,
-        });
-        if (parsed) sessions.push(parsed);
-
-        // Check <sessionId>/subagents/*.jsonl
+        const parent = parseClaudeJsonl(path.join(wsPath, f.name), { workspaceLabel, isSubagent: false, parentSessionId: null, pricing, repoMarkers });
+        const parentId = parent?.id || path.basename(f.name, '.jsonl');
+        const children = [];
         const subDir = path.join(wsPath, path.basename(f.name, '.jsonl'), 'subagents');
         if (fs.existsSync(subDir)) {
-          const subFiles = fs.readdirSync(subDir, { withFileTypes: true })
-            .filter((sf) => sf.isFile() && sf.name.endsWith('.jsonl'));
-          for (const sf of subFiles) {
+          for (const sf of fs.readdirSync(subDir, { withFileTypes: true }).filter((x) => x.isFile() && x.name.endsWith('.jsonl'))) {
             const subBase = path.basename(sf.name, '.jsonl');
             let subagentMeta = null;
-            const metaPath = path.join(subDir, `${subBase}.meta.json`);
-            if (fs.existsSync(metaPath)) {
-              try {
-                subagentMeta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-              } catch {}
-            }
-            const subParsed = parseClaudeJsonl(path.join(subDir, sf.name), {
-              workspaceLabel,
-              isSubagent: true,
-              parentSessionId: parsed?.id || path.basename(f.name, '.jsonl'),
-              subagentMeta,
-              pricing,
-              repoMarkers,
-            });
-            if (subParsed) sessions.push(subParsed);
+            try {
+              subagentMeta = JSON.parse(fs.readFileSync(path.join(subDir, `${subBase}.meta.json`), 'utf8'));
+            } catch {}
+            const sub = parseClaudeJsonl(path.join(subDir, sf.name), { workspaceLabel, isSubagent: true, parentSessionId: parentId, subagentMeta, pricing, repoMarkers });
+            if (sub) children.push(sub);
           }
         }
+        if (parent) sessions.push(...linkClaudeFamily(parent, children, pricing));
+        else sessions.push(...children);
       }
       return sessions;
     };
@@ -360,7 +386,6 @@ export function discoverClaudeWorkspaces({
     const eager = autoMatched || (includeKeys && includeKeys.has(key));
     const sessions = eager ? loadSessions() : null;
     if (eager && sessions.length === 0) continue;
-
     const ws = {
       key,
       source: 'claude',
@@ -374,6 +399,5 @@ export function discoverClaudeWorkspaces({
     };
     workspaces.push(ws);
   }
-
   return workspaces;
 }
