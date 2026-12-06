@@ -2,7 +2,8 @@
  * core/desk3d/room.js: the room around the Seat: desk, back wall with a framed window, windowsill,
  * side walls, floor and lighting. Daniel-owned.
  * Tuned at checkpoint a. Units are metres; +z points from the back wall toward the Seat.
- * Everything outside the window is opaque, so the Sky (aurora canvas behind the scene) shows only there.
+ * Everything outside the window is opaque, so the Outside (the observatory's world on a canvas behind the scene, or
+ * the old aurora canvas until it loads) shows only there.
  * The desk is wide: its ends sit off-screen at rest and come into view as the head turns (Decorations go there later).
  */
 (function () {
