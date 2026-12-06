@@ -34,10 +34,9 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 
 ### Sky
 - A framed window in the back wall shows the aurora: wall visible around it, a windowsill along its bottom.
-  Reuse today's shader (`core/aurora.js`), fitted to the window. Snow and shooting stars move into the Sky.
+  Reuse today's shader (`core/aurora.js`), fitted to the window. Shooting stars move into the Sky.
 - Until the Sky is overhauled (following Jeramy's Polar Observatory star work), the 3D desk stamps a temporary
   "PLACEHOLDER" across it.
-- The Sky follows `world.weather` (clear / snow / blizzard) as today.
 
 ### Blotter
 - The desk surface is printed and hand-drawn (desk blotter or hand-drawn North Pole map).
@@ -51,7 +50,7 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
   presents); roster Objects are never placed there. Sizes vary: a Toy can be as big as an App.
 - Hand-placed and lived-in: uneven spacing, slight angles, clusters. **Never a grid.**
 - Tall things at the back, low things at the front, so nothing hides another from the Seat.
-- Zones from back to front: the Sky; a windowsill row (Decorations such as the clock, plus the barometer);
+- Zones from back to front: the Sky; a windowsill row (Decorations such as the clock);
   the desk (side Spots, the lamp Decoration front-left, a Decoration front-right, Objects scattered with
   Decorations between them); the Seat.
 - Spot positions live in one layout table in core, named by placeholder (`app1`…`app8`, `toy1`…,
@@ -61,7 +60,6 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
   them apart from Objects.
 
 ### The old top bar, folded into the room
-- **Weather chips → the barometer**, a core-owned **Gadget** that sets `world.weather`.
 - **Clock → a Decoration** showing the visitor's real time.
 - **Search (Ctrl/Cmd+K, `/`)** stays as an invisible keyboard shortcut: a quiet panel, type a name, Enter,
   and Santa picks up or Inspects that Object. A small hint is written on the Blotter.
@@ -72,7 +70,7 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 | --- | --- | --- | --- | --- |
 | **App** | Pick up → full screen | One central feature, often audience participation | Daniel (from the teammate's description in the spec) | The teammate, as today's app |
 | **Toy** | Inspect | Fiddle for fun, no lasting function | The builder (whole thing) | The builder |
-| **Gadget** | Inspect | Does something real (barometer sets the weather, boombox plays carols) | The builder (whole thing) | The builder |
+| **Gadget** | Inspect | Does something real (boombox plays carols) | The builder (whole thing) | The builder |
 | **Decoration** | Nothing | Sets the scene; may animate | Daniel | Daniel |
 
 - Every Object is exactly one kind. A Gadget is never connected to an App.
@@ -81,7 +79,7 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
   Plain `npm run pack` (used by the deploy workflow and PR previews) still builds, so previews never break
   while a model is pending.
 - **The Toy/Gadget API stays internal to core for now.** Before Tuesday only core builds Toys and Gadgets
-  (the barometer, the boombox, the test Objects). If a teammate starts a Toy, the API gets documented,
+  (the boombox, the test Objects). If a teammate starts a Toy, the API gets documented,
   frozen as add-only and enforced by the check at that point.
 - **The boombox** is built by core (Daniel's side) in phase 5.
 
@@ -242,7 +240,7 @@ today's desk remains the fallback until phase 3 is done.
 | --- | --- | --- |
 | 0 | **Groundwork** | `ctx.audio` plus the check's `AudioContext` ban; manifest fields `kind` and `spot` (the old desk ignores them); `npm run pack -- --submit`; Three.js and GSAP bundled into `vendor/`. Nothing visible changes. |
 | 1 | **The desk stands** | 3D scene, Seat, Sky through the opening, Blotter labels, layout table, placeholder boxes from the manifest. Pick up opens any registered App full screen with a plain fade; Put down works; deep links. Behind `?desk=3d`. |
-| 2 | **The desk works** | Inspect plus the internal Toy/Gadget API; barometer sets the weather; clock; search; Tab/Enter/Escape; the four test Objects; the check opens Objects through the new flow. Phones get the laptop view scaled to fit. **Parity with today's desk.** |
+| 2 | **The desk works** | Inspect plus the internal Toy/Gadget API; clock; search; Tab/Enter/Escape; the four test Objects; the check opens Objects through the new flow. Phones get the laptop view scaled to fit. **Parity with today's desk.** |
 | 3 | **Style pass** | The real look. Daniel's App Objects and Decorations built in Blender. From here on it's good enough to submit to judges. Can start as soon as phase 1 lands. |
 | 4 | **Feel** | Hover lift and ink, the lamp opening, the roll call, float-and-turn pick-up, Inspect springs and blur. |
 | 5 | **Sound** | Room tone, desk sounds, the boombox (on top of phase 0's `ctx.audio`). |
@@ -318,7 +316,7 @@ Each table lists the steps in order. **CP** marks a checkpoint at the end of tha
 | Step | CP | Claude Code | Antigravity |
 | --- | --- | --- | --- |
 | 2.1 Internal Toy/Gadget API; Inspect with the test Toy (lift, drag-to-turn, spring back, dim and blur) | CP: Inspect feel | Opus 5.5 · xhigh | Neon · Extra |
-| 2.2 Test Gadget knob; the barometer driving `world.weather` | CP: the barometer (reads clearly, the Sky reacts) | Opus 5.5 · high | Neon · High |
+| 2.2 Test Gadget knob | CP: the test Gadget knob (reads clearly, turns cleanly) | Opus 5.5 · high | Neon · High |
 | 2.3 Clock Decoration, search panel, Tab/Enter/Escape focus | CP: search panel and keyboard focus | Opus 5.5 · high | Neon · High |
 | 2.4 Big Toy in a side Spot, test App, parity pass against today's desk | CP: parity walkthrough | Sonnet 5.5 · high | Hydrogen · High |
 | 2.5 Check opens Objects through the new flow; proxy performance budgets | | Sonnet 5.5 · high | Hydrogen · High |

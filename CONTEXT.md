@@ -38,7 +38,7 @@ An **Object** you **Inspect** and fiddle with for fun (shake the snow globe). It
 _Avoid_: Widget, mini-app, toy side
 
 **Gadget**:
-An **Object** you **Inspect** that does something real while you hold it (the boombox plays carols, the barometer sets the weather). A **Toy** with a real function, never connected to an **App**.
+An **Object** you **Inspect** that does something real while you hold it (the boombox plays carols). A **Toy** with a real function, never connected to an **App**.
 _Avoid_: Both, hybrid, functional toy, instrument
 
 **App**:
