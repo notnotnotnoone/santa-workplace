@@ -45,7 +45,8 @@
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } // the panel's Escape is its own
     });
     window.addEventListener('keydown', function (e) {
-      var typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+      var el = document.activeElement;
+      var typing = !!el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable);
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
         if (isOpen()) close(); else if (!NOEL.fullscreen.isOpen() && !NOEL.desk3d.inspect.current()) open();
@@ -113,6 +114,7 @@
 
   function close() {
     if (!isOpen()) return;
+    input.blur();
     wrap.hidden = true;
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }

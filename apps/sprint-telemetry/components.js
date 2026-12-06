@@ -384,7 +384,7 @@
 
     var reduce = ctx.env.reducedMotion;
     var view = { width: 1, height: 1, ratio: 1 };
-    var weatherCfg = { speed: 0.55, flow: 0.48, flicker: 0.14, opacity: 0.96 };
+    var asciiCfg = { speed: 0.55, flow: 0.48, flicker: 0.14, opacity: 0.96 };
     var trailData = new Float32Array(24 * 4), clickData = new Float32Array(4 * 4);
     var trail = [], clicks = [];
     var time = 0, glyphTime = 0, introClock = reduce ? 1 : 0.78, frameSeed = 0, grainClock = 0;
@@ -394,11 +394,6 @@
     var scrollTopPx = 0;
     var centersVh = new Float32Array([0.42, 1.45, 2.55, 3.55, 4.6]);
 
-    function setWeather(mode) {
-      if (mode === 'blizzard') { weatherCfg.speed = 0.95; weatherCfg.flow = 0.72; weatherCfg.flicker = 0.22; }
-      else if (mode === 'snow') { weatherCfg.speed = 0.72; weatherCfg.flow = 0.58; weatherCfg.flicker = 0.18; }
-      else { weatherCfg.speed = 0.55; weatherCfg.flow = 0.48; weatherCfg.flicker = 0.14; }
-    }
 
     function setScrollPaper(topPx, sectionCenterPxList) {
       scrollTopPx = Math.max(0, topPx || 0);
@@ -422,8 +417,8 @@
       gl.uniform2f(u.uAtlasGrid, COLS, ROWS);
       gl.uniform1f(u.uCount, charList.length);
       gl.uniform1f(u.uDensity, 0.86);
-      gl.uniform1f(u.uOpacity, weatherCfg.opacity);
-      gl.uniform1f(u.uFlicker, reduce ? 0 : weatherCfg.flicker);
+      gl.uniform1f(u.uOpacity, asciiCfg.opacity);
+      gl.uniform1f(u.uFlicker, reduce ? 0 : asciiCfg.flicker);
       gl.uniform1f(u.uDepth, 0.08);
       gl.uniform1f(u.uGlyphTime, glyphTime);
       gl.uniform1f(u.uSeedValue, 2.0);
@@ -451,7 +446,7 @@
       gl.uniform1i(fu.uCount, paletteColors.length);
       gl.uniform1f(fu.uScale, 1.12);
       gl.uniform1f(fu.uSoftness, 0.6);
-      gl.uniform1f(fu.uFlow, weatherCfg.flow);
+      gl.uniform1f(fu.uFlow, asciiCfg.flow);
       gl.uniform2f(fu.uSeed, 3.17, 1.91);
       gl.uniform4fv(fu.uTrail, trailData);
       gl.uniform1f(fu.uRadius, 0.11);
@@ -543,7 +538,7 @@
       if (disposed || !visible || document.hidden) return;
       var dt = clamp(rawDt, 0.001, 0.05);
       if (!reduce) {
-        time += dt * weatherCfg.speed * 0.5;
+        time += dt * asciiCfg.speed * 0.5;
         glyphTime += dt * 0.38;
         introClock = Math.min(1, introClock + dt / 0.85);
       } else {
@@ -584,7 +579,7 @@
       if (lose) lose.loseContext();
     });
 
-    return { setWeather: setWeather, setScrollPaper: setScrollPaper };
+    return { setScrollPaper: setScrollPaper };
   }
 
   function createGradientASCIIFallback(canvas, container, ctx) {
@@ -616,7 +611,7 @@
       c2d.globalAlpha = 1;
     });
     ctx.cleanup(function () { ro.disconnect(); io.disconnect(); });
-    return { setWeather: function () {}, setScrollPaper: function (top) { scrollPx = top || 0; } };
+    return { setScrollPaper: function (top) { scrollPx = top || 0; } };
   }
 
   /* ========================================================================
