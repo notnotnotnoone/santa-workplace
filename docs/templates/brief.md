@@ -8,7 +8,7 @@
 
 **Look and feel.** Where it sits inside the northern-lights language: tokens, motion, type, what to avoid.
 
-**Connections.** How it plugs into other apps, the weather, notifications, audience. Contract additions
+**Connections.** How it plugs into other apps, notifications, audience. Contract additions
 I expect (add-only), or "none".
 
 **Object.** What it physically is on Santa's desk, in my words. Rough size (a Toy can be as big as an App).

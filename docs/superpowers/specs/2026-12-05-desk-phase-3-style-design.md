@@ -60,7 +60,7 @@ jolly and well lit, which also helps legibility on a projector.
 - Core currently holds every desk colour and light in one table (`PLACEHOLDER` in `core/desk3d/desk3d.js`)
   and builds the room in `core/desk3d/room.js`. Phase 3 replaces the table with real shared materials and
   lighting in that code.
-- Phase 2 runs in parallel and touches Inspect, the barometer, the clock and search, so phase 3 must keep its
+- Phase 2 runs in parallel and touches Inspect, the clock and search, so phase 3 must keep its
   edits to the materials/lighting/room code and new model files, and merge after phase 2's structural work.
 
 ## Approaches considered

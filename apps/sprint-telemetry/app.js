@@ -591,8 +591,6 @@
 
         // Full-viewport vivid GradientASCII background (scroll-morphed across all 5 exhibits)
         var asciiApi = comp.createGradientASCII(root.querySelector('.st-bg-ascii'), ctx);
-        asciiApi.setWeather(ctx.state.get('world.weather') || 'clear');
-        ctx.state.watch('world.weather', function (w) { asciiApi.setWeather(w || 'clear'); });
 
         var dataSub = null;
         ctx.cleanup(function () { if (dataSub) { dataSub.dispose(); dataSub = null; } });

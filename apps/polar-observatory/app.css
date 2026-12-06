@@ -15,7 +15,6 @@
   --obs-ice: #9dd4e8;
   --obs-ice-dim: rgba(157, 212, 232, 0.35);
   --obs-amber: #efb87a;
-  --obs-cloud: rgba(14, 23, 39, 0.78);
   --obs-vignette: rgba(1, 2, 6, 0.72);
   --obs-shadow: rgba(2, 4, 9, 0.9);
   /* Northern lights: emerald lower edges fading through glacier cyan into night blue (no violet). */
@@ -355,12 +354,6 @@
   border-color: var(--obs-ice);
   background: var(--obs-ice-dim);
   color: var(--obs-ivory);
-}
-
-.app-polar-observatory .po-chart.is-suggested {
-  border-color: var(--obs-ice);
-  color: var(--obs-ice);
-  box-shadow: 0 0 0 4px var(--obs-ice-dim);
 }
 
 @media (hover: hover) and (pointer: fine) {

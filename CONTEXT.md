@@ -46,7 +46,7 @@ An **Object** you **Inspect** and fiddle with for fun (shake the snow globe). It
 _Avoid_: Widget, mini-app, toy side
 
 **Gadget**:
-An **Object** you **Inspect** that does something real while you hold it (the boombox plays carols, the barometer sets the weather). A **Toy** with a real function, never connected to an **App**.
+An **Object** you **Inspect** that does something real while you hold it (the boombox plays carols). A **Toy** with a real function, never connected to an **App**.
 _Avoid_: Both, hybrid, functional toy, instrument
 
 **App**:
@@ -83,7 +83,7 @@ _Avoid_: Minimize, close window
 - "Window" was used for both the opening onto the aurora and an app's window. Resolved: the framed window in the
   back wall is a real window, and what it shows is the **Sky**. On the 3D desk Apps fill the screen, so they have
   no window; say **App**.
-- "Sky" was used for the whole window view (the 3D desk spec's "the Sky follows `world.weather`", the PLACEHOLDER
+- "Sky" was used for the whole window view (the 3D desk spec's Sky section, the PLACEHOLDER
   stamp) and for the aurora night alone. Resolved: **Outside** is the whole view through the window; **Sky** is only
   the aurora, stars and moon overhead.
 - "Toy side / App side / both" was an early model where one **Object** could be played in place and also

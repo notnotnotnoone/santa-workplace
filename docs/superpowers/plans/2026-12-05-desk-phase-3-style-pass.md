@@ -33,7 +33,7 @@
 - Reduced motion: the bulbs are steady. No new motion beyond the slow twinkle (livelier effects are phase 4).
 - The look is judged only in screenshots of the real desk (`.check/desk-3d-laptop.png`, `.check/desk-3d-projector.png`), never in Blender renders and never in 2D mockups.
 - Words are exactly CONTEXT.md's: **Desk**, **Seat**, **Cabin**, **Outside**, **Blotter**, **Spot**, **Object**, **Decoration**.
-- Edits stay in materials, lighting, room and model code plus new model files, so phase 2 (Inspect, barometer, clock, search) does not conflict. `NOEL.desk3d.PLACEHOLDER` stays as an alias until phase 2 has merged.
+- Edits stay in materials, lighting, room and model code plus new model files, so phase 2 (Inspect, clock, search) does not conflict. `NOEL.desk3d.PLACEHOLDER` stays as an alias until phase 2 has merged.
 
 ## Review Focus
 

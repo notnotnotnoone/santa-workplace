@@ -2,7 +2,7 @@
  * core/desk3d/objectapi.js: the internal Toy/Gadget API. Daniel-owned. Core only for now (not in core/contract.js);
  * if a teammate builds a Toy it gets documented, frozen as add-only and enforced by the check.
  *
- *   NOEL.desk3d.defineObject('barometer', {
+ *   NOEL.desk3d.defineObject('test-gadget', {
  *     build(THREE, materials) { ... return { group, parts: { knob: mesh } }; }, // metres; ~Spot-sized
  *     parts: { knob: { playable: true, onPress(e), onDrag(e), onRelease(e) } },
  *     best: [x, y, z],      // optional: the angle it is held at (radians), instead of the default tilt

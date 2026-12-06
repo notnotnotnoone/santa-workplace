@@ -338,7 +338,6 @@
     let lastNotificationCheck = Date.now();
     let pulse = null;
     let drag = null;
-    let weather = ctx.state.get('world.weather');
     let needsPaint = true;
     let snapCamera = true;
     let lastMinute = -1;
@@ -718,21 +717,6 @@
       }
     }
 
-    function drawSnow(time) {
-      if (weather === 'clear' || reduced) return;
-      const count = weather === 'blizzard' ? 40 : 18;
-      paint.fillStyle = ink.text;
-      paint.globalAlpha = 0.34;
-      for (let index = 0; index < count; index++) {
-        const p = project({ lat: 73 + (index * 5.31 + time * 0.00028) % 13, lon: 142 + (index * 13.13 + time * 0.002) % 75 });
-        if (!visible(p)) continue;
-        paint.beginPath();
-        paint.arc(p.x, p.y, 0.65 + index % 3 * 0.35, 0, 2 * Math.PI);
-        paint.fill();
-      }
-      paint.globalAlpha = 1;
-    }
-
     function drawSanta() {
       paint.fillStyle = ink.leather;
       paint.fill(santa.leg);
@@ -922,7 +906,6 @@
       drawTrack(flight.track, ink.gold, 1, 0.43);
       paint.setLineDash([]);
       drawLabels(sun, index);
-      drawSnow(time);
       drawHouse();
       drawBeacon(point, time, budget, lift);
       drawArrival(time);
@@ -1025,7 +1008,6 @@
       pinnedAt = Date.now();
       chooseCity(selected);
     });
-    ctx.state.watch('world.weather', now => { weather = now; needsPaint = true; });
     if (globe) {
       ctx.on(globe.surface, 'webglcontextlost', event => {
         event.preventDefault();
@@ -1065,7 +1047,7 @@
         }
       }
       lastNotificationCheck = now;
-      if (viewingLive || restarted || needsPaint || pulse || (weather !== 'clear' && !reduced)) {
+      if (viewingLive || restarted || needsPaint || pulse) {
         render(time, dt);
         needsPaint = false;
       }

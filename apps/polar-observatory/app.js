@@ -5,8 +5,7 @@
  *    December 2026 sky wheeling around it. Drag to look around (with inertia), scroll or pinch to zoom, hover or
  *    click a star or constellation to read about it.
  * 2. Save the current view as a framed star-map poster (PNG), with place, coordinates, date and an optional title.
- * 3. The sky reacts to world.weather: snow hazes it, a blizzard rolls storm clouds across the lens. The Optical
- *    Chart Overlay etches constellation lines and coordinate ticks onto the eyepiece glass, crisp through cloud.
+ * 3. The Optical Chart Overlay etches constellation lines and coordinate ticks onto the eyepiece glass.
  * 4. A time scrubber along the bottom, with quick jumps (Now, Solstice, Christmas Eve) and play/pause.
  * 5. Five more places to stand (Vancouver, New York, London, Tokyo, Sydney), Star Trails drawn on their own
  *    off-screen layer, and occasional Geminid meteors in clear skies.
@@ -255,14 +254,6 @@
 
   function easeInOut(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
 
-  /* Seeded random, so the storm clouds look the same every time. */
-  function rng(seed) {
-    return function () {
-      seed = (seed * 1664525 + 1013904223) % 4294967296;
-      return seed / 4294967296;
-    };
-  }
-
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
@@ -413,7 +404,7 @@
 
       /* Palette, read once from the .app-polar-observatory rule. */
       var C = {};
-      ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber', 'cloud',
+      ['sky', 'sky-horizon', 'ground', 'day', 'brass', 'brass-dim', 'ivory', 'muted', 'grid', 'ice', 'amber',
         'aurora', 'aurora-cyan', 'aurora-deep', 'snow', 'snow-far', 'moonlight', 'pbr-snow', 'pbr-snow-shade',
         'ocean', 'ocean-scatter', 'ice-glacier', 'ice-band', 'ice-crevice', 'ice-deep', 'bear-fur', 'bear-nose', 'pine',
         'pine-trunk', 'lantern', 'rock', 'hat-red', 'hat-trim', 'timber', 'timber-dark', 'whale', 'tusk', 'fox', 'owl',
@@ -436,10 +427,7 @@
       var moonVec = [0, 0, 0];
       var chartOn = false;
       var chartMix = 0;
-      var weather = 'clear';
-      var haze = 0;                      // 0..1, snow
-      var storm = 0;                     // 0..1, blizzard
-      var t = 0;                         // seconds since mount, for drifting cloud and snow
+      var t = 0;                         // seconds since mount, for adaptive 3D quality
       var auroraT = 0;                   // the aurora's own clock (stands still under reduced motion)
       var posterOpen = false;
       var posterUrl = null;
@@ -484,33 +472,6 @@
         sg.fillRect(0, 0, SPR, SPR);
         sprites.push(sc);
       }
-
-      /* ---------------------------------------------------------------- storm cloud layers (pre-rendered once) */
-      function makeClouds(seed, light) {
-        var cw = 1024, ch = 512;
-        var c = document.createElement('canvas');
-        c.width = cw; c.height = ch;
-        var cg = c.getContext('2d');
-        var r = rng(seed);
-        var tone = mix(C.cloud, C.muted, light);
-        for (var i = 0; i < 150; i++) {
-          var x = r() * cw, y = r() * ch, rad = 40 + r() * 150;
-          var a = 0.12 + r() * 0.3;
-          for (var dx = -cw; dx <= cw; dx += cw) {     // wrap horizontally so the layer tiles
-            var gr = cg.createRadialGradient(x + dx, y, 0, x + dx, y, rad);
-            gr.addColorStop(0, css(tone, a));
-            gr.addColorStop(1, css(tone, 0));
-            cg.fillStyle = gr;
-            cg.fillRect(x + dx - rad, y - rad, rad * 2, rad * 2);
-          }
-        }
-        return c;
-      }
-      var clouds = [makeClouds(7, 0.08), makeClouds(23, 0.22)];
-
-      var flakes = [];
-      var fr = rng(42);
-      for (var f0 = 0; f0 < 140; f0++) flakes.push({ x: fr(), y: fr(), r: 0.6 + fr() * 1.6, s: 0.4 + fr() * 0.8, p: fr() * 6.28 });
 
       /* ---------------------------------------------------------------- catalogue */
       var cat = null;
@@ -716,8 +677,7 @@
       function showPlace() {
         coordsEl.textContent = formatCoords(sky.lat, sky.lon);
         titleInput.placeholder = 'The sky over ' + (sky.location === 'pole' ? 'the North Pole' : sky.place);
-        canvas.setAttribute('aria-label', 'The night sky above ' + (sky.location === 'pole' ? 'the North Pole, turning around Polaris' : sky.place) +
-          (weather === 'blizzard' ? ', hidden behind blizzard clouds' : weather === 'snow' ? ', softened by falling snow' : ''));
+        canvas.setAttribute('aria-label', 'The night sky above ' + (sky.location === 'pole' ? 'the North Pole, turning around Polaris' : sky.place));
       }
 
       function goTo(id) {
@@ -748,30 +708,17 @@
 
       ctx.on(whereSelect, 'change', function () { firstTouch(); goTo(whereSelect.value); });
 
-      /* ---------------------------------------------------------------- weather, the chart overlay, the badge */
+      /* ---------------------------------------------------------------- the chart overlay and daylight badge */
       function syncBadge() {
-        var text = weather === 'blizzard' ? 'Low visibility: blizzard'
-          : daylight > 0.6 ? 'Daylight here: the stars are hidden' : '';
+        var text = daylight > 0.6 ? 'Daylight here: the stars are hidden' : '';
         if (badgeEl.textContent !== text) badgeEl.textContent = text;
         badgeEl.hidden = !text;
       }
-
-      function setWeather(w) {
-        weather = w || 'clear';
-        var bliz = weather === 'blizzard';
-        chartBtn.classList.toggle('is-suggested', bliz && !chartOn);
-        showPlace();
-        syncBadge();
-        if (calm) { haze = weather === 'snow' ? 1 : bliz ? 0.6 : 0; storm = bliz ? 1 : 0; }
-        setWind(false);
-      }
-      setWeather(ctx.state.get('world.weather'));
-      ctx.state.watch('world.weather', function (now) { setWeather(now); });
+      syncBadge();
 
       function setChart(on) {
         chartOn = on;
         chartBtn.setAttribute('aria-pressed', String(on));
-        chartBtn.classList.toggle('is-suggested', weather === 'blizzard' && !on);
         if (calm) chartMix = on ? 1 : 0;
       }
       ctx.on(chartBtn, 'click', function () { setChart(!chartOn); firstTouch(); });
@@ -999,7 +946,7 @@
         return pz[i] > NEAR && pAlt[i] > -0.01 && px[i] > -40 && px[i] < W + 40 && py[i] > -40 && py[i] < H + 40;
       }
 
-      /* Constellation figures. style: 'brass' (normal) or 'chart' (etched on the glass, over the cloud). */
+      /* Constellation figures. style: 'brass' (normal) or 'chart' (etched on the glass). */
       function drawFigures(focus, style, alpha) {
         var gap = 5;
         var chart = style === 'chart';
@@ -1063,15 +1010,13 @@
         }
       }
 
-      function drawStars(hazeK, stormK, dayK) {
+      function drawStars(dayK) {
         for (var i = N - 1; i >= 0; i--) {
           if (!visible(i)) continue;
           var r = radA[i];
           var low = clamp(pAlt[i] / 0.12, 0.25, 1);                 // dimmer near the horizon
           var faint = clamp((magA[i] - 1.2) / 2.6, 0, 1);            // 0 for the brightest stars, 1 for the faintest
           var a = clamp((5 - magA[i]) / 3, 0.35, 1) * low;
-          a *= 1 - hazeK * faint * 0.85;                             // snow hides the faint stars first
-          a *= 1 - stormK * (0.55 + 0.4 * faint);                    // cloud hides almost everything
           a *= 1 - dayK * (0.8 + 0.2 * faint);                       // sunlight washes the stars out
           if (a < 0.02) continue;
           var size = r * 7;
@@ -1111,7 +1056,7 @@
         drawMoonDisc(m, 28, 28, 24, phase.lit, phase.waxing ? 0 : Math.PI);
       }
 
-      function drawMoon(dim) {
+      function drawMoon() {
         if (!phase) return;
         horizon(phase.moon.ra, phase.moon.dec, sky.lst, sky.lat, moonVec);
         if (moonVec[2] < -0.005) return;
@@ -1130,7 +1075,6 @@
         var angle = Math.atan2(q.y - y, q.x - x);
         var r = Math.max(9, 0.26 * D2R * cam.S * 2);
         g.save();
-        g.globalAlpha = 1 - dim;
         var glow = g.createRadialGradient(x, y, r * 0.8, x, y, r * 4);
         glow.addColorStop(0, css(C.ivory, 0.12 * phase.lit));
         glow.addColorStop(1, css(C.ivory, 0));
@@ -1143,53 +1087,6 @@
         g.fillStyle = css(C.muted, 0.8);
         g.fillText('Moon', x + r + 8, y);
         g.restore();
-      }
-
-      function drawSnow(amount, stormK) {
-        // Fine snow drifting across the lens; faster and streakier in a blizzard.
-        if (amount < 0.02) return;
-        g.save();
-        g.fillStyle = css(C.ivory, 1);
-        var speed = 0.03 + stormK * 0.22;
-        for (var i = 0; i < flakes.length; i++) {
-          var fl = flakes[i];
-          var y = calm ? fl.y : (fl.y + t * speed * fl.s) % 1;
-          var x = calm ? fl.x : ((fl.x + Math.sin(t * 0.6 + fl.p) * 0.01 + t * stormK * 0.12 * fl.s) % 1 + 1) % 1;
-          g.globalAlpha = amount * (0.25 + 0.3 * fl.s);
-          var sx = x * W, sy = y * H;
-          if (stormK > 0.3) g.fillRect(sx, sy, fl.r * (1 + stormK * 5), fl.r * 0.8);
-          else { g.beginPath(); g.arc(sx, sy, fl.r, 0, Math.PI * 2); g.fill(); }
-        }
-        g.restore();
-      }
-
-      function drawWeather() {
-        if (haze > 0.01) {
-          // An icy veil, thicker toward the horizon.
-          g.fillStyle = css(C.muted, 0.06 * haze);
-          g.fillRect(0, 0, W, H);
-          if (horizonY < H + 0.6 * H) {
-            var gr = g.createLinearGradient(0, yAtAlt(20), 0, horizonY);
-            gr.addColorStop(0, css(C.muted, 0));
-            gr.addColorStop(1, css(C.muted, 0.2 * haze));
-            g.fillStyle = gr;
-            g.fillRect(0, 0, W, H);
-          }
-        }
-        if (storm > 0.01) {
-          g.fillStyle = css(C.cloud, 0.55 * storm);
-          g.fillRect(0, 0, W, H);
-          for (var i = 0; i < clouds.length; i++) {
-            var layer = clouds[i];
-            var scale = Math.max(W / layer.width, H / layer.height) * (i ? 1.5 : 1.15);
-            var lw = layer.width * scale, lh = layer.height * scale;
-            var off = calm ? 0 : (t * (i ? 34 : 18)) % lw;
-            g.globalAlpha = storm * (i ? 0.75 : 0.95);
-            for (var x = -off; x < W; x += lw) g.drawImage(layer, x, (H - lh) / 2, lw, lh);
-          }
-          g.globalAlpha = 1;
-        }
-        drawSnow(Math.max(haze * 0.8, storm), storm);
       }
 
       function drawMarker(i, strong) {
@@ -1216,14 +1113,13 @@
         return figureOf ? figureOf[sel.i] : -1;
       }
 
-      function drawSun(dim) {
+      function drawSun() {
         horizon(phase.sun.ra, phase.sun.dec, sky.lst, sky.lat, sunVec);
         if (sunVec[2] < -0.01) return;
         var p = project(sunVec);
         if (p.z < NEAR) return;
         var r = Math.max(11, 0.27 * D2R * cam.S * 2);
         g.save();
-        g.globalAlpha = 1 - dim * 0.85;
         var glow = g.createRadialGradient(p.x, p.y, r * 0.6, p.x, p.y, r * 6);
         glow.addColorStop(0, css(C.amber, 0.45));
         glow.addColorStop(1, css(C.amber, 0));
@@ -1339,7 +1235,7 @@
           else if (mm.life > mm.dur) meteors.splice(i, 1);
         }
         // Only in clear, dark skies, and never when the visitor asked for less motion.
-        if (calm || weather !== 'clear' || daylight > 0.3 || posterOpen) return;
+        if (calm || daylight > 0.3 || posterOpen) return;
         nextMeteor -= dt;
         if (nextMeteor > 0) return;
         spawnMeteor();
@@ -1377,11 +1273,11 @@
         ];
       }
 
-      /* Strongest at the Pole, faint in the south; dimmed by daylight, snow haze and blizzard cloud. */
+      /* Strongest at the Pole, faint in the south; dimmed by daylight. */
       function auroraStrength(poster) {
         var latK = clamp((Math.abs(sky.lat) - 30) / 50, 0.15, 1);
         if (poster) return latK;
-        return latK * (1 - daylight * 0.95) * (1 - storm * 0.9) * (1 - haze * 0.5);
+        return latK * (1 - daylight * 0.95);
       }
 
       function hz(az, alt, out) {
@@ -1562,7 +1458,7 @@
       function state3d(strength, curtains) {
         return {
           r: cam.r, u: cam.u, f: cam.f, S: cam.S, W: W, H: H, insetB: insetB, dpr: dpr, quality: quality3d, t: auroraT,
-          aurora: strength, curtains: curtains, storm: storm, haze: haze, moonDir: moonVec, moonLit: phase ? phase.lit : 0,
+          aurora: strength, curtains: curtains, moonDir: moonVec, moonLit: phase ? phase.lit : 0,
           calm: calm, eve: isEve()
         };
       }
@@ -1589,7 +1485,7 @@
         var hz = g.createLinearGradient(0, horizonY - band, 0, horizonY + band * 1.4);
         var veil = mix(C['sky-horizon'], C.moonlight, 0.22);
         hz.addColorStop(0, css(veil, 0));
-        hz.addColorStop(0.45, css(veil, 0.55 * (1 - storm * 0.5)));
+        hz.addColorStop(0.45, css(veil, 0.55));
         hz.addColorStop(1, css(veil, 0));
         g.fillStyle = hz;
         g.fillRect(0, horizonY - band, W, band * 2.4);
@@ -1599,7 +1495,6 @@
       function drawSky(poster) {
         updateCamera();
         sky.lst = wrap360(gmst(julian(sky.time)) + sky.lon);
-        var hz = poster ? 0 : haze, st = poster ? 0 : storm;
         drawBackground(poster ? 0 : daylight);
         var aur = auroraStrength(poster);
         var curtains = sky.lat > 80 ? CURTAINS_POLE : lowCurtains();
@@ -1615,27 +1510,26 @@
         var focus = poster ? -1 : focusFigure();
         if (cat) {
           projectStars();
-          drawFigures(focus, 'brass', 1 - st * 0.85);
+          drawFigures(focus, 'brass', 1);
           if (!poster && trailsOn) {
             advanceTrails();
             renderTrails();
             g.save();
             g.setTransform(1, 0, 0, 1, 0, 0);
-            g.globalAlpha = (1 - st * 0.8) * (1 - daylight);
+            g.globalAlpha = 1 - daylight;
             g.drawImage(trailCanvas, 0, 0);
             g.restore();
           }
-          drawStars(hz, st, poster ? 0 : daylight);
+          drawStars(poster ? 0 : daylight);
         }
-        drawSun(poster ? 0 : st);
-        drawMoon(st * 0.8);
+        drawSun();
+        drawMoon();
         if (!poster) drawMeteors();
         if (!poster && world3dOk('ready') && sky.lat > 80) {
           if (worldIn < 1) drawWorld(aur, daylight);
           drawWorld3d(aur, curtains, worldIn);
         } else drawWorld(aur, poster ? 0 : daylight);
         if (poster) return;
-        drawWeather();
         if (chartMix > 0.01) {
           drawGrid(C.ice, 0.3 * chartMix);
           drawHourRing(poleDist, C.ice, chartMix);
@@ -1966,7 +1860,7 @@
 
       /* ---------------------------------------------------------------- sound (off until asked for)
        * Everything is synthesised on the desk's shared mixer (ctx.audio: core owns the one AudioContext; an app
-       * never makes its own): soft polar wind from filtered noise that swells in a blizzard, slow faint waves, and a
+       * never makes its own): soft polar wind from filtered noise, slow faint waves, and a
        * glass chime when you pick a star, make a wish or greet the bear. Off by default and on every open; it is
        * only touched once you press the button. Every source is stopped and disconnected in ctx.cleanup. */
       var sound = null, fading = [], soundOn = false;
@@ -2015,15 +1909,8 @@
         swell.connect(swellDepth); swellDepth.connect(vg.gain);
         sea.connect(vf); vf.connect(vg); vg.connect(master);
         sources.forEach(function (n) { n.start(); });
-        sound = { ac: ac, master: master, wf: wf, wg: wg, all: all, sources: sources };
-        setWind(true);
+        sound = { ac: ac, master: master, all: all, sources: sources };
         master.gain.setTargetAtTime(0.9, ac.currentTime, 0.4);
-      }
-      function setWind(now) {
-        if (!sound) return;
-        var bliz = weather === 'blizzard', snow = weather === 'snow', tc = now ? 0.01 : 1.2, at0 = sound.ac.currentTime;
-        sound.wg.gain.setTargetAtTime(bliz ? 0.55 : snow ? 0.2 : 0.1, at0, tc);          // a blizzard roars
-        sound.wf.frequency.setTargetAtTime(bliz ? 950 : snow ? 620 : 420, at0, tc);
       }
       function silence(s) {
         s.sources.forEach(function (n) { try { n.stop(); } catch (err) { /* already stopped */ } });
@@ -2269,9 +2156,6 @@
           if (sky.time >= night + 24 * HOUR) sky.time -= 24 * HOUR;   // loop the same night
         }
         if (!calm) {
-          var wk = 1 - Math.exp(-dt * 1.6);
-          haze += ((weather === 'snow' ? 1 : weather === 'blizzard' ? 0.6 : 0) - haze) * wk;
-          storm += ((weather === 'blizzard' ? 1 : 0) - storm) * wk;
           chartMix += ((chartOn ? 1 : 0) - chartMix) * (1 - Math.exp(-dt * 10));
         }
         if (!drag && !pinch) {
