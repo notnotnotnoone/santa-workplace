@@ -2038,7 +2038,7 @@
       return auroraRenderer.domElement;
     };
 
-    /* s: as above, plus storm, haze, moonDir (east-north-up unit vector), moonLit. */
+    /* s: as above, plus moonDir (east-north-up unit vector), moonLit. */
     world.render = function (s) {
       aim(s, renderer, 2);
       var a = s.aurora, t = s.t;
@@ -2052,8 +2052,8 @@
       } else {
         moonLight.intensity = 0;
       }
-      scene.fog.density = 0.00045 * (1 + 4 * s.storm + 1.5 * s.haze);
-      mistU.value = 1 + 0.6 * s.haze + 1.2 * s.storm;
+      scene.fog.density = 0.00045;
+      mistU.value = 1;
       sparkT.value = t;
       bobFloes(t);
 
