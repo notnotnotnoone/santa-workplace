@@ -67,11 +67,20 @@ If GitHub says **"This branch has conflicts"**, tell your agent:
 - **Taste beats clutter.** Something should move and invite a click in the first 5 seconds. No emoji in the UI,
   no purple-gradient slop. Browse [resources/README.md](resources/README.md) whenever you want inspiration.
 
-## 6. Cheat sheet
+## 6. Compute Handoff (low on usage, stuck, or brainstorm → build)
+
+Don't sit around waiting for AI limits to reset — pass the baton to Jeramy (or whoever has spare frontier compute):
+
+- **Handing off:** tell your agent *"Package a compute handoff for this."* It commits/pushes your branch, posts a short handoff note with the `handoff` label (vibe, where it's at, what's left, what done looks like), and gives you a 1-line link to drop in the Meet.
+- **Picking up:** paste *"Pick up handoff #N"* to your agent. It pulls the branch, does the heavy lifting, runs `npm run check`, pushes back to the same PR, and pings the Meet.
+
+## 7. Cheat sheet
 
 | I want to... | Tell your agent |
 | --- | --- |
 | Start a new app | "Pull `main`, branch `app/<id>`, add my slot to `core/manifest.js`, build in `apps/<id>/`" |
+| Hand off to heavy compute | "Package a compute handoff for this" |
+| Pick up someone's handoff | "Pick up handoff #N" |
 | Check my app | `npm run check -- --app <id>` |
 | See my PR's status | `gh pr status` |
 | Fix PR comments | "Read the comments on my PR with `gh pr view --comments`, fix them, and push" |
