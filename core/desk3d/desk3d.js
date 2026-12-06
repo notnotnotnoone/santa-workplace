@@ -15,6 +15,7 @@
   var scene = null;   // the running Scene, once mounted
   var sky = null;     // the aurora handle ({ pause, resume, frame }); frame fits it to the window
   var outside = null; // the Outside handle (outside.js): the observatory's world seen through the window
+  var clock = null;   // the windowsill clock Decoration (clock.js)
   var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
 
   /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
@@ -39,7 +40,8 @@
     trunk: '#6b4f3a',
     present1: '#b58a8f',
     present2: '#7f97a8',
-    ribbon: '#e6d8bb'
+    ribbon: '#e6d8bb',
+    focus: '#f5c76b'         // the keyboard-focus outline on a Spot (keyboard.js)
   };
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
@@ -54,6 +56,7 @@
       scene = NOEL.desk3d.createScene(el.querySelector('.desk3d__scene'));
       NOEL.desk3d.buildRoom(scene.scene);
       NOEL.desk3d.buildDecorations(scene.scene);
+      clock = NOEL.desk3d.buildClock(scene);
       scene.onFrame(fitSkyToWindow()); // reads `sky` only when a frame runs, after the Sky is mounted below
     } catch (e) {
       if (scene) {
@@ -70,6 +73,7 @@
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
     outside = NOEL.desk3d.mountOutside(el, scene, sky); // falls back to the Sky alone if the world can't load
     NOEL.fullscreen.init(el);
+    NOEL.desk3d.search.mount(el);
     NOEL.host = NOEL.fullscreen;
     NOEL.onHook('running', pauseWhileOpen);
     scene.start();
@@ -79,6 +83,8 @@
       NOEL.desk3d.buildBlotter(world);
       objects = NOEL.desk3d.buildObjects(world, NOEL.desk3d.assignSpots(NOEL.slots()));
       NOEL.desk3d.enablePicking(scene, objects);
+      NOEL.desk3d.enableInspect(scene, objects);
+      NOEL.desk3d.enableKeyboard(scene, objects);
     }).catch(function (e) { console.error('[NOEL]', e); });
     return true;
   }
@@ -168,6 +174,9 @@
       running: function () { return !!scene && scene.running(); },
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
       outside: function () { return outside ? outside.debug() : null; },
+      inspect: function () { return NOEL.desk3d.inspect.state(); },
+      group: function (id) { var m = objects && objects.byId(id); return m || null; }, // an Object's own group, for the check
+      clock: function () { return clock ? clock.shown() : null; },
       /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
       tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
       /* Frees the Outside (its world and canvas); the Sky takes the window back. Safe to call twice. */

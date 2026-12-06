@@ -59,6 +59,14 @@
 
   /* The label in front of an Object `depth` deep on `spot`. */
   function label(title, spot, depth) {
+    if (spot.label) { // a raised Spot (the windowsill): the label stands upright on the sill's front edge
+      var up = NOEL.desk3d.makeLabel(title, { width: spot.label.width });
+      var fit = up.geometry.parameters.height;
+      if (fit > spot.label.height) up.scale.setScalar(spot.label.height / fit);
+      up.rotation.x = 0; // facing the Seat
+      up.position.set(spot.x, spot.label.y, spot.label.z);
+      return up;
+    }
     var grow = 1 + OBJECT.labelGrow * backness(spot);
     var mesh = NOEL.desk3d.makeLabel(title, { width: Math.max(OBJECT.labelWidth, spot.footprint[0]) * grow });
     var labelDepth = mesh.geometry.parameters.height;
@@ -70,18 +78,34 @@
     return mesh;
   }
 
-  /* One placeholder Object (plus its label) per assignment from assignSpots. */
+  /* The depth (z) a built Object really occupies, so its label sits just in front of it. */
+  function footprintDepth(group, fallback) {
+    var size = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());
+    return size.z > 0 ? size.z : fallback;
+  }
+
+  /* One Object (plus its label) per assignment from assignSpots: built from the Toy/Gadget API when the slot has
+   * one (objectapi.js), a placeholder box otherwise. */
   function buildObjects(scene, assignments) {
+    var tags = {}; // slot id -> its label
     var meshes = assignments.map(function (a) {
       var spot = NOEL.desk3d.SPOTS[a.spot];
       var w = spot.footprint[0];
       var d = spot.footprint[1];
       var h = heightAt(spot);
-      var mesh = new THREE.Mesh(
+      var made = NOEL.desk3d.hasObject(a.slot.id) ? NOEL.desk3d.instantiateObject(a.slot.id) : null;
+      var mesh = made ? made.group : new THREE.Mesh(
         new THREE.RoundedBoxGeometry(w, h, d, OBJECT.segments, OBJECT.radius),
         material(a.slot.kind)
       );
-      mesh.position.set(spot.x, OBJECT.desk + h / 2, spot.z);
+      if (made) {
+        d = footprintDepth(made.group, d);
+        mesh.position.set(spot.x, spot.y === undefined ? OBJECT.desk : spot.y, spot.z);
+        mesh.traverse(function (o) { o.userData.slotId = a.slot.id; }); // a click on any part picks the Object
+        mesh.userData.inst = made; // Inspect lifts this very Object and sets it back (inspect.js)
+      } else {
+        mesh.position.set(spot.x, OBJECT.desk + h / 2, spot.z);
+      }
       mesh.rotation.y = spot.rotY;
       mesh.userData.slotId = a.slot.id;
       mesh.userData.spot = a.spot;
@@ -90,10 +114,13 @@
       var tag = label(a.slot.title, spot, d);
       tag.userData.slotId = a.slot.id; // clicking the label picks its Object (picking.js)
       scene.add(tag);
+      tags[a.slot.id] = tag;
+      mesh.userData.spotName = a.spot;
       return mesh;
     });
     return {
       meshes: meshes,
+      labelOf: function (id) { return tags[id] || null; },
       byId: function (id) {
         for (var i = 0; i < meshes.length; i++) if (meshes[i].userData.slotId === id) return meshes[i];
         return null;
@@ -155,6 +182,7 @@
     scene.add(place(presents(), S.sideRight));
   }
 
+  NOEL.desk3d.material = material;
   NOEL.desk3d.buildObjects = buildObjects;
   NOEL.desk3d.buildDecorations = buildDecorations;
 })();
