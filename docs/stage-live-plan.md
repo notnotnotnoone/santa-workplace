@@ -90,6 +90,9 @@ All apps receive live crowd events through `ctx.events.on(...)` (add-only keys d
 - `stage:mode-hint` — `{ appId: string, phase: string, payload?: object }`
   Optional hint an app can emit when its internal phase changes (e.g., Telemetry moving from `guess` to `react`, or Sled Race `lobby` → `racing` → `finished`).
 
+### Where App Phone Screens Live
+- Put each app's phone controller screen right inside its own folder as **`apps/<id>/remote.js`** + **`apps/<id>/remote.css`** so builders can preview and polish them locally in a phone frame (`?devcrowd=1`), and Core's phone remote shell can mount them directly with zero duplicate work.
+
 ---
 
 ## 5. Non-Negotiable Taste & Rules ("Do NOT Build" List)
