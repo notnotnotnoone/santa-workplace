@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runFeelChecks } from './check-feel.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '.check');
@@ -1303,6 +1304,7 @@ if (!ONLY) {
       const expected = bySpot.sort((a, b) => spots.indexOf(a[1]) - spots.indexOf(b[1])).map((o) => o[0]);
       if (JSON.stringify(order) !== JSON.stringify(expected)) fail(where, `Tab order is ${order.join(', ')}; the layout order is ${expected.join(', ')}`);
       await page.keyboard.press('Tab');
+      await until(() => NOEL.desk3d.keyboard.labelInked()); // the label inks over a few frames (feel.js)
       let s = await kb();
       if (s.focused !== order[0] || !s.ring || !s.inked) fail(where, `the first Tab should focus ${order[0]} with its outline and inked label (${JSON.stringify(s)})`);
       await page.keyboard.press('Tab');
@@ -1386,6 +1388,8 @@ if (!ONLY) {
   errors.splice(0).forEach((e) => fail(where, e));
   await context.close();
 }
+
+if (!ONLY) await runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep });
 
 await browser.close();
 

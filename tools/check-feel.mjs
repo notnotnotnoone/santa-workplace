@@ -1,0 +1,149 @@
+/*
+ * tools/check-feel.mjs: the 3D desk's Feel passes (phase 4), run by tools/check.mjs. Daniel-owned.
+ * Kept in its own file so the main check changes by one line. Each pass opens its own context, watches the page for
+ * errors, polls (headless frames are slow, so it never sleeps on motion), and closes the context.
+ *
+ *   Hover: hovering an Object lifts it a few millimetres and inks its label, and leaving lets both go; the bare desk
+ *   and the clock (a Decoration) hold nothing. Hover and keyboard focus share an Object: it stays lifted and inked
+ *   while either still holds it. Under reduced motion the label still inks, but nothing lifts.
+ */
+import path from 'node:path';
+
+const POLL = 120000; // ms: the longest a poll waits (a live 3D world in headless Chrome draws slowly)
+
+/* Waits for `fn` to be true in the page; resolves false (rather than throwing) on timeout. */
+const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: POLL }).then(() => true, () => false);
+
+/* The desk is ready: the test Objects stand, and the opening (once there is one) has finished. */
+async function ready(page) {
+  await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+  await until(page, () => (NOEL.desk3d._debug.opening ? NOEL.desk3d._debug.opening() === 'done' : true));
+}
+
+/*
+ * Moves the mouse onto what `where` names on screen (computed in the page), then again once the head has turned toward
+ * it (head-follow moves the view, and so the point), until the point holds still.
+ */
+async function aim(page, where) {
+  let last = null;
+  for (let i = 0; i < 4; i++) {
+    const p = await page.evaluate(where);
+    if (!p) throw new Error('nothing to aim at');
+    await page.mouse.move(p.x, p.y, { steps: 4 });
+    if (last && Math.hypot(p.x - last.x, p.y - last.y) < 2) return p;
+    last = p;
+    const f = await page.evaluate(() => NOEL.desk3d._debug.frames());
+    await until(page, (n) => NOEL.desk3d._debug.frames() > n + 30, f);
+  }
+  return last;
+}
+
+/* After the pointer moved: give the picking a few frames to re-test, then report every Object anyone holds. */
+async function heldObjects(page) {
+  const f = await page.evaluate(() => NOEL.desk3d._debug.frames());
+  await until(page, (n) => NOEL.desk3d._debug.frames() > n + 10, f);
+  return page.evaluate(() => NOEL.desk3d._debug.objects()
+    .map((o) => ({ id: o.id, s: NOEL.desk3d._debug.feel(o.id) }))
+    .filter((o) => o.s && o.s.holders.length)
+    .map((o) => `${o.id} (${o.s.holders.join(', ')})`));
+}
+
+export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep }) {
+  const vp = { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height };
+
+  /*
+   * Hover (step 4.1): the test Toy lifts 5-8 mm and its label inks while hovered, and lets go when the mouse leaves.
+   * The bare desk and the clock hold nothing. Hover and keyboard focus share the Object.
+   */
+  {
+    const where = 'Hover';
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    await page.goto(INDEX_URL + '?desk=3d&test=1');
+    if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+    else {
+      try {
+        await ready(page);
+        const feel = (id) => page.evaluate((i) => NOEL.desk3d._debug.feel(i), id);
+        const worldY = () => page.evaluate(() => NOEL.desk3d._debug.group('test-toy').getWorldPosition(new THREE.Vector3()).y);
+        const restY = await worldY();
+
+        // Hover the test Toy: it lifts and inks.
+        await aim(page, () => NOEL.desk3d._debug.screenPoint('test-toy'));
+        const up = await until(page, () => { const s = NOEL.desk3d._debug.feel('test-toy'); return s.lift > 0.9 && s.ink > 0.9; });
+        let s = await feel('test-toy');
+        if (!up) fail(where, `hovering the test Toy did not lift and ink it (${JSON.stringify(s)})`);
+        else {
+          await until(page, () => Math.abs(NOEL.desk3d._debug.feel('test-toy').lift - 1) < 0.02); // the overshoot has settled
+          const rose = (await worldY()) - restY;
+          if (!(rose >= 0.005 && rose <= 0.008)) fail(where, `the hovered test Toy rose ${(rose * 1000).toFixed(2)} mm; expected 5-8 mm`);
+          await page.screenshot({ path: path.join(OUT, 'feel-hover.png') });
+        }
+
+        // Move away: both let go.
+        await aim(page, () => NOEL.desk3d._debug.screenOf(-0.2, 0.75, 0.12)); // bare desk between the front Objects
+        const down = await until(page, () => { const s = NOEL.desk3d._debug.feel('test-toy'); return s.lift < 0.05 && s.ink < 0.05; });
+        s = await feel('test-toy');
+        if (!down) fail(where, `the test Toy did not settle back when the mouse left it (${JSON.stringify(s)})`);
+        const yBack = (await worldY()) - restY;
+        if (Math.abs(yBack) > 0.0005) fail(where, `the test Toy came back ${(yBack * 1000).toFixed(2)} mm off its Spot`);
+
+        // The bare desk holds nothing; neither does the clock (Decorations never react).
+        let held = await heldObjects(page);
+        if (held.length) fail(where, `hovering the bare desk holds ${held.join(', ')}`);
+        await aim(page, () => NOEL.desk3d._debug.clockPoint());
+        held = await heldObjects(page);
+        if (held.length) fail(where, `hovering the clock holds ${held.join(', ')}; Decorations never react`);
+
+        // Hover and focus share: focus the test Toy, hover it, move away; focus still holds it inked.
+        await aim(page, () => NOEL.desk3d._debug.screenOf(-0.2, 0.75, 0.12));
+        const order = await page.evaluate(() => NOEL.desk3d.keyboard.order());
+        for (let i = 0; i < order.length && (await page.evaluate(() => NOEL.desk3d.keyboard.focused())) !== 'test-toy'; i++) await page.keyboard.press('Tab');
+        if ((await page.evaluate(() => NOEL.desk3d.keyboard.focused())) !== 'test-toy') fail(where, 'Tab never reached the test Toy');
+        else {
+          await aim(page, () => NOEL.desk3d._debug.screenPoint('test-toy'));
+          const both = await until(page, () => NOEL.desk3d._debug.feel('test-toy').holders.length === 2);
+          if (!both) fail(where, `hovering the focused test Toy should hold it twice (${JSON.stringify(await feel('test-toy'))})`);
+          await aim(page, () => NOEL.desk3d._debug.screenOf(-0.2, 0.75, 0.12));
+          await until(page, () => NOEL.desk3d._debug.feel('test-toy').holders.length < 2);
+          s = await feel('test-toy');
+          if (JSON.stringify(s.holders) !== '["focus"]' || !(s.ink > 0.9)) fail(where, `after the mouse left the focused test Toy, focus should still hold it inked (${JSON.stringify(s)})`);
+          if (!(await page.evaluate(() => NOEL.desk3d.keyboard.labelInked()))) fail(where, 'keyboard.labelInked() is false while the focused label is inked');
+          await page.keyboard.press('Escape');
+          s = await feel('test-toy');
+          if (s.holders.length) fail(where, `Escape cleared the focus but the test Toy is still held by ${s.holders.join(', ')}`);
+          if (!(await until(page, () => NOEL.desk3d._debug.feel('test-toy').ink < 0.05))) fail(where, 'the label did not go back to pencil after Escape');
+        }
+      } catch (err) {
+        fail(where, `${String(err && err.message).split('\n')[0]}`);
+      }
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+
+  /* Hover under reduced motion: the label inks, nothing lifts. */
+  {
+    const where = 'Hover reduced motion';
+    const context = await browser.newContext({ viewport: vp, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    await page.goto(INDEX_URL + '?desk=3d&test=1');
+    if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+    else {
+      try {
+        await ready(page);
+        await aim(page, () => NOEL.desk3d._debug.screenPoint('test-toy'));
+        const inked = await until(page, () => NOEL.desk3d._debug.feel('test-toy').ink > 0.9);
+        const s = await page.evaluate(() => NOEL.desk3d._debug.feel('test-toy'));
+        if (!inked) fail(where, `hovering the test Toy under reduced motion did not ink its label (${JSON.stringify(s)})`);
+        if (s.lift !== 0) fail(where, `the test Toy lifted (${s.lift.toFixed(3)}) under reduced motion`);
+      } catch (err) {
+        fail(where, `${String(err && err.message).split('\n')[0]}`);
+      }
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+}
