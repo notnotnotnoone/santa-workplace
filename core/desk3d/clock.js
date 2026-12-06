@@ -1,5 +1,5 @@
 /*
- * core/desk3d/clock.js: the wall clock, a Decoration hung on the back wall to the right of the window, showing the
+ * core/desk3d/clock.js: the wall clock, a Decoration hung on the back wall beside the window, showing the
  * visitor's real time. Daniel-owned.
  * It never responds to the visitor (no slotId, so it can't be picked). The hands are set from Date, so the minute hand
  * moves the moment the minute changes; the second hand ticks once a second (and is left out under reduced motion).
@@ -10,7 +10,7 @@
   'use strict';
 
   var CLOCK = {
-    at: [1.02, 1.5],  // x, y on the wall: right of the window, a little above the sill
+    at: [1.68, 1.25], // x, y on the wall: beside the window (which spans x -1.3 to 1.3), inside the view at rest
     radius: 0.11,     // the face
     rim: 0.012,       // the frame's width beyond the face
     depth: 0.035,     // how far it stands off the wall

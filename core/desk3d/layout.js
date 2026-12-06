@@ -33,8 +33,9 @@
     // The windowsill row (y: the sill's top, which the Object stands on). Never auto-assigned: a roster entry names it
     // (spot: 'sill1'). Its label is written on the sill's front edge, upright, since a label lying on a ledge this
     // narrow would be seen almost edge-on from the Seat.
-    sill1: { x: -0.35, z: -1.0, y: 0.9, rotY: 0, size: 'sill', footprint: [0.11, 0.05], sill: true,
-      label: { y: 0.88, z: -0.919, width: 0.17, height: 0.036 } },
+    // y follows the sill's top (the window's bottom edge in room.js); its label sits on the 4 cm front edge below it.
+    sill1: { x: -0.35, z: -1.0, y: 0.84, rotY: 0, size: 'sill', footprint: [0.11, 0.05], sill: true,
+      label: { y: 0.82, z: -0.919, width: 0.17, height: 0.036 } },
     sideLeft: { x: -1.00, z: 0.38, rotY: 0.15, size: 'side', footprint: [0.40, 0.40], decoration: true },
     sideRight: { x: 1.00, z: 0.38, rotY: -0.20, size: 'side', footprint: [0.40, 0.40], decoration: true }
   };
