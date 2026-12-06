@@ -65,6 +65,15 @@ kbd {
 
 .desk__fx { z-index: 1; }
 
+/* The Outside (3D desk): the observatory's world in the window, over the Sky; fades in once it is live. */
+.desk__outside {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-out);
+}
+.desk__outside.is-live { opacity: 1; }
+
 /* Faint drafting grid over the sky, fading toward the edges */
 .desk::before {
   content: "";

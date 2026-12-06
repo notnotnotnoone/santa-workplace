@@ -35,9 +35,10 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 ### Sky
 - A framed window in the back wall shows the aurora: wall visible around it, a windowsill along its bottom.
   Reuse today's shader (`core/aurora.js`), fitted to the window. Snow and shooting stars move into the Sky.
-- Until the Sky is overhauled (following Jeramy's Polar Observatory star work), the 3D desk stamps a temporary
-  "PLACEHOLDER" across it.
-- The Sky follows `world.weather` (clear / snow / blizzard) as today.
+- Until phase 1.5 (the Outside, which brings in Jeramy's Polar Observatory North Pole), the 3D desk stamps a
+  temporary "PLACEHOLDER" across it. From phase 1.5 the window shows the **Outside** (the whole North Pole seen from
+  Santa's **Cabin**), not just the Sky; see [2026-12-05-desk-phase-1-5-outside-design.md](2026-12-05-desk-phase-1-5-outside-design.md).
+- The window view follows `world.weather` (clear / snow / blizzard) as today.
 
 ### Blotter
 - The desk surface is printed and hand-drawn (desk blotter or hand-drawn North Pole map).
@@ -242,6 +243,7 @@ today's desk remains the fallback until phase 3 is done.
 | --- | --- | --- |
 | 0 | **Groundwork** | `ctx.audio` plus the check's `AudioContext` ban; manifest fields `kind` and `spot` (the old desk ignores them); `npm run pack -- --submit`; Three.js and GSAP bundled into `vendor/`. Nothing visible changes. |
 | 1 | **The desk stands** | 3D scene, Seat, Sky through the opening, Blotter labels, layout table, placeholder boxes from the manifest. Pick up opens any registered App full screen with a plain fade; Put down works; deep links. Behind `?desk=3d`. |
+| 1.5 | **The Outside** | The window shows the Polar Observatory's North Pole from inside Santa's Cabin, in place of the PLACEHOLDER stamp; follows `world.weather`; degrades before the desk does; the observatory app is unchanged. Design: [phase 1.5 doc](2026-12-05-desk-phase-1-5-outside-design.md). Behind `?desk=3d`. |
 | 2 | **The desk works** | Inspect plus the internal Toy/Gadget API; barometer sets the weather; clock; search; Tab/Enter/Escape; the four test Objects; the check opens Objects through the new flow. Phones get the laptop view scaled to fit. **Parity with today's desk.** |
 | 3 | **Style pass** | The real look. Daniel's App Objects and Decorations built in Blender. From here on it's good enough to submit to judges. Can start as soon as phase 1 lands. |
 | 4 | **Feel** | Hover lift and ink, the lamp opening, the roll call, float-and-turn pick-up, Inspect springs and blur. |

@@ -1,18 +1,20 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; the others (scene, room, blotter, labels, layout, objects, picking) attach to
+ * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking) attach to
  * NOEL.desk3d. mount() runs from boot only.
  * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
- * stops drawing (scene and Sky), and picks up again when it is put down.
- * The Sky (core/aurora.js) is a canvas behind the scene; the scene clears to transparent, so the aurora
- * shows through the window in the back wall. Every frame the Sky is fitted to the window's on-screen
- * rectangle, so its curtains and mountain line sit inside the window and turn with the head.
+ * stops drawing (scene, Sky and Outside), and picks up again when it is put down.
+ * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
+ * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
+ * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
+ * (core/aurora.js, a canvas further back) shows there instead, fitted the same way.
  */
 (function () {
   'use strict';
 
   var scene = null;   // the running Scene, once mounted
   var sky = null;     // the aurora handle ({ pause, resume, frame }); frame fits it to the window
+  var outside = null; // the Outside handle (outside.js): the observatory's world seen through the window
   var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
 
   /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
@@ -33,8 +35,6 @@
     groundLight: '#14161b', // hemisphere: dark bounce from below
     lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
     fillLight: '#b4c4e0',   // the soft cool fill on the right, like moonlight from the window
-    stampFill: '#000000',   // temporary: the PLACEHOLDER stamp on the Sky, removed when the Sky is overhauled
-    stampEdge: '#e6ebf2',
     tree: '#5f7d70',        // the placeholder Decorations (objects.js): muted on purpose, so they read as scenery
     trunk: '#6b4f3a',
     present1: '#b58a8f',
@@ -46,6 +46,7 @@
   function mount(el) {
     el.innerHTML =
       '<canvas class="desk__sky" aria-hidden="true"></canvas>' +
+      '<canvas class="desk__outside" aria-hidden="true"></canvas>' +
       '<canvas class="desk3d__scene"></canvas>';
 
     // Everything that can throw runs here, before any global side effect, so a failure leaves nothing half-built.
@@ -67,6 +68,7 @@
 
     el.classList.add('desk--3d');
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
+    outside = NOEL.desk3d.mountOutside(el, scene, sky); // falls back to the Sky alone if the world can't load
     NOEL.fullscreen.init(el);
     NOEL.host = NOEL.fullscreen;
     NOEL.onHook('running', pauseWhileOpen);
@@ -86,38 +88,54 @@
     if (open) { // the running hook passes how many Apps are open
       scene.stop();
       sky.pause();
+      outside.pause();
     } else {
       scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
       scene.start();
       sky.resume();
+      outside.resume();
     }
   }
 
-  /* Returns a frame fn that composes the Sky into the window's on-screen bounding box (allocation-free per frame). */
+  /* Returns a frame fn that composes the Sky and the Outside into the window's on-screen bounding box. */
   function fitSkyToWindow() {
-    var o = NOEL.desk3d.opening;
-    var corners = [
-      new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
-      new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
-    ];
-    var v = new THREE.Vector3();
     var rect = { left: 0, top: 0, width: 0, height: 0 };
     var camera = scene.camera;
-    return function () {
+    return function (dt) {
       camera.updateMatrixWorld();
-      var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-      for (var i = 0; i < corners.length; i++) {
-        v.copy(corners[i]).project(camera);
-        var x = (v.x + 1) / 2 * innerWidth;
-        var y = (1 - v.y) / 2 * innerHeight;
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-      }
-      rect.left = left; rect.top = top; rect.width = right - left; rect.height = bottom - top;
+      windowRect(camera, rect);
       sky.frame(rect);
+      outside.frame(rect, dt);
     };
+  }
+
+  /*
+   * The window's on-screen bounding box (CSS px) as `camera` sees it, written into `out` ({ left, top, width, height })
+   * and returned. Allocation-free after the first call; the camera's world matrix must be current.
+   */
+  var corners = null;
+  var corner = null;
+  function windowRect(camera, out) {
+    if (!corners) {
+      var o = NOEL.desk3d.opening;
+      corners = [
+        new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
+        new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
+      ];
+      corner = new THREE.Vector3();
+    }
+    var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (var i = 0; i < corners.length; i++) {
+      corner.copy(corners[i]).project(camera);
+      var x = (corner.x + 1) / 2 * innerWidth;
+      var y = (1 - corner.y) / 2 * innerHeight;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+    out.left = left; out.top = top; out.width = right - left; out.height = bottom - top;
+    return out;
   }
 
   /*
@@ -144,10 +162,17 @@
   NOEL.desk3d = {
     PLACEHOLDER: PLACEHOLDER,
     mount: mount,
+    windowRect: windowRect,
     _debug: {
       frames: function () { return scene ? scene.frames() : 0; },
       running: function () { return !!scene && scene.running(); },
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
+      outside: function () { return outside ? outside.debug() : null; },
+      /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
+      tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
+      /* Frees the Outside (its world and canvas); the Sky takes the window back. Safe to call twice. */
+      disposeOutside: function () { if (outside) outside.dispose(); },
+      windowRect: function () { return windowRect(scene.camera, { left: 0, top: 0, width: 0, height: 0 }); }, // where the window is now
       labels: function () {
         var texts = [];
         if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });
