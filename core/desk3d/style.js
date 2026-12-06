@@ -43,12 +43,12 @@
     bulbBlue: '#3a6fc4',
     wire: '#2b2b2b',
     snow: '#f7f9fc',
-    brass: '#c9a24a',
-    cream: '#f0e6d2',
+    brass: '#d9b25a',
+    cream: '#f6ecda',
     red: '#b3262e',
     timber: '#6e4529',
     pine: '#2f6b3f',
-    gold: '#d9a640',
+    gold: '#e8b84a',
     coffee: '#4a2a1a',
     steam: '#f4efe6',
     glass: '#dfeef5',
@@ -62,12 +62,12 @@
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
 
-  /* Per-name extras over the defaults. */
+  /* Per-name extras over the defaults. Brass and gold are only a little metallic: with nothing to reflect, more reads as bronze. */
   var PRESET = {
     glass: { transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false },
     coffee: { roughness: 0.25 },
-    brass: { roughness: 0.45, metalness: 0.4 },
-    gold: { roughness: 0.45, metalness: 0.4 }
+    brass: { roughness: 0.45, metalness: 0.12 },
+    gold: { roughness: 0.45, metalness: 0.12 }
   };
 
   var palette = Object.assign({}, PLACEHOLDER, DECORATION);

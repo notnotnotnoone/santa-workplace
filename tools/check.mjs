@@ -14,6 +14,7 @@
  * with WebGL switched off and expects a quiet fallback to the classic desk.
  * Screenshots land in .check/.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -256,6 +257,24 @@ const STYLE_DECORATION_KEYS = [
   'bulbRed', 'bulbGold', 'bulbGreen', 'bulbBlue', 'wire', 'snow', 'brass', 'cream', 'red', 'timber', 'pine', 'gold',
   'coffee', 'steam', 'glass', 'giftRed', 'giftCream', 'giftGreen', 'letter', 'ink', 'quill',
 ];
+/* The Blender models' budgets: per model, and per generated file (core/desk3d/models/<name>.js). */
+const MODEL_TRIANGLES = 8000;
+const MODEL_FILE_BYTES = 400 * 1024;
+const MODELS_SRC = path.join(ROOT, 'tools', 'models');
+const MODELS_OUT = path.join(ROOT, 'core', 'desk3d', 'models');
+
+/*
+ * Every Blender model script (tools/models/<name>.py, besides the shared common.py) with the sha256 its generated
+ * model must carry: SHA-256 of common.py's bytes followed by the script's (as tools/models.mjs writes it).
+ */
+function modelSources() {
+  if (!fs.existsSync(MODELS_SRC)) return [];
+  const common = fs.readFileSync(path.join(MODELS_SRC, 'common.py'));
+  return fs.readdirSync(MODELS_SRC).filter((f) => f.endsWith('.py') && f !== 'common.py').sort().map((f) => ({
+    name: f.slice(0, -3),
+    sha256: crypto.createHash('sha256').update(common).update(fs.readFileSync(path.join(MODELS_SRC, f))).digest('hex'),
+  }));
+}
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
@@ -765,6 +784,63 @@ for (const { desk, vp, vi } of RUNS) {
         }
       }
 
+      // Desk models (once per run): every Blender model script has its generated model registered, made from the
+      // scripts as they are now (else: run npm run models) and small enough. Each model loads within its triangle
+      // budget, every mesh with a shared material named after a palette colour and its baked shading (vertex colours).
+      if (vi === 0) {
+        const sources = modelSources();
+        const models = await page.evaluate(async (names) => {
+          const m = NOEL.desk3d.models;
+          if (!m) return null;
+          const style = NOEL.desk3d.style;
+          const out = [];
+          for (const name of names) {
+            const got = { name, has: m.has(name), sha256: m.has(name) ? m.meta(name).sha256 : null };
+            out.push(got);
+            if (!got.has) continue;
+            try {
+              const group = await m.load(name);
+              Object.assign(got, { meshes: 0, triangles: 0, unshared: [], unknown: [], uncoloured: [] });
+              group.traverse((o) => {
+                if (!o.isMesh) return;
+                const g = o.geometry;
+                const colour = o.material.name;
+                got.meshes++;
+                got.triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+                if (!style.isShared(o.material)) got.unshared.push(colour);
+                if (!Object.prototype.hasOwnProperty.call(style.palette, colour)) got.unknown.push(colour);
+                if (!g.attributes.color) got.uncoloured.push(colour);
+              });
+            } catch (err) {
+              got.error = String((err && err.message) || err);
+            }
+          }
+          return out;
+        }, sources.map((s) => s.name));
+        if (!models) fail('Desk models', 'NOEL.desk3d.models is undefined');
+        else {
+          for (const got of models) {
+            const file = path.join(MODELS_OUT, `${got.name}.js`);
+            if (!got.has) {
+              fail('Desk models', `there is no model "${got.name}": run npm run models (and load ${rel(file)} in index.html)`);
+              continue;
+            }
+            if (got.sha256 !== sources.find((s) => s.name === got.name).sha256) fail('models', got.name + ' is stale: run npm run models');
+            const bytes = fs.existsSync(file) ? fs.statSync(file).size : 0;
+            if (bytes > MODEL_FILE_BYTES) fail('Desk models', `${rel(file)} is ${Math.ceil(bytes / 1024)} KB; the budget is ${MODEL_FILE_BYTES / 1024} KB`);
+            if (got.error) {
+              fail('Desk models', `${got.name} did not load: ${got.error}`);
+              continue;
+            }
+            if (!got.meshes) fail('Desk models', `${got.name} has no meshes`);
+            if (got.triangles > MODEL_TRIANGLES) fail('Desk models', `${got.name} has ${got.triangles} triangles; the budget is ${MODEL_TRIANGLES}`);
+            if (got.unshared.length) fail('Desk models', `${got.name} has meshes without a shared material: ${got.unshared.join(', ')}`);
+            if (got.unknown.length) fail('Desk models', `${got.name} has materials named after no palette colour: ${got.unknown.join(', ')}`);
+            if (got.uncoloured.length) fail('Desk models', `${got.name} has meshes without baked shading (no color attribute): ${got.uncoloured.join(', ')}`);
+          }
+        }
+      }
+
       // Pick up: clicking an Object opens its App full screen and the desk stops drawing; Escape and Back put it down.
       const id = await page.evaluate(() => NOEL.slots()[0].id);
       const pt = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
@@ -1222,6 +1298,40 @@ if (!ONLY) {
   }
   // The aborted world3d.js request is the point of this pass, and watchPage reports every failed file: request.
   errors.filter((e) => !/^failed to load file:.*\/apps\/polar-observatory\/world3d\.js$/.test(e)).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * A broken model file: core/desk3d/models/mug.js registers bytes that are not a model. Loading it rejects with a
+ * reason (whoever loads a model warns and falls back), and nothing logs a console error.
+ */
+if (!ONLY) {
+  const where = 'Model fallback';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.route('**/core/desk3d/models/mug.js', (r) => r.fulfill({
+    contentType: 'text/javascript',
+    body: 'NOEL.desk3d.models.register("mug", "AAAA", { source: "x", sha256: "x", blender: "x" });',
+  }));
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    const r = await page.evaluate(() => {
+      const m = NOEL.desk3d.models;
+      if (!m) return null;
+      const served = !!m.meta('mug') && m.meta('mug').sha256 === 'x';
+      return m.load('mug').then(
+        () => ({ served, rejected: false }),
+        (err) => ({ served, rejected: true, reason: String((err && err.message) || err || '') }),
+      );
+    });
+    if (!r) fail(where, 'NOEL.desk3d.models is undefined');
+    else if (!r.served) fail(where, 'the broken core/desk3d/models/mug.js was not the one loaded');
+    else if (!r.rejected) fail(where, "models.load('mug') resolved for a broken model; it should reject");
+    else if (!r.reason) fail(where, "models.load('mug') rejected without a reason");
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
   await context.close();
 }
 
