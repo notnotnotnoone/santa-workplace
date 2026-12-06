@@ -1,7 +1,7 @@
 /*
  * core/aurora.js: the living northern-lights sky behind the desk. Daniel-owned.
  * One WebGL fragment shader: deep night sky, faint stars, soft vertical aurora curtains that swell under
- * the cursor, subtle contour-band ridges, light mezzotint grain. Colours come from the scene tokens in tokens.css. Dims with world.weather.
+ * the cursor, subtle contour-band ridges, light mezzotint grain. Colours come from the scene tokens in tokens.css.
  * Falls back to the CSS gradient on .desk if WebGL is unavailable. Static under prefers-reduced-motion.
  * mount(canvas) returns { pause(), resume(), frame(rect) } (a no-op handle without WebGL). frame(rect) composes
  * the whole sky into one screen rectangle ({ left, top, width, height } in CSS px; null = the full screen),
@@ -15,7 +15,7 @@
 
   var FRAG = [
     'precision mediump float;',
-    'uniform vec2 uRes; uniform float uTime; uniform float uIntensity; uniform vec3 uMouse;',
+    'uniform vec2 uRes; uniform float uTime; uniform vec3 uMouse;',
     /* uFrame: the screen region the sky is composed into (x, y, w, h as fractions, GL origin bottom-left) */
     'uniform vec4 uFrame;',
     'uniform vec3 uS0, uS1, uS2, uS3, uS4, uA1, uA2, uA3, uRidgeFar, uRidgeNear, uContour;',
@@ -65,7 +65,7 @@
     '  }',
     /* the curtains swell and brighten under the cursor (uMouse.z = presence, eased in JS) */
     '  float near = exp(-pow((gl_FragCoord.x / uRes.x - uMouse.x) * (uRes.x / uRes.y) * 2.2, 2.0)) * uMouse.z;',
-    '  col += aur * uIntensity * (1.0 + 0.9 * near);',
+    '  col += aur * (1.0 + 0.9 * near);',
 
     /* contour-band ridges: four layers stepping darker toward the viewer, each with a faint hairline crest */
     '  for (int i = 0; i < 4; i++){',
@@ -92,7 +92,6 @@
     uA1: '--aurora-1', uA2: '--aurora-2', uA3: '--aurora-3',
     uRidgeFar: '--ridge-far', uRidgeNear: '--ridge-near', uContour: '--ridge-contour'
   };
-  var INTENSITY = { clear: 1.0, snow: 0.6, blizzard: 0.18 };
   var RENDER_SCALE = 0.6; // the sky is soft; rendering below CSS resolution keeps it cheap on old laptops
   var SCISSOR_PAD = 2;    // canvas px added around a framed rectangle's scissor box
 
@@ -113,7 +112,7 @@
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
     var u = {};
-    ['uRes', 'uTime', 'uIntensity', 'uMouse', 'uFrame'].concat(Object.keys(UNIFORM_TOKENS))
+    ['uRes', 'uTime', 'uMouse', 'uFrame'].concat(Object.keys(UNIFORM_TOKENS))
       .forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
 
     var style = getComputedStyle(document.documentElement);
@@ -132,8 +131,6 @@
 
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var start = performance.now() - 40000; // open mid-dance, not at t = 0
-    var intensity = INTENSITY[NOEL.state.get('world.weather')] || 1;
-    var targetIntensity = intensity;
 
     var mouse = { x: 0.5, z: 0, tx: 0.5, tz: 0 };
     window.addEventListener('pointermove', function (e) {
@@ -144,12 +141,10 @@
     document.addEventListener('pointerleave', function () { mouse.tz = 0; });
 
     function draw(now) {
-      intensity += (targetIntensity - intensity) * (still ? 1 : 0.02);
       mouse.x += (mouse.tx - mouse.x) * 0.04;
       mouse.z += (mouse.tz - mouse.z) * 0.03;
       gl.uniform3f(u.uMouse, mouse.x, 0, still ? 0 : mouse.z);
       gl.uniform1f(u.uTime, (now - start) / 1000);
-      gl.uniform1f(u.uIntensity, intensity);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
@@ -197,10 +192,6 @@
       gl.scissor(x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0));
     }
 
-    NOEL.state.watch('world.weather', function (w) {
-      targetIntensity = INTENSITY[w];
-      if (still) draw(performance.now());
-    });
     window.addEventListener('resize', function () { resize(); if (still) draw(performance.now()); });
 
     resize();

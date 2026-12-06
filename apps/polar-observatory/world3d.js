@@ -11,7 +11,7 @@
  *     in every direction into the polar mist (a water shader with drifting ripples, Fresnel sheen, shore foam and
  *     the aurora and Moon in it), with tiered icebergs and bobbing floes at every distance and snowy mountain
  *     ranges far off in the haze. A polar bear walks the slope below you; spruce stand on a hill; the lantern of
- *     Santa's workshop glows near the shore. app.js draws this frame over the stars and under the weather.
+ *     Santa's workshop glows near the shore. app.js draws this frame over the stars.
  * Everything is made here in code when the app opens (geometry, the ice and water textures, the shaders), except
  * the snow maps, which were baked in Blender (source/arctic.blender.py) and come from arctic-assets.js as WebP data
  * URIs. No fetch, so a double-clicked index.html works offline.

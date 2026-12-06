@@ -239,7 +239,7 @@ const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
   ['Elf Radio', 'app'], ['Reindeer Racer', 'app'], ['Toy Workshop', 'app'], ['Cocoa Lab', 'app'],
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
-  ['Boombox', 'gadget'], ['Barometer', 'gadget'],
+  ['Boombox', 'gadget'], ['Music Box', 'gadget'],
 ].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
@@ -509,6 +509,7 @@ for (const { desk, vp, vi } of RUNS) {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const base = NOEL._debug.subscriptions();
       const hits = { watch: 0, event: 0, frame: 0, resize: 0 };
+      NOEL.declare({ state: { 'check.probe': { owner: 'core', default: 'a', values: ['a', 'b'] } } });
       NOEL.defineSlots([{ id: 'check-kind-default', title: 'k', owner: 'core' }]);
       const def = NOEL.slots().find((s) => s.id === 'check-kind-default');
       if (!def || def.kind !== 'app') out.push(`a slot without kind should default to 'app' (got ${def && def.kind})`);
@@ -517,7 +518,7 @@ for (const { desk, vp, vi } of RUNS) {
         id: 'check-probe',
         mount(root, ctx) {
           root.textContent = 'probe';
-          ctx.state.watch('world.weather', () => hits.watch++);
+          ctx.state.watch('check.probe', () => hits.watch++);
           ctx.events.on('desk:notify', () => hits.event++);
           ctx.frame(() => hits.frame++);
           ctx.onResize(() => hits.resize++);
@@ -535,14 +536,14 @@ for (const { desk, vp, vi } of RUNS) {
           if (NOEL.audio._debug.outputs() !== 1) out.push('ctx.audio did not create exactly one output');
         },
       });
-      const before = NOEL.state.get('world.weather');
+      const before = NOEL.state.get('check.probe');
       const title = document.title;
       NOEL.open('check-probe');
       if (NOEL.host === NOEL.fullscreen) {
         if (!document.querySelector('.stage .app-check-probe')) out.push('the App did not open in the full-screen stage');
         if (document.title !== "Check probe · Santa's Workplace") out.push(`document.title is "${document.title}" while open`);
       }
-      NOEL.state.set('world.weather', before === 'snow' ? 'clear' : 'snow');
+      NOEL.state.set('check.probe', before === 'b' ? 'a' : 'b');
       NOEL.events.emit('desk:notify', { title: 'Kernel self-test', body: 'Ignore me.' });
       // At least 300 ms, then up to 3 s for two frames: the 3D desk draws only a few fps in headless software WebGL.
       const t0 = performance.now();
@@ -553,7 +554,7 @@ for (const { desk, vp, vi } of RUNS) {
       if (hits.frame < 2) out.push('ctx.frame did not run');
       if (hits.resize < 1) out.push('ctx.onResize did not fire');
       NOEL.close('check-probe');
-      NOEL.state.set('world.weather', before);
+      NOEL.state.set('check.probe', before);
       const frames = hits.frame;
       await wait(150);
       if (hits.frame !== frames) out.push('ctx.frame kept running after close');
