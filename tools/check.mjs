@@ -8,10 +8,11 @@
  * Static: no import/export/fetch, no app-made AudioContext (apps use ctx.audio), app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
  * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes, on the classic
  * desk and the 3D desk (?desk=3d), self-tests the kernel, opens every app (full screen on the 3D desk, where it also
- * picks up an Object and puts it down with Escape and Back, and follows a #app deep link; --app skips these core-only
- * passes and the kernel self-test), and fails on console errors, uncaught exceptions,
+ * picks up an Object and puts it down with Escape and Back, and follows a #app deep link), and fails on console errors, uncaught exceptions,
  * [NOEL] contract violations, network requests, page overflow and cleanup leaks. A last pass loads ?desk=3d
  * with WebGL switched off and expects a quiet fallback to the classic desk.
+ * --app <id> is the light run: it tests that one App, full screen on the 3D desk only, and skips everything that
+ * tests core itself (the classic desk, the kernel self-test, the Outside's world, layout and pick-up passes).
  * Screenshots land in .check/.
  */
 import fs from 'node:fs';
@@ -248,7 +249,8 @@ const FULL_ROSTER = [
   ['Boombox', 'gadget'], ['Music Box', 'gadget'], // stand-ins for the roster to come
 ].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
 
-const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
+/* --app tests one App full screen, so it only needs the 3D desk (the classic desk is on its way out). */
+const RUNS = (ONLY ? DESKS.filter((d) => d.name === '3d') : DESKS).flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -368,7 +370,9 @@ for (const { desk, vp, vi } of RUNS) {
       fail(where, `roster entries with no label on the Blotter: ${unlabelled.join(', ')} (labels: ${labels.texts.join(', ') || 'none'})`);
     }
 
-    // The Outside: the PLACEHOLDER stamp's colours are gone, and the observatory's world loads and goes live.
+    // The Outside (core-only: an App can't change it, and building its world is the slowest part of the check):
+    // the PLACEHOLDER stamp's colours are gone, and the observatory's world loads and goes live.
+    if (!ONLY) {
     const stamp = await page.evaluate(() => ({
       fill: NOEL.desk3d.PLACEHOLDER.stampFill,
       edge: NOEL.desk3d.PLACEHOLDER.stampEdge,
@@ -382,6 +386,8 @@ for (const { desk, vp, vi } of RUNS) {
       if (outside.level !== 3) fail(where, `the Outside is at ladder level ${outside.level} on software WebGL; expected 3`);
     } catch (err) {
       fail(where, `the Outside never went live or fell back: ${String(err && err.message).split('\n')[0]}`);
+    }
+
     }
 
     // Outside math (core-only): the direction basis and the pinhole projection.

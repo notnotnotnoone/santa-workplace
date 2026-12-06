@@ -38,7 +38,8 @@ Instead, pass along and stick to the **four habits that actually matter**:
    leaks. Nothing in this repo is locked — if you touch something outside your app, just say what and why
    in the PR description.
 3. **Verify with your own eyes.** Never trust "it should work." Open `index.html` by double-clicking it
-   (`file://`), try `?desk=3d`, click around like a judge, and run `npm run check -- --app <id>`.
+   (`file://`), try `?desk=3d`, and click around like a judge. Run the check only when your change can
+   actually break something (see **When to run the check** below).
 4. **Taste beats feature soup.** One jaw-dropping, responsive interaction beats ten cluttered panels.
 
 ## Building an app (one branch, one PR)
@@ -48,7 +49,7 @@ Instead, pass along and stick to the **four habits that actually matter**:
    need) right in the same branch — no separate slot PR needed.
 3. Build in `apps/<id>/app.js` + `apps/<id>/app.css` (and any extra `.js` data/helper files inside `apps/<id>/`).
 4. Open `index.html` directly from disk (`file://`) and test it like a judge would.
-5. Run `npm run check -- --app <id>` until it passes (screenshots land in `.check/`).
+5. Changed your app's code? Run `npm run check -- --app <id>` until it passes (screenshots land in `.check/`).
 6. Open a pull request. Check the live preview link, and if Daniel leaves comments, read them with
    `gh pr view --comments` and fix them on the same branch.
 
@@ -179,10 +180,22 @@ Use these whenever they help elevate the craft — zero pressure:
 
 ## Commands
 
+### When to run the check
+
+The check opens a hidden browser and is heavy on the computer, so only run what your change needs:
+
+| You changed | Run |
+| --- | --- |
+| Words, prices, pictures or docs only (e.g. an app's `copy.js`, `img/`, `*.md`) | Nothing. Just look at it in the browser |
+| Your app's code (`app.js`, `app.css`, helper `.js` files) or its manifest line | `npm run check -- --app <id>` (light: just your App, full screen on the 3D desk) |
+| `core/**`, `tools/**`, `index.html`, `vendor/**` | `npm run check` (the full run, including the desk itself) |
+
+An app can't break the 3D desk, so the app check never tests the desk's own scenery.
+
 ```sh
 npm install                       # once (installs Playwright for the check)
 npx playwright install chromium   # once, if the browser is missing
-npm run check                     # whole OS
-npm run check -- --app <id>       # just your app
+npm run check                     # whole OS (only after core/tools changes)
+npm run check -- --app <id>       # just your app (only after code changes)
 npm run pack                      # builds dist/, the folder that gets submitted and deployed
 ```
