@@ -1,10 +1,8 @@
-Closes #
+## What this does
+<!-- One or two lines on what you built or changed -->
 
-**Stage:** [ ] slot PR (manifest line, contract additions, vendor libs)  [ ] app PR  [ ] core fix
+## Outside `apps/<id>/` (if any)
+<!-- Mention any edits to core/, vendor/, or other apps (leave blank if none) -->
 
-- [ ] The spec on the issue is approved (`stage:approved`)
-- [ ] Stayed on the default path (app PR: only `apps/<id>/`; slot PR / core fix: only what it says),
-      **or** this description explains what I changed outside it and why
-- [ ] Opened `index.html` by double-click and used it like a judge would
+- [ ] Opened `index.html` by double-click (and checked the vibe)
 - [ ] `npm run check` passes
-- [ ] Contract changes are add-only, **or** I explained why not

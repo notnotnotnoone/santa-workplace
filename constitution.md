@@ -43,55 +43,36 @@ and the grilling session that followed. Only Daniel amends it.
 
 | Who | Role |
 | --- | --- |
-| **Daniel** (repo owner) | Owns the core, the look, and the roster. **Sole reviewer.** Writes the **brief** for every app, approves or returns every spec, does the final design pass and merges. Works on the desk whenever the review queue is empty. |
-| **Jeramy** | Builds apps. Has the most AI capacity, so gets the heaviest apps (3D, simulations, games). |
+| **Daniel** (repo owner) | Owns the core, the overall cohesion, and merges. Reviews PRs, does final polish passes, and coordinates the vision. |
+| **Jeramy** | Builds apps and heavy 3D work (largest AI capacity). |
 | **Gretsky** | Builds apps. |
-| **Kherion** | Builds apps. Starts with self-contained apps that nothing else depends on. |
+| **Kherion** | Builds apps. |
 
-The team is four people who know each other, so the rules favour trust and speed over bureaucracy: the
-safety net is the check, the preview link, and Daniel's review, not a wall of permissions.
-Everyone can pitch ideas and write specs (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+The team is four friends sitting in the same Google Meet, so the rules favour **trust, vibes, and speed** over
+bureaucracy: the safety net is `npm run check`, the live PR preview link, and a quick review — not a wall of
+permissions or paperwork.
 
-**Reject or hijack.** A pull request merges at 100% or not at all. Daniel either leaves a
-precise review comment (the author's agent reads it with `gh` and fixes it) or checks out the branch and
-finishes it personally. Nothing below the bar lands on `main`.
+**High bar, low friction.** A PR merges when it feels genuinely great and passes the check. Daniel either leaves
+quick feedback (or talks it through in the Meet) or hops on the branch to finish a polish pass.
 
-## 4. How the work flows (hub and spoke)
+## 4. How the work flows (vibes + good habits)
 
-### The life of an app: five stages
+No mandatory GitHub issues, `stage:*` labels, or separate Slot PRs. Talk through the idea in the Meet, make sure
+the 5-second wow is clear, and start building. Issues and Superpowers specs/plans are **optional tools** — use
+them for big handoffs or complex multi-part builds whenever they help, skip them whenever they just slow you down.
 
-One GitHub issue per app, from pitch to merge. Its **stage label** says where it is.
+### The habits that keep us fast
 
-| # | Stage | Who | What happens | Label |
-| --- | --- | --- | --- | --- |
-| 1 | **Idea** | teammate | Files an *App idea*: 3-5 paragraphs, no code. | `stage:idea` |
-| 2 | **Brief** | Daniel | Writes the **brief** as a comment: direction, the wow, look and feel, connections, scope. Not a spec. [Template](docs/templates/brief.md). | `stage:brief` |
-| 3 | **Spec** | teammate | Writes the **spec** as a comment, with their agent, from the brief. Daniel approves it or sends it back. [Template](docs/templates/spec.md). | `stage:spec` → `stage:approved` / `stage:changes` |
-| 4 | **Build** | teammate | A **slot PR** (manifest line, any contract additions, vendor libs), then the **app PR** on `app/<id>`. | `stage:building` |
-| 5 | **Final pass** | Daniel | Design sync and polish, possibly taking the branch over, then merge. | `stage:final-pass` |
-
-Specs are written with `superpowers:brainstorming`, and before building the agent writes a private superpowers plan (`superpowers:writing-plans`); superpowers is required. Nothing is built before its spec is approved. If a spec keeps bouncing, Daniel may rewrite it.
-
-### Rules of the flow
-
-- **`main` is the shared source of truth.** Agents never coordinate across unmerged branches. They only ever
-  "talk" through what is already merged on `main`.
-- **No human paraphrasing.** A teammate's agent reads the issue (`gh issue view N --comments`) and the
-  code on `main` itself. Humans only point it at the issue.
-- **Apps live in `apps/<id>/`**, one branch per app (`app/<id>`).
-- **Nothing is forbidden. Some things are discouraged.** Teammates may edit **anything** in the repo,
-  including the core, tokens, contract, `.github/`, this constitution and other people's apps, if they
-  decide it is worth it. Their agents should **prefer the default path** and **say so in the PR description
-  when they step outside it**:
-  - stay inside `apps/<id>/`;
-  - add their own slot line to `core/manifest.js` in a small slot PR once the spec is approved;
-  - keep contract changes **add-only** (renaming or reshaping breaks merged apps);
-  - add libraries to `vendor/<name>/` as classic or UMD builds, license kept;
-  - put core or tooling fixes in a **separate `core/<topic>` PR** that does one thing, never bundled with an app;
-  - leave the look (`core/tokens.css`, the desk chrome and its feel), `constitution.md`, `AGENTS.md` and
-    `.github/**` to Daniel, and ask first when in doubt.
-- **The safety net never moves.** Everything lands through a pull request that passes `npm run check` and is
-  approved by Daniel, who may ask for an out-of-bounds change to be reworked, split, or dropped.
+- **Align before prompting.** Know what the cool moment is before burning tokens.
+- **`main` is the shared source of truth.** Branch off up-to-date `main` (`app/<id>`), add your slot line to
+  `core/manifest.js` (plus any add-only `core/contract.js` keys or `vendor/` libs) in the **same PR**, and build
+  inside `apps/<id>/`.
+- **Nothing is forbidden; communicate when stepping outside your folder.** Teammates can edit anything in the repo
+  if it makes the project better — just keep `core/contract.js` **add-only** (renaming breaks merged apps), mention
+  out-of-folder edits in your PR description, and give a quick heads-up in the Meet before touching someone else's
+  app or the desk look.
+- **Verify with your own eyes.** Double-click `index.html` (`file://`), try `?desk=3d`, and run
+  `npm run check -- --app <id>`. Everything lands via PR + live preview + review.
 
 ## 5. Technical law
 
@@ -118,8 +99,7 @@ hosted URL.
 - Apps read state, watch state, set **only the keys they own**, emit and listen to declared events,
   all through the `ctx` handed to `mount()`. Anything undeclared logs a `[NOEL]` error and fails
   `npm run check`.
-- **Only Daniel edits the contract**, and **changes only ever add things**: never rename or reshape something an
-  app already uses.
+- **Changes to the contract are add-only:** never rename or reshape something an app already uses.
 - Apps never touch other apps' DOM, globals, or storage.
 
 ### 5.3 The app shape
@@ -164,9 +144,8 @@ hosted URL.
 - **The laptop is the real experience. Never weaken it for phones.**
 - On a phone the desk becomes the **pocket version**: the same sky, a scrollable dock, and every app as a
   full-screen sheet. A one-time notice says it's built for big screens.
-- **Phone support is laptop-first by default (`mobile: false`):** `mobile: true` is rare, opt-in, and
-  requires Daniel's explicit sign-off in the Brief plus a real phone/touch layout in the Spec. Only ask for it
-  if the app is genuinely effortless with touch (simple tap/drag/pinch, no cramped toolbars or heavy typing).
+- **Phone support is laptop-first by default (`mobile: false`):** only flip `mobile: true` if the app is
+  genuinely effortless with touch (simple tap/drag/pinch, no cramped toolbars or heavy typing).
   Otherwise phones get a polished "best on a laptop" card. No squeezed layouts.
 - **Deep links:** `index.html#app=<id>` opens an app directly, so a link or QR code can drop someone
   straight into one app.
