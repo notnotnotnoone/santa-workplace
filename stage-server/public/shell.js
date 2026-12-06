@@ -13,6 +13,7 @@
   var APP_ID_RE = /^[a-z][a-z0-9-]*$/;
   var HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
   var SVG_NS = 'http://www.w3.org/2000/svg';
+  var MOD_SAFETY_TIMEOUT_MS = 12000;
 
   var ROOT_EL = document.getElementById('app');
   var MOUNT_ROOT = document.getElementById('stage-remote-root');
@@ -286,6 +287,7 @@
     usersListeners: [],
     activeModeration: null,
     modHoldTimer: null,
+    modSafetyTimer: null,
     pendingUsernamePrompt: null,
     lastAttemptedUsername: '',
     drafts: {
@@ -426,6 +428,13 @@
     }
   }
 
+  function clearModSafetyTimer() {
+    if (state.modSafetyTimer !== null) {
+      clearTimeout(state.modSafetyTimer);
+      state.modSafetyTimer = null;
+    }
+  }
+
   function setModerationOverlayPending(modelName) {
     if (!MOD_CARD_EL) return;
     var displayModel = String(modelName || state.modelDisplayName || 'AI Moderator');
@@ -540,6 +549,7 @@
 
   function startModerationHold(requestId, kind, modelName, minHoldMs) {
     clearModHoldTimer();
+    clearModSafetyTimer();
     var hold = Number.isFinite(Number(minHoldMs)) ? Math.max(0, Number(minHoldMs)) : state.minHoldMs;
     var displayModel = String(modelName || state.modelDisplayName || 'Bison 1');
     state.activeModeration = {
@@ -557,6 +567,24 @@
       modelDisplayName: displayModel,
       minHoldMs: hold
     });
+    var safetyDelay = Math.max(MOD_SAFETY_TIMEOUT_MS, hold + 8000);
+    state.modSafetyTimer = setTimeout(function () {
+      state.modSafetyTimer = null;
+      if (!state.activeModeration || state.activeModeration.requestId !== requestId || state.modHoldTimer !== null) {
+        return;
+      }
+      state.activeModeration = null;
+      showModerationErrorUI(
+        'Check timed out',
+        'No response arrived from the stage server. Please close this notice and try sending again.'
+      );
+      notifyModListeners({
+        status: 'error',
+        requestId: requestId,
+        code: 'moderation_timeout',
+        message: 'Check timed out. Please try sending again.'
+      });
+    }, safetyDelay);
   }
 
   function setTypingState(nextTyping) {
@@ -688,6 +716,7 @@
         startModerationHold(guessReqId, 'username', state.modelDisplayName, state.minHoldMs);
         if (!sendRaw(Object.assign({ type: wireType }, data))) {
           clearModHoldTimer();
+          clearModSafetyTimer();
           state.activeModeration = null;
           showModerationErrorUI('Reconnecting', 'Not connected to the stage yet. Try again in a moment.');
           return false;
@@ -731,6 +760,7 @@
 
       if (!sendRaw(Object.assign({ type: wireType }, data))) {
         clearModHoldTimer();
+        clearModSafetyTimer();
         state.activeModeration = null;
         showModerationErrorUI('Reconnecting', 'Not connected to the stage yet. Please tap Send again once reconnected.');
         return false;
@@ -1922,6 +1952,17 @@
     state.showsOver = true;
     clearReconnectTimer();
     clearPingTimer();
+    clearModSafetyTimer();
+    if (state.activeModeration && state.modHoldTimer === null) {
+      clearModHoldTimer();
+      state.activeModeration = null;
+    }
+    if (MOD_CARD_EL && state.modHoldTimer === null) {
+      MOD_CARD_EL.hidden = true;
+    }
+    if (MOD_CLOSE_BTN && state.modHoldTimer === null) {
+      MOD_CLOSE_BTN.hidden = false;
+    }
     if (state.ws) {
       try {
         state.ws.close(1000, 'shows_over');
@@ -1972,6 +2013,7 @@
 
     var waitMs = H.computeMinHoldRemaining(startedAt, Date.now(), holdMs);
 
+    clearModSafetyTimer();
     clearModHoldTimer();
     if (!matchesActive && (!MOD_CARD_EL || MOD_CARD_EL.hidden)) {
       setModerationOverlayPending(msg.receipt && msg.receipt.modelDisplayName);
@@ -2047,6 +2089,29 @@
         state.reconnectAttempt = 0;
         state.stageEnded = false;
         setConnectionStatus('connected', 'Live');
+
+        if (state.activeModeration && state.modHoldTimer === null) {
+          clearModSafetyTimer();
+          var staleModId = state.activeModeration.requestId;
+          state.activeModeration = null;
+          if (MOD_CLOSE_BTN) MOD_CLOSE_BTN.hidden = false;
+          if (MOD_CARD_EL) MOD_CARD_EL.hidden = true;
+          notifyModListeners({
+            status: 'error',
+            requestId: staleModId,
+            code: 'reconnected',
+            message: 'Reconnected to stage before check finished. Please try sending again.'
+          });
+        } else if (
+          state.modHoldTimer === null &&
+          MOD_CARD_EL &&
+          !MOD_CARD_EL.hidden &&
+          MOD_CLOSE_BTN &&
+          MOD_CLOSE_BTN.hidden
+        ) {
+          MOD_CLOSE_BTN.hidden = false;
+          MOD_CARD_EL.hidden = true;
+        }
 
         if (msg.deviceId) {
           state.deviceId = msg.deviceId;
@@ -2145,6 +2210,7 @@
           (!msg.requestId || msg.requestId === state.activeModeration.requestId)
         ) {
           clearModHoldTimer();
+          clearModSafetyTimer();
           state.activeModeration = null;
           showModerationErrorUI('Action blocked', textErr);
         }
@@ -2263,6 +2329,34 @@
       state.ws = null;
       clearPingTimer();
 
+      if (state.activeModeration && state.modHoldTimer === null) {
+        clearModSafetyTimer();
+        var pendingReqId = state.activeModeration.requestId;
+        state.activeModeration = null;
+
+        if (ev && ev.code === 4000) {
+          if (MOD_CLOSE_BTN) MOD_CLOSE_BTN.hidden = false;
+          if (MOD_CARD_EL) MOD_CARD_EL.hidden = true;
+          notifyModListeners({
+            status: 'error',
+            requestId: pendingReqId,
+            code: 'stage_ended',
+            message: 'Stage session ended.'
+          });
+        } else {
+          showModerationErrorUI(
+            'Connection lost',
+            'Connection dropped while checking your message. Close this notice and try sending again once reconnected.'
+          );
+          notifyModListeners({
+            status: 'error',
+            requestId: pendingReqId,
+            code: 'connection_lost',
+            message: 'Connection lost while checking your message.'
+          });
+        }
+      }
+
       if (state.showsOver) return;
       if (ev && ev.code === 4000) {
         state.stageEnded = true;
@@ -2331,6 +2425,27 @@
     });
   }
 
+  if (MOD_CARD_EL) {
+    MOD_CARD_EL.addEventListener('click', function (e) {
+      if (e.target === MOD_CARD_EL && MOD_CLOSE_BTN && !MOD_CLOSE_BTN.hidden) {
+        MOD_CARD_EL.hidden = true;
+      }
+    });
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (
+      e &&
+      e.key === 'Escape' &&
+      MOD_CARD_EL &&
+      !MOD_CARD_EL.hidden &&
+      MOD_CLOSE_BTN &&
+      !MOD_CLOSE_BTN.hidden
+    ) {
+      MOD_CARD_EL.hidden = true;
+    }
+  });
+
   if (USER_CANCEL_BTN) {
     USER_CANCEL_BTN.addEventListener('click', function () {
       closeUsernameModal('cancel');
@@ -2372,6 +2487,7 @@
     clearReconnectTimer();
     clearPingTimer();
     clearModHoldTimer();
+    clearModSafetyTimer();
   });
 
   renderHeader();

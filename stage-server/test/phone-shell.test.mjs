@@ -1033,3 +1033,250 @@ test('shell.js rejects unsafe shows_over redirect URLs, handles first-time usern
   for (const id of [...intervals.keys()]) intervals.delete(id);
   for (const id of [...timers.keys()]) timers.delete(id);
 });
+
+test('shell.js regression: socket close (transient 1006 and kill-switch 4000) and timeout mid-moderation never soft-lock UI', async () => {
+  const { doc, byId, headEl } = createMiniDom();
+  const helpersCode = fs.readFileSync(path.join(PUBLIC_DIR, 'shell-helpers.js'), 'utf8');
+  const shellCode = fs.readFileSync(path.join(PUBLIC_DIR, 'shell.js'), 'utf8');
+
+  let nowMs = 30_000;
+  let nextTimerId = 1;
+  const timers = new Map();
+  const intervals = new Map();
+  const storageMap = new Map();
+  const sockets = [];
+  const windowListeners = new Map();
+
+  class FakeWebSocket {
+    constructor(url) {
+      this.url = url;
+      this.readyState = 0;
+      this.sent = [];
+      this.listeners = new Map();
+      sockets.push(this);
+    }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    }
+    removeEventListener() {}
+    send(raw) {
+      this.sent.push(JSON.parse(raw));
+    }
+    close(code, reason) {
+      this.readyState = 3;
+      this._emit('close', { code: code ?? 1000, reason: reason || '' });
+    }
+    _emit(type, payload = {}) {
+      for (const fn of (this.listeners.get(type) || []).slice()) fn(payload);
+    }
+    _open() {
+      this.readyState = 1;
+      this._emit('open', {});
+    }
+    _serverSend(obj) {
+      this._emit('message', { data: JSON.stringify(obj) });
+    }
+  }
+
+  const sandbox = {
+    window: null,
+    document: doc,
+    globalThis: null,
+    localStorage: {
+      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+      setItem: (k, v) => storageMap.set(k, String(v))
+    },
+    location: { protocol: 'https:', host: 'stage.example', assign: () => {} },
+    navigator: {},
+    WebSocket: FakeWebSocket,
+    Date: class extends Date {
+      static now() { return nowMs; }
+    },
+    Math,
+    Number,
+    String,
+    Boolean,
+    Array,
+    Object,
+    JSON,
+    Set,
+    Map,
+    Promise,
+    encodeURIComponent,
+    decodeURIComponent,
+    setTimeout: (fn, ms) => {
+      const id = nextTimerId++;
+      timers.set(id, { fn, runAt: nowMs + Math.max(0, Number(ms) || 0) });
+      return id;
+    },
+    clearTimeout: (id) => timers.delete(id),
+    setInterval: (fn, ms) => {
+      const id = nextTimerId++;
+      intervals.set(id, { fn, ms });
+      return id;
+    },
+    clearInterval: (id) => intervals.delete(id),
+    addEventListener: (type, fn) => {
+      if (!windowListeners.has(type)) windowListeners.set(type, []);
+      windowListeners.get(type).push(fn);
+    },
+    removeEventListener: () => {}
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+
+  const origAppend = headEl.appendChild.bind(headEl);
+  headEl.appendChild = (child) => {
+    origAppend(child);
+    queueMicrotask(() => { if (typeof child.onerror === 'function') child.onerror(); });
+  };
+
+  vm.runInNewContext(helpersCode, sandbox, { filename: 'shell-helpers.js' });
+  vm.runInNewContext(shellCode, sandbox, { filename: 'shell.js' });
+
+  const flushTimersDue = () => {
+    for (const [id, entry] of [...timers.entries()]) {
+      if (entry.runAt <= nowMs) {
+        timers.delete(id);
+        entry.fn();
+      }
+    }
+  };
+
+  // Connect & enter wishlist-globe
+  const ws1 = sockets[0];
+  ws1._open();
+  ws1._serverSend({
+    type: 'welcome',
+    deviceId: 'dev_resilience',
+    profile: {
+      deviceId: 'dev_resilience',
+      username: 'Ari',
+      usernameApproved: true,
+      avatar: { shape: 'circle', color: '#38bdf8' },
+      grade: '10',
+      wishId: null,
+      wishEditCount: 0,
+      candySentCount: 0
+    },
+    banned: false,
+    activeAppId: 'wishlist-globe',
+    phase: 'idle',
+    modelDisplayName: 'Bison 1',
+    minHoldMs: 1500,
+    candyInbox: [],
+    users: []
+  });
+  await new Promise((r) => setTimeout(r, 15));
+
+  const root = byId.get('stage-remote-root');
+  const wishInput = root.querySelector('textarea');
+  wishInput.value = 'Hot chocolate for robotics club';
+  wishInput.dispatchEvent('input');
+  root.querySelector('form').dispatchEvent('submit');
+
+  // Pending moderation screen opens with Close hidden while checking
+  assert.equal(byId.get('shell-moderation-card').hidden, false);
+  assert.equal(byId.get('shell-mod-close').hidden, true);
+
+  // 1) Transient Wi-Fi drop (code 1006) mid-moderation unlocks dismissible error UI
+  ws1.close(1006, 'wifi_drop');
+  assert.equal(byId.get('shell-moderation-card').hidden, false);
+  assert.equal(byId.get('shell-mod-heading').textContent, 'Connection lost');
+  assert.equal(byId.get('shell-mod-close').hidden, false, 'Close button must unlock on disconnect');
+
+  byId.get('shell-mod-close').click();
+  assert.equal(byId.get('shell-moderation-card').hidden, true, 'User can dismiss error modal');
+
+  // Auto-reconnect arrives and allows fresh submission
+  nowMs += 1000;
+  flushTimersDue();
+  assert.equal(sockets.length, 2);
+  const ws2 = sockets[1];
+  ws2._open();
+  ws2._serverSend({
+    type: 'welcome',
+    deviceId: 'dev_resilience',
+    profile: {
+      deviceId: 'dev_resilience',
+      username: 'Ari',
+      usernameApproved: true,
+      avatar: { shape: 'circle', color: '#38bdf8' },
+      grade: '10',
+      wishId: null,
+      wishEditCount: 0,
+      candySentCount: 0
+    },
+    banned: false,
+    activeAppId: 'wishlist-globe',
+    phase: 'idle',
+    modelDisplayName: 'Bison 1',
+    minHoldMs: 1500,
+    candyInbox: [],
+    users: []
+  });
+  await new Promise((r) => setTimeout(r, 15));
+
+  // 2) Submit again, then presenter triggers kill_switch (code 4000) mid-moderation
+  root.querySelector('textarea').value = 'Snow day please';
+  root.querySelector('textarea').dispatchEvent('input');
+  root.querySelector('form').dispatchEvent('submit');
+  assert.equal(byId.get('shell-moderation-card').hidden, false);
+  assert.equal(byId.get('shell-mod-close').hidden, true);
+
+  ws2.close(4000, 'stage_ended');
+  assert.equal(byId.get('shell-moderation-card').hidden, true, 'kill_switch hides moderation modal immediately');
+  assert.equal(byId.get('shell-mod-close').hidden, false);
+  assert.equal(byId.get('shell-ended-banner').hidden, false, 'stage-ended banner is cleanly visible');
+
+  // 3) Reconnect manually, submit again, and verify 12s safety timeout prevents silent deadlock
+  byId.get('shell-reconnect-btn').click();
+  assert.equal(sockets.length, 3);
+  const ws3 = sockets[2];
+  ws3._open();
+  ws3._serverSend({
+    type: 'welcome',
+    deviceId: 'dev_resilience',
+    profile: {
+      deviceId: 'dev_resilience',
+      username: 'Ari',
+      usernameApproved: true,
+      avatar: { shape: 'circle', color: '#38bdf8' },
+      grade: '10',
+      wishId: null,
+      wishEditCount: 0,
+      candySentCount: 0
+    },
+    banned: false,
+    activeAppId: 'wishlist-globe',
+    phase: 'idle',
+    modelDisplayName: 'Bison 1',
+    minHoldMs: 1500,
+    candyInbox: [],
+    users: []
+  });
+  await new Promise((r) => setTimeout(r, 15));
+
+  root.querySelector('textarea').value = 'Quiet study hall snacks';
+  root.querySelector('textarea').dispatchEvent('input');
+  root.querySelector('form').dispatchEvent('submit');
+  assert.equal(byId.get('shell-moderation-card').hidden, false);
+  assert.equal(byId.get('shell-mod-close').hidden, true);
+
+  // Advance past 12s safety timeout with zero response
+  nowMs += 12500;
+  flushTimersDue();
+  assert.equal(byId.get('shell-moderation-card').hidden, false);
+  assert.equal(byId.get('shell-mod-heading').textContent, 'Check timed out');
+  assert.equal(byId.get('shell-mod-close').hidden, false);
+
+  // Dismiss via Escape key
+  for (const fn of (windowListeners.get('keydown') || [])) {
+    fn({ key: 'Escape' });
+  }
+  assert.equal(byId.get('shell-moderation-card').hidden, true);
+
+  for (const id of [...intervals.keys()]) intervals.delete(id);
+  for (const id of [...timers.keys()]) timers.delete(id);
+});
