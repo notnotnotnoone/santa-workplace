@@ -41,6 +41,8 @@
     if (/claude-opus-5-5/i.test(s)) return 'Claude Opus 5.5';
     if (/claude-sonnet-5-5/i.test(s)) return 'Claude Sonnet 5.5';
     if (/claude-haiku-5-5/i.test(s)) return 'Claude Haiku 5.5';
+    if (/gemini-4-hydrogen-xhigh/i.test(s)) return 'Gemini 4 Hydrogen XHigh';
+    if (/gemini-4-hydrogen-high/i.test(s)) return 'Gemini 4 Hydrogen High';
     if (/gemini-4-hydrogen/i.test(s)) return 'Gemini 4 Hydrogen';
     if (/gemini-4-neon-high/i.test(s)) return 'Gemini 4 Neon High';
     if (/gemini-4-neon-medium/i.test(s)) return 'Gemini 4 Neon';
@@ -270,12 +272,16 @@
       var seq = parentId ? (++subCounter) : (++rootCounter);
       var startIso = s.start || s.startIso;
       var rawLabel = s.workspaceLabel || s.label || '';
+      var title = s.title ? String(s.title).trim() : '';
+      var subName = s.subagentName ? String(s.subagentName).trim() : '';
+      var fallback = cleanSessionLabel(rawLabel, !!parentId, seq, startIso);
       return {
         id: s.id || ('s-' + idx),
         parentId: parentId,
         modelId: s.primaryModel || s.modelId || (models[0] && models[0].id) || 'claude-opus-5-5',
-        label: rawLabel || ('Session ' + seq),
-        displayLabel: cleanSessionLabel(rawLabel, !!parentId, seq, startIso),
+        label: title || rawLabel || ('Session ' + seq),
+        displayLabel: parentId ? (subName || title || fallback) : (title || fallback),
+        subagentType: s.subagentType ? String(s.subagentType).trim() : '',
         startIso: startIso,
         endIso: s.end || s.endIso,
         tokens: s.totalTokens || s.tokens || 0,
@@ -439,8 +445,8 @@
               '<div class="st-ledger-strip st-scale-ledger"></div>' +
               '<div class="st-viz-open">' +
                 '<div class="st-viz-meta">' +
-                  '<span>Tokens used per session</span>' +
-                  '<div class="st-viz-actions st-scale-actions"></div>' +
+                  '<span>Each block is one session — bigger block, more tokens that hour</span>' +
+                  '<div class="st-viz-legend st-scale-legend"></div>' +
                 '</div>' +
                 '<div class="st-scale-canvas-wrap"><canvas class="st-canvas st-scale-canvas"></canvas></div>' +
               '</div>' +
@@ -453,10 +459,10 @@
                     '<h2 class="st-title">When every chat ran</h2>' +
                     '<p class="st-subtitle">Each chat opens and ends at its own timestamp from left to right, with subagents branching off their parent session and overnight gaps collapsed.</p>' +
                   '</header>' +
-                  '<div class="st-viz-actions st-swarm-actions"></div>' +
+                  '<div class="st-viz-actions st-swarm-actions"><span class="st-swarm-hint">Scroll sideways or drag the chart</span></div>' +
                 '</div>' +
                 '<div class="st-roster-bar"></div>' +
-                '<div class="st-swarm-canvas-wrap"><canvas class="st-canvas st-swarm-canvas"></canvas></div>' +
+                '<div class="st-swarm-canvas-wrap"><div class="st-swarm-track"><canvas class="st-canvas st-swarm-canvas"></canvas></div></div>' +
               '</div>' +
             '</section>' +
             '<section id="ex-3" class="st-exhibit st-exhibit--engine" data-exhibit="3">' +
@@ -637,30 +643,22 @@
             });
           }
 
-          var tokChartApi = charts.mountSessionTokensChart(root.querySelector('.st-scale-canvas'), tooltipEl, sctx, data);
-          var scaleActions = root.querySelector('.st-scale-actions');
-          scaleActions.innerHTML = '';
-          var tokSortBtn = comp.createInkButton('Sort: Top tokens', function () {
-            var mode = tokChartApi.toggleSort();
-            tokSortBtn.textContent = mode === 'time' ? 'Sort: Chronological' : 'Sort: Top tokens';
-            tokSortBtn.classList.toggle('is-active', mode === 'time');
-            playClickSound();
+          var tokChartApi = charts.mountSessionBlocksChart(root.querySelector('.st-scale-canvas'), tooltipEl, sctx, data);
+          var scaleLegend = root.querySelector('.st-scale-legend');
+          scaleLegend.innerHTML = '';
+          data.swarm.models.forEach(function (m) {
+            var item = document.createElement('span');
+            var dot = document.createElement('i');
+            dot.className = 'st-legend-dot st-swatch--' + m.colorSlot;
+            item.appendChild(dot);
+            item.appendChild(document.createTextNode(m.name));
+            scaleLegend.appendChild(item);
           });
-          scaleActions.appendChild(tokSortBtn);
-          if (tokChartApi.totalCount > 10) {
-            var tokAllBtn = comp.createInkButton('Show all ' + tokChartApi.totalCount + ' sessions', function () {
-              var showingAll = tokChartApi.toggleShowAll();
-              tokAllBtn.textContent = showingAll ? 'Show top 10' : ('Show all ' + tokChartApi.totalCount + ' sessions');
-              tokAllBtn.classList.toggle('is-active', showingAll);
-              playClickSound();
-            });
-            scaleActions.appendChild(tokAllBtn);
-          }
 
-          // Exhibit 2: Independent Left-to-Right Session Timeline + Branching Subagents (dynamic height)
+          // Exhibit 2: Independent Left-to-Right Session Timeline + Branching Subagents (scrollable)
           var timelineApi = charts.mountParallelTimeline(root.querySelector('.st-swarm-canvas'), tooltipEl, sctx, data);
           var swarmActions = root.querySelector('.st-swarm-actions');
-          swarmActions.innerHTML = '';
+          swarmActions.querySelectorAll('button').forEach(function (b) { b.remove(); });
           var subToggleBtn = comp.createInkButton('Subagents: Expanded', function () {
             var expanded = timelineApi.toggleSubagents();
             subToggleBtn.textContent = expanded ? 'Subagents: Expanded' : 'Subagents: Grouped';
