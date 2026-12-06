@@ -3,11 +3,11 @@
  * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking) attach to
  * NOEL.desk3d. mount() runs from boot only.
  * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
- * stops drawing (scene and Sky), and picks up again when it is put down.
- * The Sky (core/aurora.js) is a canvas behind the scene; the scene clears to transparent, so the aurora
- * shows through the window in the back wall. Every frame the Sky is fitted to the window's on-screen
- * rectangle, so its curtains and mountain line sit inside the window and turn with the head. The Outside
- * (outside.js, a canvas over the Sky) is fitted the same way once the observatory's world has loaded.
+ * stops drawing (scene, Sky and Outside), and picks up again when it is put down.
+ * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
+ * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
+ * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
+ * (core/aurora.js, a canvas further back) shows there instead, fitted the same way.
  */
 (function () {
   'use strict';
@@ -179,6 +179,8 @@
       clock: function () { return clock ? clock.shown() : null; },
       /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
       tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
+      /* Frees the Outside (its world and canvas); the Sky takes the window back. Safe to call twice. */
+      disposeOutside: function () { if (outside) outside.dispose(); },
       windowRect: function () { return windowRect(scene.camera, { left: 0, top: 0, width: 0, height: 0 }); }, // where the window is now
       labels: function () {
         var texts = [];

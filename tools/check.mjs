@@ -234,6 +234,12 @@ const VIEWPORTS = [
   { name: 'projector', width: 1920, height: 1080 },
 ];
 const DESKS = [{ name: 'classic', query: '' }, { name: '3d', query: '?desk=3d' }];
+/*
+ * The Outside's budget at the frozen ladder level (software WebGL): measured 2026-12-05 at 68 draw calls and 191 814
+ * triangles (rising to about 75 and 193 000 as the world's actors appear), times 1.25 and rounded up.
+ */
+const OUTSIDE_BUDGET_CALLS = 85;
+const OUTSIDE_BUDGET_TRIANGLES = 240000;
 /* A roster that fills every App and Toy Spot on the 3D desk (8 Apps, 4 Toys, 2 Gadgets), to check the full layout. */
 const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
@@ -372,6 +378,8 @@ for (const { desk, vp, vi } of RUNS) {
       await page.waitForFunction(() => ['live', 'fallback'].includes(NOEL.desk3d._debug.outside().state), null, { timeout: 90000 });
       const outside = await page.evaluate(() => NOEL.desk3d._debug.outside());
       if (outside.state !== 'live' || outside.reason !== null) fail(where, `the Outside is ${outside.state} (reason: ${outside.reason}); expected live`);
+      // The check's headless browser draws with software WebGL, so the Outside starts at the frozen level, 3.
+      if (outside.level !== 3) fail(where, `the Outside is at ladder level ${outside.level} on software WebGL; expected 3`);
     } catch (err) {
       fail(where, `the Outside never went live or fell back: ${String(err && err.message).split('\n')[0]}`);
     }
@@ -403,6 +411,52 @@ for (const { desk, vp, vi } of RUNS) {
       }
     }
 
+    // The Outside's degrade ladder (core-only, pure): after 2 s of slow frames it steps down one level, a frame counts
+    // for at most 50 ms (so one pause, like a shader compile, adds little, but a machine under 20 fps still steps down),
+    // it never steps back up, and a start at the frozen level stays there.
+    if (!ONLY) {
+      const lad = await page.evaluate(() => {
+        const mk = NOEL.desk3d.createLadder;
+        if (typeof mk !== 'function') return null;
+        // Feeds n frames of dt seconds; returns the level after them and when (seconds in) it first changed.
+        const run = (l, n, dt) => {
+          const start = l.level();
+          let t = 0;
+          let at = null;
+          for (let i = 0; i < n; i++) {
+            t += dt;
+            if (l.sample(dt) !== start && at === null) at = t;
+          }
+          return { level: l.level(), at };
+        };
+        const slow = run(mk({ startLevel: 0 }), 130, 0.025);
+        const fast = run(mk({ startLevel: 0 }), 200, 0.010);
+        const two = mk({ startLevel: 0 });
+        for (let i = 0; i < 2000 && two.level() < 2; i++) two.sample(0.025);
+        const reached = two.level();
+        const back = run(two, 300, 0.005);
+        const hitches = run(mk({ startLevel: 0 }), 40, 0.5);
+        // A laptop just holding 19 ms frames, with two 100 ms pauses (the scene clamps longer ones to 100 ms) in its window.
+        const pauses = mk({ startLevel: 0 });
+        pauses.sample(0.1); pauses.sample(0.1);
+        for (let i = 0; i < 110; i++) pauses.sample(0.019);
+        const frozen = run(mk({ startLevel: 3 }), 300, 0.05);
+        return { slow, fast, reached, back, hitches, pauses: pauses.level(), frozen, spec0: mk({ startLevel: 0 }).spec(), spec3: mk({ startLevel: 3 }).spec() };
+      });
+      if (!lad) fail(where, 'NOEL.desk3d.createLadder does not exist');
+      else {
+        if (lad.slow.level !== 1) fail(where, `130 frames of 25 ms should step the ladder from 0 to 1 (got ${lad.slow.level})`);
+        if (!(lad.slow.at >= 2 - 1e-6)) fail(where, `the ladder stepped down after ${lad.slow.at} s of slow frames; expected 2 s or more`);
+        if (lad.fast.level !== 0) fail(where, `200 frames of 10 ms should keep the ladder at 0 (got ${lad.fast.level})`);
+        if (lad.reached !== 2 || lad.back.level !== 2) fail(where, `after dropping to 2 the ladder should stay there on fast frames (reached ${lad.reached}, then ${lad.back.level})`);
+        if (lad.hitches.level !== 1) fail(where, `2 s of 500 ms frames (counted as 50 ms each) should step the ladder to 1 (got ${lad.hitches.level})`);
+        if (lad.pauses !== 0) fail(where, `two 100 ms pauses among 19 ms frames should not step the ladder down (got ${lad.pauses})`);
+        if (lad.frozen.level !== 3) fail(where, `a ladder started at 3 should stay at 3 (got ${lad.frozen.level})`);
+        if (JSON.stringify(lad.spec0) !== JSON.stringify({ quality: 1, every: 1, calm: false })) fail(where, `level 0 spec is ${JSON.stringify(lad.spec0)}`);
+        if (JSON.stringify(lad.spec3) !== JSON.stringify({ quality: 0.4, every: 0, calm: true })) fail(where, `level 3 spec is ${JSON.stringify(lad.spec3)}`);
+      }
+    }
+
     // The Outside is drawn: its canvas is live and covers the window, stays under the megapixel budget, and is not flat.
     const drawn = await page.evaluate(() => {
       const canvas = document.querySelector('.desk__outside');
@@ -431,6 +485,13 @@ for (const { desk, vp, vi } of RUNS) {
     }
     if (!(drawn.area > 0) || drawn.area > 800000) fail(where, `the Outside buffer is ${drawn.area} px; expected 1..800000`);
     if (!(drawn.sd > 3)) fail(where, `the Outside is flat (luminance deviation ${drawn.sd}; expected > 3)`);
+    // The Outside's cost at the frozen level: its draw calls and triangles stay inside the measured budget.
+    {
+      const cost = await page.evaluate(() => { const o = NOEL.desk3d._debug.outside(); return { calls: o.calls, triangles: o.triangles }; });
+      console.log(`  Outside @ ${vp.name}: ${cost.calls} draw calls, ${cost.triangles} triangles`);
+      if (!(cost.calls <= OUTSIDE_BUDGET_CALLS)) fail(where, `the Outside makes ${cost.calls} draw calls; the budget is ${OUTSIDE_BUDGET_CALLS}`);
+      if (!(cost.triangles <= OUTSIDE_BUDGET_TRIANGLES)) fail(where, `the Outside draws ${cost.triangles} triangles; the budget is ${OUTSIDE_BUDGET_TRIANGLES}`);
+    }
 
     // The Outside's framing, for a person to look at: the resting view and the head turned to each side.
     for (const [name, x] of [['rest', vp.width / 2], ['left', 2], ['right', vp.width - 2]]) {
@@ -477,14 +538,38 @@ for (const { desk, vp, vi } of RUNS) {
     await page.mouse.move(vp.width / 2, vp.height / 2);
     await sleep(1000);
 
+    // The still level (software WebGL here) holds still while the head moves, and draws again once the head is at rest.
+    {
+      const paints = () => page.evaluate(() => NOEL.desk3d._debug.outside().paints);
+      await page.mouse.move(vp.width / 2, vp.height / 2);
+      await sleep(2500);
+      const p0 = await paints();
+      for (let i = 0; i < 25; i++) { await page.mouse.move(vp.width * (0.25 + 0.02 * i), vp.height * 0.45); await sleep(80); }
+      const p1 = await paints();
+      if (typeof p0 !== 'number' || p1 - p0 > 1) fail(where, `the still level drew ${p1 - p0} times while the head was moving; expected at most once`);
+      await page.waitForFunction((n) => NOEL.desk3d._debug.outside().paints > n, p1, { timeout: 20000 })
+        .catch(() => fail(where, 'the still level did not draw again once the head came to rest'));
+      await page.mouse.move(vp.width / 2, vp.height / 2);
+      await sleep(1000);
+    }
+
     // The Sky's stars, and the weather: the Outside follows world.weather (aurora, storm and haze ease toward the
     // weather's values). Software-GL frames are slow at the projector's size, so every wait is generous.
     {
       const read = () => page.evaluate(() => {
         const o = NOEL.desk3d._debug.outside();
-        return { aurora: o.aurora, storm: o.storm, haze: o.haze, stars: o.stars, flakes: o.flakes, calls: o.calls };
+        return { aurora: o.aurora, storm: o.storm, haze: o.haze, stars: o.stars, flakes: o.flakes };
       });
       const setWeather = (w) => page.evaluate((id) => NOEL.state.set('world.weather', id), w);
+      // How the window looks: the mean and spread of the Outside canvas's luminance (sampled as the flatness test does).
+      const look = () => page.evaluate(() => {
+        const canvas = document.querySelector('.desk__outside');
+        const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        const lum = [];
+        for (let i = 0; i < px.length; i += 64) lum.push(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
+        const mean = lum.reduce((a, b) => a + b, 0) / lum.length;
+        return { mean, sd: Math.sqrt(lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length) };
+      });
       // Waits (up to 45 s) for the eased values to arrive: the scene clamps a frame to 0.1 s, so slow frames ease slowly.
       const settle = async (want) => {
         let o = await read();
@@ -501,6 +586,12 @@ for (const { desk, vp, vi } of RUNS) {
         if (vp.name === 'laptop') await page.screenshot({ path: path.join(OUT, `outside-${name}.png`) });
       };
       await shoot('clear');
+      const clearLook = await look();
+      // The still level (software WebGL here) draws its picture once: that picture must be the finished world, so
+      // drawing it again (tuneOutside with nothing to change forces a redraw) leaves it as it was.
+      await page.evaluate(() => NOEL.desk3d._debug.tuneOutside({}));
+      const clearAgain = await look();
+      if (Math.abs(clearAgain.mean - clearLook.mean) > 2) fail(where, `the Outside's picture changed when drawn again (brightness ${clearLook.mean.toFixed(1)}, then ${clearAgain.mean.toFixed(1)}); the still was drawn before the world was ready`);
 
       await setWeather('blizzard');
       const bliz = await settle((o) => Math.abs(o.aurora - 0.18) < 0.02 && o.storm > 0.98 && Math.abs(o.haze - 0.6) < 0.02);
@@ -509,6 +600,9 @@ for (const { desk, vp, vi } of RUNS) {
       if (Math.abs(bliz.haze - 0.6) > 0.05) fail(where, `in a blizzard the Outside's haze is ${bliz.haze}; expected 0.6 +- 0.05`);
       if (!(bliz.flakes > 0)) fail(where, 'the Outside drew no snowflakes in a blizzard');
       await shoot('blizzard');
+      // A blizzard reads as one: storm cloud over the whole view flattens it well below the clear night's contrast.
+      const blizLook = await look();
+      if (!(blizLook.sd < 0.75 * clearLook.sd)) fail(where, `a blizzard does not read through the window: contrast ${blizLook.sd.toFixed(1)} against ${clearLook.sd.toFixed(1)} when clear; expected below 75%`);
 
       await setWeather('snow');
       const snow = await settle((o) => Math.abs(o.aurora - 0.6) < 0.02 && o.storm < 0.02 && o.haze > 0.98);
@@ -516,6 +610,9 @@ for (const { desk, vp, vi } of RUNS) {
       if (!(snow.haze > 0.95)) fail(where, `in snow the Outside's haze is ${snow.haze}; expected above 0.95`);
       if (!(snow.flakes > 0 && snow.flakes < bliz.flakes)) fail(where, `snow drew ${snow.flakes} flakes and a blizzard ${bliz.flakes}; expected 0 < snow < blizzard`);
       await shoot('snow');
+      // Snow reads as one: an icy veil lifts the dark night toward the snow's pale grey.
+      const snowLook = await look();
+      if (!(snowLook.mean > clearLook.mean + 3)) fail(where, `snow does not read through the window: brightness ${snowLook.mean.toFixed(1)} against ${clearLook.mean.toFixed(1)} when clear; expected at least 3 more`);
 
       await setWeather('clear');
       const clear1 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
@@ -526,8 +623,10 @@ for (const { desk, vp, vi } of RUNS) {
       await page.evaluate(() => { for (let i = 0; i < 5; i++) for (const w of ['clear', 'blizzard', 'snow', 'clear']) NOEL.state.set('world.weather', w); });
       const flip = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
       if (Math.abs(flip.aurora - 1) > 0.03 || !(flip.storm < 0.05)) fail(where, `after flipping the weather the Outside is at aurora ${flip.aurora}, storm ${flip.storm}; expected the clear values`);
-      // (the world's owl, whale and other actors come and go on their own clock, so the count moves by a few without any flip)
-      if (Math.abs(flip.calls - clear0.calls) > 4) fail(where, `the Outside's draw calls went from ${clear0.calls} to ${flip.calls} after flipping the weather 20 times`);
+      if (flip.flakes !== 0) fail(where, `the Outside still drew ${flip.flakes} snowflakes once the weather had settled on clear; expected none`);
+      // (No draw-call or memory comparison here: the world's owl, whale and other actors appear on their own clock and
+      // are uploaded the first time they are drawn, so both counts grow with no weather change at all. The weather path
+      // only moves numbers; review guards it.)
       await setWeather(before);
       await sleep(500);
     }
@@ -620,13 +719,17 @@ for (const { desk, vp, vi } of RUNS) {
         stage: !!document.querySelector('.stage .putdown'),
         hash: location.hash,
         paused: !NOEL.desk3d._debug.running(),
+        outside: NOEL.desk3d._debug.outside().running,
       }), id);
       if (!opened.running || !opened.stage) fail(`3d desk @ ${vp.name}`, 'clicking an Object did not open it full screen with a Put down control');
       if (opened.hash !== '#app=' + id) fail(`3d desk @ ${vp.name}`, `hash should be #app=${id} (got ${opened.hash})`);
       if (!opened.paused) fail(`3d desk @ ${vp.name}`, 'the desk kept drawing while an App was open');
+      if (opened.outside !== false) fail(`3d desk @ ${vp.name}`, 'the Outside kept running while an App was open');
       await page.keyboard.press('Escape');
       await sleep(300);
       if (await page.evaluate((i) => NOEL.isRunning(i), id)) fail(`3d desk @ ${vp.name}`, 'Escape did not put the App down');
+      await sleep(300);
+      if (!(await page.evaluate(() => NOEL.desk3d._debug.outside().running))) fail(`3d desk @ ${vp.name}`, 'the Outside did not resume after Put down');
       await page.evaluate((i) => NOEL.open(i), id);
       await page.goBack();
       await sleep(300);
@@ -666,6 +769,34 @@ for (const { desk, vp, vi } of RUNS) {
   if (overflow.x || overflow.y) fail(where, 'page overflows the viewport');
   await page.screenshot({ path: path.join(OUT, `desk-${desk.name}-${vp.name}.png`) });
   flush(where);
+
+  // Disposing the Outside (core-only, after the desk's screenshot): its canvas goes, the Sky takes the window back, the
+  // desk keeps drawing, and a second dispose is harmless.
+  if (desk.name === '3d' && !ONLY) {
+    const gone = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      if (typeof NOEL.desk3d._debug.disposeOutside !== 'function') return null;
+      NOEL.desk3d._debug.disposeOutside();
+      NOEL.desk3d._debug.disposeOutside();
+      const f0 = NOEL.desk3d._debug.frames();
+      // (software WebGL at the projector's size can take a while over a frame once the Sky's aurora is back)
+      for (let i = 0; i < 30 && NOEL.desk3d._debug.frames() <= f0; i++) await wait(100);
+      return {
+        state: NOEL.desk3d._debug.outside().state,
+        canvas: !!document.querySelector('.desk__outside'),
+        sky: !!document.querySelector('.desk__sky.is-live'),
+        advancing: NOEL.desk3d._debug.frames() > f0,
+      };
+    });
+    if (!gone) fail(where, 'NOEL.desk3d._debug.disposeOutside does not exist');
+    else {
+      if (gone.state !== 'disposed') fail(where, `after disposeOutside the Outside is ${gone.state}; expected disposed`);
+      if (gone.canvas) fail(where, 'the .desk__outside canvas is still there after disposeOutside');
+      if (!gone.sky) fail(where, 'the Sky is not live behind the window after disposeOutside');
+      if (!gone.advancing) fail(where, 'the desk stopped drawing after disposeOutside');
+    }
+    flush(where);
+  }
 
   summary = await page.evaluate(() => ({
     registered: NOEL._debug.registered(),
@@ -873,7 +1004,7 @@ if (!ONLY && slotIds.length) {
 
 /*
  * The Polar Observatory's world3d.js add-only options (the desk's Outside): s.eye, s.crop, world.cabin,
- * world.hideCabin, world.stats. A legacy call (none of them set) must still return a canvas of the asked size.
+ * world.hideCabin, world.stats, world.mapsReady. A legacy call (none of them set) must still return a canvas of the asked size.
  */
 if (!ONLY) {
   const where = 'world3d add-only options';
@@ -964,6 +1095,8 @@ if (!ONLY) {
         else {
           const st = world.stats();
           if (!st || !(st.calls > 0)) bad(`world.stats().calls should be > 0 after a render (got ${JSON.stringify(st)})`);
+          // world.mapsReady(): whether the baked snow maps have finished loading (the desk's still picture waits for them).
+          if (typeof world.mapsReady !== 'function' || typeof world.mapsReady() !== 'boolean') bad('world.mapsReady() should exist and return a boolean');
         }
         world.dispose();
         return out;
@@ -1100,6 +1233,38 @@ if (!ONLY) {
       }
     } catch (err) {
       fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * The Outside under reduced motion: it starts at the frozen level (one still picture) and still follows the weather.
+ */
+if (!ONLY) {
+  const where = 'Outside reduced motion';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      await page.waitForFunction(() => ['live', 'fallback'].includes(NOEL.desk3d._debug.outside().state), null, { timeout: 90000 });
+      const before = await page.evaluate(() => NOEL.desk3d._debug.outside());
+      if (before.level !== 3) fail(where, `the Outside is at ladder level ${before.level} under reduced motion; expected 3`);
+      // Drawn once, the still can be sharp: under reduced motion the buffer is at least as wide as the window on screen.
+      const win = await page.evaluate(() => NOEL.desk3d._debug.windowRect().width);
+      if (!(before.size[0] >= win * 0.95)) fail(where, `under reduced motion the Outside is drawn ${before.size[0]} px wide for a window ${Math.round(win)} px wide; expected full sharpness`);
+      const was = await page.evaluate(() => NOEL.state.get('world.weather'));
+      const next = was === 'blizzard' ? 'clear' : 'blizzard';
+      await page.evaluate((w) => NOEL.state.set('world.weather', w), next);
+      await page.waitForFunction((a) => Math.abs(NOEL.desk3d._debug.outside().aurora - a) > 0.3, before.aurora, { timeout: 30000 })
+        .catch(() => fail(where, `the Outside's aurora stayed at ${before.aurora} after the weather changed to ${next}`));
+      await page.evaluate((w) => NOEL.state.set('world.weather', w), was);
+    } catch (err) {
+      fail(where, `the Outside never settled: ${String(err && err.message).split('\n')[0]}`);
     }
   }
   errors.splice(0).forEach((e) => fail(where, e));
@@ -1263,6 +1428,34 @@ if (!ONLY) {
       if (await page.evaluate(() => NOEL.isRunning('polar-observatory'))) fail(where, 'Escape did not put the Polar Observatory down');
     } catch (err) {
       fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * A deep link to an App on the 3D desk: nothing builds the Outside's world while the App covers the desk (the scene is
+ * stopped); after Put down it goes live.
+ */
+if (!ONLY) {
+  const where = 'Outside deep link';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  const first = slotIds.find((id) => appIds.includes(id));
+  await page.goto(INDEX_URL + '?desk=3d#app=' + first);
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    await sleep(3000);
+    const during = await page.evaluate((i) => ({ open: NOEL.isRunning(i), state: NOEL.desk3d._debug.outside().state }), first);
+    if (!during.open) fail(where, `#app=${first} did not open the App`);
+    if (during.state !== 'loading') fail(where, `the Outside is ${during.state} while ${first} covers the desk; expected loading`);
+    await page.keyboard.press('Escape');
+    try {
+      await page.waitForFunction(() => NOEL.desk3d._debug.outside().state === 'live', null, { timeout: 90000 });
+    } catch (err) {
+      fail(where, `the Outside did not go live after Put down (it is ${await page.evaluate(() => NOEL.desk3d._debug.outside().state)})`);
     }
   }
   errors.splice(0).forEach((e) => fail(where, e));
