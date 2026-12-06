@@ -34,9 +34,12 @@ const FAST_SECTION4_HANDLERS = Object.freeze({
   tracker_vote: Object.freeze({ kind: 'tracker-vote', event: 'stage:tracker-vote' })
 });
 
-function isSafeRedirectUrl(url) {
-  if (!url) return true;
-  return !/^\s*(javascript|data|vbscript):/i.test(url);
+export function isSafeRedirectUrl(url) {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
+  return /^https?:\/\//i.test(trimmed) || /^\/(?![/\\])/.test(trimmed);
 }
 
 /**
@@ -489,8 +492,11 @@ export class RoomEngine {
 
       case 'shows_over': {
         const requested = typeof msg.redirectUrl === 'string' ? msg.redirectUrl.trim() : '';
-        const candidate = requested || this.config.defaultRedirectUrl || '';
-        const redirectUrl = isSafeRedirectUrl(candidate) ? candidate : this.config.defaultRedirectUrl || '';
+        const fallback = isSafeRedirectUrl(this.config.defaultRedirectUrl)
+          ? this.config.defaultRedirectUrl.trim()
+          : '';
+        const candidate = requested || fallback;
+        const redirectUrl = isSafeRedirectUrl(candidate) ? candidate : fallback;
         this._broadcastPhones({ type: 'shows_over', redirectUrl });
         return;
       }
@@ -993,7 +999,21 @@ export class RoomEngine {
       return;
     }
 
-    const latestRecipient = this.storage.getProfile(toUserId) || recipient;
+    const latestRecipient = this.storage.getProfile(toUserId);
+    if (
+      this.storage.isBanned(toUserId) ||
+      !latestRecipient ||
+      !latestRecipient.username ||
+      !latestRecipient.usernameApproved
+    ) {
+      this._sendToSocketOrDevice(socket, deviceId, {
+        type: 'action_error',
+        requestId,
+        code: 'invalid_recipient'
+      });
+      return;
+    }
+
     const nowTs = this.now();
 
     let announcedNewUser = false;

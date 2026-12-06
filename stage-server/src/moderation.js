@@ -795,7 +795,9 @@ async function fetchJsonWithTimeout({ url, apiKey, payload, timeoutMs, fetchImpl
 export function createModerator(config = {}, deps = {}) {
   const cfg = config && typeof config === 'object' ? config : {};
   const hasInjectedFetch = typeof deps.fetchImpl === 'function';
-  const fetchImpl = hasInjectedFetch ? deps.fetchImpl : globalThis.fetch;
+  const fetchImpl = hasInjectedFetch
+    ? deps.fetchImpl
+    : (typeof globalThis.fetch === 'function' ? (...args) => globalThis.fetch(...args) : null);
   const now = typeof deps.now === 'function' ? deps.now : () => Date.now();
   const scheduleTimer = typeof deps.scheduleTimer === 'function'
     ? deps.scheduleTimer

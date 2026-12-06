@@ -849,3 +849,48 @@ test('edge cases: signal-ignoring hanging fetch timeout, partial probabilities, 
   burstQueue.dispose();
 });
 
+test('createModerator (openrouter): invokes globalThis.fetch with globalThis receiver when deps.fetchImpl is omitted', async () => {
+  const origFetch = globalThis.fetch;
+  let seenThis = null;
+  let callCount = 0;
+
+  globalThis.fetch = async function () {
+    callCount++;
+    seenThis = this;
+    if (this !== globalThis) {
+      throw new TypeError('Illegal invocation');
+    }
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return {
+          answers: {
+            verdict: {
+              type: 'choice',
+              probabilities: { allow: 0.96, ask_to_change: 0.03, ban: 0.01 }
+            }
+          }
+        };
+      }
+    };
+  };
+
+  try {
+    const config = loadConfig({
+      AI_PROVIDER: 'openrouter',
+      OPENROUTER_API_KEY: 'sk-worker-test',
+      MIN_MODERATION_HOLD_MS: '0'
+    });
+    const moderate = createModerator(config);
+    const res = await moderate({ kind: 'candy_gram', username: 'Nova', text: 'Happy winter!' });
+
+    assert.equal(callCount, 1);
+    assert.equal(seenThis, globalThis);
+    assert.equal(res.verdict, 'allow');
+    assert.equal(res.receipt.error, false);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+

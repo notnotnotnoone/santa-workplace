@@ -274,8 +274,8 @@
     if (typeof url !== 'string') return false;
     var trimmed = url.trim();
     if (!trimmed) return false;
-    if (/^https?:\/\//i.test(trimmed)) return true;
-    return trimmed.charAt(0) === '/' && trimmed.charAt(1) !== '/';
+    if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
+    return /^https?:\/\//i.test(trimmed) || /^\/(?![/\\])/.test(trimmed);
   }
 
   /**

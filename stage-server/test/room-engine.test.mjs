@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadConfig } from '../src/config.js';
 import { createModerator } from '../src/moderation.js';
 import { InMemoryStorage, SqliteDoStorage } from '../src/storage.js';
-import { RoomEngine } from '../src/room-engine.js';
+import { RoomEngine, isSafeRedirectUrl } from '../src/room-engine.js';
 
 function makeFakeClock(start = 100_000) {
   let current = start;
@@ -1533,6 +1533,206 @@ test('RoomEngine regression: kill_switch resets activeAppId/phase/payload and su
   assert.equal(storage.listWishes().length, 0);
   assert.equal(storage.listCandyGramsFor('dev-bob').length, 0);
   assert.equal(storage.getProfile('dev-alice').usernameApproved, false);
+
+  engine.dispose();
+});
+
+test('RoomEngine regression: Candy Gram post-moderation TOCTOU rejects unapproved username changes and newly banned recipients', async () => {
+  // (a) Recipient changes username via profile_update (making usernameApproved: false) while Candy Gram is queued
+  {
+    const { engine, timers, storage } = createHarness();
+    const presenter = makeMockSocket('pres-1', 'presenter');
+    const alice = makeMockSocket('p-alice', 'phone', 'dev-alice');
+    const bob = makeMockSocket('p-bob', 'phone', 'dev-bob');
+
+    storage.saveProfile('dev-alice', {
+      username: 'Alice',
+      usernameApproved: true,
+      avatar: { shape: 'circle', color: '#3b82f6' },
+      candySentCount: 1
+    });
+    storage.saveProfile('dev-bob', {
+      username: 'Bob',
+      usernameApproved: true,
+      avatar: { shape: 'square', color: '#10b981' }
+    });
+
+    engine.addPresenter(presenter);
+    engine.addPhone(alice, 'dev-alice');
+    engine.addPhone(bob, 'dev-bob');
+    timers.triggerAll();
+    presenter.drain();
+    alice.drain();
+    bob.drain();
+
+    const pCandy = engine.handleMessage(
+      alice,
+      JSON.stringify({
+        type: 'candy_gram_send',
+        requestId: 'cg-toctou-name',
+        toUserId: 'dev-bob',
+        text: 'Happy winter break!',
+        anonymous: false
+      })
+    );
+    assert.equal(alice.drain()[0].type, 'moderation_pending');
+
+    // Bob switches to an unapproved/slur username before moderation resolves
+    await engine.handleMessage(
+      bob,
+      JSON.stringify({ type: 'profile_update', username: 'UnapprovedSlurName' })
+    );
+    assert.equal(storage.getProfile('dev-bob').usernameApproved, false);
+    bob.drain();
+
+    // Moderation flushes and returns verdict 'allow' -> post-moderation re-check MUST reject cleanly
+    timers.triggerByDelay(1500);
+    await pCandy;
+
+    const aliceMsgs = alice.drain();
+    assert.deepEqual(aliceMsgs, [
+      { type: 'action_error', requestId: 'cg-toctou-name', code: 'invalid_recipient' }
+    ]);
+    assert.equal(presenter.drain().filter((m) => m.type === 'stage:candy-gram').length, 0);
+    assert.equal(bob.drain().filter((m) => m.type === 'candy_gram_received').length, 0);
+    assert.equal(storage.listCandyGramsFor('dev-bob').length, 0);
+    assert.equal(storage.getProfile('dev-alice').candySentCount, 1);
+
+    engine.dispose();
+  }
+
+  // (b) Recipient gets banned while Candy Gram is in flight in moderation queue
+  {
+    let releaseCandyMod;
+    let onCandyStarted = null;
+    const candyInFlight = new Promise((resolve) => {
+      onCandyStarted = resolve;
+    });
+
+    const customModerator = async (submission) => {
+      if (submission.kind === 'candy_gram') {
+        onCandyStarted();
+        return await new Promise((resolve) => {
+          releaseCandyMod = resolve;
+        });
+      }
+      if (submission.text.includes('__ban__')) {
+        return {
+          verdict: 'ban',
+          tier: null,
+          score: null,
+          receipt: { model: 'baseten/bison-1', modelDisplayName: 'Bison 1', pBan: 0.95, pAllow: 0.02 }
+        };
+      }
+      return {
+        verdict: 'allow',
+        tier: 'silver',
+        score: 70,
+        receipt: { model: 'baseten/bison-1', modelDisplayName: 'Bison 1', pAllow: 0.92 }
+      };
+    };
+
+    const { engine, timers, storage } = createHarness({ moderator: customModerator });
+    const presenter = makeMockSocket('pres-1', 'presenter');
+    const alice = makeMockSocket('p-alice', 'phone', 'dev-alice');
+    const bob = makeMockSocket('p-bob', 'phone', 'dev-bob');
+
+    storage.saveProfile('dev-alice', {
+      username: 'Alice',
+      usernameApproved: true,
+      avatar: { shape: 'circle', color: '#3b82f6' },
+      candySentCount: 0
+    });
+    storage.saveProfile('dev-bob', {
+      username: 'Bob',
+      usernameApproved: true,
+      avatar: { shape: 'square', color: '#10b981' }
+    });
+
+    engine.addPresenter(presenter);
+    engine.addPhone(alice, 'dev-alice');
+    engine.addPhone(bob, 'dev-bob');
+    timers.triggerAll();
+    presenter.drain();
+    alice.drain();
+    bob.drain();
+
+    // Alice sends Candy Gram; flush queue so it is actively mid-flight in moderator
+    const pCandy = engine.handleMessage(
+      alice,
+      JSON.stringify({
+        type: 'candy_gram_send',
+        requestId: 'cg-toctou-ban',
+        toUserId: 'dev-bob',
+        text: 'Enjoy the winter concert!',
+        anonymous: false
+      })
+    );
+    assert.equal(alice.drain()[0].type, 'moderation_pending');
+    timers.triggerByDelay(1500);
+    await candyInFlight;
+
+    // While Candy Gram moderation is still awaiting AI, Bob gets banned via wish submission
+    const pBobBan = engine.handleMessage(
+      bob,
+      JSON.stringify({ type: 'wish_submit', requestId: 'bob-ban', text: 'bad __ban__ wish' })
+    );
+    timers.triggerByDelay(1500);
+    await pBobBan;
+    assert.equal(storage.isBanned('dev-bob'), true);
+    bob.drain();
+
+    // Now Alice's Candy Gram moderation resolves with 'allow' -> MUST reject without delivery or consuming quota
+    releaseCandyMod({
+      verdict: 'allow',
+      tier: null,
+      score: null,
+      receipt: { model: 'baseten/bison-1', modelDisplayName: 'Bison 1', pAllow: 0.97 }
+    });
+    await pCandy;
+
+    const aliceMsgs = alice.drain();
+    assert.deepEqual(aliceMsgs, [
+      { type: 'action_error', requestId: 'cg-toctou-ban', code: 'invalid_recipient' }
+    ]);
+    assert.equal(presenter.drain().filter((m) => m.type === 'stage:candy-gram').length, 0);
+    assert.equal(bob.drain().filter((m) => m.type === 'candy_gram_received').length, 0);
+    assert.equal(storage.listCandyGramsFor('dev-bob').length, 0);
+    assert.equal(storage.getProfile('dev-alice').candySentCount, 0);
+
+    engine.dispose();
+  }
+});
+
+test('RoomEngine regression: isSafeRedirectUrl and shows_over reject open-redirect & control-char bypasses', async () => {
+  assert.equal(isSafeRedirectUrl('https://santa.example/thanks'), true);
+  assert.equal(isSafeRedirectUrl('HTTP://127.0.0.1:8080/'), true);
+  assert.equal(isSafeRedirectUrl('/desk'), true);
+  assert.equal(isSafeRedirectUrl('java\tscript:alert(1)'), false);
+  assert.equal(isSafeRedirectUrl('/\\evil.example'), false);
+  assert.equal(isSafeRedirectUrl('//evil.example'), false);
+  assert.equal(isSafeRedirectUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeRedirectUrl('data:text/html,hi'), false);
+  assert.equal(isSafeRedirectUrl('https://santa.example/\x00thanks'), false);
+  assert.equal(isSafeRedirectUrl(''), false);
+
+  const { engine } = createHarness({ env: { DEFAULT_REDIRECT_URL: '' } });
+  const presenter = makeMockSocket('pres-1', 'presenter');
+  const phone = makeMockSocket('p-1', 'phone', 'dev-1');
+  engine.addPresenter(presenter);
+  engine.addPhone(phone, 'dev-1');
+  phone.drain();
+
+  for (const unsafeUrl of ['java\tscript:alert(1)', '/\\evil.example', '//evil.example', 'javascript:alert(1)', 'data:text/html,hi']) {
+    await engine.handleMessage(presenter, JSON.stringify({ type: 'shows_over', redirectUrl: unsafeUrl }));
+    assert.deepEqual(phone.drain()[0], { type: 'shows_over', redirectUrl: '' }, `unsafe redirect rejected: ${unsafeUrl}`);
+  }
+
+  await engine.handleMessage(presenter, JSON.stringify({ type: 'shows_over', redirectUrl: 'https://santa.example/thanks' }));
+  assert.deepEqual(phone.drain()[0], { type: 'shows_over', redirectUrl: 'https://santa.example/thanks' });
+
+  await engine.handleMessage(presenter, JSON.stringify({ type: 'shows_over', redirectUrl: '/desk' }));
+  assert.deepEqual(phone.drain()[0], { type: 'shows_over', redirectUrl: '/desk' });
 
   engine.dispose();
 });

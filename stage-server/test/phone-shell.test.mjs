@@ -161,9 +161,13 @@ test('isSafeRedirectUrl, mapOutboundWireType, pickNextAvatar, and escapeXml beha
   assert.equal(helpers.isSafeRedirectUrl('https://santa.example/thanks'), true);
   assert.equal(helpers.isSafeRedirectUrl('http://127.0.0.1:8080/'), true);
   assert.equal(helpers.isSafeRedirectUrl('/aftershow'), true);
+  assert.equal(helpers.isSafeRedirectUrl('/desk'), true);
   assert.equal(helpers.isSafeRedirectUrl('//evil.example'), false);
+  assert.equal(helpers.isSafeRedirectUrl('/\\evil.example'), false);
+  assert.equal(helpers.isSafeRedirectUrl('java\tscript:alert(1)'), false);
   assert.equal(helpers.isSafeRedirectUrl('javascript:alert(1)'), false);
   assert.equal(helpers.isSafeRedirectUrl('data:text/html,hi'), false);
+  assert.equal(helpers.isSafeRedirectUrl('https://santa.example/\x00thanks'), false);
   assert.equal(helpers.isSafeRedirectUrl(''), false);
 
   assert.equal(helpers.mapOutboundWireType('telemetry-guess'), 'telemetry_guess');
@@ -1017,10 +1021,12 @@ test('shell.js rejects unsafe shows_over redirect URLs, handles first-time usern
   assert.equal(byId.get('app').getAttribute('data-app'), 'polar-observatory');
   assert.equal(byId.get('shell-sticky-banner').hidden, true);
 
-  // Unsafe shows_over redirect URL does NOT navigate
-  ws._serverSend({ type: 'shows_over', redirectUrl: 'javascript:alert(1)' });
-  assert.equal(byId.get('shell-show-over').hidden, false);
-  assert.equal(byId.get('shell-over-link').hidden, true);
+  // Unsafe shows_over redirect URLs (scheme bypasses & open redirects) do NOT navigate
+  for (const unsafeUrl of ['javascript:alert(1)', 'java\tscript:alert(1)', '/\\evil.example', '//evil.example']) {
+    ws._serverSend({ type: 'shows_over', redirectUrl: unsafeUrl });
+    assert.equal(byId.get('shell-show-over').hidden, false);
+    assert.equal(byId.get('shell-over-link').hidden, true);
+  }
   nowMs += 2000;
   for (const [id, entry] of [...timers.entries()]) {
     if (entry.runAt <= nowMs) {
