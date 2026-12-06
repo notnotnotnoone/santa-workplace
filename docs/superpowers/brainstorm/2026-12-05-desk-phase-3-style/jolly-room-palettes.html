@@ -1,0 +1,142 @@
+<h2>Pick the cosy room you'd want to walk into</h2>
+<p class="subtitle">Same chunky shapes, same cabin, same Outside through the window, with Christmas lights strung everywhere. Only the colours and the lights change. Rough 2D sketches from the Seat, not the 3D scene. Click your favourite, or two if you want a mix.</p>
+
+<!-- shared drawing, hidden; each card re-colours it with CSS variables -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="j-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06183a"/><stop offset="1" stop-color="#1b5a6e"/></linearGradient>
+    <radialGradient id="j-warm" cx="320" cy="270" r="400" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffdca0" stop-opacity=".30"/><stop offset="1" stop-color="#ffdca0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="j-lamp" cx="152" cy="262" r="190" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></radialGradient>
+    <filter id="j-blur"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="j-soft"><feGaussianBlur stdDeviation="2.5"/></filter>
+    <clipPath id="j-win"><rect x="190" y="30" width="260" height="168" rx="6"/></clipPath>
+
+    <g id="bl"><circle r="10" fill="currentColor" opacity=".3"/><rect x="-2.2" y="-8" width="4.4" height="4" fill="#2a1a10"/><ellipse cy="0" rx="3.8" ry="5" fill="currentColor"/><ellipse cx="-1.2" cy="-1.5" rx="1" ry="1.6" fill="#fff" opacity=".7"/></g>
+
+    <g id="outside">
+      <rect x="190" y="30" width="260" height="168" fill="url(#j-sky)"/>
+      <g filter="url(#j-blur)">
+        <path d="M170 128 C220 40 270 62 310 92 C350 122 390 42 470 72 L470 112 C400 92 350 152 300 132 C250 112 220 152 170 162 Z" fill="#3de6a4" opacity=".85"/>
+        <path d="M170 152 C230 102 280 132 330 114 C380 98 420 132 470 102 L470 132 C420 152 380 122 330 142 C280 162 230 132 170 178 Z" fill="#35bfd0" opacity=".7"/>
+      </g>
+      <g fill="#fff"><circle cx="214" cy="48" r="1.4"/><circle cx="270" cy="42" r="1.2"/><circle cx="354" cy="50" r="1.5"/><circle cx="422" cy="40" r="1.2"/><circle cx="240" cy="94" r="1.1"/><circle cx="438" cy="90" r="1.2"/></g>
+      <path d="M190 198 L190 164 L236 174 L286 152 L342 178 L398 156 L450 168 L450 198 Z" fill="#b9d4ea"/>
+      <path d="M190 198 L190 182 L250 188 L322 178 L392 190 L450 182 L450 198 Z" fill="#e8f2fb"/>
+      <g fill="#1b5a56"><path d="M222 190 l12 -34 l12 34z"/><path d="M252 190 l10 -28 l10 28z"/><path d="M402 190 l12 -36 l12 36z"/><path d="M430 190 l9 -26 l9 26z"/></g>
+      <g fill="#fff" opacity=".9"><path d="M227 168 l7 -12 l7 12z"/><path d="M407 166 l7 -12 l7 12z"/></g>
+      <rect x="330" y="170" width="30" height="22" rx="3" fill="#a5532e"/><path d="M326 172 L345 154 L364 172Z" fill="#f4f8ff"/><rect x="340" y="178" width="9" height="9" rx="1.5" fill="#ffd36a"/>
+    </g>
+
+    <g id="objs">
+      <ellipse cx="96" cy="340" rx="48" ry="8" fill="#000" opacity=".22"/>
+      <ellipse cx="300" cy="346" rx="48" ry="8" fill="#000" opacity=".22"/>
+      <ellipse cx="440" cy="344" rx="34" ry="6" fill="#000" opacity=".22"/>
+      <ellipse cx="540" cy="354" rx="52" ry="7" fill="#000" opacity=".22"/>
+      <!-- lamp -->
+      <ellipse cx="96" cy="326" rx="38" ry="11" fill="#c78d34"/><ellipse cx="96" cy="322" rx="38" ry="10" fill="#e8b24e"/>
+      <path d="M96 320 Q70 292 98 268" fill="none" stroke="#d9a441" stroke-width="9" stroke-linecap="round"/>
+      <path d="M70 232 Q110 208 152 226 L166 264 Q114 282 74 266 Q64 250 70 232 Z" fill="var(--accent)"/>
+      <path d="M78 236 Q112 218 144 230" fill="none" stroke="#fff" stroke-width="5" opacity=".28" stroke-linecap="round"/>
+      <circle cx="152" cy="266" r="26" fill="#ffe29a" opacity=".4" filter="url(#j-soft)"/><circle cx="152" cy="266" r="9" fill="#fff6d0"/>
+      <!-- snow globe -->
+      <circle cx="300" cy="288" r="40" fill="#e3f3f8" opacity=".55"/>
+      <ellipse cx="300" cy="316" rx="30" ry="7" fill="#fff"/>
+      <rect x="284" y="294" width="32" height="22" rx="3" fill="var(--accent)"/><path d="M278 296 L300 274 L322 296Z" fill="#fff6e0"/><rect x="295" y="302" width="10" height="10" rx="2" fill="#ffd36a"/>
+      <path d="M262 294 a38 38 0 0 1 14 -26" fill="none" stroke="#fff" stroke-width="4" opacity=".7" stroke-linecap="round"/>
+      <g fill="#fff"><circle cx="275" cy="280" r="1.6"/><circle cx="322" cy="272" r="1.6"/><circle cx="312" cy="300" r="1.4"/><circle cx="284" cy="306" r="1.4"/></g>
+      <rect x="264" y="318" width="72" height="26" rx="11" fill="#8f5532"/><rect x="264" y="318" width="72" height="9" rx="4" fill="#b2744a"/>
+      <!-- mug -->
+      <rect x="418" y="298" width="46" height="44" rx="13" fill="var(--cream)"/>
+      <rect x="418" y="318" width="46" height="9" fill="var(--accent)"/>
+      <path d="M464 308 q20 2 16 18 q-5 10 -16 8" fill="none" stroke="var(--cream)" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="441" cy="299" rx="21" ry="6" fill="#6a3a22"/>
+      <rect x="430" y="293" width="12" height="9" rx="3" fill="#fff6e8"/><rect x="443" y="294" width="11" height="8" rx="3" fill="#fff6e8"/>
+      <path d="M432 286 q-8 -12 1 -22 M446 286 q-8 -12 1 -22" fill="none" stroke="#fff" stroke-width="3.5" opacity=".4" stroke-linecap="round"/>
+      <rect x="422" y="302" width="8" height="30" rx="4" fill="#fff" opacity=".25"/>
+      <!-- presents -->
+      <rect x="500" y="320" width="54" height="34" rx="6" fill="var(--accent)"/>
+      <rect x="523" y="320" width="10" height="34" fill="var(--cream)"/>
+      <rect x="512" y="292" width="34" height="30" rx="6" fill="var(--cream)"/><rect x="524" y="292" width="10" height="30" fill="var(--accent)"/>
+      <path d="M529 292 q-14 -16 -18 -4 q4 8 18 4 M529 292 q14 -16 18 -4 q-4 8 -18 4" fill="var(--accent)"/>
+      <rect x="504" y="324" width="12" height="26" rx="5" fill="#fff" opacity=".2"/>
+    </g>
+
+    <g id="room">
+      <!-- wall -->
+      <rect width="640" height="214" fill="var(--wall)"/>
+      <g stroke="#000" stroke-opacity=".13" stroke-width="2"><path d="M40 0V214M80 0V214M120 0V214M160 0V214M200 0V214M240 0V214M280 0V214M320 0V214M360 0V214M400 0V214M440 0V214M480 0V214M520 0V214M560 0V214M600 0V214"/></g>
+      <rect width="640" height="214" fill="url(#j-warm)"/>
+      <!-- window -->
+      <g clip-path="url(#j-win)"><use href="#outside"/></g>
+      <rect x="186" y="26" width="268" height="176" rx="8" fill="none" stroke="var(--frame)" stroke-width="10"/>
+      <path d="M320 30V198M190 114H450" stroke="var(--frame)" stroke-width="7"/>
+      <rect x="176" y="194" width="288" height="14" rx="7" fill="#f6f9ff"/><rect x="176" y="194" width="288" height="5" rx="2.5" fill="#fff"/>
+      <path d="M182 26 q30 -12 60 -2 q40 -12 78 -2 q40 -10 78 2 q30 -10 60 2" fill="none" stroke="#f6f9ff" stroke-width="7" stroke-linecap="round"/>
+      <!-- wreath -->
+      <circle cx="78" cy="132" r="27" fill="none" stroke="#2f8f5c" stroke-width="13"/>
+      <circle cx="78" cy="132" r="27" fill="none" stroke="#56c283" stroke-width="3" stroke-dasharray="5 9" opacity=".8"/>
+      <g fill="var(--accent)"><circle cx="58" cy="140" r="3.2"/><circle cx="96" cy="124" r="3.2"/><circle cx="84" cy="156" r="3.2"/></g>
+      <path d="M78 160 q-12 6 -14 18 q8 -2 14 -8 q6 6 14 8 q-2 -12 -14 -18z" fill="var(--accent)"/>
+      <!-- stocking -->
+      <path d="M560 70 h28 v46 q0 14 -14 18 q-22 4 -24 -12 q6 4 10 -2 z" fill="var(--accent)"/><rect x="556" y="64" width="36" height="14" rx="6" fill="var(--cream)"/>
+      <!-- desk -->
+      <rect x="0" y="208" width="640" height="152" fill="var(--desk)"/>
+      <rect x="0" y="208" width="640" height="12" fill="#fff" opacity=".16"/>
+      <path d="M0 246H640M0 278H640M0 314H640M0 346H640" stroke="#000" stroke-opacity=".14" stroke-width="2"/>
+      <rect width="640" height="360" fill="url(#j-lamp)"/>
+      <path d="M190 208 H450 L530 360 H110 Z" fill="#6fe6d0" opacity=".07" filter="url(#j-soft)"/>
+      <use href="#objs"/>
+      <!-- light strings: wires -->
+      <g fill="none" stroke="#24150d" stroke-width="1.6" stroke-linecap="round">
+        <path d="M170 22 Q320 70 470 22"/><path d="M0 30 Q90 90 175 28"/><path d="M465 28 Q550 90 640 30"/><path d="M0 214 Q320 236 640 214"/>
+        <path d="M96 268 Q60 250 70 232"/>
+      </g>
+      <!-- bulbs: window swag -->
+      <use href="#bl" x="185" y="32" style="color:var(--b1)"/><use href="#bl" x="215" y="40" style="color:var(--b2)"/><use href="#bl" x="245" y="46" style="color:var(--b3)"/><use href="#bl" x="275" y="49" style="color:var(--b4)"/><use href="#bl" x="305" y="51" style="color:var(--b1)"/><use href="#bl" x="335" y="51" style="color:var(--b2)"/><use href="#bl" x="365" y="49" style="color:var(--b3)"/><use href="#bl" x="395" y="46" style="color:var(--b4)"/><use href="#bl" x="425" y="40" style="color:var(--b1)"/><use href="#bl" x="455" y="32" style="color:var(--b2)"/>
+      <!-- wall swags -->
+      <use href="#bl" x="30" y="52" style="color:var(--b3)"/><use href="#bl" x="60" y="62" style="color:var(--b4)"/><use href="#bl" x="88" y="66" style="color:var(--b1)"/><use href="#bl" x="117" y="62" style="color:var(--b2)"/><use href="#bl" x="145" y="52" style="color:var(--b3)"/>
+      <use href="#bl" x="495" y="52" style="color:var(--b4)"/><use href="#bl" x="525" y="62" style="color:var(--b1)"/><use href="#bl" x="552" y="66" style="color:var(--b2)"/><use href="#bl" x="582" y="62" style="color:var(--b3)"/><use href="#bl" x="610" y="52" style="color:var(--b4)"/>
+      <!-- desk-edge string -->
+      <use href="#bl" x="38" y="222" style="color:var(--b1)"/><use href="#bl" x="115" y="226" style="color:var(--b2)"/><use href="#bl" x="192" y="229" style="color:var(--b3)"/><use href="#bl" x="269" y="230" style="color:var(--b4)"/><use href="#bl" x="346" y="230" style="color:var(--b1)"/><use href="#bl" x="422" y="229" style="color:var(--b2)"/><use href="#bl" x="499" y="227" style="color:var(--b3)"/><use href="#bl" x="576" y="223" style="color:var(--b4)"/>
+      <!-- lamp-stem string -->
+      <use href="#bl" x="76" y="291" style="color:var(--b2)"/><use href="#bl" x="84" y="272" style="color:var(--b1)"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="cards" data-multiselect>
+
+  <div class="card" data-choice="classic-multicolour" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <svg viewBox="0 0 640 360" width="100%" style="display:block;--wall:#86502f;--frame:#4b2a17;--desk:#a2612f;--accent:#e2473d;--cream:#fff0d2;--b1:#ff5a4a;--b2:#ffcf4a;--b3:#5fd68a;--b4:#5aa8ff"><use href="#room"/></svg>
+    </div>
+    <div class="card-body">
+      <h3>1. Classic multicolour</h3>
+      <p>Deep timber walls, red and cream accents, the old-fashioned string of red, gold, green and blue bulbs.</p>
+      <p><strong>Feels:</strong> the most openly "Christmas". The most jolly, the least subtle.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="warm-white-gold" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <svg viewBox="0 0 640 360" width="100%" style="display:block;--wall:#b27a47;--frame:#6c4226;--desk:#b8743d;--accent:#f0b64a;--cream:#fff3d8;--b1:#ffe9b0;--b2:#ffd27a;--b3:#fff6dc;--b4:#ffc860"><use href="#room"/></svg>
+    </div>
+    <div class="card-body">
+      <h3>2. Warm white and gold</h3>
+      <p>Honey pine walls, a golden lampshade and presents, and soft fairy lights that are all one glow.</p>
+      <p><strong>Feels:</strong> the cosiest and the most grown-up. It also sits most naturally next to the cold green Outside.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="candy-cream" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <svg viewBox="0 0 640 360" width="100%" style="display:block;--wall:#d7b78a;--frame:#c13a3c;--desk:#c07a46;--accent:#d9363e;--cream:#fff5e2;--b1:#f0484f;--b2:#fff2d8;--b3:#7ee0c0;--b4:#ffd27a"><use href="#room"/></svg>
+    </div>
+    <div class="card-body">
+      <h3>3. Candy cane and cream</h3>
+      <p>Light birch walls, a red window frame, and red, cream and mint bulbs. Playful and bright.</p>
+      <p><strong>Feels:</strong> the most cartoony and the most cheerful. It's also the brightest room, so it is easiest to read on a projector.</p>
+    </div>
+  </div>
+
+</div>
