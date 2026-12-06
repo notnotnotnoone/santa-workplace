@@ -840,10 +840,21 @@
     n.events.on('app:opened', function (p) {
       var id = p && p.id ? String(p.id) : 'idle';
       activeAppId = id;
-      activeModeHint = null;
+      if (activeModeHint && activeModeHint.appId !== id) {
+        activeModeHint = null;
+      }
       if (!active) return;
 
+      var preMountHint = (activeModeHint && activeModeHint.appId === id) ? activeModeHint : null;
       sendRaw({ type: 'app_change', appId: id });
+      if (preMountHint) {
+        sendRaw({
+          type: 'mode_hint',
+          appId: preMountHint.appId,
+          phase: preMountHint.phase,
+          payload: preMountHint.payload || undefined
+        });
+      }
       emitLocal('stage:status', { active: true, connectedCount: connectedCount });
       if (id === 'wishlist-globe' && cachedWishOrder.length) {
         for (var i = 0; i < cachedWishOrder.length; i++) {

@@ -1045,3 +1045,112 @@ test('stage.js end-to-end with live local-dev-server: auth, phone count, wish, r
     await srv.close();
   }
 });
+
+test('stage.js regression: synchronous stage:mode-hint during mount() is preserved across app:opened', async () => {
+  // 1) Unit test: dormant mount -> activate, AND active mount -> app_change followed by mode_hint
+  const env = makeFakeDomEnv({ realTimers: false });
+  try {
+    env.NOEL.stage.configure({ wsUrl: 'wss://santa.example.workers.dev/ws', token: 'tok' });
+    env.NOEL.defineSlots([
+      { id: 'sync-mount-app', title: 'Sync Mount', owner: 'test' },
+      { id: 'plain-app', title: 'Plain App', owner: 'test' }
+    ]);
+    env.NOEL.registerApp({
+      id: 'sync-mount-app',
+      mount(_root, ctx) {
+        ctx.events.emit('stage:mode-hint', {
+          appId: 'sync-mount-app',
+          phase: 'countdown',
+          payload: { round: 1 }
+        });
+      }
+    });
+    env.NOEL.registerApp({ id: 'plain-app', mount() {} });
+
+    // Case A: mount runs while dormant -> app:opened preserves activeModeHint -> activate sends app_change then mode_hint
+    env.NOEL.open('sync-mount-app');
+    env.dispatchKey({ key: 'Q', code: 'KeyQ', altKey: true, shiftKey: true });
+    const sock = env.createdSockets[0];
+    sock._open();
+    assert.deepEqual(sock.sent, [
+      { type: 'app_change', appId: 'sync-mount-app' },
+      { type: 'mode_hint', appId: 'sync-mount-app', phase: 'countdown', payload: { round: 1 } }
+    ]);
+
+    // Case B: close and re-open while Stage Mode is ALREADY active -> app_change MUST be followed by mode_hint
+    env.NOEL.close('sync-mount-app');
+    sock.sent.length = 0;
+    env.NOEL.open('sync-mount-app');
+    const tail = sock.sent.slice(-2);
+    assert.deepEqual(tail, [
+      { type: 'app_change', appId: 'sync-mount-app' },
+      { type: 'mode_hint', appId: 'sync-mount-app', phase: 'countdown', payload: { round: 1 } }
+    ]);
+
+    // Case C: opening a different app without mount-time mode-hint clears the previous app's hint
+    env.NOEL.close('sync-mount-app');
+    sock.sent.length = 0;
+    env.NOEL.open('plain-app');
+    assert.deepEqual(sock.sent, [{ type: 'app_change', appId: 'plain-app' }]);
+
+    env.dispatchKey({ key: 'K', code: 'KeyK', altKey: true, shiftKey: true });
+  } finally {
+    env.cleanup();
+  }
+
+  // 2) Live RoomEngine verification: phone receives the initial mount phase instead of 'idle'
+  const srv = await startLocalServer({
+    port: 0,
+    aiProvider: 'mock',
+    mockLatencyMs: 10,
+    adminToken: 'sync-test-tok'
+  });
+  let liveEnv = null;
+  let phone = null;
+  try {
+    liveEnv = makeFakeDomEnv({
+      WebSocket,
+      search: `?stage=${encodeURIComponent(srv.wsUrl)}&stageToken=sync-test-tok`
+    });
+    phone = new WebSocket(`${srv.wsUrl}?role=phone&deviceId=dev-sync-mount`);
+    const phoneMessages = [];
+    phone.addEventListener('message', (ev) => phoneMessages.push(JSON.parse(String(ev.data))));
+    await new Promise((resolve, reject) => {
+      phone.addEventListener('open', resolve, { once: true });
+      phone.addEventListener('error', reject, { once: true });
+    });
+
+    liveEnv.NOEL.defineSlots([{ id: 'sync-mount-app', title: 'Sync Mount', owner: 'test' }]);
+    liveEnv.NOEL.registerApp({
+      id: 'sync-mount-app',
+      mount(_root, ctx) {
+        ctx.events.emit('stage:mode-hint', { appId: 'sync-mount-app', phase: 'ornaments' });
+      }
+    });
+
+    // Activate Stage Mode first, wait for presenter WS open, then open sync-mount-app
+    liveEnv.dispatchKey({ key: 'Q', code: 'KeyQ', altKey: true, shiftKey: true });
+    const waitFor = async (pred, timeoutMs = 4000) => {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        if (pred()) return;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error('Timed out waiting for condition');
+    };
+    await waitFor(() => liveEnv.NOEL.stage._debug.wsState() === 'open');
+
+    liveEnv.NOEL.open('sync-mount-app');
+    await waitFor(() =>
+      phoneMessages.some((m) => m.type === 'stage_sync' && m.appId === 'sync-mount-app' && m.phase === 'ornaments')
+    );
+    assert.equal(srv.room.activeAppId, 'sync-mount-app');
+    assert.equal(srv.room.activePhase, 'ornaments');
+
+    liveEnv.dispatchKey({ key: 'K', code: 'KeyK', altKey: true, shiftKey: true });
+  } finally {
+    if (phone) { try { phone.close(); } catch {} }
+    if (liveEnv) liveEnv.cleanup();
+    await srv.close();
+  }
+});
