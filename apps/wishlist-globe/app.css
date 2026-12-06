@@ -2,53 +2,123 @@
 
 .app-wishlist-globe {
   /* App palette: ONLY place raw colours appear */
-  --wg-void: #020307;
-  --wg-void-center: #04060d;
-  --wg-globe-base: #132242;
-  --wg-globe-rim: #264684;
-  --wg-dot-land: #d4e4f7;
-  --wg-border-line: #4f6c96;
-  --wg-amber: #f5a623;
-  --wg-amber-glow: rgba(245, 166, 35, 0.34);
-  --wg-gold: #ffd97d;
-  --wg-gold-strong: #f6b94c;
-  --wg-gold-dim: rgba(255, 217, 125, 0.2);
+  --wg-void: #000000;
+  --wg-void-center: #090b0f;
+  --wg-vignette: rgba(0, 0, 0, 0.55);
+  --wg-bottom-fade: rgba(0, 0, 0, 0.72);
+
+  /* Pitch-black & crisp monochrome 21st.dev Wireframe Dotted Globe + textured gray/black cities */
+  --wg-globe-base: #040406;
+  --wg-globe-deep: #020203;
+  --wg-globe-rim: #e6e9ef;
+  --wg-dot-land: #cfd4dc;
+  --wg-border-line: #07080b;
+  --wg-wire-gray: #3a3f48;
+  --wg-building-fill: #2c3038;
+  --wg-building-crown: #d4d8e0;
+  --wg-globe-haze: rgba(230, 233, 239, 0.06);
+  --wg-globe-haze-soft: rgba(140, 148, 160, 0.02);
+
+  /* Subtle neutral polar aurora & stars */
+  --wg-aurora-a: #9aa3b2;
+  --wg-aurora-b: #19a6f5;
+  --wg-star-warm: #d4d8e0;
+  --wg-star-cool: #7e8694;
+
+  /* Single accent color (AnomalousMatter sky-300) for markers, pins, highlights & active indicators */
+  --wg-accent: #19a6f5;
+  --wg-accent-hover: #42b8f7;
+  --wg-accent-ink: #041018;
+  --wg-accent-glow: rgba(25, 166, 245, 0.42);
+  --wg-accent-dim: rgba(25, 166, 245, 0.14);
   --wg-pole-core: #ffffff;
-  --wg-star-warm: #ffe399;
-  --wg-sleigh-red: #c92a35;
-  --wg-rudolph-red: #ff2438;
-  --wg-reindeer: #9b734e;
-  --wg-ink-light: #e8eef7;
-  --wg-ink-muted: #8b9bb4;
-  --wg-glass-bg: rgba(5, 8, 16, 0.78);
-  --wg-glass-border: rgba(194, 212, 236, 0.14);
-  --wg-glass-border-hover: rgba(255, 217, 125, 0.42);
-  --wg-paper: #faf4e6;
-  --wg-paper-edge: #e9dec6;
-  --wg-paper-shadow: rgba(0, 0, 0, 0.68);
-  --wg-paper-ink: #1f1914;
-  --wg-paper-muted: #6c5e4e;
-  --wg-paper-rule: rgba(114, 92, 66, 0.2);
-  --wg-brass: #b8842a;
-  --wg-brass-hover: #cf9633;
-  --wg-brass-text: #1a1207;
-  --wg-granted-bg: #1e4b3c;
-  --wg-granted-ink: #e9fbf3;
+
+  /* Neutral UI surfaces & inks */
+  --wg-ink: #f0f2f5;
+  --wg-ink-muted: #98a0ad;
+  --wg-ink-faint: rgba(240, 242, 245, 0.18);
+  --wg-glass-bg: rgba(8, 10, 14, 0.8);
+  --wg-glass-border: rgba(240, 242, 245, 0.14);
+  --wg-glass-border-hover: rgba(25, 166, 245, 0.58);
+
+  /* Wishlist card */
+  --wg-paper: #f5f6f8;
+  --wg-paper-edge: #e9ecf0;
+  --wg-paper-shadow: rgba(0, 0, 0, 0.58);
+  --wg-paper-ink: #181b20;
+  --wg-paper-muted: #5d6470;
+  --wg-paper-rule: rgba(24, 27, 32, 0.14);
+  --wg-granted-bg: #2f343c;
+  --wg-granted-ink: #eef0f4;
+
+  /* Clean modern typography (offline-safe, 2 weights: 400 & 600, consistent scale) */
+  --wg-font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --wg-text-heading: 28px;
+  --wg-text-body: 16px;
+  --wg-text-label: 13px;
+
   --wg-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --wg-ease-ed: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   user-select: none;
-  background: radial-gradient(circle at 50% 50%, var(--wg-void-center) 0%, var(--wg-void) 68%);
-  color: var(--wg-ink-light);
-  font-family: var(--font-body);
+  background: radial-gradient(circle at 50% 48%, var(--wg-void-center) 0%, var(--wg-void) 72%);
+  color: var(--wg-ink);
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-body);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Faint edge vignette + bottom black gradient fade (from AnomalousMatterHero) */
+.app-wishlist-globe .wg-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, var(--wg-void) 0%, var(--wg-bottom-fade) 18%, transparent 48%),
+    radial-gradient(120% 92% at 50% 48%, transparent 56%, var(--wg-vignette) 100%);
+}
+
+/* Subtle neutral light-gray glow behind the globe */
+.app-wishlist-globe .wg-globe-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  width: min(74vmin, 620px);
+  height: min(74vmin, 620px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, var(--wg-globe-haze) 0%, var(--wg-globe-haze-soft) 48%, transparent 100%);
+  transition: opacity 280ms var(--wg-ease-out);
+}
+
+.app-wishlist-globe.is-cover .wg-globe-glow {
+  opacity: 1;
+}
+
+/* Static subtle print grain overlay */
+.app-wishlist-globe .wg-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: screen;
 }
 
 .app-wishlist-globe .wg-stage {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   cursor: grab;
@@ -69,24 +139,209 @@
   height: 100%;
 }
 
-/* Minimal top-right HUD (leaves top-left clear for 3D Desk .putdown control) */
+/* ================================================================
+   COVER OVERLAY (clean modern type + smooth reveal & split morph)
+   ================================================================ */
+.app-wishlist-globe .wg-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.app-wishlist-globe .wg-word-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 86px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.app-wishlist-globe .wg-word-sub {
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--wg-accent);
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(4px);
+  transition: opacity 420ms var(--wg-ease-ed), transform 480ms var(--wg-ease-ed), filter 480ms var(--wg-ease-ed);
+}
+
+.app-wishlist-globe.is-cover .wg-word-sub {
+  opacity: 0.95;
+  transform: translateY(0);
+  filter: blur(0);
+  transition-delay: 260ms;
+}
+
+.app-wishlist-globe .wg-word-title {
+  margin: 0;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-heading);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--wg-ink);
+  display: inline-flex;
+}
+
+.app-wishlist-globe .wg-ch {
+  display: inline-block;
+  transition: transform 680ms var(--wg-ease-ed), opacity 480ms var(--wg-ease-ed);
+}
+
+.app-wishlist-globe .wg-ch-in {
+  display: inline-block;
+  animation: wg-char-in 420ms var(--wg-ease-ed) backwards;
+}
+
+@keyframes wg-char-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.32em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Leaving cover: outer letters glide smoothly apart while inner letters recede */
+.app-wishlist-globe:not(.is-cover) .wg-ch[data-pos="first"] {
+  transform: translate(-12vw, -4vh) scale(0.94);
+  opacity: 0;
+}
+
+.app-wishlist-globe:not(.is-cover) .wg-ch[data-pos="last"] {
+  transform: translate(12vw, -4vh) scale(0.94);
+  opacity: 0;
+}
+
+.app-wishlist-globe:not(.is-cover) .wg-ch[data-pos="mid"] {
+  transform: translateY(-3vh) scale(0.84);
+  opacity: 0;
+}
+
+/* Bottom-left colophon (year + compass mark + credit) */
+.app-wishlist-globe .wg-colophon {
+  position: absolute;
+  left: 32px;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--wg-ink);
+  opacity: 0;
+  transform: translateY(14px);
+  filter: blur(4px);
+  transition: opacity 460ms var(--wg-ease-ed), transform 540ms var(--wg-ease-ed), filter 500ms var(--wg-ease-ed);
+}
+
+.app-wishlist-globe.is-cover .wg-colophon {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+  transition-delay: 200ms;
+}
+
+.app-wishlist-globe .wg-mark {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.app-wishlist-globe .wg-year {
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.app-wishlist-globe .wg-credit {
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--wg-ink-muted);
+  border-bottom: 1px solid var(--wg-ink-faint);
+  padding: 0 20px 4px 0;
+}
+
+/* Cover call-to-action button */
+.app-wishlist-globe .wg-enter-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 380ms var(--wg-ease-ed), transform 460ms var(--wg-ease-ed);
+}
+
+.app-wishlist-globe.is-cover .wg-enter-wrap {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+  transition-delay: 360ms;
+}
+
+.app-wishlist-globe .wg-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--wg-glass-border-hover);
+  background: var(--wg-glass-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--wg-accent);
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 160ms var(--wg-ease-out), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.app-wishlist-globe .wg-enter-btn:active {
+  transform: scale(0.97);
+}
+
+.app-wishlist-globe .wg-enter-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ================================================================
+   MINIMAL TOP-RIGHT HUD (keeps top-left clear for 3D Desk Put down)
+   ================================================================ */
 .app-wishlist-globe .wg-hud {
   position: absolute;
-  top: 20px;
-  right: 24px;
+  top: 22px;
+  right: 28px;
   z-index: 4;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
 }
 
 .app-wishlist-globe .wg-brand {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 9px 15px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
   border-radius: 999px;
   background: var(--wg-glass-bg);
   border: 1px solid var(--wg-glass-border);
@@ -97,58 +352,136 @@
 
 .app-wishlist-globe .wg-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 0.96rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--wg-ink-light);
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-body);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--wg-ink);
 }
 
 .app-wishlist-globe .wg-counter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.84rem;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  color: var(--wg-gold);
+  color: var(--wg-accent);
 }
 
 .app-wishlist-globe .wg-counter-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--wg-gold);
-  box-shadow: 0 0 10px var(--wg-amber-glow);
+  background: var(--wg-accent);
+  box-shadow: 0 0 8px var(--wg-accent-glow);
 }
 
 .app-wishlist-globe .wg-weather-pill {
-  padding: 4px 11px;
+  padding: 4px 12px;
   border-radius: 999px;
   background: var(--wg-glass-bg);
   border: 1px solid var(--wg-glass-border);
-  font-size: 0.74rem;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
+  line-height: 1.3;
   color: var(--wg-ink-muted);
-  letter-spacing: 0.01em;
 }
 
-/* Hover tooltip over a glowing light */
+/* ================================================================
+   RIGHT-SIDE TICK NAVIGATION
+   ================================================================ */
+.app-wishlist-globe .wg-nav {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
+  color: var(--wg-ink);
+}
+
+.app-wishlist-globe .wg-nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.app-wishlist-globe .wg-nav-tick {
+  display: block;
+  height: 1px;
+  width: 14px;
+  background: currentColor;
+  opacity: 0.42;
+  transition: width 220ms var(--wg-ease-out), opacity 180ms ease, background-color 180ms ease;
+}
+
+.app-wishlist-globe .wg-nav-lab {
+  opacity: 0;
+  color: var(--wg-ink-muted);
+  transition: opacity 180ms ease, color 180ms ease;
+}
+
+.app-wishlist-globe .wg-nav-btn:focus-visible .wg-nav-lab {
+  opacity: 1;
+}
+
+.app-wishlist-globe .wg-nav-btn[aria-current="step"] .wg-nav-tick {
+  width: 32px;
+  opacity: 1;
+  background: var(--wg-accent);
+}
+
+.app-wishlist-globe .wg-nav-btn[aria-current="step"] .wg-nav-lab {
+  color: var(--wg-accent);
+  font-weight: 600;
+}
+
+/* Hide tick nav when the wishlist card is open on the right so they never overlap */
+.app-wishlist-globe.has-card .wg-nav {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+/* ================================================================
+   HOVER TOOLTIP OVER A CITY MARKER
+   ================================================================ */
 .app-wishlist-globe .wg-tooltip {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 5;
   pointer-events: none;
-  padding: 6px 11px;
+  padding: 6px 12px;
   border-radius: 8px;
   background: var(--wg-glass-bg);
   border: 1px solid var(--wg-glass-border-hover);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: var(--wg-ink-light);
-  font-size: 0.8rem;
+  color: var(--wg-ink);
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
   white-space: nowrap;
   opacity: 0;
-  transform: translate(-50%, -130%) scale(0.95);
+  transform: translate(-50%, -135%) scale(0.96);
   transition: opacity 140ms var(--wg-ease-out), transform 140ms var(--wg-ease-out);
 }
 
@@ -158,17 +491,20 @@
 }
 
 .app-wishlist-globe .wg-tooltip-status {
-  margin-left: 7px;
-  color: var(--wg-gold);
-  font-size: 0.72rem;
+  margin-left: 8px;
+  color: var(--wg-accent);
+  font-size: var(--wg-text-label);
+  font-weight: 600;
 }
 
-/* Bottom floating controls */
+/* ================================================================
+   BOTTOM FLOATING CONTROLS (appears once you enter the globe)
+   ================================================================ */
 .app-wishlist-globe .wg-dock {
   position: absolute;
   left: 50%;
   bottom: 22px;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(12px);
   z-index: 4;
   display: flex;
   align-items: center;
@@ -179,10 +515,21 @@
   border: 1px solid var(--wg-glass-border);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 340ms var(--wg-ease-ed), transform 380ms var(--wg-ease-ed);
+}
+
+.app-wishlist-globe:not(.is-cover) .wg-dock {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
 }
 
 .app-wishlist-globe .wg-hint {
-  font-size: 0.8rem;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
   color: var(--wg-ink-muted);
   white-space: nowrap;
 }
@@ -195,8 +542,10 @@
   border: 1px solid var(--wg-glass-border);
   border-radius: 999px;
   background: transparent;
-  color: var(--wg-ink-light);
-  font-size: 0.8rem;
+  color: var(--wg-ink);
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 600;
   cursor: pointer;
   transition: transform 150ms var(--wg-ease-out), border-color 150ms ease, background-color 150ms ease, color 150ms ease;
 }
@@ -207,8 +556,8 @@
 
 .app-wishlist-globe .wg-btn--accent {
   border-color: var(--wg-glass-border-hover);
-  color: var(--wg-gold);
-  background: var(--wg-gold-dim);
+  color: var(--wg-accent);
+  background: var(--wg-accent-dim);
 }
 
 .app-wishlist-globe .wg-btn--icon {
@@ -221,22 +570,24 @@
   flex-shrink: 0;
 }
 
-/* Wishlist Book Page Card */
+/* ================================================================
+   WISHLIST LETTER CARD
+   ================================================================ */
 .app-wishlist-globe .wg-card {
   position: absolute;
   top: 50%;
   right: 28px;
   z-index: 6;
-  width: min(350px, calc(100% - 48px));
+  width: min(368px, calc(100% - 48px));
   padding: 24px 24px 20px;
   border-radius: 14px;
   background: linear-gradient(165deg, var(--wg-paper) 0%, var(--wg-paper-edge) 100%);
   color: var(--wg-paper-ink);
-  box-shadow: 0 24px 60px var(--wg-paper-shadow), inset 0 1px 0 var(--wg-pole-core);
+  box-shadow: 0 28px 64px var(--wg-paper-shadow), inset 0 1px 0 var(--wg-pole-core);
   border: 1px solid var(--wg-paper-rule);
   opacity: 0;
   pointer-events: none;
-  transform: translateY(-50%) translateX(18px) scale(0.96);
+  transform: translateY(-50%) scale(0.96);
   transition: opacity 220ms var(--wg-ease-out), transform 220ms var(--wg-ease-out);
   user-select: text;
 }
@@ -244,7 +595,7 @@
 .app-wishlist-globe .wg-card.is-open {
   opacity: 1;
   pointer-events: auto;
-  transform: translateY(-50%) translateX(0) scale(1);
+  transform: translateY(-50%) scale(1);
 }
 
 .app-wishlist-globe .wg-card-top {
@@ -257,16 +608,44 @@
 }
 
 .app-wishlist-globe .wg-card-place {
-  font-size: 0.78rem;
-  color: var(--wg-paper-muted);
-  letter-spacing: 0.02em;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--wg-paper-ink);
 }
 
 .app-wishlist-globe .wg-card-coords {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
   color: var(--wg-paper-muted);
   margin-top: 2px;
+}
+
+.app-wishlist-globe .wg-card-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-wishlist-globe .wg-seal {
+  width: 28px;
+  height: 28px;
+  color: var(--wg-accent);
+  opacity: 0.9;
+}
+
+.app-wishlist-globe .wg-seal-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 480ms var(--wg-ease-out) 100ms;
+}
+
+.app-wishlist-globe .wg-card.is-open .wg-seal-path {
+  stroke-dashoffset: 0;
 }
 
 .app-wishlist-globe .wg-card-close {
@@ -303,22 +682,28 @@
 
 .app-wishlist-globe .wg-card-name {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-heading);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--wg-paper-ink);
 }
 
 .app-wishlist-globe .wg-card-age {
-  font-size: 0.88rem;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 400;
   color: var(--wg-paper-muted);
   white-space: nowrap;
 }
 
 .app-wishlist-globe .wg-card-label {
-  margin-top: 16px;
-  font-size: 0.76rem;
+  margin-top: 14px;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--wg-paper-muted);
 }
 
@@ -328,10 +713,10 @@
   border-radius: 10px;
   background: var(--wg-paper);
   border: 1px solid var(--wg-paper-rule);
-  font-family: 'Caveat', var(--font-display), cursive;
-  font-size: 1.55rem;
-  font-weight: 500;
-  line-height: 1.28;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-body);
+  font-weight: 400;
+  line-height: 1.5;
   color: var(--wg-paper-ink);
 }
 
@@ -351,9 +736,10 @@
   padding: 11px 16px;
   border: none;
   border-radius: 10px;
-  background: var(--wg-brass);
-  color: var(--wg-brass-text);
-  font-size: 0.9rem;
+  background: var(--wg-accent);
+  color: var(--wg-accent-ink);
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-body);
   font-weight: 600;
   cursor: pointer;
   transition: transform 150ms var(--wg-ease-out), background-color 180ms ease, color 180ms ease;
@@ -380,7 +766,9 @@
   border: 1px solid var(--wg-paper-rule);
   background: transparent;
   color: var(--wg-paper-muted);
-  font-size: 0.8rem;
+  font-family: var(--wg-font);
+  font-size: var(--wg-text-label);
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: transform 150ms var(--wg-ease-out), color 150ms ease, border-color 150ms ease;
@@ -391,9 +779,22 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-enter-btn:hover {
+    background: var(--wg-accent-dim);
+    color: var(--wg-pole-core);
+  }
+
+  .app-wishlist-globe .wg-nav-btn:hover .wg-nav-lab {
+    opacity: 1;
+  }
+
+  .app-wishlist-globe .wg-nav-btn:hover .wg-nav-tick {
+    opacity: 0.85;
+  }
+
   .app-wishlist-globe .wg-btn:hover {
     border-color: var(--wg-glass-border-hover);
-    color: var(--wg-gold);
+    color: var(--wg-accent);
   }
 
   .app-wishlist-globe .wg-card-close:hover {
@@ -402,7 +803,7 @@
   }
 
   .app-wishlist-globe .wg-grant-btn:not(.is-granted):hover {
-    background: var(--wg-brass-hover);
+    background: var(--wg-accent-hover);
   }
 
   .app-wishlist-globe .wg-reroll-btn:hover {
@@ -411,11 +812,28 @@
   }
 }
 
+@media (max-width: 720px) {
+  .app-wishlist-globe .wg-colophon,
+  .app-wishlist-globe .wg-nav {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .app-wishlist-globe .wg-ch-in {
+    animation: none;
+  }
+
+  .app-wishlist-globe .wg-ch,
+  .app-wishlist-globe .wg-word-sub,
+  .app-wishlist-globe .wg-colophon,
+  .app-wishlist-globe .wg-enter-wrap,
+  .app-wishlist-globe .wg-dock,
   .app-wishlist-globe .wg-card,
   .app-wishlist-globe .wg-tooltip,
   .app-wishlist-globe .wg-btn,
-  .app-wishlist-globe .wg-grant-btn {
+  .app-wishlist-globe .wg-grant-btn,
+  .app-wishlist-globe .wg-seal-path {
     transition: opacity 150ms ease;
   }
 }
