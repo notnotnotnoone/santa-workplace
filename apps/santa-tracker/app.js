@@ -5,7 +5,9 @@
   const minuteMs = 60000;
   const radians = Math.PI / 180;
   const degrees = 1 / radians;
-  const markerScale = 0.84;
+  const houseScale = 0.84;
+  const sleighScale = 0.93;
+  const maxGapFill = 0.8;
   const detailedMarkerMin = 21;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180;
@@ -527,10 +529,10 @@
       const from = project(flight.stops[leg]);
       const to = project(flight.stops[leg + 1]);
       const round = hasGlobe();
-      if (round && (from.hidden || to.hidden)) return 0.72 * radius() * 2 * Math.sin(flight.legs[leg].angle / 2);
+      if (round && (from.hidden || to.hidden)) return maxGapFill * radius() * 2 * Math.sin(flight.legs[leg].angle / 2);
       const dx = Math.abs(from.x - to.x);
       const dy = to.y - from.y;
-      return 0.72 * Math.hypot(round ? dx : Math.min(dx, 360 * scale() - dx), dy);
+      return maxGapFill * Math.hypot(round ? dx : Math.min(dx, 360 * scale() - dx), dy);
     }
 
     function placeModels(point, index, budget) {
@@ -557,11 +559,11 @@
       models.team.quaternion.setFromRotationMatrix(transform);
       models.team.position.copy(current).multiplyScalar(1.027);
       const pixelsPerUnit = radius() * globe.teamExtent;
-      const teamScale = Math.min(0.035 * markerScale / Math.pow(view.zoom, 0.28), budget / pixelsPerUnit);
+      const teamScale = Math.min(0.035 * sleighScale / Math.pow(view.zoom, 0.28), budget / pixelsPerUnit);
       models.team.visible = teamScale * pixelsPerUnit >= detailedMarkerMin;
       models.team.scale.setScalar(teamScale);
       models.house.position.set(0, 1.006, 0);
-      models.house.scale.setScalar(0.05 * markerScale);
+      models.house.scale.setScalar(0.05 * houseScale);
       models.house.rotation.y = 0.48;
       key.position.set(...axes.front).multiplyScalar(5).addScaledVector(up.set(...axes.north), 3).addScaledVector(side.set(...axes.east), -3);
     }
@@ -775,7 +777,7 @@
         }
       }
       const round = hasGlobe();
-      const size = Math.min(markerScale * clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22), budget / 68);
+      const size = Math.min(sleighScale * clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22), budget / 68);
       if (round ? !globe.models.team.visible : size * 68 < detailedMarkerMin) {
         const dotRadius = Math.min(3, budget / 2);
         if (dotRadius > 0.2) {
@@ -843,7 +845,7 @@
       paint.lineJoin = 'round';
       if (!hasGlobe()) {
         paint.save();
-        paint.scale(markerScale, markerScale);
+        paint.scale(houseScale, houseScale);
         paint.lineWidth = 1.1;
         paint.strokeStyle = ink.gold;
         paint.fillStyle = ink.house;
@@ -858,7 +860,7 @@
         paint.fillRect(-1.3, 3.6, 2.6, 4.4);
         paint.restore();
       }
-      const offset = hasGlobe() ? 12 + radius() * 0.074 * markerScale : 23;
+      const offset = hasGlobe() ? 12 + radius() * 0.074 * houseScale : 23;
       paint.textAlign = 'center';
       paint.textBaseline = 'middle';
       paint.font = `600 13px ${serif}`;
