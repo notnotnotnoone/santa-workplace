@@ -353,7 +353,8 @@
             '<button type="button" class="po-text-btn po-save">Save poster</button>' +
           '</div>' +
         '</div>' +
-        '<p class="po-error" hidden>The star catalogue is missing, so the sky is empty. Put catalog.js back in apps/polar-observatory/ and open the observatory again.</p>';
+        '<p class="po-error" hidden>The star catalogue is missing, so the sky is empty. Put catalog.js back in apps/polar-observatory/ and open the observatory again.</p>' +
+        '<div class="po-loading" role="status" aria-live="polite" data-progress="0"><span class="po-loading-text">PLACEHOLDER</span></div>';
 
       var $ = function (sel) { return root.querySelector(sel); };
       var canvas = $('.po-sky');
@@ -383,6 +384,19 @@
       var saveBtn = $('.po-save');
       var cancelBtn = $('.po-cancel');
       var errorEl = $('.po-error');
+      var loadingEl = $('.po-loading');
+      var loadingDone = false;
+      var assetsFailed = false;
+      function syncLoading(instant) {
+        if (loadingDone || !loadingEl) return;
+        var done = !!(assetsFailed || !window.THREE || (world3d && (world3d.ready || world3d.failed)));
+        var ratio = done ? 1 : world3d ? (world3d.progress || 0) : (assets3d * 0.1);
+        loadingEl.dataset.progress = ratio.toFixed(2);
+        if (!done) return;
+        loadingDone = true;
+        if (instant || calm) loadingEl.classList.add('is-instant');
+        loadingEl.classList.add('is-done');
+      }
 
       hintEl.textContent = touch
         ? 'Drag to look around and down at the ice, pinch to zoom, tap a star.'
@@ -506,8 +520,8 @@
       }
       loadScript('catalog.js', 'POLAR_OBSERVATORY_CATALOG', function (ok) { useCatalog(ok ? window.POLAR_OBSERVATORY_CATALOG : null); });
       var assets3d = 0;                  // world3d.js and arctic-assets.js: 2 when both are in
-      loadScript('world3d.js', 'POLAR_OBSERVATORY_WORLD3D', function (ok) { if (ok) assets3d++; buildSoon(); });
-      loadScript('arctic-assets.js', 'POLAR_OBSERVATORY_ARCTIC', function (ok) { if (ok) assets3d++; buildSoon(); });
+      loadScript('world3d.js', 'POLAR_OBSERVATORY_WORLD3D', function (ok) { if (ok) assets3d++; else assetsFailed = true; buildSoon(); syncLoading(false); });
+      loadScript('arctic-assets.js', 'POLAR_OBSERVATORY_ARCTIC', function (ok) { if (ok) assets3d++; else assetsFailed = true; buildSoon(); syncLoading(false); });
       // Start the 3D world the moment both scripts are in, rather than waiting for the next frame. Without a GPU
       // (software WebGL, where every frame is slow) build all of it right away so the island is there at once.
       function buildSoon() {
@@ -515,12 +529,14 @@
         ctx.timeout(function () {                       // after mount has finished setting everything up
           if (!alive || world3d) return;
           startWorld3d();
-          if (!world3d) return;
+          if (!world3d) { syncLoading(true); return; }
           world3d.step();
+          syncLoading(false);
           if (!world3d.software) return;
           while (!world3d.ready && !world3d.failed) world3d.step();
           quality3d = 0.5;
           worldIn = 1;
+          syncLoading(true);
         }, 0);
       }
 
@@ -1639,11 +1655,12 @@
         return false;
       }
 
-      /* The polar bear in the Santa hat: a click on her and she stops, looks at you and nods. */
+      /* The polar bears in their Santa hats: a click on a mother and she stops, looks at you and nods. */
       function bearAt(x, y) {
         if (!world3dOk('ready') || sky.lat <= 80) return false;
-        if (world3d.pick(x / W * 2 - 1, 1 - y / H * 2) !== 'bear') return false;
-        world3d.pokeBear();
+        var hit = world3d.pick(x / W * 2 - 1, 1 - y / H * 2);
+        if (!hit) return false;
+        world3d.pokeBear(hit);
         chime(0.6);
         return true;
       }
@@ -1843,7 +1860,7 @@
 
       /* ---------------------------------------------------------------- sound (off until asked for)
        * Everything is synthesised on the desk's shared mixer (ctx.audio: core owns the one AudioContext; an app
-       * never makes its own): soft polar wind from filtered noise that swells in a blizzard, slow faint waves, and a
+       * never makes its own): soft polar wind from filtered noise, slow faint waves, and a
        * glass chime when you pick a star, make a wish or greet the bear. Off by default and on every open; it is
        * only touched once you press the button. Every source is stopped and disconnected in ctx.cleanup. */
       var sound = null, fading = [], soundOn = false;
@@ -2128,6 +2145,7 @@
           // Ready at once: show it at once. Ready later: fade it in over the 2D horizon.
           if (world3d.ready) worldIn = calm || Date.now() - startedAt < 1500 ? 1 : 0;
         }
+        syncLoading(false);
         if (worldIn < 1) worldIn = Math.min(1, worldIn + dt / 0.5);
         if (scrubTarget !== null) {
           // Ease toward the scrubber so dragging it feels smooth rather than steppy.

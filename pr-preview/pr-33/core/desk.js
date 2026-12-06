@@ -190,6 +190,7 @@
 
     function close() {
       if (wrap.hidden) return;
+      input.blur();
       wrap.hidden = true;
       if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
     }
