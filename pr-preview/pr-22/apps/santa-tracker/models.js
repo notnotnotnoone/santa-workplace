@@ -128,6 +128,8 @@ function createSantaTrackerModels(ink) {
     team.name = 'Santa and four reindeer';
     const side = profile([[-0.91, 0.32], [-0.73, 0.25], [0.79, 0.24], [1.06, 0.40],
       [1.04, 0.64], [0.86, 0.55], [0.11, 0.48], [-0.84, 0.55]], 0.057, 0.021);
+    const rearPair = 1.92;
+    const frontPair = 3.10;
     mesh(team, box, material.shadow, [0.02, 0.31, 0], [1.66, 0.13, 0.70]);
     for (const direction of [-1, 1]) {
       const z = direction * 0.36;
@@ -138,10 +140,10 @@ function createSantaTrackerModels(ink) {
       ]);
       mesh(team, new THREE.TubeGeometry(curl, 18, 0.024, 6, false), material.brass, [0, 0, 0]);
       for (const x of [-0.5, 0.58]) beam(team, material.timber, [x, 0.13, z], [x + 0.06, 0.28, z], 0.033);
-      deer(team, 2.40, direction * 0.43);
-      deer(team, 3.62, direction * 0.43);
-      beam(team, material.leather, [0.42, 0.90, direction * 0.19], [2.58, 0.40, direction * 0.42], 0.015);
-      beam(team, material.leather, [2.58, 0.40, direction * 0.42], [3.80, 0.40, direction * 0.42], 0.015);
+      deer(team, rearPair, direction * 0.43);
+      deer(team, frontPair, direction * 0.43);
+      beam(team, material.leather, [0.42, 0.90, direction * 0.19], [rearPair + 0.18, 0.40, direction * 0.42], 0.015);
+      beam(team, material.leather, [rearPair + 0.18, 0.40, direction * 0.42], [frontPair + 0.18, 0.40, direction * 0.42], 0.015);
     }
     makeSanta(team);
     return team;
