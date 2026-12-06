@@ -35,8 +35,9 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 ### Sky
 - A framed window in the back wall shows the aurora: wall visible around it, a windowsill along its bottom.
   Reuse today's shader (`core/aurora.js`), fitted to the window. Shooting stars move into the Sky.
-- Until the Sky is overhauled (following Jeramy's Polar Observatory star work), the 3D desk stamps a temporary
-  "PLACEHOLDER" across it.
+- Until phase 1.5 (the Outside, which brings in Jeramy's Polar Observatory North Pole), the 3D desk stamps a
+  temporary "PLACEHOLDER" across it. From phase 1.5 the window shows the **Outside** (the whole North Pole seen from
+  Santa's **Cabin**), not just the Sky; see [2026-12-05-desk-phase-1-5-outside-design.md](2026-12-05-desk-phase-1-5-outside-design.md).
 
 ### Blotter
 - The desk surface is printed and hand-drawn (desk blotter or hand-drawn North Pole map).
@@ -126,7 +127,9 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 ### Inspect (Toys and Gadgets)
 - Santa lifts the Object close in front of the Seat, still 3D. The desk stays visible behind it, dimmed and
   blurred.
-- **Drag the body** to turn it over; on release it springs back to its best angle.
+- **Drag the body** to turn it over, any way. It stays where you leave it (a flick coasts a moment, then friction
+  stops it). Putting it down and picking it up again starts from its best angle. What you did to it (a needle, a
+  knob) stays when it goes back on its Spot.
 - **Click or drag a playable part** to work it. The builder marks which parts are playable.
 - Put down the same way as an App (Escape, Back, the arrow).
 - On the desk, "feel" means weight, springiness and instant response. No screen shake or particle
@@ -240,6 +243,7 @@ today's desk remains the fallback until phase 3 is done.
 | --- | --- | --- |
 | 0 | **Groundwork** | `ctx.audio` plus the check's `AudioContext` ban; manifest fields `kind` and `spot` (the old desk ignores them); `npm run pack -- --submit`; Three.js and GSAP bundled into `vendor/`. Nothing visible changes. |
 | 1 | **The desk stands** | 3D scene, Seat, Sky through the opening, Blotter labels, layout table, placeholder boxes from the manifest. Pick up opens any registered App full screen with a plain fade; Put down works; deep links. Behind `?desk=3d`. |
+| 1.5 | **The Outside** | The window shows the Polar Observatory's North Pole from inside Santa's Cabin, in place of the PLACEHOLDER stamp; degrades before the desk does; the observatory app is unchanged. Design: [phase 1.5 doc](2026-12-05-desk-phase-1-5-outside-design.md). Behind `?desk=3d`. |
 | 2 | **The desk works** | Inspect plus the internal Toy/Gadget API; clock; search; Tab/Enter/Escape; the four test Objects; the check opens Objects through the new flow. Phones get the laptop view scaled to fit. **Parity with today's desk.** |
 | 3 | **Style pass** | The real look. Daniel's App Objects and Decorations built in Blender. From here on it's good enough to submit to judges. Can start as soon as phase 1 lands. |
 | 4 | **Feel** | Hover lift and ink, the lamp opening, the roll call, float-and-turn pick-up, Inspect springs and blur. |

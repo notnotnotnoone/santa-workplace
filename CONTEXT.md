@@ -15,9 +15,17 @@ _Avoid_: Desktop, landing page, home
 The fixed viewpoint the visitor looks from. The visitor never leaves the **Seat**; the head follows the mouse, calm across the middle of the screen and ramping to about ±30° at the edges.
 _Avoid_: Orbit, free camera
 
+**Cabin**:
+Santa's A-frame cabin at the North Pole (the one in the Polar Observatory). The room around the **Desk** is the inside of it.
+_Avoid_: Room, office, workshop (the workshop is a separate building in the North Pole)
+
+**Outside**:
+Everything the framed window in the back wall shows: the observatory's North Pole as seen from the **Cabin** (snow, sea, ice, lantern, wildlife and the **Sky** above them).
+_Avoid_: Backdrop, background, scenery, wallpaper
+
 **Sky**:
-The aurora night seen through the framed window in the back wall, behind the **Desk**.
-_Avoid_: Wallpaper, background
+The aurora, stars and moon overhead, the upper part of the **Outside**.
+_Avoid_: Wallpaper, background, the window view
 
 **Blotter**:
 The printed and hand-drawn surface of the **Desk**, carrying a handwritten label beside each **Object**.
@@ -66,6 +74,7 @@ _Avoid_: Minimize, close window
 ## Relationships
 
 - The visitor plays **Santa**: the **Desk**, the **Seat** and every **Object** are Santa's own.
+- The **Desk** stands inside the **Cabin**; the window in the **Cabin**'s wall shows the **Outside**, and the **Sky** is the top of it.
 - A **Desk** holds many **Objects** and many **Decorations**; the roster lists only **Objects**.
 - **Toys** and **Gadgets** are **Inspected**; **Apps** are **Picked up**. Nothing is both.
 
@@ -74,5 +83,8 @@ _Avoid_: Minimize, close window
 - "Window" was used for both the opening onto the aurora and an app's window. Resolved: the framed window in the
   back wall is a real window, and what it shows is the **Sky**. On the 3D desk Apps fill the screen, so they have
   no window; say **App**.
+- "Sky" was used for the whole window view (the 3D desk spec's Sky section, the PLACEHOLDER
+  stamp) and for the aurora night alone. Resolved: **Outside** is the whole view through the window; **Sky** is only
+  the aurora, stars and moon overhead.
 - "Toy side / App side / both" was an early model where one **Object** could be played in place and also
   picked up. Resolved: dropped. Each **Object** is one kind, and the old "both" is now a **Gadget**.
