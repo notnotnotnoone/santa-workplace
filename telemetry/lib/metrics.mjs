@@ -426,3 +426,109 @@ export function sanitizeLabel(text, maxLen = 100) {
   }
   return cleaned;
 }
+
+export function emptyCategoryCounts() {
+  const out = {};
+  for (const cat of TOOL_CATEGORIES) out[cat] = 0;
+  return out;
+}
+
+/** ISO start of the `minutes`-wide UTC bucket that contains tsMs. */
+export function bucketKey(tsMs, minutes) {
+  const w = minutes * 60_000;
+  return new Date(Math.floor(tsMs / w) * w).toISOString();
+}
+
+/**
+ * Hands-off runs: each real human prompt starts a run that lasts until the next one.
+ * `minutes` counts only active agent time inside the run (gaps over 10 minutes, such as
+ * waiting for a reply, are not counted). Returns the top 3 runs by active minutes.
+ */
+export function buildAutonomousRuns(events, toolEvents = [], maxGapMs = 10 * 60 * 1000) {
+  const sorted = (events || []).filter((e) => Number.isFinite(e.tsMs)).sort((a, b) => a.tsMs - b.tsMs);
+  const starts = sorted.filter((e) => e.kind === 'human').map((e) => e.tsMs);
+  const runs = [];
+  for (let i = 0; i < starts.length; i++) {
+    const from = starts[i];
+    const to = i + 1 < starts.length ? starts[i + 1] : Infinity;
+    let last = from;
+    let activeMs = 0;
+    for (const e of sorted) {
+      if (e.tsMs <= from || e.tsMs >= to || e.kind !== 'agent') continue;
+      const gap = e.tsMs - last;
+      if (gap <= maxGapMs) activeMs += gap;
+      last = e.tsMs;
+    }
+    if (activeMs <= 0) continue;
+    const inRun = toolEvents.filter((t) => t.tsMs > from && t.tsMs < to);
+    const files = new Set(inRun.flatMap((t) => t.editedPaths || []));
+    runs.push({
+      start: new Date(from).toISOString(),
+      minutes: num(activeMs / 60_000),
+      toolCalls: inRun.length,
+      filesEdited: files.size,
+    });
+  }
+  return runs.sort((a, b) => b.minutes - a.minutes).slice(0, 3);
+}
+
+/**
+ * Build the exported session shape from a parser's raw results. Working data that
+ * must never be written to disk (`_events`, `_toolEvents`, `_requestBuckets`) is kept
+ * as non-enumerable properties, so JSON.stringify drops it automatically.
+ */
+export function finalizeSession(r) {
+  const workingTurns = r.workingTurnsMs.map(([s, e]) => [new Date(s).toISOString(), new Date(e).toISOString()]);
+  const computeMs = r.workingTurnsMs.reduce((acc, [s, e]) => acc + (e - s), 0);
+  const allTs = r.events.map((e) => e.tsMs).filter(Number.isFinite);
+  let totalTokens = 0;
+  let costUSD = 0;
+  let primaryModel = null;
+  let best = -1;
+  for (const [m, entry] of Object.entries(r.models)) {
+    const t = sumTokens(entry.tokens);
+    totalTokens += t;
+    costUSD += num(entry.costUSD);
+    if (t > best) {
+      best = t;
+      primaryModel = m;
+    }
+  }
+  const session = {
+    id: r.id,
+    source: r.source,
+    workspaceLabel: r.workspaceLabel,
+    title: r.title ?? null,
+    subagentName: r.subagentName ?? null,
+    subagentType: r.subagentType ?? null,
+    isSubagent: Boolean(r.isSubagent),
+    parentSessionId: r.parentSessionId ?? null,
+    includedInParent: Boolean(r.includedInParent),
+    costIncludesSubagents: Boolean(r.costIncludesSubagents),
+    start: allTs.length ? new Date(Math.min(...allTs)).toISOString() : null,
+    end: allTs.length ? new Date(Math.max(...allTs)).toISOString() : null,
+    workingTurns,
+    computeHours: num(computeMs / 3_600_000),
+    primaryModel: primaryModel || 'unknown',
+    models: r.models,
+    totalTokens,
+    costUSD: num(costUSD),
+    tokenBuckets: r.requestBuckets || {},
+    toolCounts: r.toolCounts,
+    toolTotal: Object.values(r.toolCounts).reduce((a, b) => a + b, 0),
+    toolEventsHourly: r.toolEventsHourly,
+    fileEdits: r.fileEdits,
+    filesReadCount: r.filesReadCount,
+    commandsRun: r.commandsRun,
+    spawnCalls: r.isSubagent ? 0 : num(r.spawnCalls),
+    subagentsSpawned: r.isSubagent ? 0 : num(r.spawnCalls),
+    autonomousRuns: r.isSubagent ? [] : buildAutonomousRuns(r.events, r.toolEvents),
+    humanWordsTyped: r.isSubagent ? 0 : num(r.humanWordsTyped),
+    pastedWords: r.isSubagent ? 0 : num(r.pastedWords),
+    humanTimestamps: r.isSubagent ? [] : r.humanTimestamps || [],
+  };
+  Object.defineProperty(session, '_events', { value: r.events, enumerable: false });
+  Object.defineProperty(session, '_toolEvents', { value: r.toolEvents || [], enumerable: false });
+  Object.defineProperty(session, '_requestBuckets', { value: r.requestBuckets || {}, enumerable: false });
+  return session;
+}
