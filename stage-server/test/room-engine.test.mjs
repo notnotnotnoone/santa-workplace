@@ -1388,3 +1388,151 @@ test('RoomEngine: concurrent quota race guard, multi-tab candy delivery, bad JSO
   clock.advance(1000);
   engine.dispose();
 });
+
+test('RoomEngine regression: unapproved profile.username cannot bypass moderation via empty/null username or mid-flight profile_update', async () => {
+  const { engine, timers, storage } = createHarness();
+  const presenter = makeMockSocket('pres-1', 'presenter');
+  const wishTroll = makeMockSocket('p-wt', 'phone', 'dev-wt');
+  const candyTroll = makeMockSocket('p-ct', 'phone', 'dev-ct');
+  const racePhone = makeMockSocket('p-race', 'phone', 'dev-race');
+  const bob = makeMockSocket('p-bob', 'phone', 'dev-bob');
+
+  storage.saveProfile('dev-bob', {
+    username: 'Bob',
+    usernameApproved: true,
+    avatar: { shape: 'circle', color: '#3b82f6' }
+  });
+
+  engine.addPresenter(presenter);
+  engine.addPhone(wishTroll, 'dev-wt');
+  engine.addPhone(candyTroll, 'dev-ct');
+  engine.addPhone(racePhone, 'dev-race');
+  engine.addPhone(bob, 'dev-bob');
+  timers.triggerAll();
+  presenter.drain();
+  wishTroll.drain();
+  candyTroll.drain();
+  racePhone.drain();
+  bob.drain();
+
+  // 1) Set unapproved offensive usernames via profile_update, then submit with username: "" / null
+  await engine.handleMessage(wishTroll, JSON.stringify({ type: 'profile_update', username: 'Troll__ban__' }));
+  await engine.handleMessage(candyTroll, JSON.stringify({ type: 'profile_update', username: 'Candy__ban__' }));
+  wishTroll.drain();
+  candyTroll.drain();
+
+  const pWishBypass = engine.handleMessage(
+    wishTroll,
+    JSON.stringify({ type: 'wish_submit', requestId: 'wt-1', username: '', text: 'a nice skateboard' })
+  );
+  const pCandyBypass = engine.handleMessage(
+    candyTroll,
+    JSON.stringify({ type: 'candy_gram_send', requestId: 'ct-1', toUserId: 'dev-bob', username: null, text: 'happy winter!', anonymous: false })
+  );
+
+  // 2) Mid-flight race: racePhone submits wish with no username, then sets unapproved username before flush
+  const pRaceWish = engine.handleMessage(
+    racePhone,
+    JSON.stringify({ type: 'wish_submit', requestId: 'rw-race', text: 'an xbox' })
+  );
+  await engine.handleMessage(racePhone, JSON.stringify({ type: 'profile_update', username: 'UnapprovedMidFlight' }));
+  racePhone.drain();
+
+  timers.triggerByDelay(1500);
+  await Promise.all([pWishBypass, pCandyBypass, pRaceWish]);
+
+  // Both troll attempts must be moderated & banned, with zero wishes/grams leaked
+  const wtRes = wishTroll.drain().find((m) => m.type === 'moderation_result');
+  assert.equal(wtRes.verdict, 'ban');
+  assert.equal(wtRes.banned, true);
+  assert.equal(storage.isBanned('dev-wt'), true);
+
+  const ctRes = candyTroll.drain().find((m) => m.type === 'moderation_result');
+  assert.equal(ctRes.verdict, 'ban');
+  assert.equal(ctRes.banned, true);
+  assert.equal(storage.isBanned('dev-ct'), true);
+  assert.equal(bob.drain().length, 0);
+
+  // Mid-flight race wish must NOT expose unapproved username; falls back to 'Elf'
+  const presWishes = presenter.drain().filter((m) => m.type === 'stage:wish');
+  assert.equal(presWishes.length, 1);
+  assert.equal(presWishes[0].payload.userId, 'dev-race');
+  assert.equal(presWishes[0].payload.username, 'Elf');
+  assert.equal(storage.getProfile('dev-race').usernameApproved, false);
+
+  engine.dispose();
+});
+
+test('RoomEngine regression: kill_switch resets activeAppId/phase/payload and suppresses in-flight moderation emissions', async () => {
+  const { engine, timers, storage } = createHarness();
+  const presenter = makeMockSocket('pres-1', 'presenter');
+  const alice = makeMockSocket('p-alice', 'phone', 'dev-alice');
+  const bob = makeMockSocket('p-bob', 'phone', 'dev-bob');
+
+  storage.saveProfile('dev-bob', {
+    username: 'Bob',
+    usernameApproved: true,
+    avatar: { shape: 'square', color: '#10b981' }
+  });
+
+  engine.addPresenter(presenter);
+  engine.addPhone(alice, 'dev-alice');
+  engine.addPhone(bob, 'dev-bob');
+  timers.triggerAll();
+  presenter.drain();
+  alice.drain();
+  bob.drain();
+
+  // Set non-idle app, phase, and payload before kill_switch
+  await engine.handleMessage(presenter, JSON.stringify({ type: 'app_change', appId: 'wishlist-globe' }));
+  await engine.handleMessage(
+    presenter,
+    JSON.stringify({ type: 'mode_hint', appId: 'wishlist-globe', phase: 'spotlight', payload: { focus: 'vancouver' } })
+  );
+  alice.drain();
+
+  // Enqueue wish, candy gram, and telemetry guess (with unapproved username) while active
+  const pWish = engine.handleMessage(
+    alice,
+    JSON.stringify({ type: 'wish_submit', requestId: 'k-w1', username: 'Alice', text: 'a warm winter scarf' })
+  );
+  const pCandy = engine.handleMessage(
+    alice,
+    JSON.stringify({ type: 'candy_gram_send', requestId: 'k-c1', toUserId: 'dev-bob', username: 'Alice', text: 'Merry Christmas!', anonymous: false })
+  );
+  const pGuess = engine.handleMessage(
+    alice,
+    JSON.stringify({ type: 'telemetry_guess', requestId: 'k-g1', username: 'Alice', guess: 123_456_789 })
+  );
+
+  // Trigger kill_switch BEFORE moderation flushes
+  await engine.handleMessage(presenter, JSON.stringify({ type: 'kill_switch' }));
+
+  assert.deepEqual(presenter.drain(), [
+    { type: 'stage:status', payload: { active: false, connectedCount: 0 } }
+  ]);
+  assert.equal(engine.getHealth().active, false);
+  assert.equal(engine.getHealth().activeAppId, 'idle');
+  assert.equal(engine.getHealth().phase, 'idle');
+
+  // Reconnecting phone sees reset idle state
+  const latePhone = makeMockSocket('p-late', 'phone', 'dev-late');
+  engine.addPhone(latePhone, 'dev-late');
+  const lateWelcome = latePhone.drain()[0];
+  assert.equal(lateWelcome.activeAppId, 'idle');
+  assert.equal(lateWelcome.phase, 'idle');
+  assert.equal(lateWelcome.payload, null);
+  timers.triggerByDelay(400);
+  presenter.drain();
+
+  // Flush pending pre-kill moderation items -> ZERO post-kill broadcasts or persisted wishes/grams
+  timers.triggerByDelay(1500);
+  await Promise.all([pWish, pCandy, pGuess]);
+
+  assert.equal(presenter.drain().length, 0);
+  assert.equal(storage.listWishes().length, 0);
+  assert.equal(storage.listCandyGramsFor('dev-bob').length, 0);
+  assert.equal(storage.getProfile('dev-alice').usernameApproved, false);
+
+  engine.dispose();
+});

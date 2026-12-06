@@ -94,6 +94,7 @@ export class RoomEngine {
     this._phonesByDevice = new Map();
     this._socketIds = new WeakMap();
     this._seq = 0;
+    this._stageEpoch = 0;
     this._statusTimer = null;
     this._disposed = false;
   }
@@ -456,7 +457,11 @@ export class RoomEngine {
       }
 
       case 'kill_switch': {
+        this._stageEpoch += 1;
         this.stageActive = false;
+        this.activeAppId = 'idle';
+        this.activePhase = 'idle';
+        this.activePayload = null;
         this._clearStatusTimer();
 
         const phoneSockets = [...this._phones.values()];
@@ -582,6 +587,20 @@ export class RoomEngine {
     }
   }
 
+  _resolveSubmissionUsername(msg, profile) {
+    const suppliedName = msg.username !== undefined && msg.username !== null
+      ? sanitizeUsername(msg.username)
+      : '';
+    if (suppliedName) return suppliedName;
+    return profile.username || '';
+  }
+
+  _publicUsername(profile) {
+    return profile && profile.usernameApproved && profile.username
+      ? profile.username
+      : 'Elf';
+  }
+
   _handleNonAllowModerationResult(socket, deviceId, requestId, kind, result, banReason) {
     if (this.storage.isBanned(deviceId) || result.verdict === 'ban') {
       if (!this.storage.isBanned(deviceId)) {
@@ -660,7 +679,7 @@ export class RoomEngine {
     if (!needsUsernameModeration) {
       this._broadcastStageEvent('stage:telemetry-guess', {
         userId: deviceId,
-        username: profile.username || 'Elf',
+        username: this._publicUsername(profile),
         avatar: profile.avatar,
         ...(profile.grade ? { grade: profile.grade } : {}),
         guess: norm.data.guess
@@ -669,6 +688,7 @@ export class RoomEngine {
     }
 
     const activeRequestId = requestId || this._nextId('req');
+    const epoch = this._stageEpoch;
     this._sendToSocketOrDevice(socket, deviceId, {
       type: 'moderation_pending',
       requestId: activeRequestId,
@@ -682,7 +702,7 @@ export class RoomEngine {
       username: nameToModerate,
       text: ''
     });
-    if (this._disposed) return;
+    if (this._disposed || epoch !== this._stageEpoch) return;
 
     if (this._handleNonAllowModerationResult(
       socket,
@@ -708,7 +728,7 @@ export class RoomEngine {
 
     this._broadcastStageEvent('stage:telemetry-guess', {
       userId: deviceId,
-      username: saved.username,
+      username: this._publicUsername(saved),
       avatar: saved.avatar,
       ...(saved.grade ? { grade: saved.grade } : {}),
       guess: norm.data.guess
@@ -761,9 +781,8 @@ export class RoomEngine {
     }
 
     const text = sanitizeText(msg.text, MAX_WISH_TEXT_LEN);
-    const candidateUsername = msg.username !== undefined
-      ? sanitizeUsername(msg.username)
-      : (profile.username || '');
+    const candidateUsername = this._resolveSubmissionUsername(msg, profile);
+    const epoch = this._stageEpoch;
 
     this._sendToSocketOrDevice(socket, deviceId, {
       type: 'moderation_pending',
@@ -778,7 +797,7 @@ export class RoomEngine {
       username: candidateUsername,
       text
     });
-    if (this._disposed) return;
+    if (this._disposed || epoch !== this._stageEpoch) return;
 
     if (this._handleNonAllowModerationResult(
       socket,
@@ -838,7 +857,7 @@ export class RoomEngine {
     const savedWish = this.storage.upsertWish({
       id: wishId,
       userId: deviceId,
-      username: savedProfile.username || 'Elf',
+      username: this._publicUsername(savedProfile),
       avatar: savedProfile.avatar,
       ...(savedProfile.grade ? { grade: savedProfile.grade } : {}),
       text,
@@ -931,9 +950,8 @@ export class RoomEngine {
 
     const text = sanitizeText(msg.text, MAX_CANDY_TEXT_LEN);
     const anonymous = Boolean(msg.anonymous);
-    const candidateUsername = msg.username !== undefined
-      ? sanitizeUsername(msg.username)
-      : (profile.username || '');
+    const candidateUsername = this._resolveSubmissionUsername(msg, profile);
+    const epoch = this._stageEpoch;
 
     this._sendToSocketOrDevice(socket, deviceId, {
       type: 'moderation_pending',
@@ -948,7 +966,7 @@ export class RoomEngine {
       username: candidateUsername,
       text
     });
-    if (this._disposed) return;
+    if (this._disposed || epoch !== this._stageEpoch) return;
 
     if (this._handleNonAllowModerationResult(
       socket,
@@ -994,7 +1012,7 @@ export class RoomEngine {
     }
 
     const gramId = this._nextId('gram');
-    const senderName = savedProfile.username || 'Elf';
+    const senderName = this._publicUsername(savedProfile);
 
     const storedGram = this.storage.saveCandyGram({
       id: gramId,
