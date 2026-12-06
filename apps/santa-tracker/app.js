@@ -6,6 +6,7 @@
   const radians = Math.PI / 180;
   const degrees = 1 / radians;
   const markerScale = 0.84;
+  const detailedMarkerMin = 21;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180;
   const scripts = new Map();
@@ -189,7 +190,8 @@
     const key = new THREE.DirectionalLight(ink.text, 2.15);
     scene.add(models.team, models.house, key, new THREE.HemisphereLight(ink.fur, ink.night, 1.45));
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-    globeSurface = { surface, renderer, camera, scene, uniforms, models, key, last: null, lost: false, detailed: false };
+    const teamExtent = new THREE.Box3().setFromObject(models.team).getSize(new THREE.Vector3()).length();
+    globeSurface = { surface, renderer, camera, scene, uniforms, models, teamExtent, key, last: null, lost: false, detailed: false };
     // Reuse the one context and its fixed geometry across Desk opens.
     return globeSurface;
   }
@@ -520,7 +522,18 @@
       globe.last = null;
     }
 
-    function placeModels(point, index) {
+    function markerBudget(index) {
+      const leg = Math.min(index, flight.legs.length - 1);
+      const from = project(flight.stops[leg]);
+      const to = project(flight.stops[leg + 1]);
+      const round = hasGlobe();
+      if (round && (from.hidden || to.hidden)) return 0.72 * radius() * 2 * Math.sin(flight.legs[leg].angle / 2);
+      const dx = Math.abs(from.x - to.x);
+      const dy = to.y - from.y;
+      return 0.72 * Math.hypot(round ? dx : Math.min(dx, 360 * scale() - dx), dy);
+    }
+
+    function placeModels(point, index, budget) {
       const { models, key } = globe;
       const { forward, up, side, current, previous, transform } = tempOrientation;
       current.set(...sphereVector(point.lat, point.lon));
@@ -543,20 +556,23 @@
       transform.makeBasis(forward, up, side);
       models.team.quaternion.setFromRotationMatrix(transform);
       models.team.position.copy(current).multiplyScalar(1.027);
-      models.team.scale.setScalar(0.035 * markerScale / Math.pow(view.zoom, 0.28));
+      const pixelsPerUnit = radius() * globe.teamExtent;
+      const teamScale = Math.min(0.035 * markerScale / Math.pow(view.zoom, 0.28), budget / pixelsPerUnit);
+      models.team.visible = teamScale * pixelsPerUnit >= detailedMarkerMin;
+      models.team.scale.setScalar(teamScale);
       models.house.position.set(0, 1.006, 0);
       models.house.scale.setScalar(0.05 * markerScale);
       models.house.rotation.y = 0.48;
       key.position.set(...axes.front).multiplyScalar(5).addScaledVector(up.set(...axes.north), 3).addScaledVector(side.set(...axes.east), -3);
     }
 
-    function drawGlobe(sun, point, index) {
-      axes = globeAxes(view.lat, view.lon);
+    function drawGlobe(sun, point, index, budget) {
       paint.clearRect(0, 0, view.width, view.height);
       const previous = globe.last;
       if (previous && Math.abs(wrap(previous.lon - view.lon)) < 0.025 && Math.abs(previous.lat - view.lat) < 0.025
         && previous.zoom === view.zoom && Math.abs(wrap(previous.sun - sun.lon)) < 0.05
-        && Math.abs(previous.minute - minute) < 0.02 && previous.centerY === globeCenterY()) return;
+        && Math.abs(previous.minute - minute) < 0.02 && previous.centerY === globeCenterY()
+        && previous.leg === index && Math.abs(previous.budget - budget) < 0.25) return;
       const { renderer, camera, scene, uniforms } = globe;
       if (view.zoom >= 1.7 && !globe.detailed) {
         globe.detailed = true;
@@ -584,9 +600,9 @@
       camera.updateProjectionMatrix();
       uniforms.facing.value.set(...axes.front);
       uniforms.sunlight.value.set(...sphereVector(sun.decl * degrees, sun.lon));
-      placeModels(point, index);
+      placeModels(point, index, budget);
       renderer.render(scene, camera);
-      globe.last = { lon: view.lon, lat: view.lat, zoom: view.zoom, sun: sun.lon, minute, centerY: globeCenterY() };
+      globe.last = { lon: view.lon, lat: view.lat, zoom: view.zoom, sun: sun.lon, minute, centerY: globeCenterY(), leg: index, budget };
     }
 
     function drawBase() {
@@ -744,7 +760,7 @@
       paint.fillRect(2.2, -15.7, 0.65, 0.48);
     }
 
-    function drawBeacon(point, time) {
+    function drawBeacon(point, time, budget) {
       const marker = project(point, hasGlobe() ? 1.018 : 1);
       if (!visible(marker, 52)) return;
       const ahead = flightAt(clamp(minute + 0.6, 0, duration)).point;
@@ -758,12 +774,23 @@
           drawTrack([older, newer], ink.gold, 1.1 + (18 - index) * 0.13, (18 - index) / 24);
         }
       }
-      if (hasGlobe()) return;
+      const round = hasGlobe();
+      const size = Math.min(markerScale * clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22), budget / 68);
+      if (round ? !globe.models.team.visible : size * 68 < detailedMarkerMin) {
+        const dotRadius = Math.min(3, budget / 2);
+        if (dotRadius > 0.2) {
+          paint.fillStyle = ink.gold;
+          paint.beginPath();
+          paint.arc(marker.x, marker.y, dotRadius, 0, Math.PI * 2);
+          paint.fill();
+        }
+        return;
+      }
+      if (round) return;
       const headingX = head.x - tail.x;
       const headingY = head.y - tail.y;
-      const direction = (hasGlobe() ? headingX : wrap(ahead.lon - behind.lon)) < 0 ? -1 : 1;
+      const direction = wrap(ahead.lon - behind.lon) < 0 ? -1 : 1;
       const pitch = clamp(Math.atan2(headingY * direction, Math.abs(headingX)), -0.44, 0.44);
-      const size = markerScale * clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22);
       paint.save();
       paint.translate(marker.x, marker.y);
       paint.rotate(pitch);
@@ -775,11 +802,11 @@
       paint.lineWidth = 0.7;
       paint.beginPath();
       paint.moveTo(10, 0);
-      paint.lineTo(44, -7);
+      paint.lineTo(36, -7);
       paint.moveTo(10, 2);
-      paint.lineTo(44, 6);
+      paint.lineTo(36, 6);
       paint.stroke();
-      for (const [x, y] of [[25, -6], [25, 6], [43, -6], [43, 6]]) {
+      for (const [x, y] of [[21, -6], [21, 6], [35, -6], [35, 6]]) {
         paint.save();
         paint.translate(x, y);
         paint.fillStyle = ink.deer;
@@ -873,7 +900,9 @@
       }
       paint.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
       const sun = sunAt(cycleStart + minute * minuteMs);
-      if (round) drawGlobe(sun, point, index);
+      if (round) axes = globeAxes(view.lat, view.lon);
+      const budget = markerBudget(index);
+      if (round) drawGlobe(sun, point, index, budget);
       else {
         drawBase();
         drawNight(sun);
@@ -884,7 +913,7 @@
       drawLabels(sun, index);
       drawSnow(time);
       drawHouse();
-      drawBeacon(point, time);
+      drawBeacon(point, time, budget);
       drawArrival(time);
     }
 
