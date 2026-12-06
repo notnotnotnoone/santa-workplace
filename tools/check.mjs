@@ -376,6 +376,162 @@ for (const { desk, vp, vi } of RUNS) {
       fail(where, `the Outside never went live or fell back: ${String(err && err.message).split('\n')[0]}`);
     }
 
+    // Outside math (core-only): the direction basis and the pinhole projection.
+    if (!ONLY) {
+      const math = await page.evaluate(() => {
+        const m = NOEL.desk3d.outsideMath;
+        if (!m) return null;
+        const b = m.basisOf(40, 10);
+        const behind = b.f.map((x) => -x);
+        return {
+          north: m.basisOf(0, 0).f, east: m.basisOf(90, 0).f, up: m.basisOf(0, 90).f,
+          upIsRxF: [b.r[1] * b.f[2] - b.r[2] * b.f[1], b.r[2] * b.f[0] - b.r[0] * b.f[2], b.r[0] * b.f[1] - b.r[1] * b.f[0]]
+            .map((x, i) => Math.abs(x - b.u[i]) < 1e-9).every(Boolean),
+          centre: m.projectDir(b.f, b, 800, 400, 300),
+          behind: m.projectDir(behind, b, 800, 400, 300),
+        };
+      });
+      const near = (a, b) => Array.isArray(a) && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-6);
+      if (!math) fail(where, 'NOEL.desk3d.outsideMath does not exist');
+      else {
+        if (!near(math.north, [0, 1, 0])) fail(where, `outsideMath.basisOf(0, 0).f should be [0,1,0] (got ${JSON.stringify(math.north)})`);
+        if (!near(math.east, [1, 0, 0])) fail(where, `outsideMath.basisOf(90, 0).f should be [1,0,0] (got ${JSON.stringify(math.east)})`);
+        if (!near(math.up, [0, 0, 1])) fail(where, `outsideMath.basisOf(0, 90).f should be [0,0,1] (got ${JSON.stringify(math.up)})`);
+        if (!math.upIsRxF) fail(where, 'outsideMath.basisOf: u should be r x f');
+        if (!near(math.centre, [400, 300])) fail(where, `outsideMath.projectDir of the forward direction should land on the centre (got ${JSON.stringify(math.centre)})`);
+        if (math.behind !== null) fail(where, 'outsideMath.projectDir of a direction behind the camera should be null');
+      }
+    }
+
+    // The Outside is drawn: its canvas is live and covers the window, stays under the megapixel budget, and is not flat.
+    const drawn = await page.evaluate(() => {
+      const canvas = document.querySelector('.desk__outside');
+      const box = canvas.getBoundingClientRect();
+      const win = NOEL.desk3d._debug.windowRect ? NOEL.desk3d._debug.windowRect() : null;
+      const size = NOEL.desk3d._debug.outside().size;
+      let sd = null;
+      try {
+        const px = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; // the whole buffer (the middle can be plain sky)
+        const lum = [];
+        for (let i = 0; i < px.length; i += 64) lum.push(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]);
+        const mean = lum.reduce((a, b) => a + b, 0) / lum.length;
+        sd = Math.sqrt(lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length);
+      } catch (e) { sd = null; }
+      return {
+        live: canvas.classList.contains('is-live'),
+        box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
+        win: win && { left: win.left, top: win.top, right: win.left + win.width, bottom: win.top + win.height },
+        area: size[0] * size[1], sd,
+      };
+    });
+    if (!drawn.live) fail(where, 'the Outside canvas is not live (.desk__outside has no is-live class)');
+    if (!drawn.win) fail(where, 'NOEL.desk3d._debug.windowRect does not exist');
+    else if (drawn.box.left > drawn.win.left + 0.5 || drawn.box.top > drawn.win.top + 0.5 || drawn.box.right < drawn.win.right - 0.5 || drawn.box.bottom < drawn.win.bottom - 0.5) {
+      fail(where, `the Outside canvas ${JSON.stringify(drawn.box)} does not cover the window ${JSON.stringify(drawn.win)}`);
+    }
+    if (!(drawn.area > 0) || drawn.area > 800000) fail(where, `the Outside buffer is ${drawn.area} px; expected 1..800000`);
+    if (!(drawn.sd > 3)) fail(where, `the Outside is flat (luminance deviation ${drawn.sd}; expected > 3)`);
+
+    // The Outside's framing, for a person to look at: the resting view and the head turned to each side.
+    for (const [name, x] of [['rest', vp.width / 2], ['left', 2], ['right', vp.width - 2]]) {
+      await page.mouse.move(x, vp.height / 2);
+      await sleep(1000);
+      await page.screenshot({ path: path.join(OUT, `outside-${name}-${vp.name}.png`) });
+    }
+    await page.mouse.move(vp.width / 2, vp.height / 2);
+    await sleep(1000);
+
+    // The Outside follows the head: pointer to the right edge turns the head right, which looks to a higher azimuth.
+    // (Software-GL frames at the projector's size are slow, so a fixed wait is not enough: wait for the azimuth to settle,
+    // both for the resting view (the head is still coming back from the last screenshot) and for the turn.)
+    const settleAz = async () => {
+      let last = null, steady = 0;
+      for (let i = 0; i < 30 && steady < 3; i++) {
+        await sleep(500);
+        const now = await page.evaluate(() => NOEL.desk3d._debug.outside().azimuth);
+        steady = last !== null && Math.abs(now - last) < 0.05 ? steady + 1 : 0;
+        last = now;
+      }
+      return last;
+    };
+    const az0 = await settleAz();
+    await page.mouse.move(vp.width - 2, vp.height / 2);
+    const az1 = await settleAz();
+    const turned = ((az1 - az0 + 540) % 360) - 180; // wrap-safe
+    if (turned < 15 || turned > 35) fail(where, `the Outside turned ${turned.toFixed(1)} degrees with the head at the right edge; expected 15 to 35`);
+    // At the head's extremes (the pointer in each corner) the window is at its largest on screen, and the Outside must
+    // still cover all of it: no strip of the paused Sky showing through.
+    for (const [cx, cy] of [[2, 2], [vp.width - 2, 2], [2, vp.height - 2], [vp.width - 2, vp.height - 2]]) {
+      await page.mouse.move(cx, cy);
+      await sleep(1500);
+      const cover = await page.evaluate(() => {
+        const box = document.querySelector('.desk__outside').getBoundingClientRect();
+        const win = NOEL.desk3d._debug.windowRect();
+        return { box: [box.left, box.top, box.right, box.bottom], win: [win.left, win.top, win.left + win.width, win.top + win.height] };
+      });
+      const { box, win } = cover;
+      if (box[0] > win[0] + 1 || box[1] > win[1] + 1 || box[2] < win[2] - 1 || box[3] < win[3] - 1) {
+        fail(where, `with the pointer at (${cx}, ${cy}) the Outside canvas [${box.map(Math.round)}] does not cover the window [${win.map(Math.round)}]`);
+      }
+    }
+    await page.mouse.move(vp.width / 2, vp.height / 2);
+    await sleep(1000);
+
+    // The Sky's stars, and the weather: the Outside follows world.weather (aurora, storm and haze ease toward the
+    // weather's values). Software-GL frames are slow at the projector's size, so every wait is generous.
+    {
+      const read = () => page.evaluate(() => {
+        const o = NOEL.desk3d._debug.outside();
+        return { aurora: o.aurora, storm: o.storm, haze: o.haze, stars: o.stars, flakes: o.flakes, calls: o.calls };
+      });
+      const setWeather = (w) => page.evaluate((id) => NOEL.state.set('world.weather', id), w);
+      // Waits (up to 45 s) for the eased values to arrive: the scene clamps a frame to 0.1 s, so slow frames ease slowly.
+      const settle = async (want) => {
+        let o = await read();
+        for (let i = 0; i < 90 && !want(o); i++) { await sleep(500); o = await read(); }
+        return o;
+      };
+      const before = await page.evaluate(() => NOEL.state.get('world.weather'));
+      await setWeather('clear');
+      const clear0 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
+      await sleep(1000);
+      if (!(clear0.stars > 20)) fail(where, `the Outside drew ${clear0.stars} stars; expected more than 20`);
+      if (clear0.flakes !== 0) fail(where, `the Outside drew ${clear0.flakes} snowflakes in clear weather; expected none`);
+      const shoot = async (name) => {
+        if (vp.name === 'laptop') await page.screenshot({ path: path.join(OUT, `outside-${name}.png`) });
+      };
+      await shoot('clear');
+
+      await setWeather('blizzard');
+      const bliz = await settle((o) => Math.abs(o.aurora - 0.18) < 0.02 && o.storm > 0.98 && Math.abs(o.haze - 0.6) < 0.02);
+      if (Math.abs(bliz.aurora - 0.18) > 0.03) fail(where, `in a blizzard the Outside's aurora is ${bliz.aurora}; expected 0.18 +- 0.03`);
+      if (!(bliz.storm > 0.95)) fail(where, `in a blizzard the Outside's storm is ${bliz.storm}; expected above 0.95`);
+      if (Math.abs(bliz.haze - 0.6) > 0.05) fail(where, `in a blizzard the Outside's haze is ${bliz.haze}; expected 0.6 +- 0.05`);
+      if (!(bliz.flakes > 0)) fail(where, 'the Outside drew no snowflakes in a blizzard');
+      await shoot('blizzard');
+
+      await setWeather('snow');
+      const snow = await settle((o) => Math.abs(o.aurora - 0.6) < 0.02 && o.storm < 0.02 && o.haze > 0.98);
+      if (Math.abs(snow.aurora - 0.6) > 0.03) fail(where, `in snow the Outside's aurora is ${snow.aurora}; expected 0.6 +- 0.03`);
+      if (!(snow.haze > 0.95)) fail(where, `in snow the Outside's haze is ${snow.haze}; expected above 0.95`);
+      if (!(snow.flakes > 0 && snow.flakes < bliz.flakes)) fail(where, `snow drew ${snow.flakes} flakes and a blizzard ${bliz.flakes}; expected 0 < snow < blizzard`);
+      await shoot('snow');
+
+      await setWeather('clear');
+      const clear1 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
+      if (Math.abs(clear1.aurora - 1) > 0.03) fail(where, `back in clear weather the Outside's aurora is ${clear1.aurora}; expected 1 +- 0.03`);
+      if (!(clear1.storm < 0.05)) fail(where, `back in clear weather the Outside's storm is ${clear1.storm}; expected below 0.05`);
+
+      // Flipping the weather again and again settles on the last one and adds nothing to the scene (no more than a few calls).
+      await page.evaluate(() => { for (let i = 0; i < 5; i++) for (const w of ['clear', 'blizzard', 'snow', 'clear']) NOEL.state.set('world.weather', w); });
+      const flip = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
+      if (Math.abs(flip.aurora - 1) > 0.03 || !(flip.storm < 0.05)) fail(where, `after flipping the weather the Outside is at aurora ${flip.aurora}, storm ${flip.storm}; expected the clear values`);
+      // (the world's owl, whale and other actors come and go on their own clock, so the count moves by a few without any flip)
+      if (Math.abs(flip.calls - clear0.calls) > 4) fail(where, `the Outside's draw calls went from ${clear0.calls} to ${flip.calls} after flipping the weather 20 times`);
+      await setWeather(before);
+      await sleep(500);
+    }
+
     // One Object per roster entry on a Spot.
     const missing = await page.evaluate(() => {
       const objs = NOEL.desk3d._debug.objects();
@@ -865,10 +1021,12 @@ if (!ONLY) {
       const r = await page.evaluate(() => ({
         state: NOEL.desk3d._debug.outside().state,
         skyLive: !!document.querySelector('.desk__sky')?.classList.contains('is-live'),
+        outsideLive: !!document.querySelector('.desk__outside')?.classList.contains('is-live'),
       }));
       if (r.state !== 'fallback') fail(where, `expected the Outside to fall back, it is ${r.state}`);
       if (!warned) fail(where, 'no "[NOEL] Outside unavailable" warning');
       if (!r.skyLive) fail(where, 'the Sky (aurora) is not live behind the window after the fallback');
+      if (r.outsideLive) fail(where, 'the Outside canvas is live after the fallback (a blank window would cover the Sky)');
     } catch (err) {
       fail(where, `the Outside never settled: ${String(err && err.message).split('\n')[0]}`);
     }

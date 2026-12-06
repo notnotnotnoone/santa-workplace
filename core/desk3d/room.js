@@ -11,9 +11,11 @@
   var ROOM = {
     desk: { size: [2.4, 0.06, 1.2], top: 0.75, front: 0.6, leg: 0.05, legInset: 0.06 }, // ends off-screen at rest
     wall: { z: -1.1, x: [-2.4, 2.4], y: [0, 3] },
-    window: { x: [-0.62, 0.62], y: [0.90, 1.38] }, // the opening; the frame sits around it
+    // The opening; the frame sits around it. About 3x the original area (Daniel: "a lot bigger"). The top stays
+    // just under the screen's top edge at the back wall (about 1.59 m from the Seat), so it grows wide, not tall.
+    window: { x: [-1.3, 1.3], y: [0.84, 1.56] },
     frame: { width: 0.06, depth: 0.08, mullions: 2, mullionWidth: 0.03 },
-    sill: { size: [1.5, 0.04, 0.18] },              // the ledge along the bottom of the window
+    sill: { size: [2.8, 0.04, 0.18] },              // the ledge along the bottom of the window
     behindSeat: 1.6, // side walls and floor run from the back wall to here, past the Seat
     hemisphere: 1.6,
     lamp: { at: [-0.45, 1.25, 0.2], intensity: 0.9, decay: 1 }, // the future lamp position, front-left on the desk

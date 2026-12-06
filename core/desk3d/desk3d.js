@@ -103,32 +103,45 @@
     }
   }
 
-  /* Returns a frame fn that composes the Sky into the window's on-screen bounding box (allocation-free per frame). */
+  /* Returns a frame fn that composes the Sky and the Outside into the window's on-screen bounding box. */
   function fitSkyToWindow() {
-    var o = NOEL.desk3d.opening;
-    var corners = [
-      new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
-      new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
-    ];
-    var v = new THREE.Vector3();
     var rect = { left: 0, top: 0, width: 0, height: 0 };
     var camera = scene.camera;
     return function (dt) {
       camera.updateMatrixWorld();
-      var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
-      for (var i = 0; i < corners.length; i++) {
-        v.copy(corners[i]).project(camera);
-        var x = (v.x + 1) / 2 * innerWidth;
-        var y = (1 - v.y) / 2 * innerHeight;
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-      }
-      rect.left = left; rect.top = top; rect.width = right - left; rect.height = bottom - top;
+      windowRect(camera, rect);
       sky.frame(rect);
       outside.frame(rect, dt);
     };
+  }
+
+  /*
+   * The window's on-screen bounding box (CSS px) as `camera` sees it, written into `out` ({ left, top, width, height })
+   * and returned. Allocation-free after the first call; the camera's world matrix must be current.
+   */
+  var corners = null;
+  var corner = null;
+  function windowRect(camera, out) {
+    if (!corners) {
+      var o = NOEL.desk3d.opening;
+      corners = [
+        new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
+        new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
+      ];
+      corner = new THREE.Vector3();
+    }
+    var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (var i = 0; i < corners.length; i++) {
+      corner.copy(corners[i]).project(camera);
+      var x = (corner.x + 1) / 2 * innerWidth;
+      var y = (1 - corner.y) / 2 * innerHeight;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
+    }
+    out.left = left; out.top = top; out.width = right - left; out.height = bottom - top;
+    return out;
   }
 
   /*
@@ -155,6 +168,7 @@
   NOEL.desk3d = {
     PLACEHOLDER: PLACEHOLDER,
     mount: mount,
+    windowRect: windowRect,
     _debug: {
       frames: function () { return scene ? scene.frames() : 0; },
       running: function () { return !!scene && scene.running(); },
@@ -163,6 +177,9 @@
       inspect: function () { return NOEL.desk3d.inspect.state(); },
       group: function (id) { var m = objects && objects.byId(id); return m || null; }, // an Object's own group, for the check
       clock: function () { return clock ? clock.shown() : null; },
+      /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
+      tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
+      windowRect: function () { return windowRect(scene.camera, { left: 0, top: 0, width: 0, height: 0 }); }, // where the window is now
       labels: function () {
         var texts = [];
         if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });
