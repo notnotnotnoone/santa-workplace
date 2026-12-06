@@ -1222,9 +1222,12 @@ if (!ONLY) {
         if (!page.url().startsWith(INDEX_URL) || (await page.evaluate(() => !!history.state))) fail(where, 'Put down left a history entry behind');
         // Back puts it down too, and stays on the desk.
         const pt2 = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
-        await page.mouse.click(pt2.x, pt2.y);
+        for (let tries = 0; tries < 3 && !(await insp()).open; tries++) {
+          await page.mouse.click(pt2.x, pt2.y);
+          await until(() => NOEL.desk3d._debug.inspect().open);
+        }
         await until(() => NOEL.desk3d._debug.inspect().settled);
-        if (!(await insp()).open) fail(where, 'could not Inspect the test Toy a second time');
+        if (!(await insp()).open) { fail(where, 'could not Inspect the test Toy a second time'); throw new Error('stopped: nothing to put down with Back'); }
         await page.goBack();
         await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
         if ((await insp()).open) fail(where, 'Back did not put the Object down');
@@ -1313,7 +1316,7 @@ if (!ONLY) {
         const mid = await partPoint('dial', [0, 0, 0]);
         await page.mouse.move(mid.x, mid.y);
         await page.mouse.down();
-        await page.mouse.move(mid.x + 160, mid.y, { steps: 10 });
+        for (let i = 1; i <= 10; i++) { await page.mouse.move(mid.x + 16 * i, mid.y); await sleep(250); } // slow frames: let each move land
         await page.mouse.up();
         for (let i = 0; i < 40 && (await weather()) !== 'blizzard'; i++) await sleep(250);
         if ((await weather()) !== 'blizzard') fail(where, `dragging the barometer face to the right did not reach blizzard (it is ${await weather()})`);
@@ -1330,7 +1333,7 @@ if (!ONLY) {
         const foot = await partPoint('lever', [0, 0.025, 0]);
         await page.mouse.move(foot.x, foot.y);
         await page.mouse.down();
-        await page.mouse.move(foot.x - 120, foot.y, { steps: 8 });
+        for (let i = 1; i <= 8; i++) { await page.mouse.move(foot.x - 15 * i, foot.y); await sleep(250); }
         await page.mouse.up();
         for (let i = 0; i < 20 && (await page.evaluate(() => NOEL.desk3d.testGadgetNotch)) === undefined; i++) await sleep(150);
         const notch = await page.evaluate(() => NOEL.desk3d.testGadgetNotch);
