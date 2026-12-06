@@ -841,7 +841,91 @@ for (const { desk, vp, vi } of RUNS) {
         }
       }
 
+      // Desk decorations: the pieces in decorations.js's PLACES (the mug is its Blender model) are never clickable, and
+      // none hides any part of an Object or its name from the Seat, with this roster or with every Spot filled. Raised
+      // pieces make way for the Objects on taken Spots (flat ones may lie under them), the budget holds and the steam
+      // floats. The mug and the hiding test run at both sizes; the rest once per run.
+      try {
+        const deco = await page.evaluate(async () => {
+          await NOEL.desk3d.decorationsReady;
+          const pieces = NOEL.desk3d._debug.decorations();
+          const mug = pieces.find((p) => p.name === 'mug');
+          return { pieces, mugAt: mug ? NOEL.desk3d._debug.project(mug.at, true) : null }; // where it stands, at rest
+        });
+        const mug = deco.pieces.find((p) => p.name === 'mug');
+        if (!mug) fail('Desk decorations', 'there is no mug');
+        else {
+          if (mug.model !== true) fail('Desk decorations', 'the mug is not its Blender model');
+          if (mug.shown !== true) fail('Desk decorations', 'the mug is not on the desk with this roster');
+          const p = deco.mugAt;
+          if (!p || p.x < 0 || p.y < 0 || p.x > vp.width || p.y > vp.height) {
+            fail(`Desk decorations @ ${vp.name}`, `the mug is off screen in the resting view (${JSON.stringify(p)})`);
+          }
+        }
+        for (const [roster, which] of [[null, 'this roster'], [FULL_ROSTER, 'every Spot filled']]) {
+          const rays = await page.evaluate((r) => NOEL.desk3d._debug.occlusion(r || NOEL.slots()), roster);
+          const hidden = {};
+          rays.forEach((r) => { const k = `${r.target} hidden by ${r.by}`; hidden[k] = (hidden[k] || 0) + 1; });
+          Object.entries(hidden).forEach(([k, n]) => fail(`Desk decorations @ ${vp.name}`, `with ${which}: ${k} (${n} of its rays)`));
+        }
+        if (vi === 0) {
+          const once = await page.evaluate(async (full) => {
+            const d3 = NOEL.desk3d;
+            const top = (g) => { // a piece's highest point above where it stands (its meshes only)
+              const box = new THREE.Box3();
+              g.updateMatrixWorld(true);
+              g.traverse((o) => { if (o.isMesh) box.expandByObject(o); });
+              return box.max.y - g.position.y;
+            };
+            const key = (name, at) => `${name} at ${at.map((v) => v.toFixed(3)).join(',')}`;
+            // Built off-scene with this roster: every mesh carries its piece's name, and none can be picked.
+            const real = new THREE.Scene();
+            await d3.buildDecorations(real).ready;
+            const unnamed = [];
+            const pickable = [];
+            real.traverse((o) => {
+              if (!o.isMesh) return;
+              if (!o.userData.decoration) unnamed.push(o.parent ? o.parent.type : o.type);
+              if (o.userData.slotId !== undefined) pickable.push(o.userData.decoration);
+            });
+            // The flat pieces (under 1.2 cm tall), measured here with no Objects at all, so every piece is shown.
+            const all = new THREE.Scene();
+            await d3.buildDecorations(all, []).ready;
+            const flat = all.children.filter((g) => top(g) < 0.012).map((g) => key(g.userData.decoration, g.position.toArray()));
+            // Every Spot filled: the raised pieces on taken Spots make way; the flat ones stay.
+            const made = d3.buildDecorations(new THREE.Scene(), full);
+            await made.ready;
+            const pieces = made.debug();
+            const fx0 = d3._debug.fx();
+            await new Promise((r) => setTimeout(r, 1500));
+            return {
+              unnamed, pickable, pieces,
+              flatHidden: flat.filter((k) => !pieces.some((p) => p.shown && key(p.name, p.at) === k)),
+              live: d3._debug.decorations(),
+              fx0, fx1: d3._debug.fx(),
+            };
+          }, FULL_ROSTER);
+          if (once.unnamed.length) fail('Desk decorations', `meshes without userData.decoration: ${once.unnamed.join(', ')}`);
+          if (once.pickable.length) fail('Desk decorations', `Decoration meshes with a slotId (they would pick): ${once.pickable.join(', ')}`);
+          const fullMug = once.pieces.find((p) => p.name === 'mug');
+          if (!fullMug || fullMug.shown !== false) fail('Desk decorations', 'with every Spot filled the mug should make way for the Toys (shown false)');
+          if (once.flatHidden.length) fail('Desk decorations', `flat pieces left out with every Spot filled: ${once.flatHidden.join('; ')}`);
+          const shown = once.live.filter((p) => p.shown);
+          const triangles = shown.reduce((n, p) => n + p.triangles, 0);
+          const meshes = shown.reduce((n, p) => n + p.meshes, 0);
+          if (triangles > 60000) fail('Desk decorations', `the Decorations draw ${triangles} triangles; the budget is 60000`);
+          if (meshes > 80) fail('Desk decorations', `the Decorations have ${meshes} meshes; the budget is 80`);
+          if (once.fx0.steam.length > 16) fail('Desk decorations', `the steam has ${once.fx0.steam.length} wisps; the budget is 16`);
+          if (!once.fx0.steam.length) fail('Desk decorations', 'the mug has no steam');
+          else if (!once.fx0.steam.some((h, i) => Math.abs(h - once.fx1.steam[i]) > 0.002)) fail('Desk decorations', 'the steam did not move in 1.5 s');
+        }
+      } catch (err) {
+        fail('Desk decorations', String(err && err.message).split('\n')[0]);
+      }
+
       // Pick up: clicking an Object opens its App full screen and the desk stops drawing; Escape and Back put it down.
+      // While the App is open the steam holds still; after Put down it carries on from there (no jump by the time the
+      // App was open).
       const id = await page.evaluate(() => NOEL.slots()[0].id);
       const pt = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
       await page.mouse.click(pt.x, pt.y);
@@ -857,10 +941,23 @@ for (const { desk, vp, vi } of RUNS) {
       if (opened.hash !== '#app=' + id) fail(`3d desk @ ${vp.name}`, `hash should be #app=${id} (got ${opened.hash})`);
       if (!opened.paused) fail(`3d desk @ ${vp.name}`, 'the desk kept drawing while an App was open');
       if (opened.outside !== false) fail(`3d desk @ ${vp.name}`, 'the Outside kept running while an App was open');
+      const fx = () => page.evaluate(() => (NOEL.desk3d._debug.fx ? NOEL.desk3d._debug.fx() : null));
+      const fxOpen = await fx();
+      await sleep(500);
+      const fxStill = await fx();
+      if (!fxOpen) fail(`3d desk @ ${vp.name}`, 'NOEL.desk3d._debug.fx does not exist');
+      else if (JSON.stringify(fxStill) !== JSON.stringify(fxOpen)) fail(`3d desk @ ${vp.name}`, 'the steam moved while an App was open');
+      await sleep(1200); // open 2 s in all
       await page.keyboard.press('Escape');
       await sleep(300);
       if (await page.evaluate((i) => NOEL.isRunning(i), id)) fail(`3d desk @ ${vp.name}`, 'Escape did not put the App down');
-      await sleep(300);
+      await sleep(200);
+      // (the first frame after a restart has dt 0, and a loaded machine can take a while over the next: wait for it)
+      if (fxOpen) await page.waitForFunction((t) => NOEL.desk3d._debug.fx().time > t, fxOpen.time, { timeout: 10000 }).catch(() => {});
+      const fxDown = await fx();
+      const ran = fxOpen && fxDown ? fxDown.time - fxOpen.time : NaN;
+      if (fxOpen && !(ran > 0 && ran <= 1)) fail(`3d desk @ ${vp.name}`, `0.5 s after Put down the effects' clock had run ${ran.toFixed(3)} s; expected more than 0, at most 1 (carry on, no jump)`);
+      await sleep(100);
       if (!(await page.evaluate(() => NOEL.desk3d._debug.outside().running))) fail(`3d desk @ ${vp.name}`, 'the Outside did not resume after Put down');
       await page.evaluate((i) => NOEL.open(i), id);
       await page.goBack();
@@ -1303,13 +1400,15 @@ if (!ONLY) {
 
 /*
  * A broken model file: core/desk3d/models/mug.js registers bytes that are not a model. Loading it rejects with a
- * reason (whoever loads a model warns and falls back), and nothing logs a console error.
+ * reason, the Decorations warn once and leave the mug out (it has no stand-in), and nothing logs a console error.
  */
 if (!ONLY) {
   const where = 'Model fallback';
   const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
   const page = await context.newPage();
   const errors = await watchPage(page);
+  let mugWarnings = 0;
+  page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('[NOEL] model mug')) mugWarnings++; });
   await page.route('**/core/desk3d/models/mug.js', (r) => r.fulfill({
     contentType: 'text/javascript',
     body: 'NOEL.desk3d.models.register("mug", "AAAA", { source: "x", sha256: "x", blender: "x" });',
@@ -1330,6 +1429,46 @@ if (!ONLY) {
     else if (!r.served) fail(where, 'the broken core/desk3d/models/mug.js was not the one loaded');
     else if (!r.rejected) fail(where, "models.load('mug') resolved for a broken model; it should reject");
     else if (!r.reason) fail(where, "models.load('mug') rejected without a reason");
+    try {
+      const mug = await page.evaluate(async () => {
+        await NOEL.desk3d.decorationsReady;
+        return NOEL.desk3d._debug.decorations().find((p) => p.name === 'mug') || null;
+      });
+      await sleep(200); // let the page's console messages arrive
+      if (!mug) fail(where, '_debug.decorations() has no mug');
+      else if (mug.model !== false) fail(where, 'the broken mug still shows as a model (model should be false)');
+      if (mugWarnings !== 1) fail(where, `expected exactly one console warning starting "[NOEL] model mug"; got ${mugWarnings}`);
+    } catch (err) {
+      fail(where, String(err && err.message).split('\n')[0]);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * The Decorations under reduced motion: the steam holds still while the desk keeps drawing.
+ */
+if (!ONLY) {
+  const where = 'Desk decorations, reduced motion';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      const read = () => page.evaluate(() => ({ fx: NOEL.desk3d._debug.fx(), frames: NOEL.desk3d._debug.frames() }));
+      await page.evaluate(() => NOEL.desk3d.decorationsReady);
+      const before = await read();
+      await sleep(1500);
+      const after = await read();
+      if (!before.fx.steam.length) fail(where, 'the mug has no steam');
+      else if (JSON.stringify(after.fx.steam) !== JSON.stringify(before.fx.steam)) fail(where, 'the steam moved under reduced motion; it should hold still');
+      if (!(after.frames > before.frames)) fail(where, 'the desk drew no frames in 1.5 s');
+    } catch (err) {
+      fail(where, String(err && err.message).split('\n')[0]);
+    }
   }
   errors.splice(0).forEach((e) => fail(where, e));
   await context.close();

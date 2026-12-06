@@ -1,0 +1,395 @@
+/*
+ * core/desk3d/decorations.js: the Decorations, the busy desk of a Santa hard at work. Daniel-owned.
+ * PLACES says where each piece stands. Solid pieces are Blender models (models.js); one whose model can't load warns
+ * once and falls back to its code-built stand-in, or is left out if it has none. The tree and the presents are the
+ * placeholders from objects.js until their models arrive; a piece with no builder yet is skipped.
+ * Making way: a raised piece is left out when its top view overlaps a Spot an Object has taken (the Spot turned with
+ * it, reaching forward over its name), so an App that lands on a cluttered Spot stays in clear view. Flat paper may lie
+ * under Objects, so it always stays. That needs each piece's real size, so it is decided as each piece arrives.
+ * Decorations never respond to the visitor: no slotId, no label, never picked. Their effects (the mug's steam) run on
+ * the scene's frame, so they stop with the desk while an App is open and carry on from there; under reduced motion
+ * they hold still.
+ * Units are metres; the desk top is at y 0.75.
+ */
+(function () {
+  'use strict';
+
+  var style = NOEL.desk3d.style;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var DESK = 0.75; // where a piece on a side Spot stands
+
+  /*
+   * Where everything stands (as approved in the preview): at [x, y, z] (y: the surface, desk 0.75, sill 0.84; flat
+   * paper a hair above, each layer its own height) turned rotY, or on a side Spot. opts go to the builder. Writing on
+   * the left, wrapping on the right, a snack at the back; low and flat things toward the front, taller ones toward the
+   * back. Nothing hides an Object or lies over a name (the check casts rays from the Seat to make sure).
+   */
+  var PLACES = [
+    // the five from the plan, bigger
+    { name: 'mug', at: [0.38, 0.75, 0.42], rotY: -0.45 },
+    { name: 'tree', at: [0.70, 0.75, -0.54], rotY: -0.2 },
+    { name: 'snow-globe', at: [0.94, 0.75, -0.48], rotY: 0 }, // on the desk, back right, beside the tree
+    { name: 'presents', spot: 'sideLeft', opts: { variant: 0 } },
+    { name: 'presents', spot: 'sideRight', opts: { variant: 1 } },
+    { name: 'letter', at: [-0.37, 0.75, 0.28], rotY: 0.22 },
+    // writing: Santa's list running off the front edge, the kids' letters, drafts and pencils
+    { name: 'santas-list', at: [0.06, 0.75, 0.15], rotY: 0.02, opts: { edge: 0.45 } },
+    { name: 'kids-letters', at: [-0.47, 0.75, -0.12], rotY: 0.2 },
+    { name: 'crumpled-paper', at: [-0.6, 0.75, 0.47], opts: { radius: 0.034, seed: 3 } },
+    { name: 'crumpled-paper', at: [-0.07, 0.75, 0.46], opts: { radius: 0.03, seed: 8, colour: 'letter' } },
+    { name: 'crumpled-paper', at: [-0.22, 0.75, -0.03], opts: { radius: 0.032, seed: 13 } },
+    { name: 'crumpled-paper', at: [0.17, 0.75, 0.27], opts: { radius: 0.03, seed: 21, print: 'dots' } },
+    { name: 'pencil', at: [-0.64, 0.75, 0.36], rotY: 0.25, opts: { colour: 'bulbGold' } },
+    { name: 'pencil', at: [0.2, 0.75, 0.44], rotY: -0.35, opts: { colour: 'giftGreen' } },
+    // wrapping: the roll and its sheet, cut sheets and offcuts, ribbon, scissors, tape, loose bows and tags
+    { name: 'wrapping-roll', at: [0.47, 0.7502, -0.25], rotY: 0.06, opts: { print: 'dots' } },
+    { name: 'wrapping-sheet', at: [0.92, 0.7504, -0.2], rotY: 0.35, opts: { print: 'stripes', size: [0.3, 0.26] } },
+    { name: 'wrapping-sheet', at: [-1.0, 0.7504, -0.34], rotY: -0.3, opts: { print: 'stars', size: [0.28, 0.24] } },
+    { name: 'offcut', at: [0.21, 0.7508, 0.21], rotY: 0.4,
+      opts: { print: 'candy', points: [[-0.06, -0.02], [0.07, -0.035], [0.05, 0.03]] } },
+    { name: 'offcut', at: [0.33, 0.7516, 0.0], rotY: -0.3,
+      opts: { print: 'stars', points: [[-0.07, -0.012], [0.07, -0.016], [0.068, 0.01], [-0.066, 0.016]] } },
+    { name: 'offcut', at: [0.12, 0.7508, -0.06], rotY: 0.9,
+      opts: { print: 'stripes', points: [[-0.04, -0.03], [0.05, -0.025], [0.035, 0.03], [-0.03, 0.025]] } },
+    { name: 'scissors', at: [0.36, 0.7518, -0.11], rotY: 0.5 },
+    { name: 'tape', at: [0.25, 0.75, 0.14], rotY: -0.3 },
+    { name: 'ribbon-spool', at: [0.64, 0.7516, -0.12], opts: { colour: 'gold' } },
+    { name: 'ribbon-spool', at: [0.57, 0.7514, -0.02], opts: { colour: 'giftGreen' } },
+    { name: 'ribbon-spool', at: [0.64, 0.75, -0.33], rotY: 0.4, opts: { colour: 'red', onEdge: true } },
+    { name: 'curly-ribbon', at: [0.535, 0.7514, -0.01], rotY: -2.89, opts: { colour: 'giftGreen' } },
+    { name: 'bow', at: [0.48, 0.7514, -0.16], rotY: 0.2, opts: { colour: 'gold' } },
+    { name: 'bow', at: [-0.05, 0.75, -0.03], rotY: -0.4, opts: { colour: 'giftGreen' } },
+    { name: 'gift-tag', at: [0.3, 0.7518, -0.04], rotY: 0.5 },
+    { name: 'gift-tag', at: [-0.12, 0.7508, 0.08], rotY: -0.7, opts: { colour: 'letter', string: 'gold' } },
+    // a snack at the back: cookies (one bitten), milk, candy canes
+    { name: 'cookies', at: [-0.24, 0.75, -0.5], rotY: 0.3 },
+    { name: 'milk', at: [-0.35, 0.75, -0.45] },
+    { name: 'candy-cane', at: [-0.29, 0.75, -0.3], rotY: 0.5 },
+    { name: 'candy-cane', at: [0.215, 0.75, 0.36], rotY: 0.0 }
+  ];
+
+  /*
+   * How each piece is made: `model` names its Blender model; `build(opts)` makes it in code, or stands in when the
+   * model can't load (with neither, the piece is left out); `effect(group)` adds what moves. A PLACES name missing here
+   * is skipped until its builder arrives.
+   */
+  var BUILDERS = {
+    mug: { model: 'mug', effect: mugSteam },
+    tree: { build: NOEL.desk3d.placeholderTree },       // the placeholders (objects.js), until their models arrive
+    presents: { build: NOEL.desk3d.placeholderPresents }
+  };
+
+  var MAKE_WAY = {
+    flat: 0.012,  // a piece whose top is less than this above its surface is flat (paper): it may lie under Objects
+    margin: 0.03, // a raised piece's top view grows by this all round before it is tested against the taken Spots
+    label: 0.14   // a taken Spot's zone reaches this far beyond its footprint toward the Seat, over its name
+  };
+
+  /*
+   * The mug's floating steam, exactly as approved in the preview: soft wisps rise off the coffee, quick at first then
+   * lingering near the top, wandering, curling and turning over as they spread and fade. The numbers are in the
+   * preview mug's units: it drew the mug STEAM_SCALE times bigger than these, so the steam has its own group scaled by
+   * that at the mug's origin (its coffee at 0.082 is the Blender mug's, at about 0.147 m).
+   */
+  var STEAM = {
+    count: 13,
+    from: 0.082,     // the coffee
+    rise: 0.12,
+    life: 4.6,       // seconds per wisp
+    size: [0.03, 0.092],
+    stretch: 1.55,   // young wisps are taller than wide; they round out as they spread
+    peak: 0.25,      // each wisp's most opaque; they overlap
+    wander: 0.022,   // sideways drift
+    curl: 0.014,     // radius of a wisp's slow curl
+    spin: 0.9,       // how far a wisp turns over its life (radians)
+    still: 2.4       // the moment shown under reduced motion
+  };
+  var STEAM_SCALE = 1.8;
+
+  var warned = Object.create(null); // models already warned about: once per page, however often they are built
+
+  function clamp01(x) {
+    return Math.max(0, Math.min(1, x));
+  }
+
+  function smooth(a, b, x) {
+    var t = clamp01((x - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  }
+
+  /* Seeded random, so every load (and every screenshot) is the same. */
+  function random(seed) {
+    return function () {
+      seed = seed * 16807 % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+  }
+
+  /* Rays pass through what is see-through (the steam), so it never blocks Pick up. */
+  function seeThrough() {}
+
+  /* A soft, irregular wisp: a few blurred blobs along a gentle S, on a canvas. Three of them, made once and shared. */
+  var wispTextures = [];
+  function wisp(i) {
+    if (wispTextures[i]) return wispTextures[i];
+    var px = 128;
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = px;
+    var g = canvas.getContext('2d');
+    var rnd = random(31 + i * 17);
+    g.filter = 'blur(5px)';
+    for (var k = 0; k < 9; k++) {
+      var t = k / 8;
+      var x = px / 2 + Math.sin(t * Math.PI * 1.4 + i) * px * 0.1 + (rnd() - 0.5) * px * 0.08;
+      var y = px * (0.24 + 0.52 * t);
+      var r = px * (0.13 + 0.09 * Math.sin(Math.PI * t)) * (0.8 + 0.4 * rnd());
+      var grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, 'rgba(255,255,255,0.5)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    var texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return (wispTextures[i] = texture);
+  }
+
+  /*
+   * The steam's wisps in `group` (the preview mug's units). Returns the effect: update(now) poses every wisp at the
+   * effects' time; values() is each wisp's height above the coffee, in metres.
+   */
+  function steam(group) {
+    var rnd = random(42);
+    var puffs = [];
+    for (var i = 0; i < STEAM.count; i++) {
+      // Each wisp has its own material (its own fade and turn), so these are not style's shared ones.
+      var material = new THREE.SpriteMaterial({
+        map: wisp(i % 3), color: style.palette.steam, transparent: true, depthWrite: false, opacity: 0
+      });
+      material.name = 'steamPuffs';
+      var sprite = new THREE.Sprite(material);
+      sprite.userData.effect = 'steam';
+      sprite.raycast = seeThrough;
+      group.add(sprite);
+      puffs.push({
+        sprite: sprite,
+        phase: i / STEAM.count + (rnd() - 0.5) * 0.05,
+        seed: rnd() * Math.PI * 2,
+        seed2: rnd() * Math.PI * 2,
+        turn: rnd() * Math.PI * 2,
+        spin: (rnd() < 0.5 ? -1 : 1) * STEAM.spin * (0.6 + 0.4 * rnd()),
+        x: (rnd() - 0.5) * 0.018,
+        z: (rnd() - 0.5) * 0.014
+      });
+    }
+    function update(t) {
+      // a slow shared breeze, so the wisps lean together now and then
+      var breezeX = 0.007 * Math.sin(t * 0.27) + 0.004 * Math.sin(t * 0.71 + 1.3);
+      var breezeZ = 0.004 * Math.sin(t * 0.19 + 2.1);
+      for (var j = 0; j < puffs.length; j++) {
+        var p = puffs[j];
+        var u = (t / STEAM.life + p.phase) % 1;
+        var climb = 1 - Math.pow(1 - u, 2.4);    // quick off the coffee, then lingering near the top
+        var reach = 0.25 + 0.75 * u;
+        var drift = STEAM.wander * reach * (0.65 * Math.sin(Math.PI * 2 * 0.45 * u + p.seed) +
+          0.35 * Math.sin(Math.PI * 2 * 1.1 * u + p.seed2));
+        var curlAngle = p.turn + Math.PI * 1.1 * u;
+        var curl = STEAM.curl * u;
+        p.sprite.position.set(
+          p.x * (1 - u) + drift + breezeX * u + curl * Math.cos(curlAngle),
+          STEAM.from + STEAM.rise * climb,
+          p.z * (1 - u) + 0.5 * drift + breezeZ * u + curl * Math.sin(curlAngle) * 0.6
+        );
+        var size = STEAM.size[0] + (STEAM.size[1] - STEAM.size[0]) * Math.pow(u, 0.8);
+        p.sprite.scale.set(size, size * (STEAM.stretch - (STEAM.stretch - 1) * u), 1);
+        p.sprite.material.rotation = p.spin * u + 0.25 * Math.sin(p.seed + u * 3);
+        p.sprite.material.opacity = STEAM.peak * smooth(0, 0.28, u) * (1 - smooth(0.5, 1, u));
+      }
+    }
+    return {
+      name: 'steam',
+      update: function (now) { update(now(STEAM.still)); },
+      values: function () {
+        return puffs.map(function (p) { return (p.sprite.position.y - STEAM.from) * STEAM_SCALE; });
+      }
+    };
+  }
+
+  /* The full-size Blender mug's steam: the preview's, in its own group at the preview's scale. */
+  function mugSteam(mug) {
+    var group = new THREE.Group();
+    group.scale.setScalar(STEAM_SCALE);
+    mug.add(group);
+    return steam(group);
+  }
+
+  /*
+   * The top view a taken Spot keeps clear, as [x, z] corners: its footprint turned with it, reaching MAKE_WAY.label
+   * further toward the Seat (its own +z, where the label lies) over its name.
+   */
+  function zoneOf(spot) {
+    var w = spot.footprint[0] / 2;
+    var d = spot.footprint[1] / 2;
+    var c = Math.cos(spot.rotY);
+    var s = Math.sin(spot.rotY);
+    return [[-w, -d], [w, -d], [w, d + MAKE_WAY.label], [-w, d + MAKE_WAY.label]].map(function (p) {
+      return [spot.x + p[0] * c + p[1] * s, spot.z - p[0] * s + p[1] * c]; // turned as Object3D.rotation.y turns
+    });
+  }
+
+  /* A piece's top view, as [x, z] corners: its world bounding box, grown by MAKE_WAY.margin all round. */
+  function topView(box) {
+    var m = MAKE_WAY.margin;
+    return [[box.min.x - m, box.min.z - m], [box.max.x + m, box.min.z - m], [box.max.x + m, box.max.z + m],
+      [box.min.x - m, box.max.z + m]];
+  }
+
+  /* Whether two convex outlines of [x, z] corners overlap (touching counts): no edge of either one separates them. */
+  function overlaps(a, b) {
+    return !separates(a, b) && !separates(b, a);
+  }
+
+  function separates(edges, other) {
+    for (var i = 0; i < edges.length; i++) {
+      var p = edges[i];
+      var q = edges[(i + 1) % edges.length];
+      var nx = q[1] - p[1]; // the edge's normal
+      var nz = p[0] - q[0];
+      var a = extent(edges, nx, nz);
+      var b = extent(other, nx, nz);
+      if (a[1] < b[0] || b[1] < a[0]) return true;
+    }
+    return false;
+  }
+
+  /* The [min, max] of the corners measured along (nx, nz). */
+  function extent(corners, nx, nz) {
+    var lo = Infinity;
+    var hi = -Infinity;
+    corners.forEach(function (c) {
+      var d = c[0] * nx + c[1] * nz;
+      lo = Math.min(lo, d);
+      hi = Math.max(hi, d);
+    });
+    return [lo, hi];
+  }
+
+  /* The world box around a placed piece's meshes, counted in `info` (the see-through steam doesn't count). */
+  function measure(group, info) {
+    var box = new THREE.Box3();
+    var part = new THREE.Box3();
+    group.updateMatrixWorld(true);
+    group.traverse(function (o) {
+      if (!o.isMesh) return;
+      var g = o.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      box.union(part.copy(g.boundingBox).applyMatrix4(o.matrixWorld));
+      info.meshes++;
+      info.triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    });
+    return box;
+  }
+
+  /* Frees a piece left out (before it has any effect): its own geometry. Its materials are style's shared ones. */
+  function dispose(group) {
+    group.traverse(function (o) { if (o.isMesh) o.geometry.dispose(); });
+  }
+
+  function warnModel(name, err) {
+    if (warned[name]) return;
+    warned[name] = true;
+    console.warn('[NOEL] model ' + name + ' failed: ' + ((err && err.message) || err));
+  }
+
+  /* A piece's group: its model (else its stand-in), or built in code. Resolves to null if there is nothing to show. */
+  function make(place, how, info) {
+    var opts = place.opts || {};
+    if (!how.model) return Promise.resolve().then(function () { return how.build(opts); });
+    return NOEL.desk3d.models.load(how.model).then(function (group) {
+      info.model = true;
+      return group;
+    }, function (err) {
+      warnModel(how.model, err);
+      return how.build ? how.build(opts) : null;
+    });
+  }
+
+  /*
+   * Builds every piece in PLACES that has a builder into `scene`, making way for the Objects on the Spots `slots`
+   * (default: the roster) takes. Returns { ready, frame(dt), debug(), fx() }: ready resolves once every piece is on
+   * the desk or left out (never rejects); frame runs the effects; debug() lists the pieces ({ name, model, shown, at,
+   * triangles, meshes }, shown final once ready); fx() reads the effects ({ steam: each wisp's height above the
+   * coffee, snow: [], time: the effects' clock in seconds }).
+   */
+  function buildDecorations(scene, slots) {
+    var SPOTS = NOEL.desk3d.SPOTS;
+    var zones = NOEL.desk3d.assignSpots(slots || NOEL.slots()).map(function (a) { return zoneOf(SPOTS[a.spot]); });
+    var pieces = [];  // one entry per piece with a builder, in PLACES order
+    var effects = []; // the moving parts of the pieces on the desk
+    var clock = 0;    // the effects' clock (s): runs with the scene's frames, held under reduced motion
+
+    /* The effects' time: the clock, or under reduced motion each effect's own still moment. */
+    function now(still) {
+      return reduceMotion.matches ? still : clock;
+    }
+
+    /* Stands the piece in its place, then adds it, or leaves it out if it is raised and in a taken Spot's way. */
+    function settle(group, place, how, info) {
+      group.position.fromArray(info.at);
+      group.rotation.y = place.spot ? SPOTS[place.spot].rotY : place.rotY || 0;
+      var box = measure(group, info);
+      var flat = box.max.y - info.at[1] < MAKE_WAY.flat;
+      var outline = topView(box);
+      info.shown = flat || !zones.some(function (zone) { return overlaps(zone, outline); });
+      if (!info.shown) return dispose(group);
+      if (how.effect) {
+        var effect = how.effect(group);
+        effect.update(now);
+        effects.push(effect);
+      }
+      group.traverse(function (o) { o.userData.decoration = place.name; });
+      scene.add(group);
+    }
+
+    var ready = Promise.all(PLACES.map(function (place) {
+      var how = BUILDERS[place.name];
+      if (!how) return null;
+      var spot = place.spot && SPOTS[place.spot];
+      var info = {
+        name: place.name, model: false, shown: false,
+        at: spot ? [spot.x, DESK, spot.z] : place.at.slice(),
+        triangles: 0, meshes: 0
+      };
+      pieces.push(info);
+      return make(place, how, info).then(function (group) {
+        if (group) settle(group, place, how, info);
+      }).catch(function (e) {
+        console.error('[NOEL] decoration ' + place.name + ' could not be built', e);
+      });
+    })).then(function () {});
+
+    function values(name) {
+      var out = [];
+      effects.forEach(function (e) { if (e.name === name) out.push.apply(out, e.values()); });
+      return out;
+    }
+
+    return {
+      ready: ready,
+      frame: function (dt) {
+        if (!reduceMotion.matches) clock += dt;
+        for (var i = 0; i < effects.length; i++) effects[i].update(now);
+      },
+      debug: function () {
+        return pieces.map(function (p) { return Object.assign({}, p, { at: p.at.slice() }); });
+      },
+      fx: function () {
+        return { steam: values('steam'), snow: values('snow'), time: clock };
+      }
+    };
+  }
+
+  NOEL.desk3d.buildDecorations = buildDecorations;
+})();
