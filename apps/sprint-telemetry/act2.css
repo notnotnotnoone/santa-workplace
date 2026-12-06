@@ -1,1 +1,485 @@
-/* apps/sprint-telemetry/act2.css: placeholder, filled in by its build task. */
+/*
+ * apps/sprint-telemetry/act2.css
+ * Act II: "The North Pole AI Studio". Words and controls over the canvas skyline / speedrun.
+ * Sizes scale with --a2u (1 at 1280x800, set by act2.js), so the stage reads the same on any projector.
+ * Which group shows is driven by data-cue on .stx-a2; .is-instant skips transitions (going back, reduced motion).
+ */
+
+.app-sprint-telemetry .stx-a2 {
+  --a2u: 1;
+  position: absolute;
+  inset: 0;
+  color: var(--stx-ink);
+  font-family: var(--stx-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.app-sprint-telemetry .stx-a2.is-instant,
+.app-sprint-telemetry .stx-a2.is-instant * {
+  transition: none !important;
+}
+
+/* ------------------------------------------------------------------ groups per cue */
+
+.app-sprint-telemetry .stx-a2-sky,
+.app-sprint-telemetry .stx-a2-run {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 420ms var(--stx-ease), visibility 0s linear 420ms;
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="1"] .stx-a2-sky,
+.app-sprint-telemetry .stx-a2[data-cue="2"] .stx-a2-run,
+.app-sprint-telemetry .stx-a2[data-cue="3"] .stx-a2-run,
+.app-sprint-telemetry .stx-a2[data-cue="4"] .stx-a2-run {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 420ms var(--stx-ease) 120ms, visibility 0s;
+}
+
+/* ------------------------------------------------------------------ cue 1: building labels */
+
+.app-sprint-telemetry .stx-a2-bld {
+  position: absolute;
+  transform: translate(-50%, 10px);
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 360ms var(--stx-ease), transform 520ms var(--stx-ease);
+}
+
+.app-sprint-telemetry .stx-a2-bld.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.app-sprint-telemetry .stx-a2-bld-name {
+  font-weight: 600;
+  font-size: calc(var(--a2u) * 34px);
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+}
+
+.app-sprint-telemetry .stx-a2-bld-sub {
+  margin-top: calc(var(--a2u) * 6px);
+  font-size: calc(var(--a2u) * 28px);
+  line-height: 1.2;
+  color: var(--stx-ink-soft);
+  opacity: 0;
+  transition: opacity 360ms var(--stx-ease);
+}
+
+.app-sprint-telemetry .stx-a2-bld-sub.is-on {
+  opacity: 1;
+}
+
+.app-sprint-telemetry .stx-a2-bld-sub.stx-a2-gold {
+  display: inline-block;
+  padding-bottom: calc(var(--a2u) * 3px);
+  border-bottom: calc(var(--a2u) * 3px) solid var(--stx-gold);
+  font-style: italic;
+  color: var(--stx-ink);
+}
+
+.app-sprint-telemetry .stx-a2-num {
+  font-weight: 700;
+}
+
+.app-sprint-telemetry .stx-a2-emerald {
+  color: var(--stx-emerald);
+}
+
+.app-sprint-telemetry .stx-a2-coral {
+  color: var(--stx-coral);
+}
+
+/* The MERGED stamp slams onto the finished tower. */
+.app-sprint-telemetry .stx-a2-stamp {
+  position: absolute;
+  padding: calc(var(--a2u) * 6px) calc(var(--a2u) * 14px);
+  border: calc(var(--a2u) * 3.5px) solid var(--stx-gold);
+  border-radius: calc(var(--a2u) * 6px);
+  background: var(--stx-cream);
+  color: var(--stx-gold);
+  font: 800 calc(var(--a2u) * 30px) / 1 var(--stx-sans);
+  letter-spacing: 0.14em;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(-9deg) scale(1.35);
+  transition: opacity 140ms ease-out, transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.app-sprint-telemetry .stx-a2-stamp.is-on {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(-9deg) scale(1);
+}
+
+/* ------------------------------------------------------------------ cue 2: the speedrun */
+
+.app-sprint-telemetry .stx-a2-clock {
+  position: absolute;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  transition: opacity 360ms var(--stx-ease), visibility 0s linear 360ms;
+}
+
+.app-sprint-telemetry .stx-a2-time {
+  font-weight: 500;
+  font-size: calc(var(--a2u) * 88px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.app-sprint-telemetry .stx-a2-hour {
+  margin-top: calc(var(--a2u) * 12px);
+  font-style: italic;
+  font-size: calc(var(--a2u) * 30px);
+  line-height: 1.2;
+  color: var(--stx-ink-soft);
+}
+
+.app-sprint-telemetry .stx-a2-name {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: calc(var(--a2u) * 32px);
+  line-height: 1.2;
+  transition: opacity 420ms var(--stx-ease);
+}
+
+.app-sprint-telemetry .stx-a2-callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--a2u) * 10px);
+  white-space: nowrap;
+  font-style: italic;
+  font-weight: 500;
+  font-size: calc(var(--a2u) * 32px);
+  line-height: 1.15;
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.app-sprint-telemetry .stx-a2-callout::before {
+  content: '';
+  flex: none;
+  width: calc(var(--a2u) * 11px);
+  height: calc(var(--a2u) * 11px);
+  border-radius: 50%;
+  background: var(--stx-gold);
+}
+
+/* Play/Pause and the scrubber: real controls, bottom centre (Receipts owns the bottom-left corner). */
+.app-sprint-telemetry .stx-a2-ctrl {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--a2u) * 20px);
+  height: max(44px, calc(var(--a2u) * 56px));
+  transform: translate(-50%, -50%);
+  transition: opacity 300ms var(--stx-ease), visibility 0s linear 300ms;
+}
+
+.app-sprint-telemetry .stx-a2:not([data-cue="2"]) .stx-a2-ctrl,
+.app-sprint-telemetry .stx-a2:not([data-cue="2"]):not([data-cue="3"]) .stx-a2-clock,
+.app-sprint-telemetry .stx-a2.is-frozen .stx-a2-clock {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.app-sprint-telemetry .stx-a2-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(var(--a2u) * 56px));
+  height: max(44px, calc(var(--a2u) * 56px));
+  padding: 0;
+  border: 2px solid var(--stx-ink);
+  border-radius: 50%;
+  background: var(--stx-cream);
+  color: var(--stx-ink);
+  cursor: pointer;
+  transition: transform 140ms var(--stx-ease), background-color 160ms ease;
+}
+
+.app-sprint-telemetry .stx-a2-play svg {
+  width: 46%;
+  height: 46%;
+  fill: currentColor;
+}
+
+@media (hover: hover) {
+  .app-sprint-telemetry .stx-a2-play:hover {
+    background: var(--stx-cream-deep);
+  }
+}
+
+.app-sprint-telemetry .stx-a2-play:active {
+  transform: scale(0.95);
+}
+
+.app-sprint-telemetry .stx-a2-play:focus-visible {
+  outline: 3px solid var(--stx-gold);
+  outline-offset: 3px;
+}
+
+.app-sprint-telemetry .stx-a2-scrub {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.app-sprint-telemetry .stx-a2-track {
+  position: relative;
+  width: 100%;
+  height: max(3px, calc(var(--a2u) * 4px));
+  border-radius: 999px;
+  background: var(--stx-graphite-faint);
+}
+
+.app-sprint-telemetry .stx-a2-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--stx-ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+.app-sprint-telemetry .stx-a2-tick {
+  position: absolute;
+  top: 50%;
+  width: max(2px, calc(var(--a2u) * 3px));
+  height: calc(var(--a2u) * 18px);
+  border-radius: 1px;
+  background: var(--stx-gold);
+  transform: translate(-50%, -50%);
+}
+
+.app-sprint-telemetry .stx-a2-fmark {
+  position: absolute;
+  top: 50%;
+  width: calc(var(--a2u) * 13px);
+  height: calc(var(--a2u) * 13px);
+  border: 2px solid var(--stx-ink);
+  background: var(--stx-cream);
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.app-sprint-telemetry .stx-a2-thumb {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: max(16px, calc(var(--a2u) * 22px));
+  height: max(16px, calc(var(--a2u) * 22px));
+  border-radius: 50%;
+  background: var(--stx-ink);
+  box-shadow: 0 0 0 3px var(--stx-cream);
+  transform: translate(-50%, -50%);
+}
+
+/* The thumb's position is a transform set from act2.js; its press feedback lives on an inner ring. */
+.app-sprint-telemetry .stx-a2-thumb::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--stx-ink);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 140ms var(--stx-ease), transform 140ms var(--stx-ease);
+}
+
+.app-sprint-telemetry .stx-a2-scrub.is-drag .stx-a2-thumb::after {
+  opacity: 0.35;
+  transform: scale(1);
+}
+
+/* ------------------------------------------------------------------ cue 3: the freeze */
+
+.app-sprint-telemetry .stx-a2-head {
+  position: absolute;
+  transform: translate(-50%, -8px);
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 500ms var(--stx-ease), transform 700ms var(--stx-ease), visibility 0s linear 500ms;
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="3"].is-frozen .stx-a2-head {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity 500ms var(--stx-ease) 350ms, transform 700ms var(--stx-ease) 350ms, visibility 0s;
+}
+
+.app-sprint-telemetry .stx-a2-headline {
+  font-weight: 600;
+  font-size: calc(var(--a2u) * 46px);
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+}
+
+.app-sprint-telemetry .stx-a2-headtime {
+  margin-top: calc(var(--a2u) * 8px);
+  font-style: italic;
+  font-size: calc(var(--a2u) * 28px);
+  line-height: 1.2;
+  color: var(--stx-ink-soft);
+}
+
+/* The programme: each frozen session's real title, grouped by the person running it. */
+.app-sprint-telemetry .stx-a2-prog {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="3"] .stx-a2-prog {
+  visibility: visible;
+}
+
+.app-sprint-telemetry .stx-a2-row {
+  display: grid;
+  grid-template-columns: calc(var(--a2u) * 130px) auto;
+  column-gap: calc(var(--a2u) * 26px);
+  align-items: baseline;
+  padding: calc(var(--a2u) * 2px) 0;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.app-sprint-telemetry .stx-a2-who {
+  text-align: right;
+  font-style: italic;
+  font-size: calc(var(--a2u) * 24px);
+  line-height: 1.25;
+  color: var(--stx-ink-soft);
+}
+
+.app-sprint-telemetry .stx-a2-title {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--a2u) * 14px);
+  max-width: calc(var(--a2u) * 760px);
+  white-space: nowrap;
+  font-size: calc(var(--a2u) * 25px);
+  line-height: 1.25;
+}
+
+.app-sprint-telemetry .stx-a2-ttext {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sprint-telemetry .stx-a2-row.is-helper .stx-a2-title {
+  padding-left: calc(var(--a2u) * 28px);
+  color: var(--stx-ink-soft);
+}
+
+.app-sprint-telemetry .stx-a2-mark {
+  flex: none;
+  width: calc(var(--a2u) * 12px);
+  height: calc(var(--a2u) * 12px);
+  border-radius: 50%;
+  background: var(--stx-ink);
+  box-shadow: 0 0 0 calc(var(--a2u) * 3px) var(--stx-gold-soft);
+}
+
+.app-sprint-telemetry .stx-a2-row.is-helper .stx-a2-mark {
+  width: calc(var(--a2u) * 10px);
+  height: calc(var(--a2u) * 10px);
+  border: 2px solid var(--stx-ink);
+  background: var(--stx-cream);
+}
+
+.app-sprint-telemetry .stx-a2-more .stx-a2-title {
+  font-style: italic;
+  color: var(--stx-ink-soft);
+}
+
+/* ------------------------------------------------------------------ cue 4: the hold */
+
+.app-sprint-telemetry .stx-a2-hold {
+  position: absolute;
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: calc(var(--a2u) * 30px);
+  align-items: baseline;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.app-sprint-telemetry .stx-a2-hline {
+  display: contents;
+}
+
+.app-sprint-telemetry .stx-a2-hnum,
+.app-sprint-telemetry .stx-a2-hword {
+  opacity: 0;
+  transform: translateY(calc(var(--a2u) * 14px));
+  transition: opacity 520ms var(--stx-ease), transform 720ms var(--stx-ease);
+}
+
+.app-sprint-telemetry .stx-a2-hnum {
+  justify-self: end;
+  font-weight: 600;
+  font-size: calc(var(--a2u) * 120px);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+.app-sprint-telemetry .stx-a2-hword {
+  font: 600 calc(var(--a2u) * 42px) / 1 var(--stx-sans);
+  letter-spacing: 0.12em;
+  color: var(--stx-ink-soft);
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="4"] .stx-a2-hold {
+  visibility: visible;
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="4"] .stx-a2-hnum,
+.app-sprint-telemetry .stx-a2[data-cue="4"] .stx-a2-hword {
+  opacity: 1;
+  transform: none;
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="4"] .stx-a2-hline:nth-child(2) > * {
+  transition-delay: 140ms;
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="4"] .stx-a2-hline:nth-child(3) > * {
+  transition-delay: 280ms;
+}
+
+.app-sprint-telemetry .stx-a2[data-cue="4"] .stx-a2-name {
+  opacity: 0.16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sprint-telemetry .stx-a2-hnum,
+  .app-sprint-telemetry .stx-a2-hword {
+    transform: none;
+  }
+
+  .app-sprint-telemetry .stx-a2-bld,
+  .app-sprint-telemetry .stx-a2-head {
+    transform: translate(-50%, 0);
+  }
+}
