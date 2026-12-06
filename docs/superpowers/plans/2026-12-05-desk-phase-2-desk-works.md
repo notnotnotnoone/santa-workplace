@@ -126,9 +126,25 @@
 | Phone "best on a laptop" card | Same (phase 6 redoes it sideways) |
 | Phones: laptop view | Scaled to fit; tap a Toy or Gadget to Inspect |
 
-- [ ] **Step 1:** Build the big Toy, the test App; confirm each parity row in a real browser at 1366×768 and 1920×1080 and a 390×844 phone size; fix any row that fails.
-- [ ] **Step 2: Phones:** scale the scene to fit (no new camera work), verify touch Inspect works with pointer events only.
-- [ ] **Step 3: Run** `npm run check`; PASS. Commit.
+**Where the big Toy goes (a change from the design doc's table):** the design says side Spots hold Decorations only, so the big test Toy takes an App-sized Spot (`spot: 'app8'`), which the design allows ("a Toy can be as big as an App").
+
+**Parity results.** Written after building. Nothing here was run in a browser by an agent, because the full check overloaded Daniel's computer; each row says how it is covered.
+
+| Row | Status |
+| --- | --- |
+| Open any App | Covered by the existing check's pick-up walkthrough (passed before this task); the new test App opens the same way |
+| Search | Checked in `tools/check.mjs` (Keyboard and search block, passed at `a6be476`) |
+| Weather | Checked (Gadgets block). The needle keeping its place on the sill (`424fdde`) is written and **not yet run** |
+| Clock | Checked at `a6be476` (the wall clock) |
+| Escape | Checked. The test App also keeps its own Escape for its dialog (`preventDefault`): **not yet run** |
+| Deep link | Existing check (passed) |
+| "Still in the workshop" card | **Not tested on the 3D desk.** Santa Tracker has no code, so picking it up should show the card (same `NOEL.open` path as the classic desk) |
+| "Best on a laptop" card | **Not tested.** The test App has `mobile: false`, so at phone width it should show the card (same path as the classic desk) |
+| Phone view | **Not tested.** The scene keeps its framing at narrow widths (existing code). Tapping a Toy or Gadget is a normal click, so Inspect opens. `touch-action: manipulation` stops double-tap zoom |
+
+- [x] **Step 1:** Built the big Toy and the test App (`core/desk3d/testobjects.js`); core can now register an App itself (`core/noel.js`).
+- [x] **Step 2: Phones:** no camera work needed; `touch-action: manipulation` on the scene.
+- [ ] **Step 3:** The rows marked not tested still need one hand test (or the check) before the phase merges.
 - [ ] **CHECKPOINT: parity walkthrough.** Walk the table with Daniel on screen. Ask: *"Is there anything today's desk does that this one doesn't yet?"*
 
 ---

@@ -89,7 +89,7 @@ kbd {
 }
 
 /* The 3D desk (?desk=3d): the scene sits over the Sky, which shows through the opening in its back wall. */
-.desk3d__scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+.desk3d__scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: manipulation; /* a tap is a click, with no double-tap zoom */ }
 
 /* The drafting grid belongs to the classic desk's open sky, not to the view through the opening. */
 .desk--3d::before { display: none; }
