@@ -42,13 +42,15 @@
   /*
    * Script load order (from the build plan). A file goes in this list only once it exists, because a missing file is
    * a failed load and the check rejects it. Later tasks add their names here, keeping this order:
-   *   telemetry-data, cues, names, model-scores, baseline, act3-session, data, ascii, sfx, receipts,
+   *   telemetry-data, cues, names, model-scores, baseline, act3-session, act3-check, data, ascii, sfx, receipts,
    *   act0, act1, act2, act3, act4, phone
    */
-  var SCRIPTS = ['telemetry-data.js', 'cues.js'];
+  var SCRIPTS = ['telemetry-data.js', 'cues.js', 'names.js', 'model-scores.js', 'baseline.js', 'act3-session.js',
+    'act3-check.js', 'data.js', 'ascii.js', 'sfx.js', 'receipts.js', 'act0.js', 'act1.js', 'act2.js', 'act3.js',
+    'act4.js', 'phone.js'];
 
   /* Stylesheets beside app.css (which the desk loads), added as <link id="stx-css-<name>">: e.g. 'receipts', 'act0'. */
-  var STYLES = [];
+  var STYLES = ['receipts', 'act0', 'act1', 'act2', 'act3', 'act4', 'phone'];
 
   /* The acts, in show order. Whichever of STX.acts.<id> exist are the show. */
   var ACT_IDS = ['act0', 'act1', 'act2', 'act3', 'act4'];
