@@ -5,6 +5,7 @@
   const minuteMs = 60000;
   const radians = Math.PI / 180;
   const degrees = 1 / radians;
+  const markerScale = 0.84;
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180;
   const scripts = new Map();
@@ -375,7 +376,7 @@
       if (!legs[index]) return { point: stops[index], index };
       const elapsed = time - stops[index].minute;
       const legMinutes = stops[index + 1].minute - stops[index].minute;
-      const dwell = Math.min(2, legMinutes * 0.1);
+      const dwell = Math.min(5, legMinutes * 0.26);
       const fraction = (elapsed - dwell) / (legMinutes - dwell);
       return { point: legs[index].pointAt(clamp(fraction, 0, 1)), index };
     }
@@ -542,9 +543,9 @@
       transform.makeBasis(forward, up, side);
       models.team.quaternion.setFromRotationMatrix(transform);
       models.team.position.copy(current).multiplyScalar(1.027);
-      models.team.scale.setScalar(0.035 / Math.pow(view.zoom, 0.28));
+      models.team.scale.setScalar(0.035 * markerScale / Math.pow(view.zoom, 0.28));
       models.house.position.set(0, 1.006, 0);
-      models.house.scale.setScalar(0.05);
+      models.house.scale.setScalar(0.05 * markerScale);
       models.house.rotation.y = 0.48;
       key.position.set(...axes.front).multiplyScalar(5).addScaledVector(up.set(...axes.north), 3).addScaledVector(side.set(...axes.east), -3);
     }
@@ -762,7 +763,7 @@
       const headingY = head.y - tail.y;
       const direction = (hasGlobe() ? headingX : wrap(ahead.lon - behind.lon)) < 0 ? -1 : 1;
       const pitch = clamp(Math.atan2(headingY * direction, Math.abs(headingX)), -0.44, 0.44);
-      const size = clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22);
+      const size = markerScale * clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22);
       paint.save();
       paint.translate(marker.x, marker.y);
       paint.rotate(pitch);
@@ -814,6 +815,8 @@
       paint.translate(position.x, position.y);
       paint.lineJoin = 'round';
       if (!hasGlobe()) {
+        paint.save();
+        paint.scale(markerScale, markerScale);
         paint.lineWidth = 1.1;
         paint.strokeStyle = ink.gold;
         paint.fillStyle = ink.house;
@@ -826,8 +829,9 @@
         paint.fillRect(3, 1, 3, 3);
         paint.fillStyle = ink.night;
         paint.fillRect(-1.3, 3.6, 2.6, 4.4);
+        paint.restore();
       }
-      const offset = hasGlobe() ? 12 + radius() * 0.074 : 23;
+      const offset = hasGlobe() ? 12 + radius() * 0.074 * markerScale : 23;
       paint.textAlign = 'center';
       paint.textBaseline = 'middle';
       paint.font = `600 13px ${serif}`;
