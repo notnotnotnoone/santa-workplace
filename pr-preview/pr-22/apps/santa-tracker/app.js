@@ -14,8 +14,15 @@
   const runners = new Path2D('M-14 8 Q-13 11 -8 11 H9 Q14 11 15 7 M-7 7 V11 M7 7 V11');
   const deerBody = new Path2D('M-6 -2 Q-3 -5 2 -3 L5 -4 L6 -7 Q9 -9 11 -6 L10 -4 H8 L6 0 Q5 2 1 2 L-4 1Z');
   const deerLegs = new Path2D('M-4 0 L-6 4 L-9 3 M-1 1 L0 5 L3 5 M4 0 L6 3 L9 2 M6 -7 L5 -11 M7 -8 L8 -12 M8 -10 L10 -12');
-  const santaCoat = new Path2D('M-2 -9 Q1 -10 4 -7 L5 -2 H-4 L-4 -5Z');
-  const santaHat = new Path2D('M-2 -11 L-1 -16 Q0 -18 3 -15 L4 -12Z');
+  const santa = {
+    coat: new Path2D('M-5 -3 Q-5 -9 -1 -12 Q1 -13 4 -10 L4 -7 Q7 -5 9 -5 L9 -3 H5 L2 -5 L3 -1 H-5Z'),
+    leg: new Path2D('M-5 -1 Q-2 -3 2 -2 L6 0 L8 4 L5 5 L3 1 H-4Z'),
+    face: new Path2D('M-2.8 -16.5 Q-0.3 -19.2 2.9 -17 L3.5 -15 L4.5 -14 L3.4 -13.5 Q3.5 -11.2 0.1 -11.4 L-2.8 -13Z'),
+    beard: new Path2D('M-2.1 -14.3 Q-1.3 -13.2 0.2 -13.3 Q1.8 -14.1 3.7 -13.8 L3.1 -11.4 L1.3 -8.8 L-0.4 -9.7 Q-2.9 -10.8 -2.1 -14.3Z'),
+    hat: new Path2D('M-3.4 -16.1 Q-3.5 -19.3 -1.7 -20.6 Q-0.3 -21.2 1.5 -19.8 Q3.2 -18.5 3.2 -17 Q0.6 -17.5 -2.3 -16.4 L-4.8 -18.4 L-6 -18.4 Q-5.2 -19.4 -4.2 -19.3Z'),
+    trim: new Path2D('M-3.4 -16.1 Q-0.5 -17.9 3.2 -17 M4.7 -3.7 L5.4 -5.2 M-5 -1 L1.7 -1'),
+    mitten: new Path2D('M8 -5.2 Q10.7 -5.8 11 -4.5 Q10.3 -2.9 8 -3.6Z')
+  };
   const houseWalls = new Path2D('M-8 -3 H8 V8 H-8Z');
   const houseRoof = new Path2D('M-10 -2 L0 -12 L10 -2 L8 -1 L0 -8 L-8 -1Z');
 
@@ -284,7 +291,7 @@
     const leg = controls.querySelector('[data-leg]');
     const utc = controls.querySelector('[data-utc]');
     const local = controls.querySelector('[data-local]');
-    const ink = Object.fromEntries(['ocean', 'land', 'border', 'coast', 'graticule', 'night', 'gold', 'text', 'shade', 'crimson', 'deer', 'house']
+    const ink = Object.fromEntries(['ocean', 'land', 'border', 'coast', 'graticule', 'night', 'gold', 'text', 'shade', 'crimson', 'deer', 'house', 'coat', 'coat-shadow', 'skin', 'fur', 'leather']
       .map(name => [name, ctx.token(`--atlas-${name}`)]));
     const serif = ctx.token('--font-display');
     const plate = cachedPlate ??= chartPlate(geometry, ink);
@@ -656,6 +663,40 @@
       paint.globalAlpha = 1;
     }
 
+    function drawSanta() {
+      paint.fillStyle = ink.leather;
+      paint.fill(santa.leg);
+      const wool = paint.createLinearGradient(-5, -2, 3, -11);
+      wool.addColorStop(0, ink['coat-shadow']);
+      wool.addColorStop(1, ink.coat);
+      paint.fillStyle = wool;
+      paint.fill(santa.coat);
+      paint.fillStyle = ink.leather;
+      paint.fill(santa.mitten);
+      paint.lineWidth = 0.65;
+      paint.strokeStyle = ink['coat-shadow'];
+      paint.beginPath();
+      paint.moveTo(-1.8, -9.7);
+      paint.quadraticCurveTo(-1.2, -7, 2, -5);
+      paint.stroke();
+
+      paint.fillStyle = ink.skin;
+      paint.fill(santa.face);
+      paint.fillStyle = ink.fur;
+      paint.fill(santa.beard);
+      paint.fillStyle = ink.coat;
+      paint.fill(santa.hat);
+      paint.strokeStyle = ink.fur;
+      paint.lineWidth = 1.05;
+      paint.stroke(santa.trim);
+      paint.fillStyle = ink.fur;
+      paint.beginPath();
+      paint.arc(-6, -18.4, 1.05, 0, Math.PI * 2);
+      paint.fill();
+      paint.fillStyle = ink.leather;
+      paint.fillRect(2.2, -15.7, 0.65, 0.48);
+    }
+
     function drawBeacon(point, time) {
       const marker = project(point, hasGlobe() ? 1.018 : 1);
       if (!visible(marker, 52)) return;
@@ -705,16 +746,7 @@
       paint.beginPath();
       paint.ellipse(-8, -5, 4.5, 5, -0.3, 0, Math.PI * 2);
       paint.fill();
-      paint.fillStyle = ink.crimson;
-      paint.fill(santaCoat);
-      paint.fill(santaHat);
-      paint.fillStyle = ink.text;
-      paint.beginPath();
-      paint.ellipse(2, -10, 2.5, 3.2, -0.1, 0, Math.PI * 2);
-      paint.moveTo(-0.4, -15.9);
-      paint.arc(-1.6, -15.9, 1.2, 0, Math.PI * 2);
-      paint.fill();
-      paint.fillRect(-2.3, -12.5, 6.7, 1.35);
+      drawSanta();
 
       paint.shadowColor = ink.gold;
       paint.shadowBlur = reduced || !viewingLive ? 8 : 9 + 2 * Math.sin(time / 380);
