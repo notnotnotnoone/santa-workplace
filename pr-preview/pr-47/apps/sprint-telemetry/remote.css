@@ -1,0 +1,257 @@
+/*
+ * apps/sprint-telemetry/remote.css
+ * Workshop Telemetry phone screen (stage-live branch). Self-contained palette so it
+ * also works inside Core's phone shell, where app.css is not loaded.
+ */
+.app-sprint-telemetry {
+  --str-bg: #070c11;
+  --str-ink: #f4f8fa;
+  --str-ink-2: #c9dae3;
+  --str-ink-3: #92aab7;
+  --str-ink-inv: #061017;
+  --str-line: rgba(190, 232, 240, 0.2);
+  --str-accent: #7ce8f2;
+  --str-teal: #4ad4a0;
+  --str-coral: #ee7478;
+  --str-gold: #f0c975;
+  --str-gem-deep: #0d3a3d;
+  --str-slop-deep: #3d1416;
+  --str-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.app-sprint-telemetry .str {
+  position: absolute;
+  inset: 0;
+  background: var(--str-bg);
+  color: var(--str-ink);
+  font-family: var(--font-body, system-ui, sans-serif);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.app-sprint-telemetry .str-view {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  padding: 48px 22px 26px;
+  animation: str-in 0.35s var(--str-ease);
+}
+
+.app-sprint-telemetry .str[data-phase="idle"] .str-view--idle,
+.app-sprint-telemetry .str[data-phase="guess"] .str-view--guess,
+.app-sprint-telemetry .str[data-phase="reveal"] .str-view--reveal,
+.app-sprint-telemetry .str[data-phase="react"] .str-view--react { display: flex; }
+
+@keyframes str-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.app-sprint-telemetry .str-view--idle,
+.app-sprint-telemetry .str-view--reveal {
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.app-sprint-telemetry .str-kicker {
+  margin: 0;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--str-accent);
+}
+
+.app-sprint-telemetry .str-big {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.app-sprint-telemetry .str-small { margin: 0; font-size: 15px; color: var(--str-ink-3); }
+
+/* ------------------------------------------------------------- guessing */
+
+.app-sprint-telemetry .str-q {
+  margin: 8px 0 18px;
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.app-sprint-telemetry .str-readout {
+  display: block;
+  font-family: var(--font-mono, monospace);
+  font-size: 30px;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s var(--str-ease);
+}
+
+.app-sprint-telemetry .str-compact {
+  margin: 2px 0 16px;
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  color: var(--str-ink-3);
+}
+
+.app-sprint-telemetry .str-slider {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--str-accent);
+  touch-action: none;
+}
+
+.app-sprint-telemetry .str-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  color: var(--str-ink-3);
+}
+
+.app-sprint-telemetry .str-exact {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+  font-size: 13px;
+  color: var(--str-ink-3);
+}
+
+.app-sprint-telemetry .str-input {
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--str-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--str-ink);
+  font-family: var(--font-mono, monospace);
+  font-size: 17px;
+  user-select: text;
+}
+
+.app-sprint-telemetry .str-input:focus { outline: 2px solid var(--str-accent); outline-offset: 1px; }
+.app-sprint-telemetry .str.is-bad .str-input { border-color: var(--str-coral); }
+
+.app-sprint-telemetry .str-lock {
+  margin-top: auto;
+  height: 58px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--str-accent);
+  color: var(--str-ink-inv);
+  font: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s var(--str-ease), background 0.2s var(--str-ease);
+}
+
+.app-sprint-telemetry .str-lock:active { transform: scale(0.97); }
+
+.app-sprint-telemetry .str.is-locked .str-lock {
+  background: transparent;
+  color: var(--str-ink-2);
+  box-shadow: inset 0 0 0 1px var(--str-line);
+}
+
+.app-sprint-telemetry .str.is-locked .str-readout { color: var(--str-gold); }
+.app-sprint-telemetry .str.is-locked .str-slider,
+.app-sprint-telemetry .str.is-locked .str-exact { opacity: 0.35; pointer-events: none; }
+
+.app-sprint-telemetry .str-locked {
+  min-height: 20px;
+  margin: 10px 0 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--str-gold);
+}
+
+/* ------------------------------------------------------------ reacting */
+
+.app-sprint-telemetry .str-view--react { padding: 0; }
+
+.app-sprint-telemetry .str-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+
+.app-sprint-telemetry .str-side--gem { padding-top: 40px; background: var(--str-gem-deep); }
+.app-sprint-telemetry .str-side--slop { background: var(--str-slop-deep); }
+
+.app-sprint-telemetry .str-chips { display: flex; justify-content: center; gap: 10px; }
+
+.app-sprint-telemetry .str-chip {
+  width: 44px;
+  height: 44px;
+  padding: 9px;
+  border: 1px solid var(--str-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--str-ink-3);
+  cursor: pointer;
+  transition: color 0.15s var(--str-ease), transform 0.12s var(--str-ease);
+}
+
+.app-sprint-telemetry .str-chip svg { width: 100%; height: 100%; fill: currentColor; }
+.app-sprint-telemetry .str-chip:active { transform: scale(0.92); }
+.app-sprint-telemetry .str-side--gem .str-chip.is-on { color: var(--str-teal); border-color: var(--str-teal); }
+.app-sprint-telemetry .str-side--slop .str-chip.is-on { color: var(--str-coral); border-color: var(--str-coral); }
+
+.app-sprint-telemetry .str-hit {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 22px;
+  color: var(--str-ink-inv);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s var(--str-ease);
+}
+
+.app-sprint-telemetry .str-hit[data-side="gem"] { background: var(--str-teal); }
+.app-sprint-telemetry .str-hit[data-side="slop"] { background: var(--str-coral); }
+.app-sprint-telemetry .str-hit:active { transform: scale(0.97); }
+.app-sprint-telemetry .str-hit.is-hit { animation: str-hit 0.18s var(--str-ease); }
+
+@keyframes str-hit {
+  0% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+.app-sprint-telemetry .str-hit-icon { width: 56px; height: 56px; }
+.app-sprint-telemetry .str-hit-icon svg { width: 100%; height: 100%; fill: currentColor; }
+
+.app-sprint-telemetry .str-hit-name {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.app-sprint-telemetry .str-hit-count {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sprint-telemetry .str-view,
+  .app-sprint-telemetry .str-hit.is-hit { animation: none; }
+}
