@@ -5,7 +5,10 @@
  * placeholders from objects.js until their models arrive; a piece with no builder yet is skipped.
  * Making way: a raised piece is left out when its top view overlaps a Spot an Object has taken (the Spot turned with
  * it, reaching forward over its name), so an App that lands on a cluttered Spot stays in clear view. Flat paper may lie
- * under Objects, so it always stays. That needs each piece's real size, so it is decided as each piece arrives.
+ * under Objects, so it always stays. So do the pieces on the side Spots (the presents): those Spots are reserved for
+ * Decorations, so no Object ever lands there, and a neighbour's generous zone must not empty them; the check's
+ * occlusion rays (from the Seat, with every Spot filled) make sure they hide nothing. Making way needs each piece's
+ * real size, so it is decided as each piece arrives.
  * Decorations never respond to the visitor: no slotId, no label, never picked. Their effects (the mug's steam) run on
  * the scene's frame, so they stop with the desk while an App is open and carry on from there; under reduced motion
  * they hold still.
@@ -335,14 +338,17 @@
       return reduceMotion.matches ? still : clock;
     }
 
-    /* Stands the piece in its place, then adds it, or leaves it out if it is raised and in a taken Spot's way. */
+    /*
+     * Stands the piece in its place, then adds it, or leaves it out if it is raised and in a taken Spot's way (a piece
+     * on a side Spot never makes way: see the top of this file).
+     */
     function settle(group, place, how, info) {
       group.position.fromArray(info.at);
       group.rotation.y = place.spot ? SPOTS[place.spot].rotY : place.rotY || 0;
       var box = measure(group, info);
       var flat = box.max.y - info.at[1] < MAKE_WAY.flat;
       var outline = topView(box);
-      info.shown = flat || !zones.some(function (zone) { return overlaps(zone, outline); });
+      info.shown = flat || !!place.spot || !zones.some(function (zone) { return overlaps(zone, outline); });
       if (!info.shown) return dispose(group);
       if (how.effect) {
         var effect = how.effect(group);

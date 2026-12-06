@@ -862,6 +862,11 @@ for (const { desk, vp, vi } of RUNS) {
             fail(`Desk decorations @ ${vp.name}`, `the mug is off screen in the resting view (${JSON.stringify(p)})`);
           }
         }
+        // The presents stand on the side Spots, which only Decorations use: they never make way (the rays guard them).
+        const presents = deco.pieces.filter((p) => p.name === 'presents');
+        if (presents.length !== 2 || presents.some((p) => p.shown !== true)) {
+          fail('Desk decorations', `both piles of presents should be on the side Spots with this roster (${JSON.stringify(presents.map((p) => p.shown))})`);
+        }
         for (const [roster, which] of [[null, 'this roster'], [FULL_ROSTER, 'every Spot filled']]) {
           const rays = await page.evaluate((r) => NOEL.desk3d._debug.occlusion(r || NOEL.slots()), roster);
           const hidden = {};
@@ -909,6 +914,10 @@ for (const { desk, vp, vi } of RUNS) {
           if (once.pickable.length) fail('Desk decorations', `Decoration meshes with a slotId (they would pick): ${once.pickable.join(', ')}`);
           const fullMug = once.pieces.find((p) => p.name === 'mug');
           if (!fullMug || fullMug.shown !== false) fail('Desk decorations', 'with every Spot filled the mug should make way for the Toys (shown false)');
+          const fullPresents = once.pieces.filter((p) => p.name === 'presents');
+          if (fullPresents.length !== 2 || fullPresents.some((p) => p.shown !== true)) {
+            fail('Desk decorations', `with every Spot filled both piles of presents should stay on the side Spots (${JSON.stringify(fullPresents.map((p) => p.shown))})`);
+          }
           if (once.flatHidden.length) fail('Desk decorations', `flat pieces left out with every Spot filled: ${once.flatHidden.join('; ')}`);
           const shown = once.live.filter((p) => p.shown);
           const triangles = shown.reduce((n, p) => n + p.triangles, 0);
