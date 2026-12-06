@@ -1,7 +1,7 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking, feel) attach to
- * NOEL.desk3d. mount() runs from boot only.
+ * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking, feel,
+ * opening) attach to NOEL.desk3d. mount() runs from boot only, and starts the opening (opening.js): the lamp clicks on.
  * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
  * stops drawing (scene, Sky and Outside), and picks up again when it is put down.
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
@@ -88,6 +88,8 @@
       NOEL.desk3d.enableKeyboard(scene, objects);
       NOEL.desk3d.feel.enable(scene, objects);
     }).catch(function (e) { console.error('[NOEL]', e); });
+    // The lamp clicks on (a deep link skips it, boot.js). It waits for the Objects above, so it starts after them.
+    NOEL.desk3d.opening.start(el, scene);
     return true;
   }
 
@@ -125,7 +127,7 @@
   var corner = null;
   function windowRect(camera, out) {
     if (!corners) {
-      var o = NOEL.desk3d.opening;
+      var o = NOEL.desk3d.windowOpening;
       corners = [
         new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
         new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
@@ -193,6 +195,8 @@
         return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
       },
       feel: function (id) { return NOEL.desk3d.feel.state(id); }, // { lift, ink, holders }
+      opening: function () { return NOEL.desk3d.opening.phase(); }, // 'lamp' | 'roll' | 'done'
+      openingTime: function () { return NOEL.desk3d.opening.time(); }, // seconds into the opening (null when none plays)
       /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
       tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
       /* Frees the Outside (its world and canvas); the Sky takes the window back. Safe to call twice. */

@@ -6,8 +6,13 @@
  *   Hover: hovering an Object lifts it a few millimetres and inks its label, and leaving lets both go; the bare desk
  *   and the clock (a Decoration) hold nothing. Hover and keyboard focus share an Object: it stays lifted and inked
  *   while either still holds it. Under reduced motion the label still inks, but nothing lifts.
+ *   Opening: a fresh desk starts dark and the lamp clicks on; the light spills out from it and the window fades in,
+ *   then the veil is gone and the lights stand at their base. A click or key skips straight to the end (the click
+ *   still picks), a deep link skips it, and under reduced motion it is one plain short fade with the lamp never dimmed.
  */
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const POLL = 120000; // ms: the longest a poll waits (a live 3D world in headless Chrome draws slowly)
 
@@ -48,8 +53,163 @@ async function heldObjects(page) {
     .map((o) => `${o.id} (${o.s.holders.join(', ')})`));
 }
 
+/* The opening's state in the page: its phase, the veil's opacity (0 when hidden or gone) and the lights against base. */
+function openingState() {
+  const veil = document.querySelector('.desk3d__veil');
+  const L = NOEL.desk3d.lights;
+  return {
+    phase: NOEL.desk3d._debug.opening(),
+    veil: !veil || veil.hidden ? 0 : Number(getComputedStyle(veil).opacity),
+    lamp: L.lamp.intensity, lampBase: L.base.lamp,
+    atBase: ['hemisphere', 'lamp', 'fill'].every((k) => Math.abs(L[k].intensity - L.base[k]) < 1e-6),
+  };
+}
+
+/* The first App in the roster that is built (it has apps/<id>/app.js), for the deep-link pass. */
+function firstBuiltApp(INDEX_URL) {
+  const root = path.dirname(fileURLToPath(INDEX_URL));
+  const manifest = fs.readFileSync(path.join(root, 'core', 'manifest.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const slots = [...manifest.matchAll(/\{\s*id\s*:\s*'([a-z0-9-]+)'[^}]*?kind\s*:\s*'(\w+)'/g)];
+  const hit = slots.find((m) => m[2] === 'app' && fs.existsSync(path.join(root, 'apps', m[1], 'app.js')));
+  return hit ? hit[1] : null;
+}
+
 export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep }) {
   const vp = { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height };
+
+  /*
+   * Opening (step 4.2): just after boot the lamp is clicking on (below its base) behind a mostly dark veil; then the
+   * opening finishes with the veil gone and every light at its base.
+   */
+  {
+    const where = 'Opening';
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    await page.goto(INDEX_URL + '?desk=3d');
+    if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+    else {
+      try {
+        const early = await page.evaluate(openingState);
+        if (early.phase !== 'lamp') fail(where, `just after boot the opening is "${early.phase}"; expected "lamp"`);
+        if (!(early.veil > 0.5)) fail(where, `just after boot the veil's opacity is ${early.veil}; expected over 0.5`);
+        if (!(early.lamp < early.lampBase)) fail(where, `just after boot the lamp is at ${early.lamp} (base ${early.lampBase}); it should still be coming on`);
+        // Hold the opening still at about 0.5 s for its picture (a headless screenshot takes several slow frames).
+        const held = await until(page, () => {
+          if (NOEL.desk3d._debug.openingTime() < 0.5) return false;
+          NOEL.desk3d.opening.freeze(true);
+          return true;
+        });
+        if (!held) fail(where, 'the opening never reached 0.5 s');
+        await page.screenshot({ path: path.join(OUT, 'feel-opening-early.png') });
+        await page.evaluate(() => NOEL.desk3d.opening.freeze(false));
+        const done = await until(page, () => NOEL.desk3d._debug.opening() === 'done');
+        const end = await page.evaluate(openingState);
+        if (!done) fail(where, `the opening never finished (${JSON.stringify(end)})`);
+        else {
+          if (end.veil !== 0) fail(where, `the veil is still showing (opacity ${end.veil}) after the opening`);
+          if (!end.atBase) fail(where, `the lights are not at their base after the opening (${JSON.stringify(await page.evaluate(() => NOEL.desk3d.lights))})`);
+          await page.screenshot({ path: path.join(OUT, 'feel-opening-done.png') });
+        }
+      } catch (err) {
+        fail(where, `${String(err && err.message).split('\n')[0]}`);
+      }
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+
+  /* Click skips and picks: a click on the test Toy during the opening ends the opening at once and Inspects the Toy. */
+  {
+    const where = 'Opening click skips and picks';
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    await page.goto(INDEX_URL + '?desk=3d&test=1');
+    try {
+      await page.waitForFunction(() => window.NOEL && NOEL.desk3d && NOEL.desk3d._debug.screenPoint('test-toy'), null, { timeout: 15000 });
+      const p = await page.evaluate(() => (NOEL.desk3d._debug.opening() !== 'done' ? NOEL.desk3d._debug.screenPoint('test-toy') : null));
+      if (!p) fail(where, 'the opening was already done when the test Toy stood (nothing left to skip)');
+      else {
+        // The phase on the first frame after the press (the press itself is what skips).
+        await page.evaluate(() => {
+          window.__phaseAfterPress = null;
+          addEventListener('pointerdown', () => requestAnimationFrame(() => { window.__phaseAfterPress = NOEL.desk3d._debug.opening(); }), { capture: true, once: true });
+        });
+        await page.mouse.click(p.x, p.y);
+        await until(page, () => window.__phaseAfterPress !== null);
+        const phase = await page.evaluate(() => window.__phaseAfterPress);
+        if (phase !== 'done') fail(where, `one frame after the click the opening was "${phase}"; expected "done"`);
+        if (!(await until(page, () => NOEL.desk3d._debug.inspect().open))) fail(where, 'the click that skipped the opening did not Inspect the test Toy');
+      }
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+
+  /* Deep link skips: #app=<first built App> opens the App with the opening already over. */
+  {
+    const where = 'Opening deep link skips';
+    const id = firstBuiltApp(INDEX_URL);
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    if (!id) fail(where, 'no built App in the roster to deep-link to');
+    else {
+      await page.goto(INDEX_URL + '?desk=3d#app=' + id);
+      if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+      else {
+        try {
+          const s = await page.evaluate((i) => ({ phase: NOEL.desk3d._debug.opening(), open: NOEL.isRunning(i) }), id);
+          if (s.phase !== 'done') fail(where, `the opening is "${s.phase}" right after a deep-link boot; expected "done"`);
+          if (!s.open) fail(where, `#app=${id} did not open the App`);
+        } catch (err) {
+          fail(where, `${String(err && err.message).split('\n')[0]}`);
+        }
+      }
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+
+  /* Reduced motion: the opening is one plain fade, done within 0.6 s of boot, and the lamp is never below its base. */
+  {
+    const where = 'Opening reduced motion';
+    const context = await browser.newContext({ viewport: vp, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    // Watches the lamp every frame from the moment the lights exist: the lowest it went, against its base.
+    await page.addInitScript(() => {
+      window.__lampLow = null;
+      const watch = () => {
+        const L = window.NOEL && NOEL.desk3d && NOEL.desk3d.lights;
+        if (L) {
+          const r = L.lamp.intensity / L.base.lamp;
+          if (window.__lampLow === null || r < window.__lampLow) window.__lampLow = r;
+        }
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    });
+    await page.goto(INDEX_URL + '?desk=3d');
+    if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+    else {
+      try {
+        const done = await page.waitForFunction(() => NOEL.desk3d._debug.opening() === 'done', null, { timeout: 600 }).then(() => true, () => false);
+        const s = await page.evaluate(openingState);
+        if (!done) fail(where, `under reduced motion the opening was not done within 0.6 s (${JSON.stringify(s)})`);
+        else if (s.veil !== 0) fail(where, `under reduced motion the veil is still showing (opacity ${s.veil}) after the opening`);
+        const low = await page.evaluate(() => window.__lampLow);
+        if (low === null || low < 1 - 1e-6) fail(where, `under reduced motion the lamp went down to ${low === null ? 'nothing (never seen)' : `${Math.round(low * 100)}%`} of its base; it should never dim`);
+      } catch (err) {
+        fail(where, `${String(err && err.message).split('\n')[0]}`);
+      }
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
 
   /*
    * Hover (step 4.1): the test Toy lifts 5-8 mm and its label inks while hovered, and lets go when the mouse leaves.

@@ -91,6 +91,11 @@ kbd {
 /* The 3D desk (?desk=3d): the scene sits over the Sky, which shows through the opening in its back wall. */
 .desk3d__scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: manipulation; /* a tap is a click, with no double-tap zoom */ }
 
+/* The opening's veil (core/desk3d/opening.js): the dark room before the lamp clicks on, lifted with a mask spilling out from
+   the lamp. It never takes the pointer, so a click skips the opening and still reaches the scene. */
+.desk3d__veil { position: absolute; inset: 0; z-index: 2; background: var(--desk); pointer-events: none; }
+.desk3d__veil.is-plain { opacity: 0; transition: opacity 400ms linear; } /* reduced motion: one plain fade */
+
 /* The drafting grid belongs to the classic desk's open sky, not to the view through the opening. */
 .desk--3d::before { display: none; }
 

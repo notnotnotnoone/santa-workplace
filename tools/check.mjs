@@ -309,6 +309,11 @@ const booted = (page) => page
   .waitForFunction(() => document.documentElement.classList.contains('is-booted'), null, { timeout: 15000 })
   .then(() => true, () => false);
 
+/* The 3D desk's opening (the lamp clicking on) is over, so screenshots and clicks see the settled desk. Polls: headless frames are slow. */
+const openingDone = (page) => page
+  .waitForFunction(() => NOEL.desk3d._debug.opening() === 'done', null, { timeout: 120000 })
+  .then(() => true, () => false);
+
 for (const { desk, vp, vi } of RUNS) {
   const where = `${desk.name} desk @ ${vp.name}`;
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
@@ -335,6 +340,7 @@ for (const { desk, vp, vi } of RUNS) {
   if (!vendor.font) fail(`vendor @ ${where}`, 'NOEL_FONTS.caveat is not a woff2 data URL');
 
   if (desk.name === '3d') {
+    if (!(await openingDone(page))) fail(where, 'the opening never finished');
     const d3 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const has = !!(NOEL.desk3d && NOEL.desk3d._debug);
@@ -1139,6 +1145,7 @@ if (!ONLY) {
   else {
     try {
       await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      if (!(await openingDone(page))) fail(where, 'the opening never finished');
       const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
       // Motion is timed by frames, and the headless browser draws slowly (the live Outside makes frames take seconds on CI): poll, with a long limit, rather than sleeping.
       const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
@@ -1238,6 +1245,7 @@ if (!ONLY) {
     try {
       const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
       await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-gadget'), null, { timeout: 15000 });
+      if (!(await openingDone(page))) fail(where, 'the opening never finished');
       const open = async (id, lift) => {
         const p = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
         await page.mouse.click(p.x, p.y - lift); // the click lands on the Object, a little above where it stands
@@ -1289,6 +1297,7 @@ if (!ONLY) {
     try {
       const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
       await page.waitForFunction(() => NOEL.desk3d.keyboard && NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      if (!(await openingDone(page))) fail(where, 'the opening never finished');
       const kb = () => page.evaluate(() => ({ focused: NOEL.desk3d.keyboard.focused(), ring: NOEL.desk3d.keyboard.ringVisible(), inked: NOEL.desk3d.keyboard.labelInked() }));
       const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
 
