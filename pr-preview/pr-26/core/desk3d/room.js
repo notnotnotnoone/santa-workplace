@@ -2,7 +2,8 @@
  * core/desk3d/room.js: the room around the Seat: desk, back wall with a framed window, windowsill,
  * side walls, floor and lighting. Daniel-owned.
  * Tuned at checkpoint a. Units are metres; +z points from the back wall toward the Seat.
- * Everything outside the window is opaque, so the Sky (aurora canvas behind the scene) shows only there.
+ * Everything outside the window is opaque, so the Outside (the observatory's world on a canvas behind the scene, or
+ * the old aurora canvas until it loads) shows only there.
  * The desk is wide: its ends sit off-screen at rest and come into view as the head turns (Decorations go there later).
  */
 (function () {
@@ -11,14 +12,15 @@
   var ROOM = {
     desk: { size: [2.4, 0.06, 1.2], top: 0.75, front: 0.6, leg: 0.05, legInset: 0.06 }, // ends off-screen at rest
     wall: { z: -1.1, x: [-2.4, 2.4], y: [0, 3] },
-    window: { x: [-0.62, 0.62], y: [0.90, 1.38] }, // the opening; the frame sits around it
+    // The opening; the frame sits around it. About 3x the original area (Daniel: "a lot bigger"). The top stays
+    // just under the screen's top edge at the back wall (about 1.59 m from the Seat), so it grows wide, not tall.
+    window: { x: [-1.3, 1.3], y: [0.84, 1.56] },
     frame: { width: 0.06, depth: 0.08, mullions: 2, mullionWidth: 0.03 },
-    sill: { size: [1.5, 0.04, 0.18] },              // the ledge along the bottom of the window
+    sill: { size: [2.8, 0.04, 0.18] },              // the ledge along the bottom of the window
     behindSeat: 1.6, // side walls and floor run from the back wall to here, past the Seat
     hemisphere: 1.6,
     lamp: { at: [-0.45, 1.25, 0.2], intensity: 0.9, decay: 1 }, // the future lamp position, front-left on the desk
-    fill: { at: [0.9, 1.7, 0.3], intensity: 1.1, decay: 1 },    // a soft cool fill on the right, balancing the lamp
-    stamp: { span: 1.25, behind: 0.15 } // temporary: removed when the Sky is overhauled (span > 1: the wall crops its ends)
+    fill: { at: [0.9, 1.7, 0.3], intensity: 1.1, decay: 1 }     // a soft cool fill on the right, balancing the lamp
   };
 
   function material(name) {
@@ -81,44 +83,6 @@
     });
   }
 
-  /*
-   * temporary: removed when the Sky is overhauled.
-   * A massive "PLACEHOLDER" in the sky just outside the window: one canvas texture, drawn once, on an unlit
-   * plane behind the wall, so the wall and frame crop it and it turns with the head like the Sky does.
-   */
-  function skyStamp() {
-    var P = NOEL.desk3d.PLACEHOLDER;
-    var o = ROOM.window;
-    var canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 192;
-    var g = canvas.getContext('2d');
-    var family = getComputedStyle(document.documentElement).getPropertyValue('--font-body').trim() || 'sans-serif';
-    var text = 'PLACEHOLDER';
-    var edge = 6;
-    g.font = 'bold 100px ' + family;
-    var size = 100 * (canvas.width - 2 * edge) / g.measureText(text).width; // fit the word to the width
-    g.font = 'bold ' + size.toFixed(1) + 'px ' + family;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    g.lineWidth = edge;
-    g.strokeStyle = P.stampEdge;
-    g.strokeText(text, canvas.width / 2, canvas.height / 2);
-    g.fillStyle = P.stampFill;
-    g.fillText(text, canvas.width / 2, canvas.height / 2);
-
-    var texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    var width = (o.x[1] - o.x[0]) * ROOM.stamp.span;
-    var plane = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, width * canvas.height / canvas.width),
-      new THREE.MeshBasicMaterial({ map: texture, transparent: true })
-    );
-    plane.position.set((o.x[0] + o.x[1]) / 2, (o.y[0] + o.y[1]) / 2, ROOM.wall.z - ROOM.stamp.behind);
-    return plane;
-  }
-
   function buildRoom(scene) {
     var w = ROOM.wall;
     var depth = ROOM.behindSeat - w.z;
@@ -129,7 +93,6 @@
     desk(scene);
     scene.add(backWall());
     windowFrame(scene);
-    scene.add(skyStamp()); // temporary: removed when the Sky is overhauled
 
     // The sill sits on the wall's room side, its top flush with the bottom of the opening.
     var s = ROOM.sill.size;
