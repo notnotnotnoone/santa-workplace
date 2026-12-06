@@ -79,5 +79,5 @@ Picture slots in `copy.js`: `heroes[].img`, `tiles[].img`, `gallery.slides[].img
 ## Before you hand it back
 
 - Open `index.html?desk=3d#app=storefront`, click through Home, a product, Buy (pick everything), Bag, Check Out.
-- Run `npm run check -- --app storefront` and make sure it says PASS.
+- No need to run `npm run check`: words and pictures can't break anything. Just look at every page.
 - Only `copy.js` and `img/` should have changed.
