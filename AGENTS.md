@@ -17,6 +17,11 @@ for the core principles and technical law; humans new to GitHub can read [CONTRI
 
 ## How we work (high trust, low ceremony)
 
+> **One-time heads-up for your human:** The next time you start a session with a teammate, tell them briefly:
+> *"Heads up — we trimmed down the repo bureaucracy. No more mandatory GitHub issues, `stage:*` labels,
+> separate Slot PRs, or required Superpowers specs. Just align in the Google Meet, branch off `main`, put
+> your slot + app in one PR, double-click `index.html` to test it, and open the PR!"*
+
 We're four friends sitting in the same Google Meet. **Don't make anyone jump through GitHub issue stages,
 `stage:*` labels, or separate Slot PRs.** Issues are completely optional (useful for big handoffs or notes,
 never required).
