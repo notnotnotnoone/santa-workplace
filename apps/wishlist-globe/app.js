@@ -335,15 +335,6 @@
     return Math.abs(lat).toFixed(1) + '\u00B0' + ns + ', ' + Math.abs(lon).toFixed(1) + '\u00B0' + ew;
   }
 
-  function ensureCaveatFont() {
-    if (typeof NOEL_FONTS !== 'object' || !NOEL_FONTS || !NOEL_FONTS.caveat) return;
-    if (document.fonts && document.fonts.check('500 20px Caveat')) return;
-    try {
-      var face = new FontFace('Caveat', 'url(' + NOEL_FONTS.caveat + ') format("woff2")', { weight: '500' });
-      face.load().then(function (loaded) { document.fonts.add(loaded); }).catch(function () {});
-    } catch (_) {}
-  }
-
   function createGlowTexture(colorHex) {
     var c = document.createElement('canvas');
     c.width = 64;
@@ -407,25 +398,428 @@
     return tex;
   }
 
+  /* Procedural realistic slate-gray Earth maps (albedo, bump relief, ocean/land roughness) */
+  function createEarthTextures(colOcean, colOceanDeep, colLand, colBorder) {
+    var w = 2048;
+    var h = 1024;
+    var albedoC = document.createElement('canvas');
+    albedoC.width = w;
+    albedoC.height = h;
+    var ag = albedoC.getContext('2d');
+
+    var bumpW = 1024;
+    var bumpH = 512;
+    var bumpC = document.createElement('canvas');
+    bumpC.width = bumpW;
+    bumpC.height = bumpH;
+    var bg = bumpC.getContext('2d');
+
+    var roughC = document.createElement('canvas');
+    roughC.width = bumpW;
+    roughC.height = bumpH;
+    var rg = roughC.getContext('2d');
+
+    var s = 9187;
+    function rnd() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+
+    function tracePoly(ctx2d, poly, cw, ch) {
+      ctx2d.beginPath();
+      for (var i = 0; i < poly.length; i++) {
+        var px = ((poly[i][0] + 180) / 360) * cw;
+        var py = ((90 - poly[i][1]) / 180) * ch;
+        if (i === 0) ctx2d.moveTo(px, py);
+        else ctx2d.lineTo(px, py);
+      }
+      ctx2d.closePath();
+    }
+
+    function traceAllLand(ctx2d, cw, ch) {
+      ctx2d.beginPath();
+      for (var p = 0; p < LAND_POLYGONS.length; p++) {
+        var poly = LAND_POLYGONS[p];
+        for (var i = 0; i < poly.length; i++) {
+          var px = ((poly[i][0] + 180) / 360) * cw;
+          var py = ((90 - poly[i][1]) / 180) * ch;
+          if (i === 0) ctx2d.moveTo(px, py);
+          else ctx2d.lineTo(px, py);
+        }
+        ctx2d.closePath();
+      }
+    }
+
+    /* 1. Deep obsidian ocean base with subtle bathymetric depth */
+    var oceanGrad = ag.createLinearGradient(0, 0, 0, h);
+    oceanGrad.addColorStop(0, colOceanDeep);
+    oceanGrad.addColorStop(0.25, colOcean);
+    oceanGrad.addColorStop(0.5, colOceanDeep);
+    oceanGrad.addColorStop(0.75, colOcean);
+    oceanGrad.addColorStop(1, colOceanDeep);
+    ag.fillStyle = oceanGrad;
+    ag.fillRect(0, 0, w, h);
+
+    /* 2. Dark elevated continent silhouettes so the Fibonacci dot matrix pops cleanly */
+    ag.save();
+    traceAllLand(ag, w, h);
+    ag.fillStyle = colBorder;
+    ag.fill();
+    ag.clip();
+
+    /* Subtle polar ice-cap tint */
+    var polarTop = ag.createLinearGradient(0, 0, 0, h * 0.14);
+    polarTop.addColorStop(0, 'rgba(205, 210, 218, 0.15)');
+    polarTop.addColorStop(1, 'rgba(205, 210, 218, 0)');
+    ag.fillStyle = polarTop;
+    ag.fillRect(0, 0, w, h * 0.14);
+
+    var polarBot = ag.createLinearGradient(0, h * 0.86, 0, h);
+    polarBot.addColorStop(0, 'rgba(205, 210, 218, 0)');
+    polarBot.addColorStop(1, 'rgba(205, 210, 218, 0.17)');
+    ag.fillStyle = polarBot;
+    ag.fillRect(0, h * 0.86, w, h * 0.14);
+
+    /* Subtle country borders */
+    ag.strokeStyle = colLand;
+    ag.globalAlpha = 0.14;
+    ag.lineWidth = 1.2;
+    ag.lineJoin = 'round';
+    COUNTRY_BORDERS.forEach(function (linePts) {
+      ag.beginPath();
+      for (var j = 0; j < linePts.length; j++) {
+        var bx = ((linePts[j][0] + 180) / 360) * w;
+        var by = ((90 - linePts[j][1]) / 180) * h;
+        if (j === 0) ag.moveTo(bx, by);
+        else ag.lineTo(bx, by);
+      }
+      ag.stroke();
+    });
+    ag.restore();
+
+    /* Crisp soft coastline hairline */
+    ag.save();
+    ag.strokeStyle = 'rgba(180, 186, 196, 0.22)';
+    ag.lineWidth = 1.5;
+    ag.lineJoin = 'round';
+    for (var c = 0; c < LAND_POLYGONS.length; c++) {
+      tracePoly(ag, LAND_POLYGONS[c], w, h);
+      ag.stroke();
+    }
+    ag.restore();
+
+    /* 3. Bump relief map (ocean low, land raised + subtle highland relief) */
+    bg.fillStyle = '#181818';
+    bg.fillRect(0, 0, bumpW, bumpH);
+    bg.save();
+    traceAllLand(bg, bumpW, bumpH);
+    bg.fillStyle = '#787878';
+    bg.fill();
+    bg.clip();
+    for (var b = 0; b < 220; b++) {
+      var bx2 = rnd() * bumpW;
+      var by2 = rnd() * bumpH;
+      var br2 = 6 + rnd() * 34;
+      var bgr = bg.createRadialGradient(bx2, by2, 1, bx2, by2, br2);
+      bgr.addColorStop(0, rnd() > 0.35 ? 'rgba(235,235,235,0.28)' : 'rgba(60,60,60,0.22)');
+      bgr.addColorStop(1, 'rgba(120,120,120,0)');
+      bg.fillStyle = bgr;
+      bg.beginPath();
+      bg.ellipse(bx2, by2, br2, br2 * (0.4 + rnd() * 0.55), rnd() * Math.PI, 0, Math.PI * 2);
+      bg.fill();
+    }
+    bg.restore();
+
+    /* 4. Roughness map (oceans catch soft light sheen ~0.46; land is tactile matte ~0.88) */
+    rg.fillStyle = '#767676';
+    rg.fillRect(0, 0, bumpW, bumpH);
+    traceAllLand(rg, bumpW, bumpH);
+    rg.fillStyle = '#e0e0e0';
+    rg.fill();
+
+    var mapTex = new THREE.CanvasTexture(albedoC);
+    mapTex.anisotropy = 4;
+    mapTex.needsUpdate = true;
+
+    var bumpTex = new THREE.CanvasTexture(bumpC);
+    bumpTex.needsUpdate = true;
+
+    var roughTex = new THREE.CanvasTexture(roughC);
+    roughTex.needsUpdate = true;
+
+    return { map: mapTex, bumpMap: bumpTex, roughnessMap: roughTex };
+  }
+
+  /* Procedural realistic gray & black architectural building facade textures (concrete, steel & lit glass) */
+  function createBuildingTextures(variant) {
+    var w = 256;
+    var h = 512;
+    var diffC = document.createElement('canvas');
+    diffC.width = w;
+    diffC.height = h;
+    var dg = diffC.getContext('2d');
+
+    var bumpC = document.createElement('canvas');
+    bumpC.width = w;
+    bumpC.height = h;
+    var bg = bumpC.getContext('2d');
+
+    var roughC = document.createElement('canvas');
+    roughC.width = w;
+    roughC.height = h;
+    var rg = roughC.getContext('2d');
+
+    var emisC = document.createElement('canvas');
+    emisC.width = w;
+    emisC.height = h;
+    var eg = emisC.getContext('2d');
+
+    var seed = variant === 0 ? 4129 : (variant === 1 ? 8731 : 2917);
+    function rnd() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+
+    /* Base structural concrete / dark anodized steel */
+    var baseShade = variant === 0 ? '#1b1d22' : (variant === 1 ? '#2b2f37' : '#14161a');
+    var mullionShade = variant === 0 ? '#363b45' : (variant === 1 ? '#454b56' : '#282c33');
+    dg.fillStyle = baseShade;
+    dg.fillRect(0, 0, w, h);
+
+    bg.fillStyle = '#a8a8a8';
+    bg.fillRect(0, 0, w, h);
+
+    rg.fillStyle = variant === 1 ? '#c8c8c8' : '#8a8a8a';
+    rg.fillRect(0, 0, w, h);
+
+    eg.fillStyle = '#000000';
+    eg.fillRect(0, 0, w, h);
+
+    /* Subtle concrete/metal surface grain */
+    for (var n = 0; n < 700; n++) {
+      var gx = rnd() * w;
+      var gy = rnd() * h;
+      var gw = 1 + rnd() * 5;
+      var gh = 1 + rnd() * 3;
+      dg.fillStyle = rnd() > 0.5 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.08)';
+      dg.fillRect(gx, gy, gw, gh);
+    }
+
+    /* Floor slabs & window grid */
+    var floors = variant === 2 ? 18 : 14;
+    var cols = variant === 0 ? 8 : 6;
+    var floorH = h / floors;
+    var colW = w / cols;
+
+    for (var f = 0; f < floors; f++) {
+      var fy = f * floorH;
+      /* Horizontal structural spandrel / slab */
+      dg.fillStyle = mullionShade;
+      dg.fillRect(0, fy, w, Math.max(3, floorH * 0.24));
+      bg.fillStyle = '#dcdcdc';
+      bg.fillRect(0, fy, w, Math.max(3, floorH * 0.24));
+
+      var isMechFloor = (f === 0 || f === floors - 1);
+      for (var c = 0; c < cols; c++) {
+        var cx = c * colW;
+        /* Vertical steel mullion */
+        dg.fillStyle = mullionShade;
+        dg.fillRect(cx, fy, Math.max(2, colW * 0.16), floorH);
+        bg.fillStyle = '#d4d4d4';
+        bg.fillRect(cx, fy, Math.max(2, colW * 0.16), floorH);
+
+        if (isMechFloor) continue;
+
+        /* Recessed glass pane */
+        var wx = cx + Math.max(2, colW * 0.18);
+        var wy = fy + Math.max(3, floorH * 0.28);
+        var ww = colW * 0.68;
+        var wh = floorH * 0.62;
+
+        var litRoll = rnd();
+        var isLit = litRoll > 0.68;
+        dg.fillStyle = isLit ? '#68707d' : (litRoll > 0.32 ? '#0e1014' : '#161920');
+        dg.fillRect(wx, wy, ww, wh);
+
+        /* Glass is glossy (dark in roughness map), recessed (dark in bump) */
+        bg.fillStyle = '#383838';
+        bg.fillRect(wx, wy, ww, wh);
+        rg.fillStyle = '#2a2a2a';
+        rg.fillRect(wx, wy, ww, wh);
+
+        if (isLit) {
+          var tone = rnd() > 0.45 ? 'rgba(215, 222, 232, 0.52)' : 'rgba(228, 220, 204, 0.45)';
+          eg.fillStyle = tone;
+          eg.fillRect(wx + 1, wy + 1, Math.max(1, ww - 2), Math.max(1, wh - 2));
+        }
+      }
+    }
+
+    var mapTex = new THREE.CanvasTexture(diffC);
+    mapTex.anisotropy = 4;
+    mapTex.wrapS = THREE.RepeatWrapping;
+    mapTex.wrapT = THREE.RepeatWrapping;
+    mapTex.needsUpdate = true;
+
+    var bumpTex = new THREE.CanvasTexture(bumpC);
+    bumpTex.wrapS = THREE.RepeatWrapping;
+    bumpTex.wrapT = THREE.RepeatWrapping;
+    bumpTex.needsUpdate = true;
+
+    var roughTex = new THREE.CanvasTexture(roughC);
+    roughTex.wrapS = THREE.RepeatWrapping;
+    roughTex.wrapT = THREE.RepeatWrapping;
+    roughTex.needsUpdate = true;
+
+    var emisTex = new THREE.CanvasTexture(emisC);
+    emisTex.wrapS = THREE.RepeatWrapping;
+    emisTex.wrapT = THREE.RepeatWrapping;
+    emisTex.needsUpdate = true;
+
+    return { map: mapTex, bumpMap: bumpTex, roughnessMap: roughTex, emissiveMap: emisTex };
+  }
+
+  /* Procedural sheer drifting cloud bands (offline canvas, zero network) */
+  function createCloudTexture() {
+    var w = 1024;
+    var h = 512;
+    var c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    var g = c.getContext('2d');
+    g.clearRect(0, 0, w, h);
+
+    var s = 6311;
+    function rnd() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+
+    /* Soft atmospheric wind streaks & wispy cloud clusters */
+    for (var i = 0; i < 110; i++) {
+      var cx = rnd() * w;
+      var cy = 36 + rnd() * (h - 72);
+      var rx = 24 + rnd() * 96;
+      var ry = 6 + rnd() * 22;
+      var rot = (rnd() - 0.5) * 0.35;
+      var alpha = 0.08 + rnd() * 0.16;
+
+      /* Draw wrapped across seam so clouds tile seamlessly around the globe */
+      for (var wrap = -1; wrap <= 1; wrap++) {
+        var wx = cx + wrap * w;
+        if (wx + rx < 0 || wx - rx > w) continue;
+        g.save();
+        g.translate(wx, cy);
+        g.rotate(rot);
+        var grad = g.createRadialGradient(0, 0, 2, 0, 0, rx);
+        grad.addColorStop(0, 'rgba(235, 240, 248, ' + alpha + ')');
+        grad.addColorStop(0.55, 'rgba(220, 226, 236, ' + (alpha * 0.45) + ')');
+        grad.addColorStop(1, 'rgba(220, 226, 236, 0)');
+        g.fillStyle = grad;
+        g.scale(1, ry / rx);
+        g.beginPath();
+        g.arc(0, 0, rx, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    }
+
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  /* Crisp 4-point North Star flare texture (offline canvas) */
+  function createStarFlareTexture(colorHex) {
+    var c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    var g = c.getContext('2d');
+    var cx = 64, cy = 64;
+
+    var halo = g.createRadialGradient(cx, cy, 0, cx, cy, 56);
+    halo.addColorStop(0, '#ffffff');
+    halo.addColorStop(0.2, colorHex);
+    halo.addColorStop(0.5, 'rgba(25,166,245,0.22)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, 128, 128);
+
+    g.save();
+    g.translate(cx, cy);
+    for (var i = 0; i < 2; i++) {
+      var spike = g.createLinearGradient(-56, 0, 56, 0);
+      spike.addColorStop(0, 'rgba(255,255,255,0)');
+      spike.addColorStop(0.44, 'rgba(255,255,255,0.55)');
+      spike.addColorStop(0.5, '#ffffff');
+      spike.addColorStop(0.56, 'rgba(255,255,255,0.55)');
+      spike.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = spike;
+      g.beginPath();
+      g.ellipse(0, 0, 56, 2.4, 0, 0, Math.PI * 2);
+      g.fill();
+      g.rotate(Math.PI / 2);
+    }
+    g.restore();
+
+    var tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   NOEL.registerApp({
     id: 'wishlist-globe',
     mount: function (root, ctx) {
-      ensureCaveatFont();
+      var heroWord = 'Wishlist';
+      var heroLettersHtml = heroWord.split('').map(function (ch, idx, arr) {
+        var pos = idx === 0 ? 'first' : (idx === arr.length - 1 ? 'last' : 'mid');
+        var delay = (idx * 0.032).toFixed(3);
+        return '<span class="wg-ch" data-pos="' + pos + '">' +
+          '<span class="wg-ch-in" style="animation-delay:' + delay + 's">' + ch + '</span>' +
+        '</span>';
+      }).join('');
+
+      root.classList.add('is-cover');
 
       root.innerHTML =
+        '<div class="wg-vignette" aria-hidden="true"></div>' +
+        '<div class="wg-globe-glow" aria-hidden="true"></div>' +
         '<div class="wg-stage">' +
           '<canvas class="wg-canvas"></canvas>' +
         '</div>' +
+        '<div class="wg-cover">' +
+          '<div class="wg-word-wrap">' +
+            '<span class="wg-word-sub">North Pole Globe</span>' +
+            '<h1 class="wg-word-title" aria-label="Wishlist Globe">' + heroLettersHtml + '</h1>' +
+          '</div>' +
+          '<div class="wg-colophon">' +
+            '<svg class="wg-mark" viewBox="0 0 40 40" aria-hidden="true">' +
+              '<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+                '<path d="M20 4v32M4 20h32M9 9l22 22M31 9L9 31"/>' +
+              '</g>' +
+              '<circle cx="20" cy="20" r="3.2" fill="var(--wg-accent)"/>' +
+            '</svg>' +
+            '<span class="wg-year">2026</span>' +
+            '<span class="wg-credit">North Pole<br/>Cartography</span>' +
+          '</div>' +
+          '<div class="wg-enter-wrap">' +
+            '<button type="button" class="wg-enter-btn">' +
+              '<span>Explore globe</span>' +
+              '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h9M9 4.5L12.5 8 9 11.5"/></svg>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="wg-hud">' +
           '<div class="wg-brand">' +
-            '<h1 class="wg-title">Wishlist Globe</h1>' +
+            '<span class="wg-title">Wishlist Globe</span>' +
             '<span class="wg-counter">' +
               '<span class="wg-counter-dot"></span>' +
-              '<span class="wg-counter-text">0 granted</span>' +
+              '<span class="wg-counter-text">0 wishes granted</span>' +
             '</span>' +
           '</div>' +
           '<div class="wg-weather-pill">North Pole sky: clear</div>' +
         '</div>' +
+        '<nav class="wg-nav" aria-label="Globe views">' +
+          '<button type="button" class="wg-nav-btn" data-view="0" aria-current="step"><span class="wg-nav-lab">01 Cover</span><span class="wg-nav-tick"></span></button>' +
+          '<button type="button" class="wg-nav-btn" data-view="1"><span class="wg-nav-lab">02 Globe</span><span class="wg-nav-tick"></span></button>' +
+          '<button type="button" class="wg-nav-btn" data-view="2"><span class="wg-nav-lab">03 North Pole</span><span class="wg-nav-tick"></span></button>' +
+          '<button type="button" class="wg-nav-btn" data-view="3"><span class="wg-nav-lab">04 Wishes</span><span class="wg-nav-tick"></span></button>' +
+        '</nav>' +
         '<div class="wg-tooltip" aria-hidden="true"></div>' +
         '<aside class="wg-card" aria-live="polite">' +
           '<div class="wg-card-top">' +
@@ -433,9 +827,15 @@
               '<div class="wg-card-place"></div>' +
               '<div class="wg-card-coords"></div>' +
             '</div>' +
-            '<button type="button" class="wg-card-close" aria-label="Close wishlist">' +
-              '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>' +
-            '</button>' +
+            '<div class="wg-card-top-right">' +
+              '<svg class="wg-seal" viewBox="0 0 40 40" aria-hidden="true">' +
+                '<circle class="wg-seal-path" cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="1.3" pathLength="1"/>' +
+                '<path class="wg-seal-path" d="M4 20h32M20 4v32" fill="none" stroke="currentColor" stroke-width="1.1" pathLength="1"/>' +
+              '</svg>' +
+              '<button type="button" class="wg-card-close" aria-label="Close wishlist">' +
+                '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>' +
+              '</button>' +
+            '</div>' +
           '</div>' +
           '<div class="wg-card-child">' +
             '<h2 class="wg-card-name"></h2>' +
@@ -463,12 +863,21 @@
           '<button type="button" class="wg-btn wg-btn--icon wg-zoom-out" aria-label="Zoom out">' +
             '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3.5 8h9"/></svg>' +
           '</button>' +
-        '</div>';
+        '</div>' +
+        '<svg class="wg-grain" aria-hidden="true">' +
+          '<filter id="wg-grain-f">' +
+            '<feTurbulence type="fractalNoise" baseFrequency="0.88" numOctaves="2" stitchTiles="stitch"/>' +
+            '<feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0"/>' +
+          '</filter>' +
+          '<rect width="100%" height="100%" filter="url(#wg-grain-f)"/>' +
+        '</svg>';
 
       var stageEl = root.querySelector('.wg-stage');
       var canvasEl = root.querySelector('.wg-canvas');
       var counterTextEl = root.querySelector('.wg-counter-text');
       var weatherPillEl = root.querySelector('.wg-weather-pill');
+      var enterBtn = root.querySelector('.wg-enter-btn');
+      var navBtns = Array.prototype.slice.call(root.querySelectorAll('.wg-nav-btn'));
       var tooltipEl = root.querySelector('.wg-tooltip');
       var cardEl = root.querySelector('.wg-card');
       var cardPlaceEl = root.querySelector('.wg-card-place');
@@ -485,18 +894,20 @@
       var zoomOutBtn = root.querySelector('.wg-zoom-out');
 
       /* Read palette colours from CSS custom properties on .app-wishlist-globe */
-      var colGlobeBase = ctx.token('--wg-globe-base') || '#091122';
-      var colGlobeRim = ctx.token('--wg-globe-rim') || '#1d3566';
-      var colDotLand = ctx.token('--wg-dot-land') || '#c2d4ec';
-      var colBorderLine = ctx.token('--wg-border-line') || '#4f6c96';
-      var colAmber = ctx.token('--wg-amber') || '#f5a623';
-      var colGold = ctx.token('--wg-gold') || '#ffd97d';
-      var colGoldStrong = ctx.token('--wg-gold-strong') || '#f6b94c';
+      var colGlobeBase = ctx.token('--wg-globe-base') || '#0c121e';
+      var colGlobeDeep = ctx.token('--wg-globe-deep') || '#060910';
+      var colGlobeRim = ctx.token('--wg-globe-rim') || '#7dd3fc';
+      var colAuroraA = ctx.token('--wg-aurora-a') || '#9aa3b2';
+      var colAuroraB = ctx.token('--wg-aurora-b') || '#19a6f5';
+      var colDotLand = ctx.token('--wg-dot-land') || '#b9cce0';
+      var colBorderLine = ctx.token('--wg-border-line') || '#1d2a3d';
+      var colWireGray = ctx.token('--wg-wire-gray') || '#5e7491';
+      var colBuildingFill = ctx.token('--wg-building-fill') || '#131c2b';
+      var colBuildingCrown = ctx.token('--wg-building-crown') || '#7dd3fc';
+      var colAccent = ctx.token('--wg-accent') || '#19a6f5';
       var colPoleCore = ctx.token('--wg-pole-core') || '#ffffff';
-      var colStarWarm = ctx.token('--wg-star-warm') || '#ffe399';
-      var colSleighRed = ctx.token('--wg-sleigh-red') || '#c92a35';
-      var colRudolphRed = ctx.token('--wg-rudolph-red') || '#ff2438';
-      var colReindeer = ctx.token('--wg-reindeer') || '#9b734e';
+      var colStarWarm = ctx.token('--wg-star-warm') || '#d4d8e0';
+      var colStarCool = ctx.token('--wg-star-cool') || '#7e8694';
 
       /* Persistence: start with ZERO pre-granted arcs (arcs only appear when user grants a wish!) */
       var savedGranted = ctx.store.get('granted_v2', []);
@@ -571,99 +982,455 @@
       var scene = new THREE.Scene();
       var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 140);
 
-      /* Lighting for realistic Moon & Santa's sleigh */
-      var sunLight = new THREE.DirectionalLight(0xfff6e5, 1.35);
-      sunLight.position.set(14, 7, 10);
+      /* Soft studio white directional key light + cool silver rim + subtle mouse light */
+      var sunLight = new THREE.DirectionalLight(0xf6f7fa, 2.05);
+      sunLight.position.set(-9, 7, 9);
       scene.add(sunLight);
-      scene.add(new THREE.AmbientLight(0x3a4866, 0.55));
+      var rimLight = new THREE.DirectionalLight(0xa3aab6, 0.95);
+      rimLight.position.set(8, -3, -9);
+      scene.add(rimLight);
+      var mouseLight = new THREE.PointLight(0xdce2ec, 1.35, 16);
+      mouseLight.position.set(-2.5, 2.2, 4.5);
+      scene.add(mouseLight);
+      scene.add(new THREE.HemisphereLight(0x88909c, 0x08090c, 0.85));
 
-      /* Spherical orbiting camera so rotating around Earth reveals the 3D Moon & surrounding warm stars */
-      var camYaw = 1.68;       /* Starts looking at the Americas / Atlantic / Europe */
-      var camPitch = 0.34;
-      var camRadius = 6.0;
-      var targetRadius = 6.0;
+      /* Spherical orbiting camera with opening 3D entrance glide + subtle pointer parallax */
+      var isCover = true;
+      var activeView = 0;
+      var camYaw = 1.32;
+      var camPitch = 0.22;
+      var camRadius = ctx.env.reducedMotion ? 5.95 : 7.15;
+      var targetRadius = 5.95;
+      var targetYaw = ctx.env.reducedMotion ? null : 1.12;
+      var targetPitch = ctx.env.reducedMotion ? null : 0.30;
       var velYaw = 0;
       var velPitch = 0;
-      var targetYaw = null;
-      var targetPitch = null;
+      var ptrX = 0;
+      var ptrY = 0;
+      var ptrTX = 0;
+      var ptrTY = 0;
       var isDragging = false;
       var lastInteractionAt = -10;
       var autoRotateEnabled = !ctx.env.reducedMotion;
       var selectedCity = null;
       var hoveredCity = null;
 
+      function syncNav(viewIdx) {
+        activeView = viewIdx;
+        navBtns.forEach(function (btn, idx) {
+          if (idx === viewIdx) btn.setAttribute('aria-current', 'step');
+          else btn.removeAttribute('aria-current');
+        });
+      }
+
+      function exitCover(nextView) {
+        if (!isCover) return;
+        isCover = false;
+        root.classList.remove('is-cover');
+        syncNav(typeof nextView === 'number' ? nextView : 1);
+      }
+
       function updateCameraFromOrbit() {
-        var cp = Math.cos(camPitch);
+        var parallaxYaw = isDragging ? 0 : ptrX * 0.08;
+        var parallaxPitch = isDragging ? 0 : -ptrY * 0.05;
+        var p = Math.max(-1.32, Math.min(1.32, camPitch + parallaxPitch));
+        var y = camYaw + parallaxYaw;
+        var cp = Math.cos(p);
         camera.position.set(
-          camRadius * cp * Math.cos(camYaw),
-          camRadius * Math.sin(camPitch),
-          camRadius * cp * Math.sin(camYaw)
+          camRadius * cp * Math.cos(y),
+          camRadius * Math.sin(p),
+          camRadius * cp * Math.sin(y)
         );
-        camera.lookAt(0, 0, 0);
+        camera.lookAt(0, isCover ? -0.14 : 0, 0);
       }
       updateCameraFromOrbit();
 
       var globeGroup = new THREE.Group();
       scene.add(globeGroup);
 
-      /* Restrained warm-yellow stars scattered in 360-degree black space (not overcrowded) */
+      /* Layered starfield: distant cool stars + warm brighter stars */
       var dotTex = trackTex(createGlowTexture('#ffffff'));
       var warmStarTex = trackTex(createGlowTexture(colStarWarm));
-      var starCount = 240;
-      var starPos = new Float32Array(starCount * 3);
-      var starSeed = 1337;
-      function starRnd() { starSeed = (starSeed * 16807) % 2147483647; return (starSeed - 1) / 2147483646; }
-      for (var s = 0; s < starCount; s++) {
-        var sr = 22 + starRnd() * 32;
-        var st = starRnd() * Math.PI * 2;
-        var sp = Math.acos(2 * starRnd() - 1);
-        starPos[s * 3] = sr * Math.sin(sp) * Math.cos(st);
-        starPos[s * 3 + 1] = sr * Math.cos(sp);
-        starPos[s * 3 + 2] = sr * Math.sin(sp) * Math.sin(st);
-      }
-      var starGeo = trackGeo(new THREE.BufferGeometry());
-      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-      var starMat = trackMat(new THREE.PointsMaterial({
-        color: new THREE.Color(colStarWarm),
-        map: warmStarTex,
-        size: 0.34,
-        transparent: true,
-        opacity: 0.9,
-        depthWrite: false,
-        sizeAttenuation: true
-      }));
-      scene.add(new THREE.Points(starGeo, starMat));
+      var coolStarTex = trackTex(createGlowTexture(colStarCool));
 
-      /* Realistic 3D Moon positioned in space so rotating to the right angle brings it into view */
+      function buildStarLayer(count, minR, maxR, size, opacity, colorHex, tex, seedStart) {
+        var pos = new Float32Array(count * 3);
+        var sd = seedStart;
+        function rnd() { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }
+        for (var i = 0; i < count; i++) {
+          var sr = minR + rnd() * (maxR - minR);
+          var st = rnd() * Math.PI * 2;
+          var sp = Math.acos(2 * rnd() - 1);
+          pos[i * 3] = sr * Math.sin(sp) * Math.cos(st);
+          pos[i * 3 + 1] = sr * Math.cos(sp);
+          pos[i * 3 + 2] = sr * Math.sin(sp) * Math.sin(st);
+        }
+        var geo = trackGeo(new THREE.BufferGeometry());
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        var mat = trackMat(new THREE.PointsMaterial({
+          color: new THREE.Color(colorHex),
+          map: tex,
+          size: size,
+          transparent: true,
+          opacity: opacity,
+          depthWrite: false,
+          sizeAttenuation: true
+        }));
+        var pts = new THREE.Points(geo, mat);
+        scene.add(pts);
+        return { pts: pts, mat: mat };
+      }
+
+      var coolStars = buildStarLayer(320, 24, 58, 0.22, 0.72, colStarCool, coolStarTex, 2027);
+      var warmStars = buildStarLayer(95, 20, 44, 0.42, 0.92, colStarWarm, warmStarTex, 1337);
+
+      /* Realistic 3D Moon framed visibly in the upper-left sky */
       var moonTex = trackTex(createMoonTexture());
-      var moonGeo = trackGeo(new THREE.SphereGeometry(0.68, 40, 40));
+      var moonGeo = trackGeo(new THREE.SphereGeometry(0.56, 40, 40));
       var moonMat = trackMat(new THREE.MeshStandardMaterial({
         map: moonTex,
-        roughness: 0.94,
-        metalness: 0.02
+        roughness: 0.92,
+        metalness: 0.04
       }));
       var moonMesh = new THREE.Mesh(moonGeo, moonMat);
-      moonMesh.position.set(-7.4, 2.3, -6.2);
+      moonMesh.position.set(-5.8, 2.35, -3.4);
       scene.add(moonMesh);
 
       var moonHaloMat = trackMat(new THREE.SpriteMaterial({
-        map: trackTex(createGlowTexture('#e8e2cc')),
+        map: trackTex(createGlowTexture(colGlobeRim)),
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.18,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       }));
       var moonHalo = new THREE.Sprite(moonHaloMat);
       moonHalo.position.copy(moonMesh.position);
-      moonHalo.scale.set(2.3, 2.3, 1);
+      moonHalo.scale.set(2.1, 2.1, 1);
       scene.add(moonHalo);
 
-      /* Solid dark midnight-navy core sphere with subtle realistic spherical shading (darker, not bright blue) */
-      var coreGeo = trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS * 0.994, 72, 72));
-      var coreMat = trackMat(new THREE.ShaderMaterial({
+      /* Pitch-black matte core sphere (matches 21st.dev Wireframe Dotted Globe contrast) */
+      var coreGeo = trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS, 72, 72));
+      var coreMat = trackMat(new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colGlobeDeep)
+      }));
+      globeGroup.add(new THREE.Mesh(coreGeo, coreMat));
+
+      /* Hidden cloud placeholder (kept for animation loop compatibility, zero haze) */
+      var cloudMesh = { rotation: { y: 0 } };
+
+      /* 21st.dev Wireframe Dotted Globe: dense, crisp light-gray halftone dot matrix */
+      var dotPositions = [];
+      var dotNormals = [];
+      var dotSeeds = [];
+      var totalFib = 26000;
+      var goldenAngle = Math.PI * (3 - Math.sqrt(5));
+      for (var fi = 0; fi < totalFib; fi++) {
+        var fy = 1 - (fi / (totalFib - 1)) * 2;
+        var fr = Math.sqrt(Math.max(0, 1 - fy * fy));
+        var ftheta = goldenAngle * fi;
+        var fx = Math.cos(ftheta) * fr;
+        var fz = Math.sin(ftheta) * fr;
+        var flat = Math.asin(Math.max(-1, Math.min(1, fy))) * (180 / Math.PI);
+        var flon = Math.atan2(fz, -fx) * (180 / Math.PI) - 180;
+        if (flon < -180) flon += 360;
+        if (flon > 180) flon -= 360;
+        if (isLand(flon, flat)) {
+          var rad = GLOBE_RADIUS * 1.003;
+          dotPositions.push(fx * rad, fy * rad, fz * rad);
+          dotNormals.push(fx, fy, fz);
+          dotSeeds.push(((fi * 2654435761) >>> 0) / 4294967296);
+        }
+      }
+      var landDotsGeo = trackGeo(new THREE.BufferGeometry());
+      landDotsGeo.setAttribute('position', new THREE.Float32BufferAttribute(dotPositions, 3));
+      landDotsGeo.setAttribute('aNormal', new THREE.Float32BufferAttribute(dotNormals, 3));
+      landDotsGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(dotSeeds, 1));
+
+      var landDotsMat = trackMat(new THREE.ShaderMaterial({
         uniforms: {
-          uBase: { value: new THREE.Color(colGlobeBase) },
-          uRim: { value: new THREE.Color(colGlobeRim) }
+          time: { value: 0 },
+          uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+          uDotColor: { value: new THREE.Color(colDotLand) },
+          uAccentColor: { value: new THREE.Color(colAccent) },
+          uRimColor: { value: new THREE.Color(colGlobeRim) },
+          pointLightPos: { value: new THREE.Vector3(-2.5, 2.2, 4.5) }
+        },
+        vertexShader: [
+          'attribute vec3 aNormal;',
+          'attribute float aSeed;',
+          'uniform float uPixelRatio;',
+          'varying vec3 vViewNormal;',
+          'varying vec3 vWorldPos;',
+          'varying float vSeed;',
+          'void main() {',
+          '  vSeed = aSeed;',
+          '  vViewNormal = normalize(normalMatrix * aNormal);',
+          '  vec4 worldPos = modelMatrix * vec4(position, 1.0);',
+          '  vWorldPos = worldPos.xyz;',
+          '  vec4 mvPos = viewMatrix * worldPos;',
+          '  gl_PointSize = clamp((13.5 * uPixelRatio) / max(1.0, -mvPos.z), 1.8, 4.2);',
+          '  gl_Position = projectionMatrix * mvPos;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform float time;',
+          'uniform vec3 uDotColor;',
+          'uniform vec3 uAccentColor;',
+          'uniform vec3 uRimColor;',
+          'uniform vec3 pointLightPos;',
+          'varying vec3 vViewNormal;',
+          'varying vec3 vWorldPos;',
+          'varying float vSeed;',
+          'void main() {',
+          '  vec2 uv = gl_PointCoord - 0.5;',
+          '  float dist = length(uv);',
+          '  if (dist > 0.5) discard;',
+          '  float circle = smoothstep(0.5, 0.24, dist);',
+          '  float facing = dot(normalize(vViewNormal), vec3(0.0, 0.0, 1.0));',
+          '  if (facing < 0.02) discard;',
+          '  float frontMask = smoothstep(0.02, 0.18, facing);',
+          '  float ptrDist = length(pointLightPos - vWorldPos);',
+          '  float ptrGlow = smoothstep(1.6, 0.2, ptrDist) * 0.22;',
+          '  vec3 col = mix(uDotColor, uRimColor, ptrGlow);',
+          '  float alpha = circle * frontMask * 0.88;',
+          '  gl_FragColor = vec4(col, alpha);',
+          '}'
+        ].join('\n'),
+        transparent: true,
+        depthWrite: false
+      }));
+      var landDotsMesh = new THREE.Points(landDotsGeo, landDotsMat);
+      globeGroup.add(landDotsMesh);
+
+      /* Crisp medium-gray vector continent outlines hugging the sphere */
+      var coastPts = [];
+      var coastR = GLOBE_RADIUS * 1.0025;
+      for (var cp = 0; cp < LAND_POLYGONS.length; cp++) {
+        var cpoly = LAND_POLYGONS[cp];
+        for (var ci = 0; ci < cpoly.length; ci++) {
+          var pA = cpoly[ci];
+          var pB = cpoly[(ci + 1) % cpoly.length];
+          var vA = latLonToVec3(pA[1], pA[0], coastR);
+          var vB = latLonToVec3(pB[1], pB[0], coastR);
+          coastPts.push(vA.x, vA.y, vA.z, vB.x, vB.y, vB.z);
+        }
+      }
+      var coastGeo = trackGeo(new THREE.BufferGeometry());
+      coastGeo.setAttribute('position', new THREE.Float32BufferAttribute(coastPts, 3));
+      var coastMat = trackMat(new THREE.LineBasicMaterial({
+        color: new THREE.Color(colDotLand),
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false
+      }));
+      globeGroup.add(new THREE.LineSegments(coastGeo, coastMat));
+
+      /* Crisp 15-degree geodesic lat/lon wireframe graticule */
+      var gratPts = [];
+      var gratR = GLOBE_RADIUS * 1.0015;
+      for (var latG = -75; latG <= 75; latG += 15) {
+        var phiG = (90 - latG) * (Math.PI / 180);
+        var sinPhi = Math.sin(phiG);
+        var cosPhi = Math.cos(phiG);
+        for (var segG = 0; segG < 72; segG++) {
+          var th1 = (segG / 72) * Math.PI * 2;
+          var th2 = ((segG + 1) / 72) * Math.PI * 2;
+          gratPts.push(
+            -gratR * sinPhi * Math.cos(th1), gratR * cosPhi, gratR * sinPhi * Math.sin(th1),
+            -gratR * sinPhi * Math.cos(th2), gratR * cosPhi, gratR * sinPhi * Math.sin(th2)
+          );
+        }
+      }
+      for (var lonG = 0; lonG < 180; lonG += 15) {
+        var thG = lonG * (Math.PI / 180);
+        for (var segL = 0; segL < 64; segL++) {
+          var ph1 = (segL / 64) * Math.PI * 2;
+          var ph2 = ((segL + 1) / 64) * Math.PI * 2;
+          gratPts.push(
+            -gratR * Math.sin(ph1) * Math.cos(thG), gratR * Math.cos(ph1), gratR * Math.sin(ph1) * Math.sin(thG),
+            -gratR * Math.sin(ph2) * Math.cos(thG), gratR * Math.cos(ph2), gratR * Math.sin(ph2) * Math.sin(thG)
+          );
+        }
+      }
+      var gratGeo = trackGeo(new THREE.BufferGeometry());
+      gratGeo.setAttribute('position', new THREE.Float32BufferAttribute(gratPts, 3));
+      var gratMat = trackMat(new THREE.LineBasicMaterial({
+        color: new THREE.Color(colWireGray),
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false
+      }));
+      globeGroup.add(new THREE.LineSegments(gratGeo, gratMat));
+
+      /* Sleek tilted orbital rings framing the planet */
+      function buildOrbitRing(radius, opacity, tiltX, tiltZ, colorHex) {
+        var ringPts = [];
+        for (var oi = 0; oi <= 128; oi++) {
+          var oa = (oi / 128) * Math.PI * 2;
+          ringPts.push(new THREE.Vector3(Math.cos(oa) * radius, 0, Math.sin(oa) * radius));
+        }
+        var oGeo = trackGeo(new THREE.BufferGeometry().setFromPoints(ringPts));
+        var oMat = trackMat(new THREE.LineBasicMaterial({
+          color: new THREE.Color(colorHex),
+          transparent: true,
+          opacity: opacity,
+          depthWrite: false
+        }));
+        var oLine = new THREE.Line(oGeo, oMat);
+        oLine.rotation.x = tiltX;
+        oLine.rotation.z = tiltZ;
+        globeGroup.add(oLine);
+        return oLine;
+      }
+      var orbitRing1 = buildOrbitRing(GLOBE_RADIUS * 1.24, 0.16, 0.42, -0.24, colGlobeRim);
+      var orbitRing2 = buildOrbitRing(GLOBE_RADIUS * 1.35, 0.09, -0.58, 0.36, colWireGray);
+
+      /* 3D realistic gray & black textured architectural city skylines rising radially out of the globe */
+      var bldgMats = [0, 1, 2].map(function (v) {
+        var bTex = createBuildingTextures(v);
+        trackTex(bTex.map);
+        trackTex(bTex.bumpMap);
+        trackTex(bTex.roughnessMap);
+        trackTex(bTex.emissiveMap);
+        return trackMat(new THREE.MeshStandardMaterial({
+          map: bTex.map,
+          bumpMap: bTex.bumpMap,
+          bumpScale: 0.008,
+          roughnessMap: bTex.roughnessMap,
+          roughness: 0.92,
+          metalness: 0.38,
+          emissive: new THREE.Color(colBuildingCrown),
+          emissiveMap: bTex.emissiveMap,
+          emissiveIntensity: 0.72
+        }));
+      });
+
+      var bldgRoofMat = trackMat(new THREE.MeshStandardMaterial({
+        color: new THREE.Color(colBuildingFill),
+        roughness: 0.75,
+        metalness: 0.32
+      }));
+
+      var bldgEdgeGrayMat = trackMat(new THREE.LineBasicMaterial({
+        color: new THREE.Color(colWireGray),
+        transparent: true,
+        opacity: 0.32
+      }));
+      var bldgEdgeAccentMat = trackMat(new THREE.LineBasicMaterial({
+        color: new THREE.Color(colGlobeRim),
+        transparent: true,
+        opacity: 0.45
+      }));
+      var bldgBasePadMat = trackMat(new THREE.MeshBasicMaterial({
+        color: new THREE.Color(colGlobeRim),
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      }));
+
+      /* Shift unit box so y=0 is anchored cleanly at the planet surface */
+      var unitBoxGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1));
+      unitBoxGeo.translate(0, 0.5, 0);
+      var unitEdgesGeo = trackGeo(new THREE.EdgesGeometry(unitBoxGeo));
+      var padRingGeo = trackGeo(new THREE.RingGeometry(0.036, 0.056, 20));
+      var upVec = new THREE.Vector3(0, 1, 0);
+      var cityBuildings = {};
+      var citySpireHeights = {};
+
+      CITIES.forEach(function (city, cIdx) {
+        var isT1 = city.tier === 1;
+        var seed = hashStr('bldg:' + city.id);
+        function nextR() {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed / 4294967296;
+        }
+        var surfacePos = latLonToVec3(city.lat, city.lon, GLOBE_RADIUS * 0.996);
+        var normal = surfacePos.clone().normalize();
+        var cluster = new THREE.Group();
+        cluster.position.copy(surfacePos);
+        cluster.quaternion.setFromUnitVectors(upVec, normal);
+
+        /* Subtle circular urban base pad anchored on the surface */
+        var padMat = trackMat(bldgBasePadMat.clone());
+        padMat.opacity = isT1 ? 0.24 : 0.0;
+        var padMesh = new THREE.Mesh(padRingGeo, padMat);
+        padMesh.rotation.x = -Math.PI * 0.5;
+        padMesh.position.y = 0.004;
+        if (!isT1) padMesh.scale.setScalar(0.68);
+        cluster.add(padMesh);
+
+        var towerGroup = new THREE.Group();
+        var heroHeight = isT1 ? (0.24 + nextR() * 0.14) : (0.08 + nextR() * 0.05);
+        citySpireHeights[city.id] = heroHeight;
+
+        /* Multi-tiered central hero skyscraper (podium + shaft + slender spire + roof penthouse) */
+        var podiumW = isT1 ? 0.054 : 0.028;
+        var podiumH = heroHeight * 0.34;
+        var podium = new THREE.Mesh(unitBoxGeo, bldgMats[0]);
+        podium.scale.set(podiumW, podiumH, podiumW);
+        podium.add(new THREE.LineSegments(unitEdgesGeo, bldgEdgeGrayMat));
+        towerGroup.add(podium);
+
+        var shaftW = podiumW * 0.68;
+        var shaftH = heroHeight * 0.72;
+        var shaft = new THREE.Mesh(unitBoxGeo, bldgMats[2]);
+        shaft.scale.set(shaftW, shaftH, shaftW);
+        shaft.rotation.y = Math.PI * 0.25;
+        shaft.add(new THREE.LineSegments(unitEdgesGeo, bldgEdgeAccentMat));
+        towerGroup.add(shaft);
+
+        var spireW = podiumW * 0.30;
+        var spire = new THREE.Mesh(unitBoxGeo, bldgMats[1]);
+        spire.scale.set(spireW, heroHeight * 0.94, spireW);
+        spire.add(new THREE.LineSegments(unitEdgesGeo, bldgEdgeAccentMat));
+        towerGroup.add(spire);
+
+        /* Sleek rooftop mechanical cap / antenna base */
+        var cap = new THREE.Mesh(unitBoxGeo, bldgRoofMat);
+        cap.scale.set(spireW * 0.52, heroHeight, spireW * 0.52);
+        towerGroup.add(cap);
+
+        /* Surrounding textured architectural skyline towers */
+        var towerCount = isT1 ? (7 + Math.floor(nextR() * 4)) : (2 + Math.floor(nextR() * 2));
+        for (var b = 0; b < towerCount; b++) {
+          var bw = isT1 ? (0.025 + nextR() * 0.024) : (0.014 + nextR() * 0.012);
+          var bd = isT1 ? (0.025 + nextR() * 0.024) : (0.014 + nextR() * 0.012);
+          var bh = isT1 ? (0.075 + nextR() * 0.145) : (0.032 + nextR() * 0.058);
+          var angle = (b / towerCount) * Math.PI * 2 + nextR() * 0.55;
+          var spread = isT1 ? (0.035 + nextR() * 0.048) : (0.020 + nextR() * 0.024);
+
+          var matIdx = Math.floor(nextR() * bldgMats.length);
+          var tower = new THREE.Mesh(unitBoxGeo, bldgMats[matIdx]);
+          tower.scale.set(bw, bh, bd);
+          tower.position.set(Math.cos(angle) * spread, 0, Math.sin(angle) * spread);
+          tower.rotation.y = nextR() * Math.PI * 0.5;
+          if (b % 2 === 0 || isT1) {
+            tower.add(new THREE.LineSegments(unitEdgesGeo, bldgEdgeGrayMat));
+          }
+          towerGroup.add(tower);
+        }
+
+        var initialRise = isT1 ? 0.88 : 0;
+        towerGroup.scale.y = initialRise;
+        cluster.add(towerGroup);
+        globeGroup.add(cluster);
+
+        cityBuildings[city.id] = {
+          cluster: cluster,
+          towerGroup: towerGroup,
+          padMat: padMat,
+          isT2: !isT1,
+          scaleY: initialRise,
+          delay: (cIdx % 12) * 0.03
+        };
+      });
+
+      /* Crisp ~2px white/silver outer circle stroke + subtle halo (21st.dev Wireframe Dotted Globe rim) */
+      var innerAtmosGeo = trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS * 1.005, 96, 96));
+      var innerAtmosMat = trackMat(new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(colGlobeRim) }
         },
         vertexShader: [
           'varying vec3 vNormal;',
@@ -676,23 +1443,21 @@
           '}'
         ].join('\n'),
         fragmentShader: [
-          'uniform vec3 uBase;',
-          'uniform vec3 uRim;',
+          'uniform vec3 uColor;',
           'varying vec3 vNormal;',
           'varying vec3 vViewDir;',
           'void main() {',
-          '  float ndv = max(0.0, dot(vNormal, vViewDir));',
-          '  float centerLift = pow(ndv, 0.7) * 0.45 + 0.55;',
-          '  float rim = pow(1.0 - ndv, 3.6);',
-          '  vec3 col = uBase * centerLift + uRim * rim * 0.55;',
-          '  gl_FragColor = vec4(col, 1.0);',
+          '  float ndotv = max(0.0, dot(vNormal, vViewDir));',
+          '  float edgeLine = smoothstep(0.24, 0.06, ndotv) * 0.92;',
+          '  gl_FragColor = vec4(uColor, edgeLine);',
           '}'
-        ].join('\n')
+        ].join('\n'),
+        transparent: true,
+        depthWrite: false
       }));
-      globeGroup.add(new THREE.Mesh(coreGeo, coreMat));
+      globeGroup.add(new THREE.Mesh(innerAtmosGeo, innerAtmosMat));
 
-      /* Subtle thin dark-cobalt outer atmospheric rim */
-      var atmosGeo = trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS * 1.045, 64, 64));
+      var atmosGeo = trackGeo(new THREE.SphereGeometry(GLOBE_RADIUS * 1.08, 64, 64));
       var atmosMat = trackMat(new THREE.ShaderMaterial({
         uniforms: {
           uColor: { value: new THREE.Color(colGlobeRim) }
@@ -712,219 +1477,101 @@
           'varying vec3 vNormal;',
           'varying vec3 vViewDir;',
           'void main() {',
-          '  float rim = pow(1.0 - max(0.0, dot(vNormal, vViewDir)), 4.2);',
-          '  gl_FragColor = vec4(uColor, rim * 0.28);',
+          '  float rim = max(0.0, dot(-vNormal, vViewDir));',
+          '  float glow = pow(rim, 4.5) * 0.22;',
+          '  gl_FragColor = vec4(uColor, glow);',
           '}'
         ].join('\n'),
         transparent: true,
+        side: THREE.BackSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       }));
       globeGroup.add(new THREE.Mesh(atmosGeo, atmosMat));
 
-      /* High-density dotted-matrix continents & islands (30,000 Fibonacci samples -> solid, crisp Earth) */
-      var totalSamples = 30000;
-      var goldenAngle = Math.PI * (3 - Math.sqrt(5));
-      var landPoints = [];
-      for (var i = 0; i < totalSamples; i++) {
-        var y = 1 - (i / (totalSamples - 1)) * 2;
-        var radAtY = Math.sqrt(Math.max(0, 1 - y * y));
-        var theta = goldenAngle * i;
-        var x = Math.cos(theta) * radAtY;
-        var z = Math.sin(theta) * radAtY;
-        var lat = Math.asin(y) * 180 / Math.PI;
-        var lon = Math.atan2(z, -x) * 180 / Math.PI - 180;
-        if (lon < -180) lon += 360;
-        if (lon > 180) lon -= 360;
-        if (isLand(lon, lat)) {
-          landPoints.push(
-            x * GLOBE_RADIUS * 1.003,
-            y * GLOBE_RADIUS * 1.003,
-            z * GLOBE_RADIUS * 1.003
-          );
-        }
-      }
-
-      var landGeo = trackGeo(new THREE.BufferGeometry());
-      landGeo.setAttribute('position', new THREE.Float32BufferAttribute(landPoints, 3));
-      var landMat = trackMat(new THREE.PointsMaterial({
-        color: new THREE.Color(colDotLand),
-        size: 0.028,
-        map: dotTex,
+      /* Swirling Polar Aurora Crown hovering above the Arctic Circle */
+      var auroraGeo = trackGeo(new THREE.CylinderGeometry(0.56, 0.44, 0.24, 64, 1, true));
+      var auroraMat = trackMat(new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uColA: { value: new THREE.Color(colAuroraA) },
+          uColB: { value: new THREE.Color(colAuroraB) }
+        },
+        vertexShader: [
+          'uniform float uTime;',
+          'varying vec2 vUv;',
+          'void main() {',
+          '  vUv = uv;',
+          '  vec3 p = position;',
+          '  float wave = sin(uv.x * 18.8495 + uTime * 1.2) * 0.032 + cos(uv.x * 12.566 - uTime * 0.8) * 0.02;',
+          '  p.x += normalize(p.xz).x * wave;',
+          '  p.z += normalize(p.xz).y * wave;',
+          '  p.y += sin(uv.x * 25.132 + uTime * 0.9) * 0.018;',
+          '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform float uTime;',
+          'uniform vec3 uColA;',
+          'uniform vec3 uColB;',
+          'varying vec2 vUv;',
+          'void main() {',
+          '  float vert = sin(vUv.y * 3.14159);',
+          '  float curtain = 0.55 + 0.45 * sin(vUv.x * 31.4159 + uTime * 1.4 + vUv.y * 3.0);',
+          '  float shimmer = 0.65 + 0.35 * cos(vUv.x * 18.8495 - uTime * 0.9);',
+          '  vec3 col = mix(uColA, uColB, smoothstep(0.35, 0.95, vUv.y) * 0.35);',
+          '  float alpha = vert * vert * curtain * shimmer * 0.18;',
+          '  gl_FragColor = vec4(col, alpha);',
+          '}'
+        ].join('\n'),
         transparent: true,
-        opacity: 0.94,
-        alphaTest: 0.08,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
         depthWrite: false
       }));
-      globeGroup.add(new THREE.Points(landGeo, landMat));
+      var auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+      auroraMesh.position.set(0, GLOBE_RADIUS * 0.97, 0);
+      globeGroup.add(auroraMesh);
 
-      /* Subtle country border lines (USA/Mexico, USA/Canada, Europe, Asia, South America, Africa) */
-      var borderMat = trackMat(new THREE.LineBasicMaterial({
-        color: new THREE.Color(colBorderLine),
-        transparent: true,
-        opacity: 0.34
-      }));
-      COUNTRY_BORDERS.forEach(function (linePts) {
-        var vecs = [];
-        for (var j = 0; j < linePts.length - 1; j++) {
-          var a = linePts[j];
-          var b = linePts[j + 1];
-          var steps = 6;
-          for (var stp = 0; stp <= steps; stp++) {
-            var frac = stp / steps;
-            var lon = a[0] + (b[0] - a[0]) * frac;
-            var lat = a[1] + (b[1] - a[1]) * frac;
-            vecs.push(latLonToVec3(lat, lon, GLOBE_RADIUS * 1.0045));
-          }
-        }
-        var bGeo = trackGeo(new THREE.BufferGeometry().setFromPoints(vecs));
-        globeGroup.add(new THREE.Line(bGeo, borderMat));
-      });
-
-      /* Clean North Pole destination dot (no Christmas lights cluster at the top) */
-      var northPolePos = latLonToVec3(NORTH_POLE.lat, NORTH_POLE.lon, GLOBE_RADIUS * 1.008);
-      var poleCoreGeo = trackGeo(new THREE.SphereGeometry(0.032, 16, 16));
+      /* Glowing North Star beacon at the North Pole */
+      var northPolePos = latLonToVec3(NORTH_POLE.lat, NORTH_POLE.lon, GLOBE_RADIUS * 1.015);
+      var poleCoreGeo = trackGeo(new THREE.SphereGeometry(0.022, 16, 16));
       var poleCoreMat = trackMat(new THREE.MeshBasicMaterial({ color: new THREE.Color(colPoleCore) }));
       var poleCoreMesh = new THREE.Mesh(poleCoreGeo, poleCoreMat);
       poleCoreMesh.position.copy(northPolePos);
       globeGroup.add(poleCoreMesh);
 
-      /* Flying Santa's Sleigh & Reindeer with Rudolph in front (bright glowing red nose!) */
-      var santaGroup = new THREE.Group();
-      santaGroup.scale.setScalar(1.45);
-      scene.add(santaGroup);
-
-      var sleighRedMat = trackMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(colSleighRed), roughness: 0.4 }));
-      var goldRunnerMat = trackMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(colGold), roughness: 0.3, metalness: 0.6 }));
-      var whiteTrimMat = trackMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(colPoleCore), roughness: 0.7 }));
-      var sackMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x7b4c2e, roughness: 0.85 }));
-      var reindeerMat = trackMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(colReindeer), roughness: 0.75 }));
-      var rudolphNoseMat = trackMat(new THREE.MeshBasicMaterial({ color: new THREE.Color(colRudolphRed) }));
-
-      /* Sleigh body + runners + Santa + gift sack (facing +Z forward) */
-      var sleighBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.052, 0.032, 0.095)), sleighRedMat);
-      sleighBody.position.set(0, 0.012, -0.04);
-      santaGroup.add(sleighBody);
-
-      var runnerGeo = trackGeo(new THREE.BoxGeometry(0.006, 0.006, 0.12));
-      var runnerL = new THREE.Mesh(runnerGeo, goldRunnerMat);
-      runnerL.position.set(-0.024, -0.008, -0.038);
-      var runnerR = new THREE.Mesh(runnerGeo, goldRunnerMat);
-      runnerR.position.set(0.024, -0.008, -0.038);
-      santaGroup.add(runnerL, runnerR);
-
-      var santaTorso = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.019, 10, 10)), sleighRedMat);
-      santaTorso.position.set(0, 0.036, -0.022);
-      var santaHead = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.012, 10, 10)), whiteTrimMat);
-      santaHead.position.set(0, 0.056, -0.02);
-      var giftSack = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.024, 10, 10)), sackMat);
-      giftSack.position.set(0, 0.036, -0.064);
-      santaGroup.add(santaTorso, santaHead, giftSack);
-
-      /* 2 pairs of reindeer + Rudolph leading in front */
-      var deerBodyGeo = trackGeo(new THREE.BoxGeometry(0.015, 0.014, 0.034));
-      var deerHeadGeo = trackGeo(new THREE.BoxGeometry(0.01, 0.012, 0.014));
-      var deerPositions = [
-        [-0.022, 0.008, 0.06], [0.022, 0.008, 0.06],
-        [-0.02, 0.01, 0.125], [0.02, 0.01, 0.125],
-        [0, 0.012, 0.195] /* Rudolph in front! */
-      ];
-      var rudolphHalo = null;
-      deerPositions.forEach(function (dp, idx) {
-        var deer = new THREE.Group();
-        deer.position.set(dp[0], dp[1], dp[2]);
-        var dBody = new THREE.Mesh(deerBodyGeo, reindeerMat);
-        var dHead = new THREE.Mesh(deerHeadGeo, reindeerMat);
-        dHead.position.set(0, 0.012, 0.018);
-        deer.add(dBody, dHead);
-
-        if (idx === deerPositions.length - 1) {
-          /* Rudolph's unmistakably bright glowing red nose */
-          var nose = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.009, 10, 10)), rudolphNoseMat);
-          nose.position.set(0, 0.012, 0.028);
-          deer.add(nose);
-
-          var rHaloMat = trackMat(new THREE.SpriteMaterial({
-            map: trackTex(createGlowTexture(colRudolphRed)),
-            transparent: true,
-            opacity: 0.95,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
-          }));
-          rudolphHalo = new THREE.Sprite(rHaloMat);
-          rudolphHalo.position.set(0, 0.012, 0.032);
-          rudolphHalo.scale.set(0.14, 0.14, 1);
-          deer.add(rudolphHalo);
-        }
-        santaGroup.add(deer);
-      });
-
-      /* Delicate golden reins from sleigh to Rudolph */
-      var reinMat = trackMat(new THREE.LineBasicMaterial({
-        color: new THREE.Color(colGold),
+      var poleFlareMat = trackMat(new THREE.SpriteMaterial({
+        map: trackTex(createStarFlareTexture(colAccent)),
         transparent: true,
-        opacity: 0.65
-      }));
-      var reinL = new THREE.Line(trackGeo(new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(-0.018, 0.026, -0.01),
-        new THREE.Vector3(-0.022, 0.014, 0.06),
-        new THREE.Vector3(-0.02, 0.016, 0.125),
-        new THREE.Vector3(0, 0.018, 0.195)
-      ])), reinMat);
-      var reinR = new THREE.Line(trackGeo(new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0.018, 0.026, -0.01),
-        new THREE.Vector3(0.022, 0.014, 0.06),
-        new THREE.Vector3(0.02, 0.016, 0.125),
-        new THREE.Vector3(0, 0.018, 0.195)
-      ])), reinMat);
-      santaGroup.add(reinL, reinR);
-
-      /* Subtle golden stardust trail behind Santa's sleigh */
-      var trailCount = 26;
-      var trailPositions = new Float32Array(trailCount * 3);
-      var trailGeo = trackGeo(new THREE.BufferGeometry());
-      trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
-      var trailMat = trackMat(new THREE.PointsMaterial({
-        color: new THREE.Color(colGold),
-        map: dotTex,
-        size: 0.032,
-        transparent: true,
-        opacity: 0.55,
+        opacity: 0.95,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       }));
-      scene.add(new THREE.Points(trailGeo, trailMat));
+      var poleFlare = new THREE.Sprite(poleFlareMat);
+      poleFlare.position.copy(northPolePos);
+      poleFlare.scale.set(0.32, 0.32, 1);
+      globeGroup.add(poleFlare);
 
-      function santaOrbitPoint(angle) {
-        var r = GLOBE_RADIUS + 0.25;
-        var lat = Math.sin(angle * 1.0) * 52 * Math.PI / 180;
-        var lon = angle * 1.0;
-        return new THREE.Vector3(
-          r * Math.cos(lat) * Math.cos(lon),
-          r * Math.sin(lat),
-          r * Math.cos(lat) * Math.sin(lon)
-        );
-      }
-
-      /* City wish lights (Tier 1 always visible; Tier 2 blooms into view when you zoom in!) */
+      /* City wish markers (single accent color for all pins, halos, and rings) */
       var pinHitMeshes = [];
       var cityVisuals = {};
-      var tier1DotGeo = trackGeo(new THREE.SphereGeometry(0.018, 12, 12));
-      var tier2DotGeo = trackGeo(new THREE.SphereGeometry(0.013, 10, 10));
+      var tier1DotGeo = trackGeo(new THREE.SphereGeometry(0.014, 12, 12));
+      var tier2DotGeo = trackGeo(new THREE.SphereGeometry(0.010, 10, 10));
       var tier1HitGeo = trackGeo(new THREE.SphereGeometry(0.08, 10, 10));
       var tier2HitGeo = trackGeo(new THREE.SphereGeometry(0.055, 8, 8));
-      var ringGeo = trackGeo(new THREE.RingGeometry(0.034, 0.042, 24));
+      var ringGeo = trackGeo(new THREE.RingGeometry(0.028, 0.035, 24));
       var hitInvisibleMat = trackMat(new THREE.MeshBasicMaterial({ visible: false }));
-      var amberGlowTex = trackTex(createGlowTexture(colAmber));
-      var goldGlowTex = trackTex(createGlowTexture(colGold));
+      var accentGlowTex = trackTex(createGlowTexture(colAccent));
 
       CITIES.forEach(function (city, idx) {
-        var pos = latLonToVec3(city.lat, city.lon, GLOBE_RADIUS * 1.008);
-        var isGranted = !!grantedMap[city.id];
         var isT2 = city.tier === 2;
+        var spireH = citySpireHeights[city.id] || (isT2 ? 0.08 : 0.24);
+        var pos = latLonToVec3(city.lat, city.lon, GLOBE_RADIUS + spireH + (isT2 ? 0.018 : 0.026));
+        var isGranted = !!grantedMap[city.id];
 
         var dotMat = trackMat(new THREE.MeshBasicMaterial({
-          color: new THREE.Color(isGranted ? colGold : colAmber),
+          color: new THREE.Color(colAccent),
           transparent: true,
           opacity: isT2 ? 0 : 1
         }));
@@ -933,20 +1580,20 @@
         globeGroup.add(dotMesh);
 
         var glowMat = trackMat(new THREE.SpriteMaterial({
-          map: isGranted ? goldGlowTex : amberGlowTex,
+          map: accentGlowTex,
           transparent: true,
-          opacity: isT2 ? 0 : (isGranted ? 0.78 : 0.62),
+          opacity: isT2 ? 0 : (isGranted ? 0.88 : 0.65),
           blending: THREE.AdditiveBlending,
           depthWrite: false
         }));
         var glowSprite = new THREE.Sprite(glowMat);
         glowSprite.position.copy(pos);
-        var baseGlow = isT2 ? 0.085 : 0.12;
+        var baseGlow = isT2 ? 0.08 : 0.115;
         glowSprite.scale.set(baseGlow, baseGlow, 1);
         globeGroup.add(glowSprite);
 
         var ringMat = trackMat(new THREE.MeshBasicMaterial({
-          color: new THREE.Color(isGranted ? colGold : colAmber),
+          color: new THREE.Color(colAccent),
           transparent: true,
           opacity: 0,
           side: THREE.DoubleSide,
@@ -1002,15 +1649,15 @@
         arcGeo.setDrawRange(0, animateIn ? 0 : segments + 1);
 
         var arcMat = trackMat(new THREE.LineBasicMaterial({
-          color: new THREE.Color(colGoldStrong),
+          color: new THREE.Color(colAccent),
           transparent: true,
-          opacity: 0.78
+          opacity: 0.82
         }));
         var line = new THREE.Line(arcGeo, arcMat);
         globeGroup.add(line);
 
         var sparkMat = trackMat(new THREE.MeshBasicMaterial({
-          color: new THREE.Color(colPoleCore)
+          color: new THREE.Color(colAccent)
         }));
         var spark = new THREE.Mesh(sparkGeo, sparkMat);
         spark.position.copy(start);
@@ -1028,9 +1675,9 @@
         activeArcs.push(record);
         arcByCity[cityId] = record;
 
-        vis.dotMat.color.set(colGold);
-        vis.glowMat.map = goldGlowTex;
-        vis.ringMat.color.set(colGold);
+        vis.dotMat.color.set(colAccent);
+        vis.glowMat.map = accentGlowTex;
+        vis.ringMat.color.set(colAccent);
       }
 
       /* Restore only previously user-granted arcs */
@@ -1107,7 +1754,9 @@
       }
 
       function selectCity(city) {
+        exitCover(3);
         selectedCity = city;
+        root.classList.add('has-card');
         focusCity(city, true);
         renderCard(city);
         playChime([523.25, 659.25], 0.05, 0.28);
@@ -1115,9 +1764,64 @@
 
       function closeCard() {
         selectedCity = null;
+        root.classList.remove('has-card');
         cardEl.classList.remove('is-open');
+        if (!isCover && activeView === 3) syncNav(1);
         lastInteractionAt = performance.now() / 1000;
       }
+
+      function pickRandomWish() {
+        var ungranted = CITIES.filter(function (c) { return !grantedMap[c.id]; });
+        var pool = ungranted.length ? ungranted : CITIES;
+        var pick = pool[Math.floor(Math.random() * pool.length)];
+        if (pick) selectCity(pick);
+      }
+
+      function setView(viewIdx) {
+        if (viewIdx === 0) {
+          closeCard();
+          isCover = true;
+          root.classList.add('is-cover');
+          syncNav(0);
+          targetYaw = 1.12;
+          targetPitch = 0.30;
+          targetRadius = 5.95;
+          return;
+        }
+        if (viewIdx === 1) {
+          closeCard();
+          exitCover(1);
+          syncNav(1);
+          targetYaw = camYaw;
+          targetPitch = 0.34;
+          targetRadius = 5.15;
+          return;
+        }
+        if (viewIdx === 2) {
+          closeCard();
+          exitCover(2);
+          syncNav(2);
+          targetYaw = camYaw;
+          targetPitch = 1.24;
+          targetRadius = 4.65;
+          return;
+        }
+        if (viewIdx === 3) {
+          pickRandomWish();
+        }
+      }
+
+      ctx.on(enterBtn, 'click', function () {
+        setView(1);
+        playChime([440, 554.37], 0.04, 0.26);
+      });
+
+      navBtns.forEach(function (btn) {
+        ctx.on(btn, 'click', function () {
+          var v = parseInt(btn.getAttribute('data-view'), 10);
+          if (!isNaN(v)) setView(v);
+        });
+      });
 
       ctx.on(cardCloseBtn, 'click', closeCard);
 
@@ -1145,12 +1849,7 @@
         playChime([587.33], 0.04, 0.18);
       });
 
-      ctx.on(randomBtn, 'click', function () {
-        var ungranted = CITIES.filter(function (c) { return !grantedMap[c.id]; });
-        var pool = ungranted.length ? ungranted : CITIES;
-        var pick = pool[Math.floor(Math.random() * pool.length)];
-        if (pick) selectCity(pick);
-      });
+      ctx.on(randomBtn, 'click', pickRandomWish);
 
       ctx.on(zoomInBtn, 'click', function () {
         targetRadius = Math.max(2.6, targetRadius - 0.75);
@@ -1220,12 +1919,25 @@
 
       ctx.on(stageEl, 'pointermove', function (e) {
         var rect = canvasEl.getBoundingClientRect();
+        if (rect.width && rect.height) {
+          ptrTX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          ptrTY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+          var lightVec = new THREE.Vector3(ptrTX, -ptrTY, 0.5).unproject(camera);
+          var lightDir = lightVec.sub(camera.position).normalize();
+          var lightPos = camera.position.clone().add(lightDir.multiplyScalar(Math.max(1.5, camRadius - GLOBE_RADIUS * 1.4)));
+          mouseLight.position.copy(lightPos);
+          landDotsMat.uniforms.pointLightPos.value.copy(lightPos);
+        }
         if (isDragging) {
           var dx = e.clientX - prevX;
           var dy = e.clientY - prevY;
           prevX = e.clientX;
           prevY = e.clientY;
           movedDist += Math.hypot(dx, dy);
+          if (isCover && movedDist > 10) {
+            exitCover(1);
+            targetRadius = Math.min(targetRadius, 5.25);
+          }
           var dragScale = 0.0048 * (camRadius / 5.8);
           camYaw += dx * dragScale;
           camPitch = Math.max(-1.28, Math.min(1.28, camPitch + dy * dragScale));
@@ -1272,6 +1984,9 @@
 
       ctx.on(stageEl, 'wheel', function (e) {
         e.preventDefault();
+        if (isCover && Math.abs(e.deltaY) > 6) {
+          exitCover(1);
+        }
         targetRadius = Math.max(2.6, Math.min(8.2, targetRadius + e.deltaY * 0.0026));
       }, { passive: false });
 
@@ -1289,14 +2004,18 @@
         var clampedDt = Math.min(dt, 0.05);
         var nowSec = performance.now() / 1000;
 
-        /* Smooth zoom */
-        camRadius += (targetRadius - camRadius) * Math.min(1, clampedDt * 8);
+        /* Smooth zoom & gentle pointer parallax */
+        camRadius += (targetRadius - camRadius) * Math.min(1, clampedDt * 5.2);
+        if (!ctx.env.reducedMotion) {
+          ptrX += (ptrTX - ptrX) * Math.min(1, clampedDt * 4.0);
+          ptrY += (ptrTY - ptrY) * Math.min(1, clampedDt * 4.0);
+        }
 
         /* Orbit camera: user drag > focus target > gentle auto-rotate when idle */
         if (!isDragging) {
           if (targetYaw !== null && targetPitch !== null) {
-            camYaw += (targetYaw - camYaw) * Math.min(1, clampedDt * 5.2);
-            camPitch += (targetPitch - camPitch) * Math.min(1, clampedDt * 5.2);
+            camYaw += (targetYaw - camYaw) * Math.min(1, clampedDt * 4.2);
+            camPitch += (targetPitch - camPitch) * Math.min(1, clampedDt * 4.2);
             if (Math.abs(targetYaw - camYaw) < 0.002 && Math.abs(targetPitch - camPitch) < 0.002) {
               targetYaw = null;
               targetPitch = null;
@@ -1309,54 +2028,54 @@
             if (Math.abs(velYaw) < 0.0001) velYaw = 0;
             if (Math.abs(velPitch) < 0.0001) velPitch = 0;
 
-            if (autoRotateEnabled && !selectedCity && (nowSec - lastInteractionAt) > 3.2) {
-              camYaw -= clampedDt * 0.11;
+            if (autoRotateEnabled && !selectedCity && (nowSec - lastInteractionAt) > 2.2) {
+              camYaw -= clampedDt * (isCover ? 0.085 : 0.11);
             }
           }
         }
         updateCameraFromOrbit();
 
-        /* Gentle slow lunar rotation */
+        /* Gentle slow lunar rotation, drifting clouds, dotted shimmer, orbital rings & North Star pulse */
         moonMesh.rotation.y = t * 0.025;
-
-        /* Animate Santa's sleigh + Rudolph flying smoothly around the globe */
-        var santaAngle = 1.62 + t * 0.22;
-        var santaPos = santaOrbitPoint(santaAngle);
-        var santaAhead = santaOrbitPoint(santaAngle + 0.04);
-        santaGroup.position.copy(santaPos);
-        santaGroup.up.copy(santaPos).normalize();
-        santaGroup.lookAt(santaAhead);
-
-        if (rudolphHalo) {
-          var nosePulse = 0.125 + 0.045 * Math.sin(t * 6.5);
-          rudolphHalo.scale.set(nosePulse, nosePulse, 1);
+        if (!ctx.env.reducedMotion) {
+          cloudMesh.rotation.y = t * 0.008;
+          landDotsMat.uniforms.time.value = t;
+          orbitRing1.rotation.y = t * 0.045;
+          orbitRing2.rotation.y = -t * 0.032;
         }
+        auroraMat.uniforms.uTime.value = ctx.env.reducedMotion ? 0 : t;
+        var polePulse = 0.30 + 0.055 * Math.sin(t * 2.2);
+        poleFlare.scale.set(polePulse, polePulse, 1);
+        warmStars.mat.opacity = 0.80 + 0.14 * Math.sin(t * 1.4);
+        coolStars.pts.rotation.y = t * 0.004;
 
-        /* Update golden stardust trail behind Santa */
-        var tArr = trailGeo.attributes.position.array;
-        for (var tr = 0; tr < trailCount; tr++) {
-          var tp = santaOrbitPoint(santaAngle - 0.025 - tr * 0.013);
-          tArr[tr * 3] = tp.x;
-          tArr[tr * 3 + 1] = tp.y;
-          tArr[tr * 3 + 2] = tp.z;
-        }
-        trailGeo.attributes.position.needsUpdate = true;
-
-        /* Animate city lights (including Tier-2 zoom bloom!) */
+        /* Animate city skylines rising out of the planet + city beacons (including Tier-2 zoom bloom!) */
         var t2Alpha = getTier2Alpha();
         for (var c = 0; c < CITIES.length; c++) {
           var cid = CITIES[c].id;
           var vis = cityVisuals[cid];
+          var bldg = cityBuildings[cid];
           var isGranted = !!grantedMap[cid];
           var visFactor = (vis.isT2 && !isGranted) ? t2Alpha : 1;
+          var isSel = selectedCity && selectedCity.id === cid;
+          var isHov = hoveredCity && hoveredCity.id === cid;
+
+          if (bldg) {
+            var riseWindow = ctx.env.reducedMotion ? 1 : Math.max(0.88, Math.min(1, 0.88 + (t - bldg.delay) * 0.25));
+            var targetSY = visFactor * riseWindow * (isSel ? 1.28 : (isHov ? 1.18 : 1.0));
+            bldg.scaleY += (targetSY - bldg.scaleY) * Math.min(1, clampedDt * 8.0);
+            bldg.cluster.visible = bldg.scaleY > 0.015;
+            if (bldg.cluster.visible) {
+              bldg.towerGroup.scale.y = Math.max(0.01, bldg.scaleY);
+              bldg.padMat.opacity = (isSel ? 0.72 : (isHov ? 0.54 : (bldg.isT2 ? 0.24 : 0.34))) * visFactor;
+            }
+          }
 
           vis.dotMesh.visible = visFactor > 0.02;
           vis.glowSprite.visible = visFactor > 0.02;
           vis.ringMesh.visible = visFactor > 0.05;
           if (visFactor <= 0.02) continue;
 
-          var isSel = selectedCity && selectedCity.id === cid;
-          var isHov = hoveredCity && hoveredCity.id === cid;
           var dotScale = (isSel ? 1.6 : (isHov ? 1.38 : 1.0)) * visFactor;
           vis.dotMesh.scale.setScalar(dotScale);
           vis.dotMat.opacity = visFactor;
@@ -1402,6 +2121,7 @@
 
       /* Complete cleanup on window close / Put down */
       ctx.cleanup(function () {
+        root.classList.remove('is-cover', 'has-card');
         activeOscs.forEach(function (osc) {
           try { osc.stop(); } catch (_) {}
         });
