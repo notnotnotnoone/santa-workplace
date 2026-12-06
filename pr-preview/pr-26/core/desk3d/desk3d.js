@@ -1,0 +1,200 @@
+/*
+ * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
+ * Loads first of the desk3d files; the others (scene, room, blotter, labels, layout, objects, picking) attach to
+ * NOEL.desk3d. mount() runs from boot only.
+ * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
+ * stops drawing (scene and Sky), and picks up again when it is put down.
+ * The Sky (core/aurora.js) is a canvas behind the scene; the scene clears to transparent, so the aurora
+ * shows through the window in the back wall. Every frame the Sky is fitted to the window's on-screen
+ * rectangle, so its curtains and mountain line sit inside the window and turn with the head.
+ */
+(function () {
+  'use strict';
+
+  var scene = null;   // the running Scene, once mounted
+  var sky = null;     // the aurora handle ({ pause, resume, frame }); frame fits it to the window
+  var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
+
+  /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
+  var PLACEHOLDER = {
+    desk: '#c8743a',
+    wall: '#3a3f4a',
+    sill: '#8a6a4a',
+    frame: '#a88a68',
+    floor: '#4a4d56',
+    app: '#f08a3c',
+    toy: '#3cb4a8',
+    gadget: '#e8c547',
+    label: '#2a2a33',
+    paper: '#e8dfcb',       // the Blotter's sheet
+    rule: '#8fa3b8',        // its ruled margin
+    pencil: '#5c5a60',      // the corner sketched on it
+    skyLight: '#9fb4d0',    // hemisphere: cool light from above
+    groundLight: '#14161b', // hemisphere: dark bounce from below
+    lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
+    fillLight: '#b4c4e0',   // the soft cool fill on the right, like moonlight from the window
+    stampFill: '#000000',   // temporary: the PLACEHOLDER stamp on the Sky, removed when the Sky is overhauled
+    stampEdge: '#e6ebf2',
+    tree: '#5f7d70',        // the placeholder Decorations (objects.js): muted on purpose, so they read as scenery
+    trunk: '#6b4f3a',
+    present1: '#b58a8f',
+    present2: '#7f97a8',
+    ribbon: '#e6d8bb'
+  };
+
+  /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
+  function mount(el) {
+    el.innerHTML =
+      '<canvas class="desk__sky" aria-hidden="true"></canvas>' +
+      '<canvas class="desk3d__scene"></canvas>';
+
+    // Everything that can throw runs here, before any global side effect, so a failure leaves nothing half-built.
+    try {
+      scene = NOEL.desk3d.createScene(el.querySelector('.desk3d__scene'));
+      NOEL.desk3d.buildRoom(scene.scene);
+      NOEL.desk3d.buildDecorations(scene.scene);
+      scene.onFrame(fitSkyToWindow()); // reads `sky` only when a frame runs, after the Sky is mounted below
+    } catch (e) {
+      if (scene) {
+        scene.stop();
+        scene.renderer.dispose();
+        scene = null;
+      }
+      el.innerHTML = '';
+      console.warn('[NOEL] WebGL unavailable; using the classic desk', e && e.message);
+      return false;
+    }
+
+    el.classList.add('desk--3d');
+    sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
+    NOEL.fullscreen.init(el);
+    NOEL.host = NOEL.fullscreen;
+    NOEL.onHook('running', pauseWhileOpen);
+    scene.start();
+    // The Blotter, Objects and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
+    var world = scene.scene;
+    NOEL.desk3d.fontReady.then(function () {
+      NOEL.desk3d.buildBlotter(world);
+      objects = NOEL.desk3d.buildObjects(world, NOEL.desk3d.assignSpots(NOEL.slots()));
+      NOEL.desk3d.enablePicking(scene, objects);
+    }).catch(function (e) { console.error('[NOEL]', e); });
+    return true;
+  }
+
+  /* Nothing is drawn behind a full-screen App: stop the scene and the Sky while any App is open. */
+  function pauseWhileOpen(open) {
+    if (open) { // the running hook passes how many Apps are open
+      scene.stop();
+      sky.pause();
+    } else {
+      scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
+      scene.start();
+      sky.resume();
+    }
+  }
+
+  /* Returns a frame fn that composes the Sky into the window's on-screen bounding box (allocation-free per frame). */
+  function fitSkyToWindow() {
+    var o = NOEL.desk3d.opening;
+    var corners = [
+      new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
+      new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
+    ];
+    var v = new THREE.Vector3();
+    var rect = { left: 0, top: 0, width: 0, height: 0 };
+    var camera = scene.camera;
+    return function () {
+      camera.updateMatrixWorld();
+      var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (var i = 0; i < corners.length; i++) {
+        v.copy(corners[i]).project(camera);
+        var x = (v.x + 1) / 2 * innerWidth;
+        var y = (1 - v.y) / 2 * innerHeight;
+        if (x < left) left = x;
+        if (x > right) right = x;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+      rect.left = left; rect.top = top; rect.width = right - left; rect.height = bottom - top;
+      sky.frame(rect);
+    };
+  }
+
+  /*
+   * Where a mesh's bounding-box corners land on screen (CSS px), and its depth range along the view. The corners'
+   * outline (their convex hull) contains everything the mesh draws.
+   */
+  function onScreen(mesh, camera) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    var box = mesh.geometry.boundingBox;
+    var out = { points: [], near: Infinity, far: -Infinity };
+    var v = new THREE.Vector3();
+    for (var i = 0; i < 8; i++) {
+      v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+      v.applyMatrix4(mesh.matrixWorld);
+      var depth = -v.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      out.near = Math.min(out.near, depth);
+      out.far = Math.max(out.far, depth);
+      v.project(camera);
+      out.points.push([(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]);
+    }
+    return out;
+  }
+
+  NOEL.desk3d = {
+    PLACEHOLDER: PLACEHOLDER,
+    mount: mount,
+    _debug: {
+      frames: function () { return scene ? scene.frames() : 0; },
+      running: function () { return !!scene && scene.running(); },
+      headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
+      labels: function () {
+        var texts = [];
+        if (scene) scene.scene.traverse(function (o) { if (o.userData.label) texts.push(o.userData.label); });
+        return texts;
+      },
+      objects: function () {
+        return objects ? objects.meshes.map(function (m) {
+          return { id: m.userData.slotId, spot: m.userData.spot, kind: m.userData.kind };
+        }) : [];
+      },
+      /* An Object's centre in CSS pixels, where the Seat sees it now (or, with `resting`, from the resting view). */
+      screenPoint: function (id, resting) {
+        var mesh = objects && objects.byId(id);
+        if (!mesh) return null;
+        var camera = resting ? scene.restCamera() : scene.camera;
+        camera.updateMatrixWorld();
+        var v = mesh.getWorldPosition(new THREE.Vector3()).project(camera);
+        return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+      },
+      /*
+       * Where the Seat sees each Object and label in the resting view if `slots` were the roster (not where the head
+       * is now, so a pointer parked at a screen edge can't change the answer): built off-scene from the same layout
+       * and sizing code, measured (see onScreen), then thrown away.
+       */
+      layout: function (slots) {
+        if (!scene) return null;
+        var group = new THREE.Group();
+        NOEL.desk3d.buildObjects(group, NOEL.desk3d.assignSpots(slots));
+        group.updateMatrixWorld(true);
+        var camera = scene.restCamera();
+        var out = { objects: [], labels: [] };
+        group.children.forEach(function (mesh) {
+          var r = onScreen(mesh, camera);
+          if (mesh.userData.label) {
+            r.text = mesh.userData.label;
+            out.labels.push(r);
+            mesh.material.map.dispose();
+            mesh.material.dispose(); // label materials are per label; Object materials are shared, so they stay
+          } else {
+            r.id = mesh.userData.slotId;
+            r.spot = mesh.userData.spot;
+            out.objects.push(r);
+          }
+          mesh.geometry.dispose();
+        });
+        return out;
+      }
+    }
+  };
+})();
