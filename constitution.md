@@ -73,10 +73,10 @@ them for big handoffs or complex multi-part builds whenever they help, skip them
   app or the desk look.
 - **Verify with your own eyes.** Double-click `index.html` (`file://`), try `?desk=3d`, and run
   `npm run check -- --app <id>`. Everything lands via PR + live preview + review.
-- **Pass heavy execution via Compute Handoff.** Don't sit idle waiting for rate limits to reset or burn cheap
-  sessions thrashing on hard builds. Brainstorm the vibe & 5-second wow, tell your agent to package a
-  **Compute Handoff** (see [AGENTS.md](AGENTS.md)), and let Jeramy's heavy-compute agent execute and push
-  back to the same PR.
+- **Pass heavy execution via Compute Handoff.** Don't sit idle waiting for rate limits to reset or fight a
+  weaker model's bad taste. Brainstorm the vibe & 5-second wow, tell your agent to package a **Compute
+  Handoff** with intent and taste *only* — zero technical babysitting (see [AGENTS.md](AGENTS.md)) — and let
+  Jeramy's frontier model own the heavy reasoning, architecture, and craft.
 
 ## 5. Technical law
 

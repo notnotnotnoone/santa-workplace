@@ -67,12 +67,12 @@ If GitHub says **"This branch has conflicts"**, tell your agent:
 - **Taste beats clutter.** Something should move and invite a click in the first 5 seconds. No emoji in the UI,
   no purple-gradient slop. Browse [resources/README.md](resources/README.md) whenever you want inspiration.
 
-## 6. Compute Handoff (low on usage, stuck, or brainstorm → build)
+## 6. Compute Handoff (bad model taste, low usage, or brainstorm → build)
 
-Don't sit around waiting for AI limits to reset — pass the baton to Jeramy (or whoever has spare frontier compute):
+Don't waste 20 minutes screaming at a stubborn model with bad taste or waiting for AI limits to reset — pass it to Jeramy's Opus:
 
-- **Handing off:** tell your agent *"Package a compute handoff for this."* It commits/pushes your branch, posts a short handoff note with the `handoff` label (vibe, where it's at, what's left, what done looks like), and gives you a 1-line link to drop in the Meet.
-- **Picking up:** paste *"Pick up handoff #N"* to your agent. It pulls the branch, does the heavy lifting, runs `npm run check`, pushes back to the same PR, and pings the Meet.
+- **Handing off:** tell your agent *"Package a compute handoff for this."* It commits/pushes your branch and writes down **only the vibe, taste calls, and what felt wrong** (no technical babysitting — all heavy reasoning and design craft are left to the frontier model), tags it `handoff`, and gives you a 1-line link for the Meet.
+- **Picking up:** paste *"Pick up handoff #N"* to your agent. It pulls the branch, makes its own frontier-level architecture & design calls, runs `npm run check`, pushes back to the same PR, and pings the Meet.
 
 ## 7. Cheat sheet
 

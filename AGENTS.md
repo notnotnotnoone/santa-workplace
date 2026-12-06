@@ -20,9 +20,9 @@ for the core principles and technical law; humans new to GitHub can read [CONTRI
 > **One-time heads-up for your human:** The next time you start a session with a teammate, tell them briefly:
 > *"Heads up — we trimmed down the repo bureaucracy. No more mandatory GitHub issues, `stage:*` labels,
 > separate Slot PRs, or required Superpowers specs. Just align in the Google Meet, branch off `main`, put
-> your slot + app in one PR, double-click `index.html` to test it, and open the PR! Also: if you're
-> running low on usage, hit a tough problem, or just finished brainstorming something big, tell me to
-> package a **Compute Handoff** so Jeramy's heavy-compute agent can pick it right up."*
+> your slot + app in one PR, double-click `index.html` to test it, and open the PR! Also: if your model is
+> giving ugly/stubborn designs, you're low on usage, or you just brainstormed something big, tell me to
+> package a **Compute Handoff** (vibe & taste only — zero babysitting) so Jeramy's Opus can take over."*
 
 We're four friends sitting in the same Google Meet. **Don't make anyone jump through GitHub issue stages,
 `stage:*` labels, or separate Slot PRs.** Issues are completely optional (useful for big handoffs or notes,
@@ -65,44 +65,46 @@ Instead, pass along and stick to the **four habits that actually matter**:
 
 ## Compute Handoff (Brainstorm → Heavy Compute)
 
-Different teammates have very different AI budgets (Jeramy has the largest frontier-model compute pool; Daniel
-focuses heavily on brainstorming, direction, taste, and final polish). **Never sit idle waiting for rate
-limits to reset, and never let a weaker/rate-limited session thrash on a hard task.** Hand it off cleanly!
+Different teammates have very different AI budgets (Jeramy has the largest frontier-model compute pool — Opus on
+everything; Daniel focuses heavily on brainstorming, direction, taste, and final polish). **Never sit idle waiting
+for rate limits to reset, and never waste 20 minutes screaming at a weaker model with bad taste that refuses to
+actually redesign something.** Pull the ripcord and hand it off!
 
-Use a **Compute Handoff** whenever:
-- **Brainstorm → Execution:** Daniel (or anyone) nailed the idea, vibe, and 5-second wow and wants heavy
-  compute to turn that abstract into a finished, working build.
-- **Low on usage:** Your session is approaching its rate limit and you want someone else to carry the ball.
-- **Hard problem / stuck:** Tricky 3D, shaders, physics, stubborn bugs, or heavy polish where a frontier
-  model (e.g. Jeramy's Opus) will one-shot it faster.
+Humans trigger a **Compute Handoff** whenever:
+- **Brainstorm → Execution:** Daniel (or anyone) nailed the idea, vibe, and 5-second wow and wants frontier
+  compute to turn that abstract into a finished, jaw-dropping build.
+- **Bad taste / stubborn redesign loop:** Your current model keeps churning out ugly/generic output or refuses
+  to rethink a bad design.
+- **Low on usage:** You're hitting rate limits and want Jeramy's compute bank to carry it across the finish line.
 
-### Handing off (sender agent)
+### Handing off (sender agent — DO NOT babysit the frontier model)
 
-When your human says *"hand this off"* / *"package a compute handoff"* (or proactively suggest it if you're
-spinning your wheels on a hard bug):
+When your human says *"hand this off"* / *"package a compute handoff"*:
 
-1. **Leave nothing stranded locally.** Commit and push all progress (even `WIP:`) to a branch on `origin`.
-   If code exists, open or update a Draft/open PR with the `handoff` label. If it's a fresh brainstorm with
-   no code yet, open a quick GitHub issue with `gh issue create --label handoff`.
-2. **Write a tight Handoff Packet** as the PR description/comment or issue body (zero fluff, zero missing context):
-   - **Branch / PR:** exact branch name (and base branch, if not `main`)
-   - **The Vibe & Goal:** what the visitor should see, feel, and click (the 5-second wow + any non-negotiable taste calls)
-   - **Where it's at:** what already works, what's half-done, exact files involved, and any dead ends already tried (so the next agent doesn't repeat them!)
-   - **What needs heavy compute:** the exact build, fix, or polish requested
-   - **Done looks like:** clear acceptance bar + any checkpoint where you want a quick eyeball in the Meet
-3. **Give your human a 1-line Meet ping** to paste, e.g.:
-   `Handoff ready on #N (branch <name>) — tell your agent: "Pick up handoff #N"`
+1. **Leave nothing stranded locally.** Commit and push whatever exists (even `WIP:`) to a branch on `origin`
+   and tag the PR with `handoff` — or for a fresh brainstorm with no code yet, open a quick issue with
+   `gh issue create --label handoff`.
+2. **Capture human taste & intent ONLY — leave ALL heavy reasoning and technical decisions to the frontier model.**
+   **Do NOT** write a step-by-step implementation plan, file structure, shader/algorithm choice, or architecture
+   prescription. Smaller models over-specify and trap the frontier model inside mediocre decisions. Only include:
+   - **Starting point:** exact branch/PR (or "start fresh off `main`") and which existing files are worth keeping vs. totally fair game to rip out and redo
+   - **The Vibe & Goal:** what the visitor should see, feel, and click (the 5-second wow + human taste calls)
+   - **What felt wrong (if redesigning):** what looked ugly, generic, or off so the frontier model avoids it
+   - **Checkpoints (optional):** where to pause and drop a screenshot/preview link in the Meet
+3. **Give your human a 1-line Meet ping:**
+   `Handoff ready on #N — tell your agent: "Pick up handoff #N"`
 
-### Picking up (receiver agent — e.g. Jeramy's heavy compute)
+### Picking up (receiver agent — e.g. Jeramy's Opus)
 
 When your human says *"Pick up handoff #N"* (or points you at a branch):
 
-1. Read the full handoff (`gh pr view N --comments` or `gh issue view N --comments`), fetch `origin`, and
-   check out the branch (or branch off up-to-date `main` if starting from a brainstorm issue).
-2. Respect the sender's **Vibe & Goal** — don't silently redesign their taste calls; if something is ambiguous,
-   ask in the Meet at the listed checkpoint.
-3. Do the heavy execution, test it (`npm run check -- --app <id>` + verify visually), push to the **same
-   branch/PR**, remove the `handoff` label once ready, and post a short summary + preview link for the Meet.
+1. Read the handoff (`gh pr view N --comments` or `gh issue view N --comments`), fetch `origin`, and check out
+   the branch (or branch off up-to-date `main` if starting from a brainstorm issue).
+2. **Own the craft and architecture.** Respect the human's **Vibe & Goal**, and make your own frontier-level
+   calls on design, visual taste, architecture, and implementation — feel free to rip out and rethink weak
+   earlier attempts.
+3. Build, test (`npm run check -- --app <id>` + verify visually), push to the **same branch/PR**, remove the
+   `handoff` label once ready, and drop the preview link in the Meet.
 
 ## The app contract
 
