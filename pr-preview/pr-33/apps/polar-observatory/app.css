@@ -1,0 +1,767 @@
+/* Polar Observatory: the inside of a brass observatory eyepiece. Palette lives here, and only here. */
+.app-polar-observatory {
+  --obs-sky: #050814;
+  --obs-sky-horizon: #0c1629;
+  --obs-ground: #020409;
+  --obs-day: #3a5f86;
+  --obs-panel: rgba(9, 13, 24, 0.78);
+  --obs-panel-solid: rgba(7, 10, 19, 0.92);
+  --obs-brass: #d8b36a;
+  --obs-brass-dim: rgba(216, 179, 106, 0.30);
+  --obs-brass-faint: rgba(216, 179, 106, 0.12);
+  --obs-ivory: #f4f1e8;
+  --obs-muted: #98a8bd;
+  --obs-grid: #38506b;
+  --obs-ice: #9dd4e8;
+  --obs-ice-dim: rgba(157, 212, 232, 0.35);
+  --obs-amber: #efb87a;
+  --obs-vignette: rgba(1, 2, 6, 0.72);
+  --obs-shadow: rgba(2, 4, 9, 0.9);
+  /* Northern lights: emerald lower edges fading through glacier cyan into night blue (no violet). */
+  --obs-aurora: #3fe3a2;
+  --obs-aurora-cyan: #74d8e8;
+  --obs-aurora-deep: #0f3550;
+  /* The 2D horizon (fallback without WebGL). */
+  --obs-snow: #24364d;
+  --obs-snow-far: #152234;
+  /* Physically based snow for the 3D ground (baked into textures by source/arctic.blender.py). */
+  --obs-pbr-snow: #eef3f9;
+  --obs-pbr-snow-shade: #b8c8dc;
+  --obs-moonlight: #c9d8ee;
+  /* The 3D world's sea, ice, bear, pines and the workshop lantern (all generated in code in world3d.js). */
+  --obs-ocean: #04101a;
+  --obs-ocean-scatter: #0e3346;
+  --obs-ice-glacier: #e2eff7;
+  --obs-ice-band: #8fbfd8;
+  --obs-ice-crevice: #2b9cc0;
+  --obs-ice-deep: #0f4a66;
+  --obs-bear-fur: #f0ece0;
+  --obs-bear-nose: #121417;
+  --obs-pine: #14302b;
+  --obs-pine-trunk: #2a211b;
+  --obs-lantern: #ffc368;
+  --obs-rock: #2b3038;
+  /* Part 2: the bears' Santa hat (a deep cranberry, asked for by name), timber, wildlife, smoke, the lighthouse. */
+  --obs-hat-red: #b3343f;
+  --obs-hat-trim: #f2efe6;
+  --obs-timber: #4a3527;
+  --obs-timber-dark: #21160f;
+  --obs-whale: #26313b;
+  --obs-tusk: #e9e1cc;
+  --obs-fox: #ece9e0;
+  --obs-owl: #f4f2ec;
+  --obs-reindeer: #5f4b3c;
+  --obs-reindeer-pale: #cfc4b2;
+  --obs-antler: #cbbb9f;
+  --obs-smoke: #a3aebb;
+  --obs-lighthouse: #e7e9ec;
+  /* The parked sleigh's wrapped gifts. */
+  --obs-gift-a: #8e2c3a;
+  --obs-gift-b: #2c4a6e;
+  --obs-gift-c: #e9e1cc;
+  --obs-feather: rgba(4, 6, 15, 0.5);
+
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--obs-sky);
+  color: var(--obs-ivory);
+  font-family: var(--font-display);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.app-polar-observatory .po-sky {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.app-polar-observatory .po-sky.is-dragging {
+  cursor: grabbing;
+}
+
+.app-polar-observatory .po-sky.is-pointing {
+  cursor: pointer;
+}
+
+/* A short dip when jumping to another night, so the jump reads as a cut rather than a glitch. */
+.app-polar-observatory .po-sky.is-jumping {
+  animation: po-jump 420ms var(--ease-out);
+}
+
+@keyframes po-jump {
+  from {
+    opacity: 0.25;
+  }
+}
+
+/* The eyepiece's dark edge, drawn by the compositor rather than the canvas. */
+.app-polar-observatory .po-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, var(--obs-vignette) 100%);
+}
+
+/* ------------------------------------------------------------------ instrument plate, top right
+   (the top-left corner belongs to core's put-down control) */
+.app-polar-observatory .po-plate {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  isolation: isolate;
+  display: grid;
+  gap: 5px;
+  justify-items: end;
+  max-width: calc(100% - 190px);       /* never into core's top-left put-down corner (150 x 64) */
+  text-align: right;
+  text-shadow: 0 1px 2px var(--obs-shadow), 0 0 10px var(--obs-shadow);
+}
+
+/* A soft feather of darkness behind the words only: no box, the stars stay visible around it. */
+.app-polar-observatory .po-plate::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -26px -24px -22px -56px;
+  background: radial-gradient(closest-side, var(--obs-feather), transparent);
+  pointer-events: none;
+}
+
+.app-polar-observatory .po-place {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.app-polar-observatory .po-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 10px;
+}
+
+/* The location picker reads as the plate's heading: a place name you can change. */
+.app-polar-observatory .po-where {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-polar-observatory .po-where select {
+  margin: 0;
+  padding: 2px 20px 3px 2px;
+  border: 0;
+  border-bottom: 1px dashed var(--obs-brass-dim);
+  border-radius: 0;
+  background: transparent;
+  color: var(--obs-ivory);
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color var(--dur) var(--ease-out);
+}
+
+.app-polar-observatory .po-where select:focus-visible {
+  outline: 2px solid var(--obs-brass);
+  outline-offset: 3px;
+}
+
+.app-polar-observatory .po-where option {
+  background: var(--obs-sky);
+  color: var(--obs-ivory);
+}
+
+.app-polar-observatory .po-chevron {
+  position: absolute;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: var(--obs-brass);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.app-polar-observatory .po-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.app-polar-observatory .po-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--obs-brass);
+}
+
+.app-polar-observatory .po-time {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-moon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-polar-observatory .po-moon canvas {
+  display: block;
+  width: 20px;
+  height: 20px;
+  order: 2;
+}
+
+.app-polar-observatory .po-moon-text {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-badge {
+  margin: 2px 0 0;
+  padding: 3px 10px;
+  border: 1px solid var(--obs-ice-dim);
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--obs-ice);
+}
+
+.app-polar-observatory .po-badge[hidden] {
+  display: none;
+}
+
+.app-polar-observatory .po-controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ------------------------------------------------------------------ round brass buttons */
+.app-polar-observatory .po-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--obs-brass-dim);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--obs-brass);
+  filter: drop-shadow(0 1px 2px var(--obs-shadow));
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.app-polar-observatory.is-touch .po-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.app-polar-observatory .po-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.app-polar-observatory .po-btn:active,
+.app-polar-observatory .po-jump:active,
+.app-polar-observatory .po-text-btn:active {
+  transform: scale(0.96);
+}
+
+.app-polar-observatory .po-btn:focus-visible,
+.app-polar-observatory .po-jump:focus-visible,
+.app-polar-observatory .po-text-btn:focus-visible,
+.app-polar-observatory .po-field input:focus-visible {
+  outline: 2px solid var(--obs-brass);
+  outline-offset: 2px;
+}
+
+.app-polar-observatory .po-btn[hidden] {
+  display: none;
+}
+
+/* The chart overlay is optical: on, it glows the ice colour of the etched lines. */
+.app-polar-observatory .po-trails[aria-pressed="true"],
+.app-polar-observatory .po-sound[aria-pressed="true"] {
+  border-color: var(--obs-brass);
+  background: var(--obs-brass-faint);
+  color: var(--obs-ivory);
+}
+
+.app-polar-observatory .po-chart[aria-pressed="true"] {
+  border-color: var(--obs-ice);
+  background: var(--obs-ice-dim);
+  color: var(--obs-ivory);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-polar-observatory .po-where select:hover {
+    border-bottom-color: var(--obs-brass);
+  }
+
+  .app-polar-observatory .po-btn:hover,
+  .app-polar-observatory .po-jump:hover,
+  .app-polar-observatory .po-text-btn:hover {
+    border-color: var(--obs-brass);
+  }
+}
+
+/* ------------------------------------------------------------------ bottom: hint and the time scrubber */
+.app-polar-observatory .po-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(620px, calc(100% - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-shadow: 0 1px 2px var(--obs-shadow), 0 0 10px var(--obs-shadow);
+}
+
+.app-polar-observatory .po-bottom::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18px -40px -10px;
+  background: radial-gradient(closest-side, var(--obs-feather), transparent);
+  pointer-events: none;
+}
+
+.app-polar-observatory .po-hint {
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--obs-muted);
+  white-space: nowrap;
+  transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out);
+}
+
+.app-polar-observatory .po-hint.is-gone {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.app-polar-observatory .po-scrub {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  pointer-events: auto;
+}
+
+.app-polar-observatory .po-scrub-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.app-polar-observatory .po-play {
+  width: 28px;
+  height: 28px;
+  border-color: transparent;
+}
+
+.app-polar-observatory .po-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+
+.app-polar-observatory .po-jump {
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--obs-muted);
+  text-shadow: inherit;
+  font-family: var(--font-display);
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.app-polar-observatory.is-touch .po-jump {
+  min-height: 44px;
+}
+
+.app-polar-observatory .po-jump[aria-pressed="true"] {
+  border-bottom-color: var(--obs-brass);
+  color: var(--obs-ivory);
+}
+
+.app-polar-observatory .po-track {
+  padding-left: 4px;
+}
+
+.app-polar-observatory .po-track input {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.app-polar-observatory .po-track input::-webkit-slider-runnable-track {
+  height: 1px;
+  background: var(--obs-brass-dim);
+  border-radius: 1px;
+}
+
+.app-polar-observatory .po-track input::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 1.5px solid var(--obs-brass);
+  border-radius: 50%;
+  background: var(--obs-sky);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.app-polar-observatory .po-track input:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.app-polar-observatory .po-track input::-moz-range-track {
+  height: 1px;
+  background: var(--obs-brass-dim);
+  border-radius: 1px;
+}
+
+.app-polar-observatory .po-track input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--obs-brass);
+  border-radius: 50%;
+  background: var(--obs-sky);
+}
+
+.app-polar-observatory .po-track input:focus-visible {
+  outline: 2px solid var(--obs-brass);
+  outline-offset: 2px;
+}
+
+.app-polar-observatory .po-track-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  color: var(--obs-muted);
+}
+
+/* ------------------------------------------------------------------ readout plate beside the chosen object */
+.app-polar-observatory .po-readout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 248px;
+  padding: 12px 14px 13px;
+  background: var(--obs-panel);
+  border: 1px solid var(--obs-brass-dim);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px var(--obs-panel), inset 0 0 0 4px var(--obs-brass-dim);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(var(--x, 0px), var(--y, 0px), 0) scale(0.97);
+  transform-origin: var(--origin, left top);
+  transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out);   /* closing: quick */
+  will-change: transform;
+}
+
+.app-polar-observatory .po-readout.is-open {
+  opacity: 1;
+  transform: translate3d(var(--x, 0px), var(--y, 0px), 0) scale(1);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);   /* opening: a touch slower */
+}
+
+.app-polar-observatory .po-readout.is-tracking {
+  transition: opacity 180ms var(--ease-out);
+}
+
+.app-polar-observatory .po-readout h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--obs-ivory);
+}
+
+.app-polar-observatory .po-readout .po-sub {
+  margin: 3px 0 0;
+  font-size: 14px;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-readout dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--obs-brass-dim);
+}
+
+.app-polar-observatory .po-readout dt {
+  font-size: 13px;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-readout dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--obs-brass);
+  text-align: right;
+}
+
+.app-polar-observatory .po-readout .po-note {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--obs-ivory);
+}
+
+/* ------------------------------------------------------------------ poster sheet */
+.app-polar-observatory .po-sheet {
+  position: absolute;
+  top: calc(50% + 28px);              /* its top edge stays below core's put-down corner even on short screens */
+  left: 50%;
+  display: grid;
+  gap: 12px;
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100% - 160px);
+  overflow: auto;
+  padding: 20px 22px;
+  background: var(--obs-panel-solid);
+  border: 1px solid var(--obs-brass-dim);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px var(--obs-panel-solid), inset 0 0 0 4px var(--obs-brass-dim);
+  transform: translate(-50%, -50%);
+  animation: po-sheet-in 240ms var(--ease-out);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.app-polar-observatory .po-sheet[hidden] {
+  display: none;
+}
+
+@keyframes po-sheet-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.97);
+  }
+}
+
+.app-polar-observatory .po-sheet h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.app-polar-observatory .po-sheet-lede {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid var(--obs-brass-dim);
+  border-radius: 2px;
+  background: var(--obs-sky);
+  color: var(--obs-ivory);
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.app-polar-observatory .po-field input::placeholder {
+  color: var(--obs-grid);
+}
+
+.app-polar-observatory .po-preview {
+  display: block;
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+  border: 1px solid var(--obs-brass-faint);
+  -webkit-touch-callout: default;
+  user-select: auto;
+}
+
+.app-polar-observatory .po-preview[hidden] {
+  display: none;
+}
+
+.app-polar-observatory .po-sheet-msg {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.app-polar-observatory .po-text-btn.is-saved {
+  border-color: var(--obs-brass);
+  background: var(--obs-brass-faint);
+  color: var(--obs-brass);
+}
+
+.app-polar-observatory .po-text-btn {
+  min-height: 36px;
+  padding: 6px 16px;
+  border: 1px solid var(--obs-brass-dim);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--obs-ivory);
+  font-family: var(--font-display);
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur) var(--ease-out),
+    background-color var(--dur) var(--ease-out);
+}
+
+.app-polar-observatory.is-touch .po-text-btn {
+  min-height: 44px;
+}
+
+.app-polar-observatory .po-save {
+  border-color: var(--obs-brass);
+  background: var(--obs-brass-faint);
+  color: var(--obs-brass);
+}
+
+.app-polar-observatory .po-text-btn:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+.app-polar-observatory .po-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(420px, 80%);
+  margin: 0;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--obs-muted);
+}
+
+.app-polar-observatory .po-error[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ small screens */
+@media (max-width: 560px) {
+  .app-polar-observatory .po-plate {
+    top: 12px;
+    right: 12px;
+    padding: 10px 12px 10px 14px;
+  }
+
+  .app-polar-observatory .po-bottom {
+    bottom: 12px;
+    width: calc(100% - 24px);
+  }
+
+  .app-polar-observatory .po-hint {
+    font-size: 13px;
+  }
+
+  .app-polar-observatory .po-jump {
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+
+  .app-polar-observatory .po-readout {
+    width: 236px;
+  }
+
+  .app-polar-observatory .po-jump-date {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-polar-observatory .po-readout,
+  .app-polar-observatory .po-readout.is-open {
+    transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+    transition: opacity 160ms ease;
+  }
+
+  .app-polar-observatory .po-btn:active,
+  .app-polar-observatory .po-jump:active,
+  .app-polar-observatory .po-text-btn:active,
+  .app-polar-observatory .po-hint.is-gone {
+    transform: none;
+  }
+
+  .app-polar-observatory .po-sheet {
+    animation: none;
+  }
+}
