@@ -2,10 +2,10 @@
  * core/desk3d/inspect.js: Inspect, for Toys and Gadgets. Daniel-owned.
  * Clicking a Toy or Gadget lifts it from its Spot to a point in front of the Seat. The desk behind keeps drawing,
  * dimmed and blurred (a CSS backdrop blur under a second transparent canvas that holds only the lifted Object).
- * Drag the body to turn it over: on release it springs back to its best angle (critically damped, no wobble).
- * Press and drag a playable part to work it (objectapi.js). Put down is core's usual control: the arrow, Escape,
- * or Back (Inspect takes one history entry, which Put down gives back). Reduced motion: no lift, no spring back,
- * just the dim and a plain fade.
+ * Drag the body to turn it over, any way: it stays exactly where you leave it, and a flick keeps it coasting for a
+ * moment before friction stops it. Press and drag a playable part to work it (objectapi.js). Put down is core's
+ * usual control: the arrow, Escape, or Back (Inspect takes one history entry, which Put down gives back).
+ * Reduced motion: no lift and no coasting, just the dim and a plain fade.
  * The lifted copy is a fresh instance of the Object; the one on the desk is hidden while it is held.
  * enableInspect(sceneApi, objectsApi) wires it up once the Objects exist (desk3d.js); picking.js calls inspect.open.
  */
@@ -19,7 +19,7 @@
     best: [0.5, -0.4, 0],  // its best angle (radians about x, y, z): the top tipped toward the Seat, turned a little
     lift: 0.5,             // seconds, desk to hand
     lower: 0.38,           // seconds, hand to desk
-    spring: 14,            // rad/s, the spring back (critically damped)
+    friction: 3,           // 1/s: how quickly a flick coasts to a stop (higher stops sooner)
     turnRate: 0.011,       // radians turned per pixel dragged
     maxSpin: 12            // rad/s: the fastest a flick can leave it spinning
   };
@@ -96,8 +96,7 @@
 
   function heldPose(a, out) {
     out.pos.copy(heldPos);
-    tmp.e.set(a.turn.pitch, a.turn.yaw, 0, 'YXZ');
-    out.quat.setFromEuler(tmp.e).multiply(qBest);
+    out.quat.copy(a.orient);
     out.scale = a.heldScale;
   }
 
@@ -121,29 +120,30 @@
     });
   }
 
-  function stepSpring(a, dt) {
+  /* Turn the Object by `yaw` about the Seat's up and `pitch` about its right, whatever way it is facing now. */
+  function turnBy(a, yaw, pitch) {
+    tmp.e.set(pitch, yaw, 0, 'YXZ');
+    a.orient.premultiply(tmp.q.setFromEuler(tmp.e)).normalize();
+  }
+
+  /* After a flick it keeps turning for a moment, then friction stops it where it is. It never returns anywhere. */
+  function stepCoast(a, dt) {
     if (a.drag === 'turn') return;
-    if (reduceMotion.matches) { a.turn.yaw = a.turn.pitch = a.turn.vy = a.turn.vp = 0; return; }
-    var w = INSPECT.spring;
-    var left = Math.min(dt, 0.1);
-    while (left > 0) { // small steps keep the spring stable if a frame ran long
-      var h = Math.min(left, 1 / 120);
-      a.turn.vy += (-w * w * a.turn.yaw - 2 * w * a.turn.vy) * h;
-      a.turn.vp += (-w * w * a.turn.pitch - 2 * w * a.turn.vp) * h;
-      a.turn.yaw += a.turn.vy * h;
-      a.turn.pitch += a.turn.vp * h;
-      left -= h;
-    }
-    if (Math.abs(a.turn.yaw) + Math.abs(a.turn.pitch) + Math.abs(a.turn.vy) + Math.abs(a.turn.vp) < 1e-4) {
-      a.turn.yaw = a.turn.pitch = a.turn.vy = a.turn.vp = 0;
-    }
+    if (reduceMotion.matches) { a.spin.x = a.spin.y = 0; return; }
+    if (a.spin.x === 0 && a.spin.y === 0) return;
+    dt = Math.min(dt, 0.1);
+    turnBy(a, a.spin.x * dt, a.spin.y * dt);
+    var keep = Math.exp(-INSPECT.friction * dt);
+    a.spin.x *= keep;
+    a.spin.y *= keep;
+    if (Math.abs(a.spin.x) + Math.abs(a.spin.y) < 0.02) a.spin.x = a.spin.y = 0;
   }
 
   var target = pose();
   function frame(dt) {
     var a = active;
     if (!a) return;
-    stepSpring(a, dt);
+    stepCoast(a, dt);
     if (a.mode === 'held') heldPose(a, target); else deskPose(a, target);
     var t = a.p.t;
     if (t >= 1) {
@@ -185,7 +185,7 @@
       a.dragPart = a.drag === 'part' ? { name: name, mesh: hits[0].object, spec: part } : null;
       last.x = e.clientX; last.y = e.clientY; last.t = e.timeStamp;
       speed.x = speed.y = 0;
-      a.turn.vy = a.turn.vp = 0;
+      a.spin.x = a.spin.y = 0; // grabbing it stops it
       canvas.style.cursor = 'grabbing';
       if (a.dragPart && a.dragPart.spec.onPress) a.dragPart.spec.onPress(partEvent(a, 0, 0));
     });
@@ -201,8 +201,7 @@
         if (a.dragPart.spec.onDrag) a.dragPart.spec.onDrag(partEvent(a, dx, dy));
         return;
       }
-      a.turn.yaw += dx * INSPECT.turnRate;
-      a.turn.pitch += dy * INSPECT.turnRate;
+      turnBy(a, dx * INSPECT.turnRate, dy * INSPECT.turnRate);
       speed.x += (dx / dt - speed.x) * 0.4;
       speed.y += (dy / dt - speed.y) * 0.4;
     });
@@ -220,8 +219,8 @@
       }
       var cap = INSPECT.maxSpin;
       var stale = e && e.timeStamp - last.t > 80; // held still before letting go: no flick
-      a.turn.vy = stale ? 0 : Math.max(-cap, Math.min(cap, speed.x * INSPECT.turnRate));
-      a.turn.vp = stale ? 0 : Math.max(-cap, Math.min(cap, speed.y * INSPECT.turnRate));
+      a.spin.x = stale ? 0 : Math.max(-cap, Math.min(cap, speed.x * INSPECT.turnRate));
+      a.spin.y = stale ? 0 : Math.max(-cap, Math.min(cap, speed.y * INSPECT.turnRate));
     }
     canvas.addEventListener('pointerup', release);
     canvas.addEventListener('pointercancel', release);
@@ -253,7 +252,7 @@
     var a = active = {
       id: id, slot: slot, mesh: mesh, inst: inst, pivot: pivot, centre: centre,
       heldScale: INSPECT.size / Math.max(size.x, size.y, size.z),
-      turn: { yaw: 0, pitch: 0, vy: 0, vp: 0 },
+      orient: qBest.clone(), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
       from: pose(), p: { t: 0 }, mode: 'held', tween: null, arrived: false, closing: false,
       drag: null, dragPart: null, time: 0, putdown: null
     };
@@ -338,7 +337,8 @@
         settled: !!a && a.mode === 'held' && a.arrived,
         deskHidden: !!a && !a.mesh.visible,
         deskShown: !objectsApi || objectsApi.meshes.every(function (m) { return m.visible; }),
-        turn: a ? { yaw: a.turn.yaw, pitch: a.turn.pitch } : { yaw: 0, pitch: 0 },
+        turned: a ? a.orient.angleTo(qBest) : 0, // radians away from its best angle
+        coasting: !!a && (a.spin.x !== 0 || a.spin.y !== 0),
         point: { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }
       };
     }

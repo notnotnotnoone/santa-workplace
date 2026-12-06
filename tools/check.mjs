@@ -913,11 +913,16 @@ if (!ONLY) {
         await page.mouse.move(s.point.x + 140, s.point.y + 40, { steps: 8 });
         await sleep(100);
         const turned = await insp();
-        if (Math.hypot(turned.turn.yaw, turned.turn.pitch) < 0.5) fail(where, `dragging the body barely turned it (${JSON.stringify(turned.turn)})`);
+        if (turned.turned < 0.5) fail(where, `dragging the body barely turned it (${turned.turned.toFixed(2)} rad)`);
         await page.screenshot({ path: path.join(OUT, 'inspect-turned.png') });
         await page.mouse.up();
-        const sprang = await until(() => { const t = NOEL.desk3d._debug.inspect().turn; return Math.hypot(t.yaw, t.pitch) < 0.02; });
-        if (!sprang) fail(where, `the Object did not spring back after release (${JSON.stringify((await insp()).turn)})`);
+        // It stays where it was left: once any flick has coasted to a stop it must not drift back to its best angle.
+        await until(() => !NOEL.desk3d._debug.inspect().coasting);
+        const rested = await insp();
+        await sleep(1500);
+        const later = await insp();
+        if (later.turned < 0.3) fail(where, `the Object went back toward its best angle after release (${later.turned.toFixed(2)} rad); it should stay where it is left`);
+        if (Math.abs(later.turned - rested.turned) > 0.01) fail(where, 'the Object kept moving after it should have come to rest');
         await page.keyboard.press('Escape');
         await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
         s = await insp();
