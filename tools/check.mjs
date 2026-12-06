@@ -477,6 +477,61 @@ for (const { desk, vp, vi } of RUNS) {
     await page.mouse.move(vp.width / 2, vp.height / 2);
     await sleep(1000);
 
+    // The Sky's stars, and the weather: the Outside follows world.weather (aurora, storm and haze ease toward the
+    // weather's values). Software-GL frames are slow at the projector's size, so every wait is generous.
+    {
+      const read = () => page.evaluate(() => {
+        const o = NOEL.desk3d._debug.outside();
+        return { aurora: o.aurora, storm: o.storm, haze: o.haze, stars: o.stars, flakes: o.flakes, calls: o.calls };
+      });
+      const setWeather = (w) => page.evaluate((id) => NOEL.state.set('world.weather', id), w);
+      // Waits (up to 45 s) for the eased values to arrive: the scene clamps a frame to 0.1 s, so slow frames ease slowly.
+      const settle = async (want) => {
+        let o = await read();
+        for (let i = 0; i < 90 && !want(o); i++) { await sleep(500); o = await read(); }
+        return o;
+      };
+      const before = await page.evaluate(() => NOEL.state.get('world.weather'));
+      await setWeather('clear');
+      const clear0 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
+      await sleep(1000);
+      if (!(clear0.stars > 20)) fail(where, `the Outside drew ${clear0.stars} stars; expected more than 20`);
+      if (clear0.flakes !== 0) fail(where, `the Outside drew ${clear0.flakes} snowflakes in clear weather; expected none`);
+      const shoot = async (name) => {
+        if (vp.name === 'laptop') await page.screenshot({ path: path.join(OUT, `outside-${name}.png`) });
+      };
+      await shoot('clear');
+
+      await setWeather('blizzard');
+      const bliz = await settle((o) => Math.abs(o.aurora - 0.18) < 0.02 && o.storm > 0.98 && Math.abs(o.haze - 0.6) < 0.02);
+      if (Math.abs(bliz.aurora - 0.18) > 0.03) fail(where, `in a blizzard the Outside's aurora is ${bliz.aurora}; expected 0.18 +- 0.03`);
+      if (!(bliz.storm > 0.95)) fail(where, `in a blizzard the Outside's storm is ${bliz.storm}; expected above 0.95`);
+      if (Math.abs(bliz.haze - 0.6) > 0.05) fail(where, `in a blizzard the Outside's haze is ${bliz.haze}; expected 0.6 +- 0.05`);
+      if (!(bliz.flakes > 0)) fail(where, 'the Outside drew no snowflakes in a blizzard');
+      await shoot('blizzard');
+
+      await setWeather('snow');
+      const snow = await settle((o) => Math.abs(o.aurora - 0.6) < 0.02 && o.storm < 0.02 && o.haze > 0.98);
+      if (Math.abs(snow.aurora - 0.6) > 0.03) fail(where, `in snow the Outside's aurora is ${snow.aurora}; expected 0.6 +- 0.03`);
+      if (!(snow.haze > 0.95)) fail(where, `in snow the Outside's haze is ${snow.haze}; expected above 0.95`);
+      if (!(snow.flakes > 0 && snow.flakes < bliz.flakes)) fail(where, `snow drew ${snow.flakes} flakes and a blizzard ${bliz.flakes}; expected 0 < snow < blizzard`);
+      await shoot('snow');
+
+      await setWeather('clear');
+      const clear1 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
+      if (Math.abs(clear1.aurora - 1) > 0.03) fail(where, `back in clear weather the Outside's aurora is ${clear1.aurora}; expected 1 +- 0.03`);
+      if (!(clear1.storm < 0.05)) fail(where, `back in clear weather the Outside's storm is ${clear1.storm}; expected below 0.05`);
+
+      // Flipping the weather again and again settles on the last one and adds nothing to the scene (no more than a few calls).
+      await page.evaluate(() => { for (let i = 0; i < 5; i++) for (const w of ['clear', 'blizzard', 'snow', 'clear']) NOEL.state.set('world.weather', w); });
+      const flip = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
+      if (Math.abs(flip.aurora - 1) > 0.03 || !(flip.storm < 0.05)) fail(where, `after flipping the weather the Outside is at aurora ${flip.aurora}, storm ${flip.storm}; expected the clear values`);
+      // (the world's owl, whale and other actors come and go on their own clock, so the count moves by a few without any flip)
+      if (Math.abs(flip.calls - clear0.calls) > 4) fail(where, `the Outside's draw calls went from ${clear0.calls} to ${flip.calls} after flipping the weather 20 times`);
+      await setWeather(before);
+      await sleep(500);
+    }
+
     // One Object per roster entry on a Spot.
     const missing = await page.evaluate(() => {
       const objs = NOEL.desk3d._debug.objects();

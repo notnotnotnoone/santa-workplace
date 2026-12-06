@@ -33,6 +33,18 @@
   };
 
   /*
+   * The weather's effect on the Outside, by world.weather: how bright the aurora is (core/aurora.js's INTENSITY), and the
+   * observatory's own storm and haze (its setWeather). The current values ease toward these at WEATHER_EASE per second.
+   */
+  var WEATHER = {
+    clear: { aurora: 1.0, storm: 0, haze: 0 },
+    snow: { aurora: 0.6, storm: 0, haze: 1 },
+    blizzard: { aurora: 0.18, storm: 1, haze: 0.6 }
+  };
+  var WEATHER_EASE = 1.5;
+  var MOON = { azOffset: 25, alt: 22, lit: 0.6 }; // the moon: degrees to the right of the Cabin's facing, altitude, light
+
+  /*
    * The observatory's five full-circle curtains at the Pole (CURTAINS_POLE in apps/polar-observatory/app.js, kept in
    * step with it): stacked from low over the sea up to a corona around Polaris.
    */
@@ -132,7 +144,9 @@
     var size = { key: '', bw: 0, bh: 0, k: 1, W: 0, H: 0 }; // buffer: CSS size, scale, pixel size
     var restRect = { left: 0, top: 0, width: 0, height: 0 };
     var crop = { fullW: 0, fullH: 0, x: 0, y: 0 };
-    var view = { w: 0, h: 0, cropX: 0, cropY: 0, fullW: 0, fullH: 0, S: 0 };
+    var view = { w: 0, h: 0, cropX: 0, cropY: 0, fullW: 0, fullH: 0, S: 0, basis: null, moonDir: null };
+    var weather = { aurora: 1, storm: 0, haze: 0 }; // the current, eased values
+    var weatherSet = false;
     var eye = null;
     var s = { // the world's per-frame state, reused every frame
       r: null, u: null, f: null, S: 1, W: 1, H: 1, dpr: 1, quality: 1, t: 0, aurora: 1, curtains: CURTAINS, storm: 0,
@@ -231,10 +245,22 @@
       if (!eye) {
         eye = world.cabin.toWorld(OUTSIDE.eyeLocal);
         s.eye = eye;
+        var moon = NOEL.desk3d.outsideMath.basisOf(world.cabin.az + MOON.azOffset, MOON.alt).f;
+        s.moonDir[0] = moon[0]; s.moonDir[1] = moon[1]; s.moonDir[2] = moon[2];
+        s.moonLit = MOON.lit;
       }
       if (!cabinHidden) { world.hideCabin(true); cabinHidden = true; } // the camera sits inside the cabin's own walls
       sizeBuffer();
       clock += dt;
+
+      // The weather eases toward the current world.weather every frame (it snaps there the first time).
+      var target = WEATHER[NOEL.state.get('world.weather')] || WEATHER.clear;
+      var ease = weatherSet ? 1 - Math.exp(-WEATHER_EASE * dt) : 1;
+      weatherSet = true;
+      weather.aurora += (target.aurora - weather.aurora) * ease;
+      weather.storm += (target.storm - weather.storm) * ease;
+      weather.haze += (target.haze - weather.haze) * ease;
+      s.aurora = weather.aurora; s.storm = weather.storm; s.haze = weather.haze;
 
       // Where the head looks: turning right (yaw falls) looks to a higher azimuth, looking up raises the altitude.
       aim.az = world.cabin.az + OUTSIDE.azOffset - (camera.rotation.y - look.yaw) / DEG;
@@ -259,13 +285,15 @@
 
       view.w = size.W; view.h = size.H; view.cropX = crop.x; view.cropY = crop.y;
       view.fullW = crop.fullW; view.fullH = crop.fullH; view.S = s.S;
-      NOEL.desk3d.outsideSky.draw(g, view, aim, clock);
+      view.basis = basis; view.moonDir = s.moonDir;
+      NOEL.desk3d.outsideSky.draw(g, view, aim, clock, weather);
       if (world.auroraReady) {
         g.globalCompositeOperation = 'lighter';
         g.drawImage(world.renderAurora(s), 0, 0, size.W, size.H);
         g.globalCompositeOperation = 'source-over';
       }
       g.drawImage(world.render(s), 0, 0, size.W, size.H);
+      NOEL.desk3d.outsideSky.drawSnow(g, view, clock, weather); // in front of the landscape
       var st = world.stats();
       stats.calls = st.calls;
       stats.triangles = st.triangles;
@@ -313,10 +341,11 @@
         return JSON.parse(JSON.stringify(OUTSIDE));
       },
       debug: function () {
+        var sk = NOEL.desk3d.outsideSky.stats();
         return {
           state: state, reason: reason, level: 0, running: !paused && state === 'live',
-          size: [size.W, size.H], azimuth: ((aim.az % 360) + 360) % 360, altitude: aim.alt, aurora: 0, storm: 0, haze: 0,
-          calls: stats.calls, triangles: stats.triangles, stars: 0, flakes: 0
+          size: [size.W, size.H], azimuth: ((aim.az % 360) + 360) % 360, altitude: aim.alt, aurora: weather.aurora, storm: weather.storm, haze: weather.haze,
+          calls: stats.calls, triangles: stats.triangles, stars: sk.stars, flakes: sk.flakes
         };
       }
     };
