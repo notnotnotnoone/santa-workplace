@@ -161,6 +161,7 @@
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
       outside: function () { return outside ? outside.debug() : null; },
       inspect: function () { return NOEL.desk3d.inspect.state(); },
+      group: function (id) { var m = objects && objects.byId(id); return m || null; }, // an Object's own group, for the check
       clock: function () { return clock ? clock.shown() : null; },
       labels: function () {
         var texts = [];

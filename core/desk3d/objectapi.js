@@ -7,6 +7,10 @@
  *     parts: { knob: { playable: true, onPress(e), onDrag(e), onRelease(e) } },
  *     best: [x, y, z],      // optional: the angle it is held at (radians), instead of the default tilt
  *     frame(dt, t, inst) { ... } // runs only while the Object is Inspected; inst is { group, parts }
+ *     settle(inst) { ... }  // optional: called as it is put back on its Spot; finish anything still easing
+ *
+ * There is one instance per Object, built once: Inspect lifts that same instance off its Spot and sets it back, so
+ * what you did to it stays. Keep an Object's changing state on `group.userData` and its parts.
  *   });
  *
  * The roster slot (kind: 'toy' | 'gadget') names the Object by id. A part's handlers get
@@ -33,7 +37,7 @@
     for (var name in parts) {
       if (typeof parts[name].playable !== 'boolean') return error(id, 'part "' + name + '" needs playable: true or false');
     }
-    defs[id] = { build: def.build, parts: parts, frame: def.frame || null, best: def.best || null };
+    defs[id] = { build: def.build, parts: parts, frame: def.frame || null, best: def.best || null, settle: def.settle || null };
   }
 
   /*

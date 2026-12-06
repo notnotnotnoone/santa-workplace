@@ -6,7 +6,8 @@
  * moment before friction stops it. Press and drag a playable part to work it (objectapi.js). Put down is core's
  * usual control: the arrow, Escape, or Back (Inspect takes one history entry, which Put down gives back).
  * Reduced motion: no lift and no coasting, just the dim and a plain fade.
- * The lifted copy is a fresh instance of the Object; the one on the desk is hidden while it is held.
+ * The Object itself is lifted off its Spot (not a copy) and set back on it when put down, so whatever you did to it
+ * (a needle moved, a knob turned) is still there.
  * enableInspect(sceneApi, objectsApi) wires it up once the Objects exist (desk3d.js); picking.js calls inspect.open.
  */
 (function () {
@@ -90,8 +91,7 @@
   /* The Object's frame (its desk position and turn) as seen from the Seat, in the overlay camera's space. */
   function deskPose(a, out) {
     sceneApi.camera.updateMatrixWorld();
-    a.mesh.updateMatrixWorld(true);
-    tmp.m.copy(sceneApi.camera.matrixWorldInverse).multiply(a.mesh.matrixWorld);
+    tmp.m.copy(sceneApi.camera.matrixWorldInverse).multiply(a.deskMatrix);
     tmp.m.decompose(out.pos, out.quat, tmp.s);
     out.scale = tmp.s.x;
     out.pos.add(tmp.v.copy(a.centre).applyQuaternion(out.quat)); // the pivot sits at the Object's centre
@@ -240,32 +240,40 @@
     var mesh = objectsApi.byId(id);
     var slot = NOEL.slots().filter(function (s) { return s.id === id; })[0];
     if (!mesh || !slot || !ensureOverlay()) return false;
-    var inst = NOEL.desk3d.instantiateObject(id);
+    var inst = mesh.userData.inst; // the Object itself, not a copy: whatever you change stays changed when it goes back
     if (!inst) return false;
+    var group = inst.group;
+
+    // Remember where it stands on the desk, then measure it with no turn so its size and centre are its own.
+    mesh.updateMatrixWorld(true);
+    var deskMatrix = mesh.matrixWorld.clone();
+    var home = { parent: group.parent, position: group.position.clone(), quaternion: group.quaternion.clone(), scale: group.scale.clone() };
+    group.position.set(0, 0, 0);
+    group.quaternion.identity();
+    group.scale.set(1, 1, 1);
+    group.updateMatrixWorld(true);
 
     // Rotate about the Object's middle, not its base: wrap it in a pivot and move it so its centre is the origin.
-    var box = new THREE.Box3().setFromObject(inst.group);
+    var box = new THREE.Box3().setFromObject(group);
     var centre = box.getCenter(new THREE.Vector3());
     var size = box.getSize(new THREE.Vector3());
     var pivot = new THREE.Group();
-    inst.group.position.sub(centre);
-    pivot.add(inst.group);
+    group.position.sub(centre);
+    pivot.add(group); // this lifts it off the desk (it leaves the desk's scene)
     overlay.scene.add(pivot);
 
     var a = active = {
-      id: id, slot: slot, mesh: mesh, inst: inst, pivot: pivot, centre: centre,
+      id: id, slot: slot, mesh: mesh, inst: inst, pivot: pivot, centre: centre, deskMatrix: deskMatrix, home: home,
       heldScale: INSPECT.size / Math.max(size.x, size.y, size.z),
       best: bestAngle(inst.def), orient: bestAngle(inst.def), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
       from: pose(), p: { t: 0 }, mode: 'held', tween: null, arrived: false, closing: false,
       drag: null, dragPart: null, time: 0, putdown: null
     };
-    mesh.updateMatrixWorld(true);
     var start = pose();
     deskPose(a, start);
     pivot.position.copy(start.pos);
     pivot.quaternion.copy(start.quat);
     pivot.scale.setScalar(start.scale);
-    mesh.visible = false; // the held copy takes its place on the desk
 
     overlay.el.hidden = false;
     overlay.el.setAttribute('aria-label', 'Inspecting ' + slot.title);
@@ -300,9 +308,13 @@
     if (a.tween) a.tween.kill();
     a.putdown.destroy();
     a.putdown.button.remove();
-    a.pivot.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); // materials are shared; they stay
+    // Set it back on its Spot exactly as it was, with whatever you did to it (a needle, a knob, a lever) kept.
+    if (a.inst.def.settle) a.inst.def.settle(a.inst);
     overlay.scene.remove(a.pivot);
-    a.mesh.visible = true;
+    a.home.parent.add(a.inst.group);
+    a.inst.group.position.copy(a.home.position);
+    a.inst.group.quaternion.copy(a.home.quaternion);
+    a.inst.group.scale.copy(a.home.scale);
     overlay.el.hidden = true;
     active = null;
     if (document.activeElement && overlay.el.contains(document.activeElement)) sceneApi.renderer.domElement.parentNode.focus({ preventScroll: true });
@@ -346,8 +358,8 @@
         open: !!a && !a.closing,
         id: a ? a.id : null,
         settled: !!a && a.mode === 'held' && a.arrived,
-        deskHidden: !!a && !a.mesh.visible,
-        deskShown: !objectsApi || objectsApi.meshes.every(function (m) { return m.visible; }),
+        deskHidden: !!a && a.inst.group.parent !== a.home.parent, // lifted off its Spot
+        deskShown: !objectsApi || objectsApi.meshes.every(function (m) { return m.parent === sceneApi.scene; }), // every Object is on the desk
         turned: a ? a.orient.angleTo(a.best) : 0, // radians away from its best angle
         coasting: !!a && (a.spin.x !== 0 || a.spin.y !== 0),
         point: { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }

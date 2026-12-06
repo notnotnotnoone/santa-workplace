@@ -997,6 +997,9 @@ if (!ONLY) {
         await page.screenshot({ path: path.join(OUT, 'barometer-blizzard.png') });
       }
       await close();
+      // What you did to it is still there on the desk: the needle sits on blizzard, not back where it started.
+      const needle = await page.evaluate(() => NOEL.desk3d._debug.group('barometer').userData.dial.pivot.rotation.z);
+      if (Math.abs(needle - (-55 * Math.PI / 180)) > 0.1) fail(where, `the barometer's needle went back to ${needle.toFixed(2)} rad when it was put down; it should stay on blizzard`);
 
       // The test Gadget: dragging the lever and letting go clicks it into a notch.
       if (!(await open('test-gadget', 8))) fail(where, 'clicking the test Gadget did not Inspect it');
@@ -1011,6 +1014,8 @@ if (!ONLY) {
         if (notch !== 2) fail(where, `releasing the test Gadget's lever should click it into the last notch (got ${notch})`);
       }
       await close();
+      const lever = await page.evaluate(() => NOEL.desk3d._debug.group('test-gadget').userData.notch.angle);
+      if (lever < 0.4) fail(where, `the test Gadget's lever went back to ${lever.toFixed(2)} rad when it was put down; it should stay in its notch`);
     } catch (err) {
       fail(where, `${String(err && err.message).split('\n')[0]}`);
     }

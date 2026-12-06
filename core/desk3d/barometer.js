@@ -145,6 +145,13 @@
         onRelease: function (e) { dialOf(e).state.drag = null; } // the needle settles on the weather's mark
       }
     },
+    // Put back on the sill: the needle is on the weather's mark, not part-way there.
+    settle: function (inst) {
+      var d = inst.group.userData.dial;
+      d.state.drag = null;
+      d.state.deg = degFor(NOEL.state.get('world.weather'));
+      d.pivot.rotation.z = -d.state.deg * Math.PI / 180;
+    },
     frame: function (dt, t, inst) {
       var d = inst.group.userData.dial;
       var to = d.state.drag === null ? degFor(NOEL.state.get('world.weather')) : d.state.drag;

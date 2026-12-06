@@ -102,6 +102,7 @@
         d = footprintDepth(made.group, d);
         mesh.position.set(spot.x, spot.y === undefined ? OBJECT.desk : spot.y, spot.z);
         mesh.traverse(function (o) { o.userData.slotId = a.slot.id; }); // a click on any part picks the Object
+        mesh.userData.inst = made; // Inspect lifts this very Object and sets it back (inspect.js)
       } else {
         mesh.position.set(spot.x, OBJECT.desk + h / 2, spot.z);
       }
