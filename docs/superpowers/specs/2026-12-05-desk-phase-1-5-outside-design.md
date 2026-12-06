@@ -32,7 +32,7 @@ This replaces the temporary "PLACEHOLDER" stamp (`skyStamp()` in `core/desk3d/ro
 
 ### Drawing
 - The Outside draws to its own canvas (or canvases) **behind** the transparent desk canvas, as the Sky does today, and is fitted to the window's on-screen box every frame (as `fitSkyToWindow()` does now). The wall and frame crop it.
-- **Camera: rotation-only.** It copies the Seat's head yaw and pitch, and its field of view comes from the window's on-screen size. The world is hundreds of metres away, so a full portal projection would add cost for almost no visible parallax. Which way the window faces (the azimuth) is chosen at checkpoint 1.5.2 from screenshots.
+- **Camera: rotation-only.** It copies the Seat's head yaw and pitch, and its focal length comes from the Seat camera's, scaled by `OUTSIDE.zoom` (0.7: a deliberate cheat, because a real window here only spans about 14 degrees of sky, too little to show sea and aurora together; Daniel ruled a believable view beats a faithful one). The world is hundreds of metres away, so a full portal projection would add cost for almost no visible parallax. Which way the window faces (the azimuth) is chosen at checkpoint 1.5.2 from screenshots.
 - It renders at the window's on-screen pixel size, device pixel ratio capped at 1.
 
 ### What the desk adds itself
@@ -92,4 +92,4 @@ Real 60fps is tested by hand on a school laptop and the projector, as the parent
 
 ## 8. Out of scope
 
-The Cabin interior (placeholder walls until the style pass), real constellations, star names and trails, changing the window's height or the Seat's framing (the window itself was made about 3x bigger, mostly wider, at Daniel's request during the build: `ROOM.window` in `core/desk3d/room.js`), and the lamp opening and roll call (phase 4).
+The Cabin interior (placeholder walls until the style pass), real constellations, star names and trails, changing the Seat's framing (the window itself was made about 3x bigger during the build, at Daniel's request: 1.24 m by 0.48 m became 2.6 m by 0.72 m, about 3.6:1; `ROOM.window` in `core/desk3d/room.js`), and the lamp opening and roll call (phase 4).
