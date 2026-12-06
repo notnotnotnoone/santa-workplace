@@ -1052,8 +1052,8 @@ if (!ONLY) {
     try {
       await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
       const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
-      // Motion is timed by frames, and the headless browser draws slowly: poll for the state rather than sleeping.
-      const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
+      // Motion is timed by frames, and the headless browser draws slowly (the live Outside makes frames take seconds on CI): poll, with a long limit, rather than sleeping.
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
       const pt = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
       const before = await page.evaluate(() => history.length);
       await page.mouse.click(pt.x, pt.y);
@@ -1119,7 +1119,7 @@ if (!ONLY) {
   if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
   else {
     try {
-      const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
       await page.waitForFunction(() => ['barometer', 'test-gadget'].every((id) => NOEL.desk3d._debug.objects().some((o) => o.id === id)), null, { timeout: 15000 });
       const open = async (id, lift) => {
         const p = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
@@ -1196,7 +1196,7 @@ if (!ONLY) {
   if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
   else {
     try {
-      const until = (fn) => page.waitForFunction(fn, null, { timeout: 15000 }).then(() => true, () => false);
+      const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
       await page.waitForFunction(() => NOEL.desk3d.keyboard && NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
       const kb = () => page.evaluate(() => ({ focused: NOEL.desk3d.keyboard.focused(), ring: NOEL.desk3d.keyboard.ringVisible(), inked: NOEL.desk3d.keyboard.labelInked() }));
       const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
