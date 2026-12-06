@@ -82,7 +82,7 @@
         '<label class="cgr-anon">' +
           '<input type="checkbox" class="cgr-anon-box">' +
           '<span class="cgr-switch" aria-hidden="true"></span>' +
-          '<span><b>Send anonymously</b><br><small>Your name stays hidden. It flies out of Santa\'s star.</small></span>' +
+          '<span><b>Send anonymously</b><br><small>It says it is from Santa, so nobody sees your name.</small></span>' +
         '</label>' +
         '<button type="button" class="cgr-go" disabled>' + ICON_SEND + '<span>Send Candy Gram</span></button>' +
       '</section>' +
@@ -197,7 +197,7 @@
           renderLeft();
           box.classList.remove('is-bad');
           $('.cgr-done-big').textContent = 'Sent to ' + who.username;
-          $('.cgr-done-small').textContent = anon ? 'It flew out of Santa\'s star. Nobody knows it was you.' : 'Watch the big screen. Your stars just got tied together.';
+          $('.cgr-done-small').textContent = anon ? 'It is signed from Santa. Nobody knows it was you.' : 'Watch the big screen. Your stars just got tied together.';
           $('.cgr-again').textContent = left > 0 ? 'Write another' : 'Done';
           note.value = '';
           chars.textContent = '0 / ' + MAX_CHARS;
@@ -240,7 +240,7 @@
       $('.cgr-inbox').innerHTML = inbox.map(function (c, i) {
         return '<li><button type="button" class="cgr-gram" data-i="' + i + '">' +
           '<span class="cgr-gram-seal">' + SEAL + '</span>' +
-          '<span><b>' + (c.anonymous ? 'A secret admirer' : esc(c.fromUsername)) + '</b><br><small>' + esc(String(c.text).slice(0, 38)) + (c.text.length > 38 ? '…' : '') + '</small></span>' +
+          '<span><b>' + (c.anonymous ? 'Santa' : esc(c.fromUsername)) + '</b><br><small>' + esc(String(c.text).slice(0, 38)) + (c.text.length > 38 ? '…' : '') + '</small></span>' +
           '</button></li>';
       }).join('');
     }
@@ -248,7 +248,7 @@
       openCard = c;
       $('.cgr-card-name').textContent = r.user.username;
       $('.cgr-card-note').textContent = c.text;
-      $('.cgr-card-from').textContent = c.anonymous ? 'from a secret admirer' : 'from ' + c.fromUsername;
+      $('.cgr-card-from').textContent = c.anonymous ? 'from Santa' : 'from ' + c.fromUsername;
       pop.hidden = false;
       if (!r.reducedMotion) { pop.classList.remove('is-in'); void pop.offsetWidth; }
       pop.classList.add('is-in');
@@ -310,7 +310,7 @@
       g.fillStyle = col('--cg-paper-faint');
       g.font = '500 52px Caveat, Georgia, serif';
       g.textAlign = 'right';
-      g.fillText(c.anonymous ? 'from a secret admirer' : 'from ' + c.fromUsername, x + w - 70, y + h - 90);
+      g.fillText(c.anonymous ? 'from Santa' : 'from ' + c.fromUsername, x + w - 70, y + h - 90);
       // wax seal
       g.textAlign = 'left';
       var sx = x + w - 150, sy = y - 40;

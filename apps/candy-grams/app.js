@@ -17,7 +17,7 @@
   var APP_ID = 'candy-grams';
   var GROUPS = 5;
   var MAX_SENT = 3;            // grams per person
-  var WORLD = 470;             // world radius that fits the view at zoom 1
+  var WORLD = 500;             // world radius that fits the view at zoom 1
   var STEP = 1 / 60;
 
   /* ---------------------------------------------------------------- helpers */
@@ -106,6 +106,7 @@
 
       root.setAttribute('data-mode', 'offline');
       root.innerHTML =
+        '<canvas class="cg-bg" aria-hidden="true"></canvas>' +
         '<canvas class="cg-sky" aria-label="A starfield of elves tied together by Candy Grams"></canvas>' +
         '<div class="cg-frame" aria-hidden="true">' +
           '<span class="cg-corner cg-corner--tl">' + CORNER + '</span>' +
@@ -114,7 +115,6 @@
           '<span class="cg-corner cg-corner--br">' + CORNER + '</span>' +
         '</div>' +
         '<header class="cg-head">' +
-          '<p class="cg-kicker">Candy Grams</p>' +
           '<h1 class="cg-title">The elf network</h1>' +
           '<p class="cg-sub"></p>' +
         '</header>' +
@@ -178,8 +178,8 @@
     };
 
     var view = { w: 1, h: 1, dpr: 1, s: 1 };
-    var cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1 };
-    var bg = null;
+    var cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, auto: true };
+    var bgCanvas = root.querySelector('.cg-bg');
     var sprites = [];
     var sealSprite = null;
 
@@ -288,11 +288,10 @@
     }
 
     function buildBackground() {
-      var c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(view.w * view.dpr));
-      c.height = Math.max(1, Math.round(view.h * view.dpr));
+      var c = bgCanvas;
+      c.width = Math.max(1, Math.round(view.w));
+      c.height = Math.max(1, Math.round(view.h));
       var x = c.getContext('2d');
-      x.scale(view.dpr, view.dpr);
       var w = view.w, h = view.h;
       var grad = x.createRadialGradient(w / 2, h * 0.46, 0, w / 2, h / 2, Math.hypot(w, h) * 0.62);
       grad.addColorStop(0, C.velvet);
@@ -318,18 +317,21 @@
       v.addColorStop(1, withAlpha(C.shadow, 0.6));
       x.fillStyle = v;
       x.fillRect(0, 0, w, h);
-      bg = c;
     }
 
     function resize(size) {
       view.w = Math.max(1, size.width);
       view.h = Math.max(1, size.height);
-      view.dpr = Math.min(2, window.devicePixelRatio || 1);
+      view.dpr = Math.min(1.25, window.devicePixelRatio || 1);
       canvas.width = Math.round(view.w * view.dpr);
       canvas.height = Math.round(view.h * view.dpr);
       view.s = Math.min(view.w, view.h) * 0.47 / WORLD;
       buildBackground();
     }
+    C.link = C.g.map(function (c) { return withAlpha(c, 0.2); });
+    C.linkLit = C.g.map(function (c) { return withAlpha(c, 0.55); });
+    C.linkDim = withAlpha(C.inkMuted, 0.05);
+    C.stripe = withAlpha(C.paper, 0.85);
     sprites = C.g.map(function (c) { return makeSprite(c, 64); });
     sealSprite = makeSeal(256);
     resize({ width: root.clientWidth || 800, height: root.clientHeight || 600 });
@@ -345,7 +347,7 @@
 
     function anchor(gi) {
       var a = -Math.PI / 2 + gi * Math.PI * 2 / GROUPS;
-      return { x: Math.cos(a) * 330, y: Math.sin(a) * 330 };
+      return { x: Math.cos(a) * 430 * 1.25, y: Math.sin(a) * 430 * 0.78 };
     }
 
     /* ---------- people, links, grams */
@@ -354,7 +356,7 @@
       if (S.byId[p.id]) return S.byId[p.id];
       var h = hash(String(p.id));
       var a = (h % 6283) / 1000;
-      var r0 = 140 + ((h >>> 12) % 1000) / 1000 * 300;
+      var r0 = 170 + ((h >>> 12) % 1000) / 1000 * 360;
       var gi = clamp(p.group | 0, 0, GROUPS - 1);
       var n = {
         id: String(p.id), name: p.name || '', group: gi, shape: p.shape || SHAPE_IDS[h % SHAPE_IDS.length],
@@ -599,7 +601,7 @@
         focusPage = clamp(focusPage, 0, n.recv.length - 1);
         var gm = n.recv[focusPage];
         body.innerHTML = '<p class="cg-card-note">' + esc(gm.note) + '</p>' +
-          '<p class="cg-card-from">' + (gm.anon ? 'from a secret elf' : 'from ' + esc(gm.fromName)) + '</p>';
+          '<p class="cg-card-from">' + (gm.anon ? 'from Santa' : 'from ' + esc(gm.fromName)) + '</p>';
         page.textContent = (focusPage + 1) + ' of ' + n.recv.length;
         prev.disabled = focusPage === 0;
         next.disabled = focusPage >= n.recv.length - 1;
@@ -618,7 +620,7 @@
       if (S.mode === 'offline') { startOffline(); fit(); }
     });
     ctx.on(root.querySelector('.cg-tool--fit'), 'click', fit);
-    function fit() { cam.tx = 0; cam.ty = 0; cam.tz = 1; }
+    function fit() { cam.tx = 0; cam.ty = 0; cam.tz = 1; cam.auto = true; }
 
     /* ---------- pointer: hover, click, drag to pan, wheel to zoom */
 
@@ -642,14 +644,14 @@
     ctx.on(canvas, 'pointerdown', function (e) {
       touched = true;
       var p = local(e);
-      drag = { x: p.x, y: p.y, cx: cam.tx, cy: cam.ty, moved: false, id: e.pointerId };
+      drag = { x: p.x, y: p.y, cx: cam.tx, cy: cam.ty, moved: false, id: e.pointerId, node: pick(p.x, p.y) || hover };
       try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     });
     ctx.on(canvas, 'pointermove', function (e) {
       var p = local(e);
       if (drag) {
         var dx = p.x - drag.x, dy = p.y - drag.y;
-        if (!drag.moved && dx * dx + dy * dy > 25) { drag.moved = true; canvas.classList.add('is-drag'); }
+        if (!drag.moved && dx * dx + dy * dy > 25) { drag.moved = true; cam.auto = false; canvas.classList.add('is-drag'); }
         if (drag.moved) {
           cam.tx = drag.cx - dx / k();
           cam.ty = drag.cy - dy / k();
@@ -668,11 +670,12 @@
     ctx.on(canvas, 'pointerup', function (e) {
       if (!drag) return;
       var wasDrag = drag.moved;
+      var pressed = drag.node;
       drag = null;
       canvas.classList.remove('is-drag');
       if (wasDrag) return;
       var p = local(e);
-      var n = pick(p.x, p.y);
+      var n = pressed || pick(p.x, p.y);
       if (n && named(n)) {
         focus = n;
         focusPage = 0;
@@ -689,7 +692,8 @@
       e.preventDefault();
       var p = local(e);
       var bx = wx(p.x), by = wy(p.y);
-      var z = clamp(cam.tz * Math.exp(-e.deltaY * 0.0015), 0.7, 3.4);
+      cam.auto = false;
+      var z = clamp(cam.tz * Math.exp(-e.deltaY * 0.0015), 0.4, 3.4);
       cam.tz = z;
       // keep the point under the cursor still
       var kk = view.s * z;
@@ -699,17 +703,20 @@
 
     /* ---------- physics */
 
-    var grid = {};
+    var grid = new Map();
+    function gkey(cx, cy) { return (cx + 4096) * 8192 + (cy + 4096); }
     function physics() {
       var P = S.people, i, n;
       // spatial hash of connected stars for local repulsion
-      grid = {};
-      var CELL = 54;
+      grid.forEach(function (arr) { arr.length = 0; });
+      var CELL = 84;
       for (i = 0; i < P.length; i++) {
         n = P[i];
         if (!n.deg) continue;
-        var key = Math.floor(n.x / CELL) + ',' + Math.floor(n.y / CELL);
-        (grid[key] || (grid[key] = [])).push(n);
+        var key = gkey(Math.floor(n.x / CELL), Math.floor(n.y / CELL));
+        var arr = grid.get(key);
+        if (!arr) { arr = []; grid.set(key, arr); }
+        arr.push(n);
       }
       for (i = 0; i < P.length; i++) {
         n = P[i];
@@ -721,31 +728,31 @@
           n.vy += (n.y / r) * (n.r0 - r) * 0.0016;
         } else {
           var A = anchor(n.group);
-          n.vx += (A.x - n.x) * 0.0006;
-          n.vy += (A.y - n.y) * 0.0006;
+          n.vx += (A.x - n.x) * 0.0012;
+          n.vy += (A.y - n.y) * 0.0012;
           var cx = Math.floor(n.x / CELL), cy = Math.floor(n.y / CELL);
           for (var gx = cx - 1; gx <= cx + 1; gx++) {
             for (var gy = cy - 1; gy <= cy + 1; gy++) {
-              var cell = grid[gx + ',' + gy];
-              if (!cell) continue;
+              var cell = grid.get(gkey(gx, gy));
+              if (!cell || !cell.length) continue;
               for (var j = 0; j < cell.length; j++) {
                 var m = cell[j];
                 if (m === n) continue;
                 var dx = n.x - m.x, dy = n.y - m.y, d2 = dx * dx + dy * dy;
                 if (d2 > CELL * CELL || d2 < 0.01) continue;
-                var d = Math.sqrt(d2), f = (CELL - d) / CELL * 0.34;
+                var d = Math.sqrt(d2), f = (CELL - d) / CELL * 0.4;
                 n.vx += dx / d * f; n.vy += dy / d * f;
               }
             }
           }
         }
         // keep clear of the wax seal
-        if (r < 120) { n.vx += n.x / r * (120 - r) * 0.02; n.vy += n.y / r * (120 - r) * 0.02; }
+        if (r < 150) { n.vx += n.x / r * (150 - r) * 0.02; n.vy += n.y / r * (150 - r) * 0.02; }
       }
       for (i = 0; i < S.links.length; i++) {
         var l = S.links[i], a = l.a, b = l.b;
         var lx = b.x - a.x, ly = b.y - a.y, ld = Math.hypot(lx, ly) || 1;
-        var fs = (ld - 36) * 0.005;
+        var fs = (ld - 58) * 0.004;
         lx /= ld; ly /= ld;
         a.vx += lx * fs; a.vy += ly * fs;
         b.vx -= lx * fs; b.vy -= ly * fs;
@@ -779,7 +786,7 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.globalCompositeOperation = 'source-over';
       g.globalAlpha = 1;
-      if (bg) g.drawImage(bg, 0, 0, view.w, view.h);
+      g.clearRect(0, 0, view.w, view.h);
 
       var dimFocus = focus || null;
       var focusSet = null;
@@ -811,7 +818,7 @@
           any = true;
         }
         if (!any) continue;
-        g.strokeStyle = withAlpha(C.g[gi], focusSet || hiGroup >= 0 ? 0.55 : 0.2);
+        g.strokeStyle = focusSet || hiGroup >= 0 ? C.linkLit[gi] : C.link[gi];
         g.lineWidth = 1.1 * Math.sqrt(cam.z);
         g.stroke();
       }
@@ -823,13 +830,13 @@
           g.moveTo(sx(l.a.x), sy(l.a.y));
           g.lineTo(sx(l.b.x), sy(l.b.y));
         }
-        g.strokeStyle = withAlpha(C.inkMuted, 0.05);
+        g.strokeStyle = C.linkDim;
         g.lineWidth = 1;
         g.stroke();
       }
 
       // the wax seal (Santa star)
-      var seal = 118 * k() * (1 + S.sealPulse * 0.08);
+      var seal = 128 * k() * (1 + S.sealPulse * 0.08);
       g.globalAlpha = 1;
       g.drawImage(sealSprite, sx(0) - seal, sy(0) - seal, seal * 2, seal * 2);
       if (S.sealPulse > 0.01) {
@@ -877,7 +884,7 @@
         g.strokeStyle = color;
         g.setLineDash([]);
         g.stroke();
-        g.strokeStyle = withAlpha(C.paper, 0.85);
+        g.strokeStyle = C.stripe;
         g.setLineDash([lw * 1.1, lw * 1.6]);
         g.lineDashOffset = -t * 40;
         g.stroke();
@@ -938,9 +945,21 @@
       tickOffline(dt);
       acc += dt;
       var steps = 0;
-      while (acc >= STEP && steps < 3) { physics(); acc -= STEP; steps++; }
-      if (steps === 3) acc = 0;
+      while (acc >= STEP && steps < 2) { physics(); acc -= STEP; steps++; }
+      if (steps === 2) acc = 0;
 
+      // until someone zooms or drags, keep everyone in frame
+      if (cam.auto && S.people.length) {
+        var ex = 1, ey = 1;
+        for (var q = 0; q < S.people.length; q++) {
+          var pq = S.people[q];
+          if (Math.abs(pq.x) > ex) ex = Math.abs(pq.x);
+          if (Math.abs(pq.y) > ey) ey = Math.abs(pq.y);
+        }
+        var zFit = Math.min((view.w / 2 - 70) / (ex * view.s), (view.h / 2 - 80) / (ey * view.s));
+        cam.tx = 0; cam.ty = 0;
+        cam.tz = clamp(zFit, 0.4, 1);
+      }
       // camera eases toward its target
       var ease = rm ? 1 : 1 - Math.pow(0.0005, dt);
       cam.x += (cam.tx - cam.x) * ease;

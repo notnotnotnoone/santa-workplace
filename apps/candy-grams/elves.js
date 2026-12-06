@@ -57,12 +57,13 @@ window.__NOEL_CG_ELVES = {
     'Here is a Candy Gram for the elf who gives everyone else Candy Grams.'
   ],
 
+  // Anonymous grams are signed from Santa.
   anonNotes: [
-    'Someone in this workshop thinks you are wonderful. (It is me.)',
-    'A secret elf noticed how hard you worked this week. Proud of you.',
-    'You do not know who I am, but you made my December better.',
+    'Ho ho ho. I saw you help that new elf this week. That was really kind.',
+    'You worked so hard this December. I noticed. Proud of you.',
+    'Your bows are the neatest in the whole workshop. Do not tell the others I said so.',
     'Psst. You are doing great. Keep going.',
-    'From a secret admirer of your excellent sweaters.',
-    'Somebody saw you help that new elf. That was really kind.'
+    'Thank you for making the North Pole a warmer place.',
+    'Someone special asked me to tell you that you are wonderful.'
   ]
 };
