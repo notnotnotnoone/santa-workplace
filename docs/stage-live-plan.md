@@ -108,3 +108,164 @@ Every human and agent on `stage-live` must obey these hard boundaries:
    - No Coldplay phone lightshow.
    - No weather system / Shake-to-Blizzard.
    - No pity-bot Candy Gram for people who got 0.
+
+---
+
+## 6. Ready-to-Use Team & Agent Handoffs
+
+### 6.1 Group Chat / Google Meet Update (For Humans)
+
+> **Yo everyone — quick game plan for Live Audience Interactivity (read this before touching anything!)**
+>
+> We're building a live phone-controller mode for the assembly so 300+ people in the gym can scan a QR code and interact with our apps on the big screen in real time. Because Tuesday's judging submission has to stay 100% clean and offline, we're keeping all live audience work completely separate from `main`.
+>
+> **30-Second Crash Course: What is a GitHub branch? (Zero stress)**
+> - Think of **`main`** as our **clean final poster board** for Tuesday's judges. Nobody puts live/experimental audience code on `main`.
+> - Think of **`stage-live`** as our **shared sandbox table** for live audience mode. It's already live on GitHub right now as an exact copy of `main`, plus our shared plan in `docs/stage-live-plan.md`.
+> - Think of **your personal branch** as **your own copy of `stage-live`** so we never overwrite each other's files.
+> - **You do NOT need to learn Git commands.** Your Claude agent already knows Git. Just tell Claude to pull `stage-live` and follow your section in `docs/stage-live-plan.md` — it will make your personal branch and open a PR back into `stage-live` (never `main`) when you're done.
+>
+> **How we work at the same time before Core is finished:**
+> We agreed on a tiny list of shared signals ("The Shared Plug" in `docs/stage-live-plan.md`). While I build the Core phone server + AI moderation, Jeramy and Gretsky build their apps listening to those exact signals, with a hidden `?devcrowd=1` test button so you can simulate 100–300 fake phones locally on your own laptop today. The second Core is done, real phones plug straight into those exact same signals with zero rewrites.
+>
+> **Who owns what:**
+> - **Core (`stage/core`):** The Core system — QR hotkey, Reveal/Kill-Switch/Show's-Over hotkeys, the phone remote shell, live server for 300+ phones, batched AI moderation (`"[Model Name] is checking your message for inappropriate content..."`), and saving Wishlists for the main site after the show.
+> - **Jeramy (`stage/core-apps`):** The main-stage showcase features & polish — Wishlist Globe live gold-ring tray, Workshop Telemetry token-guess bubble map + AI GEM/SLOP chess bar, Virtual Candy Grams friend-group constellation, and Polar Observatory color-selectable shooting stars.
+> - **Gretsky (`stage/minigames`):** Standalone whole-school crowd minigames — 30-Second Giant Ornament Tree, Strategic Grade Sled Grand Prix (Grade 9–12), plus bonus Santa Tracker crowd co-pilot / Present Packing Panic if there's time.
+>
+> **Golden rule:** Everything must stay 100% offline-safe and invisible when `index.html` is double-clicked for judges.
+
+---
+
+### 6.2 Handoff for Jeramy's Claude (`stage/core-apps`)
+
+**Setup & Git Instructions (Do this first):**
+1. Fetch `origin`, check out `stage-live`, and create your own branch off it: `git switch -c stage/core-apps origin/stage-live`.
+2. Read `AGENTS.md`, `constitution.md`, `docs/desk-concept.md`, and `docs/stage-live-plan.md` before doing anything.
+3. **Never touch `main`.** When finished, open a Pull Request targeting **`stage-live`**. Do not modify Core server/QR/AI plumbing or Gretsky's minigames.
+
+**Your Mission:**
+You own the high-wow, load-bearing **main-stage crowd features and visual polish** for Santa's Workplace. Because Core (`stage/core`) is being built in parallel, wire every feature strictly to the **Shared Plug** events documented in Section 4 (`ctx.events.on(...)` / `ctx.events.emit(...)`). Never make direct network calls from apps.
+
+**Mandatory Dev Testing Requirement:**
+Build a clean, hidden dev-only simulator panel that ONLY appears when `?devcrowd=1` is in the URL (completely invisible in normal mode and offline judging). It must let us fire realistic bursts of 50–300 simulated phones for every feature below so you can test and visually polish everything to 60fps right now without waiting for Core.
+
+**Build & Polish in Priority Order:**
+
+1. **Wishlist Globe (`apps/wishlist-globe`) — Live Audience Hook + Gold Spotlight Tray:**
+   - Listen to `stage:wish`. Real audience wishes are visually distinct from pre-loaded NPCs via their **geometric shape avatar** and a **bronze-to-gold ring** based on their AI quality score (`tier: 'bronze' | 'silver' | 'gold'`).
+   - Add a sleek, collapsible **"Live Wishes" spotlight side tray** sorted with Gold-ring wishes at the top so presenters on stage can effortlessly click the best audience wishes (and smoothly fly/spin the globe to their city, defaulting to Vancouver without overlapping blob chaos).
+   - Handle edited wishes (`isEdit: true`) smoothly in place once approved.
+   - Also build the matching **Wishlist phone controller view** (clean, big fail-proof mobile UI: wish text box, city picker defaulting to Vancouver, Canada, edit button capped at 3 edits with cooldown, and the explicit AI flex state: **`"[Model Name] is checking your message for inappropriate content..."`** before revealing their Bronze/Silver/Gold ring).
+
+2. **Workshop Telemetry (`apps/sprint-telemetry`) — Two-Beat Reveal + AI GEM vs. AI SLOP:**
+   - **Beat 1 (Locked Mystery when Stage Mode is active):** Mask the real total token count on the big screen. Listen to `stage:telemetry-guess` and animate a live **bubble map** grouping guesses into clean, contiguous ranges (e.g. `<5M`, `5M–20M`, `20M–40M`, `40M–60M`, `60M–100M`, `100M–500M`, `500M+` — pick clean ranges that fit the real sprint total).
+   - **Beat 2 (Triggered by `stage:reveal`):** Dramatically reveal the real token count, highlight the winning bubble, and **crown the single closest guesser** (avatar + username + their exact guess). Emit `stage:mode-hint` so phones automatically flip from Guess mode to React mode.
+   - **AI GEM vs. AI SLOP Reaction Cannon & Chess Eval Bar:** Listen to `stage:telemetry-react`. Launch spammable floating **custom inline SVG icons** (NO raw emojis — custom positive/AI GEM icons vs. negative/AI SLOP icons) Kahoot-style across the screen, driving a live vertical **chess-style evaluation bar** on the edge. **Never rig the bar** — keep it 100% honest, and make it gently spring/decay back toward center over a few seconds so bursts of spam move it dramatically without pinning it forever.
+   - Build the matching **Workshop Telemetry phone controller views** (Beat 1: smooth exact-number slider/input to lock in a guess; Beat 2: huge spammable AI GEM vs. AI SLOP buttons + custom icon buttons).
+
+3. **Polar Observatory (`apps/polar-observatory`) — Color-Selectable Shooting Stars:**
+   - Listen to `stage:shooting-star`. Each event launches a gorgeous glowing shooting star in the sender's chosen color across the northern lights sky, subtly rippling the aurora. Must stay silky 60fps even when 100 phones swipe at once.
+   - Build the matching **Observatory phone controller view**: a crisp color selector + giant satisfying swipe-up slingshot pad.
+
+4. **Virtual Candy Grams (New Desk App: `apps/candy-grams`) — Live Friend-Group Constellation:**
+   - Register as a Desk App (Desk Object: a **wax-sealed Candy Gram box**).
+   - **Offline Judge Mode (Zero Network):** Must look jaw-dropping on its own when `index.html` is double-clicked — run a pre-seeded North Pole elf-network constellation that self-organizes and lets judges hover/explore clusters.
+   - **Live Assembly Mode:** Listen to `stage:candy-user` and `stage:candy-gram`. Starts as an unorganized swirling starfield of 300–500 glowing stars color-coded by grade (Grade 9 / 10 / 11 / 12 / Staff).
+   - As Candy Grams arrive (limit 3 per person), directional outgoing/incoming ribbon arcs shoot across the screen and **physically pull connected people into real friend-group clusters**, visually revealing how grades separate and bridge together.
+   - **Anonymous Grams Rule:** When `anonymous: true`, the arc MUST radiate out from a **glowing Santa star in the center** of the screen (never from the sender's star) so anonymity is never leaked on the projector.
+   - **Privacy & Readability:** Never display private Candy Gram text on the big screen. Unconnected stars stay unnamed in the starry backdrop; active clusters reveal geometric shape avatars and usernames only on hover/zoom.
+   - Build the matching **Candy Grams phone controller view**: pick a recipient from joined users, write a note (up to 3 total), toggle "Send Anonymously," see the explicit AI flex (`"[Model Name] is checking your message for inappropriate content..."`), and receive incoming Candy Grams as a gorgeous **popup keepsake card** they can read and save as an image.
+
+**Taste & Hard Rules (Do NOT violate):**
+- Own the craft and visual polish: readable from the back row of a dim school gym, 60fps on an old laptop, zero raw emojis on the big screen, zero purple-gradient slop, zero generic SaaS dashboards, all CSS scoped under `.app-<id>` with raw colors only in the top palette block, `npm run check` passing offline.
+- **Do NOT build:** Camera selfies, fake-crowd stage mode, Desk blackout, Naughty/Nice tribunal, weather/blizzard effects, phone lightshow, pity-bot for 0 candy grams, or rigged votes.
+
+---
+
+### 6.3 Handoff for Gretsky's Claude (`stage/minigames`)
+
+**Setup & Git Instructions (Do this first):**
+1. Fetch `origin`, check out `stage-live`, and create your own branch off it: `git switch -c stage/minigames origin/stage-live`.
+2. Read `AGENTS.md`, `constitution.md`, `docs/desk-concept.md`, and `docs/stage-live-plan.md` before doing anything.
+3. **Never touch `main`.** When finished, open a Pull Request targeting **`stage-live`**. Do not modify Core server/QR/AI plumbing or Jeramy's apps (`wishlist-globe`, `sprint-telemetry`, `polar-observatory`, `candy-grams`).
+
+**Your Mission:**
+You own the **standalone, high-energy whole-school crowd minigames**. Every minigame you build is completely self-contained so it can be toggled on/off cleanly. Wire everything strictly to the **Shared Plug** events in Section 4 (`ctx.events.on(...)` / `ctx.events.emit(...)`). Never make direct network calls from apps.
+
+**Mandatory Dev Testing Requirement:**
+Include a hidden dev-only simulator panel that ONLY appears when `?devcrowd=1` is in the URL (invisible in normal mode and offline judging) so you can fire 50–300 simulated phone actions locally and verify everything runs at 60fps.
+
+**Build in Priority Order:**
+
+1. **Strategic Grade Sled Grand Prix (New Desk App: `apps/sled-grand-prix`):**
+   - **Concept:** Four racing sleds — **Grade 9, Grade 10, Grade 11, and Grade 12** — sprint across a dramatic snowy North Pole mountain track in a chaotic 25–30 second race readable from the back row of a gym.
+   - **Strategic & Chaotic (NOT mindless tapping):** Listen to `stage:sled-action`. On their phones, each student plays for their grade with **3 big tactile cooldown buttons**:
+     - **BOOST:** Speed burst + snow-spark trail for your grade's sled.
+     - **SABOTAGE:** Lob a snowball / drop an ice patch onto the leading (or chosen rival) grade's sled to slow them down with a fun hit animation.
+     - **SHIELD:** Brief aurora dome around your grade's sled that blocks incoming sabotage and deflects it.
+   - Show live callouts/feed flashes ("Grade 11 shielded Grade 9's snowball!"), a dramatic finish line photo-finish celebration crowning the winning Grade, and a clean rematch button.
+   - **Offline Judge Mode:** Works 100% offline when `index.html` is double-clicked (interactive solo/AI-racer demo so judges can pick a grade and play right away).
+   - Build the matching **phone controller view** (huge fail-proof Boost / Sabotage / Shield buttons with clear cooldown rings + live position indicator).
+
+2. **30-Second Giant Ornament Tree (New Desk App: `apps/ornament-tree`):**
+   - **Concept:** A lush, dramatic dark evergreen tree on the big screen. In 30 seconds, 300 students decorate it together into a glowing masterpiece.
+   - **Troll-proof by design:** Listen to `stage:ornament-place`. **NO freehand pixel drawing.** Phones pick from **preset festive ornament shapes** (star, glass bauble, icicle, mini-gift, bell, snowflake — all crisp custom inline SVGs, zero raw emojis) + a curated color palette, then tap a spot on the tree silhouette to hang it with a satisfying sparkle/swing animation and live ornament counter.
+   - **Offline Judge Mode:** Works 100% offline — judges can decorate the tree directly with mouse clicks and trigger a "light up the tree" sparkle showcase.
+   - Build the matching **phone controller view** (shape picker, color picker, tap-to-hang tree silhouette, short cooldown so it feels snappy without lagging).
+
+3. **Bonus (Only if #1 and #2 are spotless & passing `npm run check`):**
+   - **Santa Tracker Crowd Co-Pilot (`apps/santa-tracker`):** Listen to `stage:tracker-vote` so the crowd can vote on Santa's next detour city and tap together to trigger a sleigh turbo boost.
+   - **Present Packing Panic:** A 45-second conveyor-belt race where grades compete to pack the most presents onto Santa's sleigh before takeoff.
+
+**Taste & Hard Rules:**
+- 60fps on an old laptop, readable from the back row, zero raw emojis on the big screen (inline SVG only), zero purple-gradient slop, all CSS scoped under `.app-<id>` with raw colors only in the top palette block, `npm run check` passing offline.
+- **Do NOT build:** Camera selfies, fake-crowd stage mode, Desk blackout, Naughty/Nice tribunal, weather/blizzard effects, or phone lightshow.
+
+---
+
+### 6.4 Strict Core Implementation Plan (`stage/core`)
+
+**Setup & Git Instructions (Do this first):**
+1. Fetch `origin`, check out `stage-live`, and create your own branch off it: `git switch -c stage/core origin/stage-live`.
+2. Read `AGENTS.md`, `constitution.md`, `docs/desk-concept.md`, and `docs/stage-live-plan.md` first.
+3. **Never touch `main`.** Merge into `stage-live` only.
+
+**Your Mission:**
+You own the entire **Core Audience Interactivity Engine** — the Shared Plug contract, presenter hotkeys, phone remote shell, lightweight free-tier realtime backend capable of surviving 300–500 simultaneous phones on school Wi-Fi, batched AI moderation, and post-show Wishlist persistence.
+
+**Strict Phased Implementation Plan:**
+
+1. **Step 1 — Publish the Shared Plug Contract (`core/contract.js`, add-only):**
+   - Declare every `stage:*` event listed in Section 4 (`stage:status`, `stage:reveal`, `stage:wish`, `stage:telemetry-guess`, `stage:telemetry-react`, `stage:shooting-star`, `stage:candy-gram`, `stage:candy-user`, `stage:sled-action`, `stage:ornament-place`, `stage:tracker-vote`, `stage:mode-hint`).
+   - Ensure `npm run check` still passes 100% offline with zero network calls when Stage Mode is inactive.
+
+2. **Step 2 — Presenter-Only Stage Controls (Zero Admin UI on Projector):**
+   - Everything in Santa's Workplace stays **100% offline and invisible** on normal load (`file://` or web) until the presenter activates Stage Mode via secret keyboard shortcut.
+   - Implement secret presenter hotkeys on the presentation laptop:
+     - **QR Toggle:** Smoothly show/hide a clean, scannable QR code + short readable link (for laptop users) overlay.
+     - **Reveal:** Emits `stage:reveal` for the active app (drives Workshop Telemetry Beat 1 → Beat 2).
+     - **Silent Kill-Switch:** Instantly hides the QR, closes the live socket, and returns every app to clean offline mode. **NO fake-crowd simulation on stage.**
+     - **Show's Over Redirect:** Sends a broadcast telling all connected phones to smoothly redirect to the main Santa's Workplace website after the assembly.
+   - Automatically broadcast active app switches (`app:opened`, `app:closed`, `stage:mode-hint`) to connected phones.
+
+3. **Step 3 — Lightweight Phone Remote Shell (Built for 300–500 Phones on Free Hosting):**
+   - **Instant Drop-In (Zero Signup Wall):** Scanning the QR immediately drops the user onto the active app's big fail-proof buttons.
+   - **Identity & Banning:** Silently assign a persistent device ID/cookie (used for AI ban enforcement), generate a shuffleable **geometric shape avatar**, and offer an optional **Grade selector** (9 / 10 / 11 / 12 / Staff).
+   - **Auto-Follow + Sticky Typing:** Automatically reorganize/switch the phone layout to match whatever app is open on the projector — **EXCEPT** if the user is actively typing a Wish or Candy Gram, hold their screen until they submit or cancel so nobody loses a mid-sentence wish.
+   - **Username Efficiency:** Ask for a username only the first time they submit text (Wish, Telemetry Guess, or Candy Gram) and validate username + message together in the same AI call.
+   - Host cleanly on a free-tier platform with lightweight payloads, rate limiting/throttling for spammable reactions, and graceful reconnection if school Wi-Fi hiccups.
+
+4. **Step 4 — Batched AI Moderation & Quality Scoring (Explicit Flex):**
+   - Queue incoming text submissions (Wishlist wishes, Wishlist edits, Candy Grams, and first-time usernames) and flush to a fast, cheap AI model whenever the queue hits **5 messages OR 1.5 seconds**, whichever comes first.
+   - On the user's phone during the ~1s check, **explicitly flex the live AI** with a slick status display: **`"[Model Name] is checking your message for inappropriate content..."`** (using the actual model name).
+   - AI returns three possible verdicts + a quality score:
+     - **Allow + Quality Score:** Maps to **Bronze / Silver / Gold** ring tier for Wishlist Globe (Gold highlights the best/most creative wishes for presenters to click on stage).
+     - **Ask to Change:** For low-effort gibberish/spam (e.g. `deifb`, keyboard smash — NOT short valid wishes like `"an xbox"`), prompt them cleanly to try again.
+     - **Ban:** Blocks their device ID immediately from further submissions.
+   - Enforce edit caps on Wishlist edits (max 3 edits, 15s cooldown) and always re-run moderation before updating the live globe.
+   - For Candy Grams: enforce a strict **limit of 3 sent per device ID**, strip private text from the big-screen `stage:candy-gram` broadcast, strip `fromUserId` when `anonymous: true`, and deliver the private keepsake card directly to the recipient's phone.
+
+5. **Step 5 — Post-Show Wishlist Persistence & Stress Test:**
+   - Save all AI-approved Wishlists so visitors browsing the main website after the showcase can see everyone's wishes on the Wishlist Globe.
+   - Run a local load test simulating 300+ concurrent phones (burst wishes, reaction spam, simultaneous star swipes) to verify zero server crash and smooth throttling before merging with Jeramy and Gretsky on `stage-live`.
