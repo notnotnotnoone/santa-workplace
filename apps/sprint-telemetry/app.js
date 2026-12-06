@@ -568,6 +568,18 @@
         var useMock = !liveRaw;
         var liveData = normalizeTelemetry(liveRaw);
 
+        // Stage Live (stage-live branch): stays dormant until Core turns Stage Mode on.
+        if (!document.getElementById('st-stage-css')) {
+          var stageCss = document.createElement('link');
+          stageCss.id = 'st-stage-css';
+          stageCss.rel = 'stylesheet';
+          stageCss.href = 'apps/sprint-telemetry/stage.css';
+          document.head.appendChild(stageCss);
+        }
+        loadClassicScript('apps/sprint-telemetry/stage.js').then(function () {
+          if (alive && window.__NOEL_ST_STAGE) window.__NOEL_ST_STAGE.mount(root, ctx, { realTotal: liveData.scale.totalTokens });
+        });
+
         // Wire floating vertical chapter index with rolling labels
         root.querySelectorAll('.st-index-btn').forEach(function (btn) {
           var lbl = btn.querySelector('.st-index-name');
