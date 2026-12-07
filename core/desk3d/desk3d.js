@@ -1,11 +1,13 @@
 /*
- * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
- * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking, feel,
- * opening) attach to NOEL.desk3d. mount() runs from boot only, and starts the opening (opening.js): the lamp clicks on,
- * then the Objects call the roll.
+ * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace and mount). Daniel-owned.
+ * Loads first of the desk3d files; the others (style, models, scene, room, outside, blotter, labels, layout, objects,
+ * decorations, picking, feel, opening) attach to NOEL.desk3d. Every colour and material comes from style.js. mount()
+ * runs from boot only, and starts the opening (opening.js): the lamp clicks on, then the Objects call the roll.
  * Apps open full screen (core/fullscreen.js) when their Object is picked up (picking.js, pickup.js: it floats into the
  * lamplight first). While one is open the desk stops drawing (scene, Sky and Outside), and picks up again when it is put
  * down, as the Object lands back on its Spot.
+ * The Decorations (decorations.js) are built at mount and arrive as their models load; NOEL.desk3d.decorationsReady
+ * resolves once every one is on the desk or left out. Their steam runs on the scene's frame, so it stops with the desk.
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
  * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
  * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
@@ -18,34 +20,8 @@
   var sky = null;     // the aurora handle ({ pause, resume, frame }); frame fits it to the window
   var outside = null; // the Outside handle (outside.js): the observatory's world seen through the window
   var clock = null;   // the windowsill clock Decoration (clock.js)
+  var decorations = null; // the Decorations on the desk (decorations.js: { ready, frame, debug, fx })
   var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
-
-  /* Flat colours until the real look arrives. Every 3D material and light colour comes from here. */
-  var PLACEHOLDER = {
-    desk: '#c8743a',
-    wall: '#3a3f4a',
-    sill: '#8a6a4a',
-    frame: '#a88a68',
-    floor: '#4a4d56',
-    app: '#f08a3c',
-    toy: '#3cb4a8',
-    gadget: '#e8c547',
-    label: '#2a2a33',       // also a label's ink (feel.js)
-    chalk: '#ffffff',       // the label text's own colour: white, tinted pencil or ink by its material (labels.js)
-    paper: '#e8dfcb',       // the Blotter's sheet
-    rule: '#8fa3b8',        // its ruled margin
-    pencil: '#5c5a60',      // the corner sketched on it
-    skyLight: '#9fb4d0',    // hemisphere: cool light from above
-    groundLight: '#14161b', // hemisphere: dark bounce from below
-    lamp: '#ffe0bd',        // the warm (not hot) point light at the future lamp
-    fillLight: '#b4c4e0',   // the soft cool fill on the right, like moonlight from the window
-    tree: '#5f7d70',        // the placeholder Decorations (objects.js): muted on purpose, so they read as scenery
-    trunk: '#6b4f3a',
-    present1: '#b58a8f',
-    present2: '#7f97a8',
-    ribbon: '#e6d8bb',
-    focus: '#f5c76b'         // the keyboard-focus outline on a Spot (keyboard.js)
-  };
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
   function mount(el) {
@@ -58,7 +34,8 @@
     try {
       scene = NOEL.desk3d.createScene(el.querySelector('.desk3d__scene'));
       NOEL.desk3d.buildRoom(scene.scene);
-      NOEL.desk3d.buildDecorations(scene.scene);
+      decorations = NOEL.desk3d.buildDecorations(scene.scene);
+      scene.onFrame(decorations.frame);
       clock = NOEL.desk3d.buildClock(scene);
       scene.onFrame(fitSkyToWindow()); // reads `sky` only when a frame runs, after the Sky is mounted below
     } catch (e) {
@@ -73,6 +50,7 @@
     }
 
     el.classList.add('desk--3d');
+    NOEL.desk3d.decorationsReady = decorations.ready;
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
     outside = NOEL.desk3d.mountOutside(el, scene, sky); // falls back to the Sky alone if the world can't load
     NOEL.fullscreen.init(el);
@@ -175,8 +153,84 @@
     return out;
   }
 
+  /* Where the world point `v` (a Vector3, overwritten) lands in CSS pixels, seen from the Seat now or at rest. */
+  function screenOf(v, resting) {
+    var camera = resting ? scene.restCamera() : scene.camera;
+    camera.updateMatrixWorld();
+    v.project(camera);
+    return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+  }
+
+  var GRID = 5; // the occlusion test's rays across each Object and label on screen, each way
+
+  /* The rectangle (normalised device coordinates) around where the bounding-box corners of `object`'s meshes land. */
+  function ndcRect(object, camera) {
+    var r = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    var v = new THREE.Vector3();
+    object.traverse(function (o) {
+      if (!o.isMesh) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      var box = o.geometry.boundingBox;
+      for (var i = 0; i < 8; i++) {
+        v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
+        v.applyMatrix4(o.matrixWorld).project(camera);
+        r.x0 = Math.min(r.x0, v.x); r.x1 = Math.max(r.x1, v.x);
+        r.y0 = Math.min(r.y0, v.y); r.y1 = Math.max(r.y1, v.y);
+      }
+    });
+    return r;
+  }
+
+  /*
+   * Every ray from `camera` through a GRID x GRID grid over each Object's and label's outline on screen that reaches
+   * it but first hits a Decoration: [{ target, by }] (target: the slot id, or '<id> label'; by: the Decoration's
+   * name). Only meshes block a view: the steam is see-through.
+   */
+  function blockedRays(group, built, camera) {
+    var meshes = [];
+    group.traverse(function (o) { if (o.isMesh) meshes.push(o); });
+    var raycaster = new THREE.Raycaster();
+    var ndc = new THREE.Vector2();
+    var found = [];
+    function cast(target, name, isTarget) {
+      var r = ndcRect(target, camera);
+      for (var i = 0; i < GRID; i++) {
+        for (var j = 0; j < GRID; j++) {
+          ndc.set(r.x0 + (r.x1 - r.x0) * (i + 0.5) / GRID, r.y0 + (r.y1 - r.y0) * (j + 0.5) / GRID);
+          raycaster.setFromCamera(ndc, camera);
+          var hits = raycaster.intersectObjects(meshes, false);
+          var first = hits.length ? hits[0].object : null;
+          if (!first || !first.userData.decoration) continue;
+          var reaches = hits.some(function (h) { return isTarget(h.object); });
+          if (reaches) found.push({ target: name, by: first.userData.decoration });
+        }
+      }
+    }
+    built.meshes.forEach(function (object) {
+      var id = object.userData.slotId;
+      var label = built.labelOf(id);
+      cast(object, id, function (o) { return o.userData.slotId === id && !o.userData.label; });
+      if (label) cast(label, id + ' label', function (o) { return o === label; });
+    });
+    return found;
+  }
+
+  /*
+   * Frees what the occlusion test built off-scene: every mesh's geometry, each label's material and canvas, and each
+   * steam wisp's own material. The shared palette materials and wisp textures stay.
+   */
+  function disposeOffScene(group) {
+    group.traverse(function (o) {
+      if (o.isMesh) o.geometry.dispose();
+      if (o.userData.label) {
+        o.material.map.dispose();
+        o.material.dispose();
+      }
+      if (o.isSprite) o.material.dispose();
+    });
+  }
+
   NOEL.desk3d = {
-    PLACEHOLDER: PLACEHOLDER,
     mount: mount,
     windowRect: windowRect,
     _debug: {
@@ -222,11 +276,30 @@
       /* An Object's centre in CSS pixels, where the Seat sees it now (or, with `resting`, from the resting view). */
       screenPoint: function (id, resting) {
         var mesh = objects && objects.byId(id);
-        if (!mesh) return null;
-        var camera = resting ? scene.restCamera() : scene.camera;
-        camera.updateMatrixWorld();
-        var v = mesh.getWorldPosition(new THREE.Vector3()).project(camera);
-        return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+        return mesh ? screenOf(mesh.getWorldPosition(new THREE.Vector3()), resting) : null;
+      },
+      /* Where a point on the desk ([x, y, z], metres) lands in CSS pixels, seen as screenPoint sees. */
+      project: function (at, resting) {
+        return scene ? screenOf(new THREE.Vector3().fromArray(at), resting) : null;
+      },
+      /* The Decorations' pieces ({ name, model, shown, at, triangles, meshes }) and effects (see decorations.js). */
+      decorations: function () { return decorations ? decorations.debug() : []; },
+      fx: function () { return decorations ? decorations.fx() : null; },
+      /*
+       * Which Decorations would hide part of an Object or its label from the Seat in the resting view if `slots` were
+       * the roster: builds the Objects, labels and Decorations off-scene, waits for the Decorations, casts rays (see
+       * blockedRays), then throws it all away. A Promise of [{ target, by }]: empty when nothing is hidden.
+       */
+      occlusion: function (slots) {
+        if (!scene) return Promise.resolve(null);
+        var group = new THREE.Group();
+        var built = NOEL.desk3d.buildObjects(group, NOEL.desk3d.assignSpots(slots));
+        return NOEL.desk3d.buildDecorations(group, slots).ready.then(function () {
+          group.updateMatrixWorld(true);
+          var found = blockedRays(group, built, scene.restCamera());
+          disposeOffScene(group);
+          return found;
+        });
       },
       /*
        * Where the Seat sees each Object and label in the resting view if `slots` were the roster (not where the head
