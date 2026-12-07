@@ -16,6 +16,7 @@
  * (whole-OS runs only) and writes .check/carol-jingle-bells.wav.
  * Screenshots land in .check/.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -269,6 +270,45 @@ const FULL_ROSTER = [
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
   ['Boombox', 'gadget', 'toy1'], ['Music Box', 'gadget'], // the real boombox (boombox.js) on its own Spot; the rest stand in
 ].map(([title, kind, spot]) => Object.assign({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }, spot ? { spot } : {}));
+/* Every colour name the desk's style palette must have (core/desk3d/style.js): phase 2's placeholder look, then the Decorations'. */
+const STYLE_PLACEHOLDER_KEYS = [
+  'desk', 'wall', 'sill', 'frame', 'floor', 'app', 'toy', 'gadget', 'label', 'chalk', 'paper', 'rule', 'pencil', 'skyLight',
+  'groundLight', 'lamp', 'fillLight', 'tree', 'trunk', 'present1', 'present2', 'ribbon', 'focus', 'speaker', 'chrome',
+];
+const STYLE_DECORATION_KEYS = [
+  'bulbRed', 'bulbGold', 'bulbGreen', 'bulbBlue', 'wire', 'snow', 'brass', 'cream', 'red', 'timber', 'pine', 'gold',
+  'coffee', 'steam', 'glass', 'giftRed', 'giftCream', 'giftGreen', 'letter', 'ink', 'quill',
+];
+/* The Blender models' budgets: per model, and per generated file (core/desk3d/models/<name>.js). */
+const MODEL_TRIANGLES = 8000;
+const MODEL_FILE_BYTES = 400 * 1024;
+const MODELS_SRC = path.join(ROOT, 'tools', 'models');
+const MODELS_OUT = path.join(ROOT, 'core', 'desk3d', 'models');
+
+/*
+ * Every Blender model script (tools/models/<name>.py, besides the shared common.py) with the sha256 its generated
+ * model must carry: SHA-256 of common.py's bytes followed by the script's (as tools/models.mjs writes it).
+ */
+function modelSources() {
+  if (!fs.existsSync(MODELS_SRC)) return [];
+  const common = fs.readFileSync(path.join(MODELS_SRC, 'common.py'));
+  return fs.readdirSync(MODELS_SRC).filter((f) => f.endsWith('.py') && f !== 'common.py').sort().map((f) => ({
+    name: f.slice(0, -3),
+    sha256: crypto.createHash('sha256').update(common).update(fs.readFileSync(path.join(MODELS_SRC, f))).digest('hex'),
+  }));
+}
+
+/* The Decorations made in code from paper (core/desk3d/paper.js): every other piece in PLACES is a Blender model. */
+const PAPER_GOODS = ['wrapping-roll', 'wrapping-sheet', 'offcut', 'kids-letters', 'santas-list', 'gift-tag'];
+/* The paper goods lying on the desk: they count as flat (they never make way), however high a corner or stack rises. */
+const LIES_FLAT = ['wrapping-sheet', 'offcut', 'kids-letters', 'gift-tag'];
+
+/* Each piece's name in decorations.js's PLACES, once per copy, in order. */
+function decorationPlaces() {
+  const src = stripJsComments(fs.readFileSync(path.join(ROOT, 'core', 'desk3d', 'decorations.js'), 'utf8'));
+  const block = src.match(/var PLACES = \[([\s\S]*?)\n\s*\];/);
+  return block ? [...block[1].matchAll(/\bname:\s*'([^']+)'/g)].map((m) => m[1]) : [];
+}
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
@@ -691,7 +731,249 @@ for (const { desk, vp, vi } of RUNS) {
       }));
       seen.forEach((s) => fail(`layout @ ${vp.name}`, s));
 
+      // Desk style (once per run): one palette and one shared material per colour name. Phase 2's PLACEHOLDER and
+      // material() are the same objects, so the clock, barometer, Inspect and Toys keep working, and the placeholder
+      // look keeps Three's matte default so the desk looks as it did.
+      if (vi === 0) {
+        const style = await page.evaluate((keys) => {
+          const s = NOEL.desk3d.style;
+          if (!s) return null;
+          const m = s.material;
+          const warns = [];
+          const orig = console.warn;
+          console.warn = (msg) => warns.push(String(msg));
+          const unknown = [m('noSuchColour'), m('noSuchColour')];
+          console.warn = orig;
+          const own = new THREE.MeshBasicMaterial();
+          return {
+            missing: keys.all.filter((k) => !/^#[0-9a-f]{6}$/i.test(s.palette[k])),
+            sameTable: NOEL.desk3d.PLACEHOLDER === s.palette,
+            cached: m('wall') === m('wall'),
+            vertexColors: m('wall', { vertexColors: true }) !== m('wall') && m('wall', { vertexColors: true }).vertexColors === true,
+            glass: m('glass').transparent === true,
+            alias: NOEL.desk3d.material === m && NOEL.desk3d.material('app') === m('app'),
+            shared: s.isShared(m('app')) && !s.isShared(own),
+            registered: s.register('checkOwn', own) === own && s.isShared(own),
+            matte: keys.placeholder.filter((k) => m(k).roughness !== 1 || m(k).metalness !== 0),
+            unknown: {
+              warns: warns.filter((w) => w === '[NOEL] style: no colour "noSuchColour"').length,
+              sameMaterial: unknown[0] === unknown[1],
+              appColour: unknown[0].color.equals(m('app').color),
+            },
+          };
+        }, { all: [...STYLE_PLACEHOLDER_KEYS, ...STYLE_DECORATION_KEYS], placeholder: STYLE_PLACEHOLDER_KEYS });
+        if (!style) fail('Desk style', 'NOEL.desk3d.style is undefined');
+        else {
+          if (style.missing.length) fail('Desk style', `style.palette has no hex colour for: ${style.missing.join(', ')}`);
+          if (!style.sameTable) fail('Desk style', 'NOEL.desk3d.PLACEHOLDER should be the very same object as style.palette');
+          if (!style.cached) fail('Desk style', "style.material('wall') should return the same material every time");
+          if (!style.vertexColors) fail('Desk style', "style.material('wall', { vertexColors: true }) should be its own material, with vertexColors on");
+          if (!style.glass) fail('Desk style', "style.material('glass') should be transparent");
+          if (!style.alias) fail('Desk style', 'NOEL.desk3d.material should be style.material');
+          if (!style.shared) fail('Desk style', 'style.isShared should be true for style.material(...) and false for a material made elsewhere');
+          if (!style.registered) fail('Desk style', 'style.register(name, material) should return the material and make it shared');
+          if (style.matte.length) fail('Desk style', `the placeholder look should stay matte (roughness 1, metalness 0): ${style.matte.join(', ')}`);
+          if (style.unknown.warns !== 1) fail('Desk style', `an unknown colour name should warn once (warned ${style.unknown.warns} times)`);
+          if (!style.unknown.sameMaterial || !style.unknown.appColour) fail('Desk style', 'an unknown colour name should get one material in the app colour');
+        }
+      }
+
+      // Desk models (once per run): every Blender model script has its generated model registered, made from the
+      // scripts as they are now (else: run npm run models) and small enough. Each model loads within its triangle
+      // budget, every mesh with a shared material named after a palette colour and its baked shading (vertex colours).
+      if (vi === 0) {
+        const sources = modelSources();
+        const models = await page.evaluate(async (names) => {
+          const m = NOEL.desk3d.models;
+          if (!m) return null;
+          const style = NOEL.desk3d.style;
+          const out = [];
+          for (const name of names) {
+            const got = { name, has: m.has(name), sha256: m.has(name) ? m.meta(name).sha256 : null };
+            out.push(got);
+            if (!got.has) continue;
+            try {
+              const group = await m.load(name);
+              Object.assign(got, { meshes: 0, triangles: 0, unshared: [], unknown: [], uncoloured: [] });
+              group.traverse((o) => {
+                if (!o.isMesh) return;
+                const g = o.geometry;
+                const colour = o.material.name;
+                got.meshes++;
+                got.triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+                if (!style.isShared(o.material)) got.unshared.push(colour);
+                if (!Object.prototype.hasOwnProperty.call(style.palette, colour)) got.unknown.push(colour);
+                if (!g.attributes.color) got.uncoloured.push(colour);
+              });
+            } catch (err) {
+              got.error = String((err && err.message) || err);
+            }
+          }
+          return out;
+        }, sources.map((s) => s.name));
+        if (!models) fail('Desk models', 'NOEL.desk3d.models is undefined');
+        else {
+          for (const got of models) {
+            const file = path.join(MODELS_OUT, `${got.name}.js`);
+            if (!got.has) {
+              fail('Desk models', `there is no model "${got.name}": run npm run models (and load ${rel(file)} in index.html)`);
+              continue;
+            }
+            if (got.sha256 !== sources.find((s) => s.name === got.name).sha256) fail('models', got.name + ' is stale: run npm run models');
+            const bytes = fs.existsSync(file) ? fs.statSync(file).size : 0;
+            if (bytes > MODEL_FILE_BYTES) fail('Desk models', `${rel(file)} is ${Math.ceil(bytes / 1024)} KB; the budget is ${MODEL_FILE_BYTES / 1024} KB`);
+            if (got.error) {
+              fail('Desk models', `${got.name} did not load: ${got.error}`);
+              continue;
+            }
+            if (!got.meshes) fail('Desk models', `${got.name} has no meshes`);
+            if (got.triangles > MODEL_TRIANGLES) fail('Desk models', `${got.name} has ${got.triangles} triangles; the budget is ${MODEL_TRIANGLES}`);
+            if (got.unshared.length) fail('Desk models', `${got.name} has meshes without a shared material: ${got.unshared.join(', ')}`);
+            if (got.unknown.length) fail('Desk models', `${got.name} has materials named after no palette colour: ${got.unknown.join(', ')}`);
+            if (got.uncoloured.length) fail('Desk models', `${got.name} has meshes without baked shading (no color attribute): ${got.uncoloured.join(', ')}`);
+          }
+        }
+      }
+
+      // Desk decorations: the pieces in decorations.js's PLACES (the mug, tree, snow globe, presents and the letter's
+      // ink pot and quill are Blender models) are never clickable, and none hides any part of an Object or its name
+      // from the Seat, with this roster or with every Spot filled. Raised pieces make way for the Objects on taken Spots
+      // (flat ones may lie under them), the budget holds, the steam floats and the snow drifts. The main pieces and the
+      // hiding test run at both sizes; the rest once per run.
+      try {
+        const MAIN = ['mug', 'tree', 'snow-globe', 'letter']; // on the desk with this roster, in view from the Seat
+        const deco = await page.evaluate(async (names) => {
+          await NOEL.desk3d.decorationsReady;
+          const pieces = NOEL.desk3d._debug.decorations();
+          const at = {}; // where each stands, seen from the resting view
+          names.forEach((name) => {
+            const piece = pieces.find((p) => p.name === name);
+            at[name] = piece ? NOEL.desk3d._debug.project(piece.at, true) : null;
+          });
+          return { pieces, at };
+        }, MAIN);
+        for (const name of MAIN) {
+          const piece = deco.pieces.find((p) => p.name === name);
+          if (!piece) {
+            fail('Desk decorations', `there is no ${name}`);
+            continue;
+          }
+          if (piece.model !== true) fail('Desk decorations', `${name} has no model (it is not its Blender model)`);
+          if (piece.shown !== true) fail('Desk decorations', `the ${name} is not on the desk with this roster`);
+          const p = deco.at[name];
+          if (!p || p.x < 0 || p.y < 0 || p.x > vp.width || p.y > vp.height) {
+            fail(`Desk decorations @ ${vp.name}`, `the ${name} is off screen in the resting view (${JSON.stringify(p)})`);
+          }
+        }
+        // The presents stand on the side Spots, which only Decorations use: they never make way (the rays guard them).
+        const presents = deco.pieces.filter((p) => p.name === 'presents');
+        if (presents.length !== 2 || presents.some((p) => p.shown !== true)) {
+          fail('Desk decorations', `both piles of presents should be on the side Spots with this roster (${JSON.stringify(presents.map((p) => p.shown))})`);
+        }
+        if (presents.some((p) => p.model !== true)) {
+          fail('Desk decorations', `presents has no model: both piles should be their Blender model (${JSON.stringify(presents.map((p) => p.model))})`);
+        }
+        // Santa's busy desk: every piece in PLACES has a builder and is made with this roster (then shown, or making
+        // way), as often as PLACES lists it; all but the paper goods are their Blender model. The wrapping roll keeps
+        // its place beside the App on app3 (it makes way only for one on app5 or a Toy on toy3).
+        if (vi === 0) {
+          const roll = deco.pieces.filter((p) => p.name === 'wrapping-roll');
+          if (!roll.length || roll.some((p) => p.shown !== true)) {
+            fail('Desk decorations', `the wrapping roll is not on the desk with this roster (${JSON.stringify(roll.map((p) => p.shown))})`);
+          }
+          const places = decorationPlaces();
+          if (!places.length) fail('Desk decorations', 'could not read the piece names in decorations.js PLACES');
+          const wanted = {};
+          places.forEach((name) => { wanted[name] = (wanted[name] || 0) + 1; });
+          for (const [name, count] of Object.entries(wanted)) {
+            const built = deco.pieces.filter((p) => p.name === name);
+            if (!built.length) {
+              fail('Desk decorations', `${name} is missing (it has no builder)`);
+              continue;
+            }
+            if (built.some((p) => p.built !== true)) {
+              fail('Desk decorations', `${name} is missing (its builder made nothing: ${built.filter((p) => p.built !== true).length} of ${built.length})`);
+            }
+            if (built.length !== count) fail('Desk decorations', `${name}: ${built.length} built of the ${count} in PLACES`);
+            if (!PAPER_GOODS.includes(name) && built.some((p) => p.model !== true)) {
+              fail('Desk decorations', `${name} has no model: every copy should be its Blender model (${JSON.stringify(built.map((p) => p.model))})`);
+            }
+          }
+        }
+        for (const [roster, which] of [[null, 'this roster'], [FULL_ROSTER, 'every Spot filled']]) {
+          const rays = await page.evaluate((r) => NOEL.desk3d._debug.occlusion(r || NOEL.slots()), roster);
+          const hidden = {};
+          rays.forEach((r) => { const k = `${r.target} hidden by ${r.by}`; hidden[k] = (hidden[k] || 0) + 1; });
+          Object.entries(hidden).forEach(([k, n]) => fail(`Desk decorations @ ${vp.name}`, `with ${which}: ${k} (${n} of its rays)`));
+        }
+        if (vi === 0) {
+          const once = await page.evaluate(async (full) => {
+            const d3 = NOEL.desk3d;
+            const top = (g) => { // a piece's highest point above where it stands (its meshes only)
+              const box = new THREE.Box3();
+              g.updateMatrixWorld(true);
+              g.traverse((o) => { if (o.isMesh) box.expandByObject(o); });
+              return box.max.y - g.position.y;
+            };
+            const key = (name, at) => `${name} at ${at.map((v) => v.toFixed(3)).join(',')}`;
+            // Built off-scene with this roster: every mesh carries its piece's name, and none can be picked.
+            const real = new THREE.Scene();
+            await d3.buildDecorations(real).ready;
+            const unnamed = [];
+            const pickable = [];
+            real.traverse((o) => {
+              if (!o.isMesh) return;
+              if (!o.userData.decoration) unnamed.push(o.parent ? o.parent.type : o.type);
+              if (o.userData.slotId !== undefined) pickable.push(o.userData.decoration);
+            });
+            // The flat pieces (under 1.2 cm tall), measured here with no Objects at all, so every piece is shown.
+            const all = new THREE.Scene();
+            await d3.buildDecorations(all, []).ready;
+            const flat = all.children.filter((g) => top(g) < 0.012).map((g) => key(g.userData.decoration, g.position.toArray()));
+            // Every Spot filled: the raised pieces on taken Spots make way; the flat ones stay.
+            const made = d3.buildDecorations(new THREE.Scene(), full);
+            await made.ready;
+            const pieces = made.debug();
+            const fx0 = d3._debug.fx();
+            await new Promise((r) => setTimeout(r, 1500));
+            return {
+              unnamed, pickable, pieces,
+              flatHidden: flat.filter((k) => !pieces.some((p) => p.shown && key(p.name, p.at) === k)),
+              live: d3._debug.decorations(),
+              fx0, fx1: d3._debug.fx(),
+            };
+          }, FULL_ROSTER);
+          if (once.unnamed.length) fail('Desk decorations', `meshes without userData.decoration: ${once.unnamed.join(', ')}`);
+          if (once.pickable.length) fail('Desk decorations', `Decoration meshes with a slotId (they would pick): ${once.pickable.join(', ')}`);
+          const fullMug = once.pieces.find((p) => p.name === 'mug');
+          if (!fullMug || fullMug.shown !== false) fail('Desk decorations', 'with every Spot filled the mug should make way for the Toys (shown false)');
+          const fullPresents = once.pieces.filter((p) => p.name === 'presents');
+          if (fullPresents.length !== 2 || fullPresents.some((p) => p.shown !== true)) {
+            fail('Desk decorations', `with every Spot filled both piles of presents should stay on the side Spots (${JSON.stringify(fullPresents.map((p) => p.shown))})`);
+          }
+          if (once.flatHidden.length) fail('Desk decorations', `flat pieces left out with every Spot filled: ${once.flatHidden.join('; ')}`);
+          const flatAway = once.pieces.filter((p) => LIES_FLAT.includes(p.name) && p.shown !== true);
+          if (flatAway.length) {
+            fail('Desk decorations', `paper lying on the desk left out with every Spot filled: ${flatAway.map((p) => `${p.name} at ${p.at.join(',')}`).join('; ')}`);
+          }
+          const shown = once.live.filter((p) => p.shown);
+          const triangles = shown.reduce((n, p) => n + p.triangles, 0);
+          const meshes = shown.reduce((n, p) => n + p.meshes, 0);
+          if (triangles > 60000) fail('Desk decorations', `the Decorations draw ${triangles} triangles; the budget is 60000`);
+          if (meshes > 80) fail('Desk decorations', `the Decorations have ${meshes} meshes; the budget is 80`);
+          if (once.fx0.steam.length > 16) fail('Desk decorations', `the steam has ${once.fx0.steam.length} wisps; the budget is 16`);
+          if (!once.fx0.steam.length) fail('Desk decorations', 'the mug has no steam');
+          else if (!once.fx0.steam.some((h, i) => Math.abs(h - once.fx1.steam[i]) > 0.002)) fail('Desk decorations', 'the steam did not move in 1.5 s');
+          if (!once.fx0.snow.length) fail('Desk decorations', 'the snow globe has no snow');
+          else if (!once.fx0.snow.some((h, i) => Math.abs(h - once.fx1.snow[i]) > 0.002)) fail('Desk decorations', 'the snow did not move in 1.5 s');
+        }
+      } catch (err) {
+        fail('Desk decorations', String(err && err.message).split('\n')[0]);
+      }
+
       // Pick up: clicking an Object opens its App full screen and the desk stops drawing; Escape and Back put it down.
+      // While the App is open the steam holds still; after Put down it carries on from there (no jump by the time the
+      // App was open).
       const id = await page.evaluate(() => NOEL.slots()[0].id);
       const pt = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
       await page.mouse.click(pt.x, pt.y);
@@ -708,10 +990,23 @@ for (const { desk, vp, vi } of RUNS) {
       if (opened.hash !== '#app=' + id) fail(`3d desk @ ${vp.name}`, `hash should be #app=${id} (got ${opened.hash})`);
       if (!opened.paused) fail(`3d desk @ ${vp.name}`, 'the desk kept drawing while an App was open');
       if (opened.outside !== false) fail(`3d desk @ ${vp.name}`, 'the Outside kept running while an App was open');
+      const fx = () => page.evaluate(() => (NOEL.desk3d._debug.fx ? NOEL.desk3d._debug.fx() : null));
+      const fxOpen = await fx();
+      await sleep(500);
+      const fxStill = await fx();
+      if (!fxOpen) fail(`3d desk @ ${vp.name}`, 'NOEL.desk3d._debug.fx does not exist');
+      else if (JSON.stringify(fxStill) !== JSON.stringify(fxOpen)) fail(`3d desk @ ${vp.name}`, 'the steam moved while an App was open');
+      await sleep(1200); // open 2 s in all
       await page.keyboard.press('Escape');
       await sleep(300);
       if (await page.evaluate((i) => NOEL.isRunning(i), id)) fail(`3d desk @ ${vp.name}`, 'Escape did not put the App down');
-      await sleep(300);
+      await sleep(200);
+      // (the first frame after a restart has dt 0, and a loaded machine can take a while over the next: wait for it)
+      if (fxOpen) await page.waitForFunction((t) => NOEL.desk3d._debug.fx().time > t, fxOpen.time, { timeout: 10000 }).catch(() => {});
+      const fxDown = await fx();
+      const ran = fxOpen && fxDown ? fxDown.time - fxOpen.time : NaN;
+      if (fxOpen && !(ran > 0 && ran <= 1)) fail(`3d desk @ ${vp.name}`, `0.5 s after Put down the effects' clock had run ${ran.toFixed(3)} s; expected more than 0, at most 1 (carry on, no jump)`);
+      await sleep(100);
       if (!(await page.evaluate(() => NOEL.desk3d._debug.outside().running))) fail(`3d desk @ ${vp.name}`, 'the Outside did not resume after Put down');
       await page.evaluate((i) => NOEL.open(i), id);
       await page.goBack();
@@ -1154,6 +1449,106 @@ if (!ONLY) {
   }
   // The aborted world3d.js request is the point of this pass, and watchPage reports every failed file: request.
   errors.filter((e) => !/^failed to load file:.*\/apps\/polar-observatory\/world3d\.js$/.test(e)).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * Broken model files: core/desk3d/models/mug.js, tree.js and ink-quill.js register bytes that are not a model.
+ * Loading one rejects with a reason, and the Decorations warn once for each: the mug is left out (it has no stand-in),
+ * the tree's code-made stand-in takes its place, and the letter keeps its sheet without the ink pot and quill. Nothing
+ * logs a console error.
+ */
+if (!ONLY) {
+  const where = 'Model fallback';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  const BROKEN = ['mug', 'tree', 'ink-quill'];
+  const warnings = Object.fromEntries(BROKEN.map((name) => [name, 0]));
+  page.on('console', (m) => {
+    if (m.type() !== 'warning') return;
+    BROKEN.forEach((name) => { if (m.text().startsWith(`[NOEL] model ${name} `)) warnings[name]++; });
+  });
+  for (const name of BROKEN) {
+    await page.route(`**/core/desk3d/models/${name}.js`, (r) => r.fulfill({
+      contentType: 'text/javascript',
+      body: `NOEL.desk3d.models.register(${JSON.stringify(name)}, "AAAA", { source: "x", sha256: "x", blender: "x" });`,
+    }));
+  }
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    const r = await page.evaluate(() => {
+      const m = NOEL.desk3d.models;
+      if (!m) return null;
+      const served = !!m.meta('mug') && m.meta('mug').sha256 === 'x';
+      return m.load('mug').then(
+        () => ({ served, rejected: false }),
+        (err) => ({ served, rejected: true, reason: String((err && err.message) || err || '') }),
+      );
+    });
+    if (!r) fail(where, 'NOEL.desk3d.models is undefined');
+    else if (!r.served) fail(where, 'the broken core/desk3d/models/mug.js was not the one loaded');
+    else if (!r.rejected) fail(where, "models.load('mug') resolved for a broken model; it should reject");
+    else if (!r.reason) fail(where, "models.load('mug') rejected without a reason");
+    try {
+      const pieces = await page.evaluate(async () => {
+        await NOEL.desk3d.decorationsReady;
+        return NOEL.desk3d._debug.decorations();
+      });
+      await sleep(200); // let the page's console messages arrive
+      const piece = (name) => pieces.find((p) => p.name === name);
+      const mug = piece('mug');
+      if (!mug) fail(where, '_debug.decorations() has no mug');
+      else if (mug.model !== false) fail(where, 'the broken mug still shows as a model (model should be false)');
+      const tree = piece('tree');
+      if (!tree) fail(where, '_debug.decorations() has no tree');
+      else if (tree.model !== false || tree.shown !== true || !tree.triangles) {
+        fail(where, `the broken tree's stand-in should be on the desk instead (${JSON.stringify(tree)})`);
+      }
+      const letter = piece('letter');
+      if (!letter) fail(where, '_debug.decorations() has no letter');
+      else if (letter.model !== false || letter.shown !== true || !letter.triangles) {
+        fail(where, `without its ink pot and quill the letter's sheet should still be on the desk (${JSON.stringify(letter)})`);
+      }
+      BROKEN.forEach((name) => {
+        if (warnings[name] !== 1) fail(where, `expected exactly one console warning starting "[NOEL] model ${name}"; got ${warnings[name]}`);
+      });
+    } catch (err) {
+      fail(where, String(err && err.message).split('\n')[0]);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * The Decorations under reduced motion: the steam and the snow hold still while the desk keeps drawing.
+ */
+if (!ONLY) {
+  const where = 'Desk decorations, reduced motion';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      const read = () => page.evaluate(() => ({ fx: NOEL.desk3d._debug.fx(), frames: NOEL.desk3d._debug.frames() }));
+      await page.evaluate(() => NOEL.desk3d.decorationsReady);
+      const before = await read();
+      await sleep(1500);
+      const after = await read();
+      if (!before.fx.steam.length) fail(where, 'the mug has no steam');
+      else if (JSON.stringify(after.fx.steam) !== JSON.stringify(before.fx.steam)) fail(where, 'the steam moved under reduced motion; it should hold still');
+      if (!before.fx.snow.length) fail(where, 'the snow globe has no snow');
+      else if (JSON.stringify(after.fx.snow) !== JSON.stringify(before.fx.snow)) fail(where, 'the snow moved under reduced motion; it should hold still');
+      if (!(after.frames > before.frames)) fail(where, 'the desk drew no frames in 1.5 s');
+    } catch (err) {
+      fail(where, String(err && err.message).split('\n')[0]);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
   await context.close();
 }
 

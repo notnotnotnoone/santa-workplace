@@ -7,7 +7,7 @@
  * whatever the titles. The fit is tight: after moving a Spot, run npm run check (it looks from the Seat with
  * every Spot filled).
  * The two side Spots sit at the desk's far ends, seen only when the head turns, and hold the core Decorations
- * (objects.js), never roster entries.
+ * (decorations.js), never roster entries.
  * Auto-assignment takes the first free Spot in table order, so the order below is also the fill order:
  * a short roster lands in the middle of the view first.
  */

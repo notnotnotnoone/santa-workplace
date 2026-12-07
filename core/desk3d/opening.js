@@ -8,8 +8,8 @@
  * go on its own clock, so a slow frame can't break the wave into blips; Decorations
  * are not Objects and never take part). It starts once the lamp is done and the Objects exist (objectsReady, from
  * desk3d.js), whichever is later, and runs on the same capped frame clock as the lamp. The room is dark
- * from mount, but the timeline's clock starts once the desk is ready (the OS has booted and the Objects stand, which
- * waits on the font), so the lamp lights a dressed desk rather than one whose Objects pop in afterwards. The timeline
+ * from mount, but the timeline's clock starts once the desk is ready (the OS has booted, the Objects stand, which
+ * waits on the font, and the Decorations are in), so the lamp lights a dressed desk rather than one whose Objects pop in afterwards. The timeline
  * moves with the scene's frames, at most OPENING.maxStep per frame, so a slow first few frames (shaders compiling on an
  * old laptop) stretch the opening instead of jumping past the click.
  * Any press or key skips straight to the end, roll call included (and never swallows it: a click still picks), and so
@@ -112,7 +112,8 @@
     window.addEventListener('pointerdown', skip, true);
     window.addEventListener('keydown', skip, true);
     arm(OPENING.failsafe.wait);
-    Promise.all([NOEL.ready, NOEL.desk3d.fontReady]).then(play).catch(fail);
+    // The Decorations' models load too (decorationsReady never rejects), so the lamp lights them already in place.
+    Promise.all([NOEL.ready, NOEL.desk3d.fontReady, NOEL.desk3d.decorationsReady]).then(play).catch(fail);
     if (reduceMotion.matches) return; // the lights stay at base; the veil waits opaque
 
     // Dark until the desk is ready: the lamp off, the other lights low, the Sky and the Outside hidden.

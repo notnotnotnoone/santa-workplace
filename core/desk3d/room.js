@@ -23,9 +23,7 @@
     fill: { at: [0.9, 1.7, 0.3], intensity: 1.1, decay: 1 }     // a soft cool fill on the right, balancing the lamp
   };
 
-  function material(name) {
-    return new THREE.MeshStandardMaterial({ color: NOEL.desk3d.PLACEHOLDER[name] });
-  }
+  var material = NOEL.desk3d.style.material; // the one shared material per colour name
 
   function box(size, colour, x, y, z) {
     var mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material(colour));
@@ -110,7 +108,7 @@
     floor.position.set(0, w.y[0], midZ);
     scene.add(floor);
 
-    var P = NOEL.desk3d.PLACEHOLDER;
+    var P = NOEL.desk3d.style.palette;
     var hemisphere = new THREE.HemisphereLight(P.skyLight, P.groundLight, ROOM.hemisphere);
     scene.add(hemisphere);
     var lamp = new THREE.PointLight(P.lamp, ROOM.lamp.intensity, 0, ROOM.lamp.decay);
