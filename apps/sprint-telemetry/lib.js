@@ -88,6 +88,12 @@
   /* Canvas text follows the same rule as the CSS small type (--st-t11…15): laptop size up to ~1440
      wide, then up to 20% larger on a projector. app.js keeps ST.typeScale current on resize. */
   function px(n) { return Math.round(n * (ST.typeScale || 1) * 2) / 2; }
+  /* Font families for canvas text, read from the stylesheet once (not on every frame). */
+  var fontCache = {};
+  function font(ctx, name, fallback) {
+    if (!fontCache[name]) fontCache[name] = (ctx.token(name) || '').trim() || fallback;
+    return fontCache[name];
+  }
 
   /* Read a palette token (custom property on the app root) once, as a colour string. */
   function tokens(ctx, names) {
@@ -201,7 +207,7 @@
     clamp: clamp, lerp: lerp, easeOutCubic: easeOutCubic, easeInOutCubic: easeInOutCubic, easeOutExpo: easeOutExpo,
     int: int, fixed: fixed, usd: usd, compact: compact, hours: hours, minutes: minutes,
     timeLabel: timeLabel, dayLabel: dayLabel, hourOfDay: hourOfDay,
-    el: el, html: html, esc: esc, canvasFit: canvasFit, px: px, tokens: tokens, rgb: rgb, rgba: rgba, mix: mix,
+    el: el, html: html, esc: esc, canvasFit: canvasFit, px: px, font: font, tokens: tokens, rgb: rgb, rgba: rgba, mix: mix,
     subCtx: subCtx, makeTooltip: makeTooltip, rng: rng, countUp: countUp, tick: tick
   };
 })();
