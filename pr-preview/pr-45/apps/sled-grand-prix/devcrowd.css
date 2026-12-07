@@ -1,0 +1,278 @@
+/*
+ * apps/sled-grand-prix/devcrowd.css
+ * The hidden ?devcrowd=1 simulator panel and phone preview; devcrowd.js loads this file itself.
+ * No raw colours here: only the palette in app.css (--sgp-…) and Core's tokens.
+ * The panel docks bottom-right (devcrowd.js lifts it over the solo controls when they reach under it);
+ * the top-left 150x64 corner stays clear.
+ */
+
+/* ---------- Panel ---------- */
+.app-sled-grand-prix .sgd {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 30;
+  width: 268px;
+  max-height: calc(100% - 96px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font: 11px/1.3 var(--font-mono);
+  color: var(--sgp-snow);
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px var(--sgp-shadow);
+  color-scheme: dark;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-sled-grand-prix .sgd-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 10px;
+  border-bottom: 1px solid var(--sgp-line);
+}
+.app-sled-grand-prix .sgd.is-folded .sgd-head { border-bottom-color: transparent; }
+
+.app-sled-grand-prix .sgd-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sgp-muted);
+  opacity: 0.45;
+  transition: background 200ms var(--ease-out), opacity 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+.app-sled-grand-prix .sgd.is-on .sgd-dot { background: var(--sgp-aurora); opacity: 1; box-shadow: 0 0 0 3px var(--sgp-glass); }
+
+.app-sled-grand-prix .sgd-title {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sgp-gold);
+}
+
+.app-sled-grand-prix .sgd-fps {
+  margin-left: auto;
+  color: var(--sgp-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.app-sled-grand-prix .sgd-fold {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--sgp-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color 140ms var(--ease-out), background 140ms var(--ease-out);
+}
+.app-sled-grand-prix .sgd-fold:hover { color: var(--sgp-snow); background: var(--sgp-glass); }
+.app-sled-grand-prix .sgd-fold svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 200ms var(--ease-out);
+}
+.app-sled-grand-prix .sgd.is-folded .sgd-fold svg { transform: rotate(180deg); }
+
+.app-sled-grand-prix .sgd-body {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app-sled-grand-prix .sgd.is-folded .sgd-body { display: none; }
+
+.app-sled-grand-prix .sgd-row { display: flex; align-items: center; gap: 6px; }
+
+/* ---------- Buttons, fields ---------- */
+.app-sled-grand-prix .sgd-btn {
+  flex: 1 1 auto;
+  min-height: 26px;
+  padding: 4px 8px;
+  font: inherit;
+  color: var(--sgp-snow);
+  background: transparent;
+  border: 1px solid var(--sgp-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 100ms var(--ease-out);
+}
+.app-sled-grand-prix .sgd-btn:hover { background: var(--sgp-glass); }
+.app-sled-grand-prix .sgd-btn:active { transform: scale(0.96); }
+.app-sled-grand-prix .sgd-btn[aria-pressed="true"] { color: var(--sgp-ink); background: var(--sgp-brass); border-color: var(--sgp-brass); }
+.app-sled-grand-prix .sgd-stage[aria-pressed="true"] { background: var(--sgp-aurora); border-color: var(--sgp-aurora); }
+
+.app-sled-grand-prix .sgd-seg { gap: 0; }
+.app-sled-grand-prix .sgd-seg .sgd-btn { flex: 1 1 0; }
+.app-sled-grand-prix .sgd-seg .sgd-btn:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.app-sled-grand-prix .sgd-seg .sgd-btn:last-child { margin-left: -1px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+.app-sled-grand-prix .sgd-status {
+  margin: 0;
+  color: var(--sgp-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-sled-grand-prix .sgd-field {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 6px;
+}
+.app-sled-grand-prix .sgd-label { color: var(--sgp-muted); }
+.app-sled-grand-prix .sgd-out { text-align: right; font-variant-numeric: tabular-nums; }
+
+.app-sled-grand-prix .sgd input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--sgp-gold);
+  cursor: pointer;
+}
+.app-sled-grand-prix .sgd input[type="checkbox"] { margin: 0; accent-color: var(--sgp-gold); cursor: pointer; }
+
+.app-sled-grand-prix .sgd select {
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px;
+  font: inherit;
+  color: var(--sgp-snow);
+  background: var(--sgp-ink);
+  border: 1px solid var(--sgp-line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.app-sled-grand-prix .sgd-row select { flex: 1 1 auto; }
+
+.app-sled-grand-prix .sgd-btn:focus-visible,
+.app-sled-grand-prix .sgd-fold:focus-visible,
+.app-sled-grand-prix .sgd select:focus-visible,
+.app-sled-grand-prix .sgd input:focus-visible { outline: 2px solid var(--sgp-gold); outline-offset: 1px; }
+
+/* ---------- Per-grade rows ---------- */
+.app-sled-grand-prix .sgd-grades { display: grid; gap: 5px; }
+
+.app-sled-grand-prix .sgd-grade {
+  --sgd-g: var(--sgp-gold);
+  display: grid;
+  gap: 4px;
+  padding: 5px 6px 6px 8px;
+  background: var(--sgp-glass);
+  border-left: 3px solid var(--sgd-g);
+  border-radius: var(--radius-sm);
+}
+.app-sled-grand-prix .sgd-grade[data-g="9"] { --sgd-g: var(--sgp-g9); }
+.app-sled-grand-prix .sgd-grade[data-g="10"] { --sgd-g: var(--sgp-g10); }
+.app-sled-grand-prix .sgd-grade[data-g="11"] { --sgd-g: var(--sgp-g11); }
+.app-sled-grand-prix .sgd-grade[data-g="12"] { --sgd-g: var(--sgp-g12); }
+
+.app-sled-grand-prix .sgd-grade-top { display: flex; align-items: center; gap: 8px; }
+.app-sled-grand-prix .sgd-tag { min-width: 24px; color: var(--sgd-g); }
+.app-sled-grand-prix .sgd-count { min-width: 44px; color: var(--sgp-muted); font-variant-numeric: tabular-nums; }
+
+.app-sled-grand-prix .sgd-meter {
+  position: relative;
+  flex: 1 1 auto;
+  height: 4px;
+  overflow: hidden;
+  background: var(--sgp-glass);
+  border-radius: 2px;
+}
+.app-sled-grand-prix .sgd-meter i {
+  position: absolute;
+  inset: 0;
+  background: var(--sgd-g);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms var(--ease-out);
+}
+
+.app-sled-grand-prix .sgd-grade-ctl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px auto 62px;
+  align-items: center;
+  gap: 6px;
+}
+.app-sled-grand-prix .sgd-grade-ctl input[type="range"],
+.app-sled-grand-prix .sgd-grade-ctl input[type="checkbox"] { accent-color: var(--sgd-g); }
+
+.app-sled-grand-prix .sgd-mash {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--sgp-muted);
+  cursor: pointer;
+}
+.app-sled-grand-prix .sgd-mash:has(input:checked) { color: var(--sgp-snow); }
+
+/* ---------- Phone preview ---------- */
+.app-sled-grand-prix .sgd-phone {
+  position: absolute;
+  top: 50%;
+  right: max(12px, min(296px, calc(100% - 392px)));
+  z-index: 29;
+  box-sizing: border-box;
+  width: 380px;
+  height: min(760px, calc(100% - 48px));
+  overflow: hidden;
+  background: var(--sgp-sky);
+  border: 10px solid var(--sgp-ink);
+  border-radius: 48px;
+  box-shadow: 0 0 0 1px var(--sgp-line), 0 30px 80px var(--sgp-shadow);
+  transform: translateY(-50%);
+  animation: sgd-phone-in 280ms var(--ease-out) both;
+}
+
+.app-sled-grand-prix .sgd-phone-notch {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 2;
+  width: 96px;
+  height: 22px;
+  border-radius: 12px;
+  background: var(--sgp-ink);
+  transform: translateX(-50%);
+}
+
+.app-sled-grand-prix .sgd-phone-screen {
+  position: absolute;
+  inset: 34px 0 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+@keyframes sgd-phone-in {
+  from { opacity: 0; transform: translateY(calc(-50% + 16px)); }
+  to { opacity: 1; transform: translateY(-50%); }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .app-sled-grand-prix .sgd-phone { animation: none; }
+  .app-sled-grand-prix .sgd-meter i,
+  .app-sled-grand-prix .sgd-fold svg,
+  .app-sled-grand-prix .sgd-btn { transition: none; }
+}
