@@ -24,7 +24,10 @@
       // while the App was open is already on its entry: the host reuses that one, so Back still takes one press.
       var reloaded = known && history.state && history.state.noelApp === m[1];
       if (m && !reloaded) history.replaceState(null, '', location.pathname + location.search);
-      if (known) NOEL.open(m[1]);
+      if (known) {
+        NOEL.desk3d.opening.skip(); // straight to the App: no lamp click behind it
+        NOEL.open(m[1]);
+      }
     } else {
       if (known) NOEL.open(m[1]);
       NOEL.events.on('app:opened', function (p) { history.replaceState(null, '', '#app=' + p.id); });

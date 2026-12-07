@@ -18,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runFeelChecks } from './check-feel.mjs';
 import { runCarolsChecks } from './check-carols.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -310,6 +311,11 @@ const booted = (page) => page
   .waitForFunction(() => document.documentElement.classList.contains('is-booted'), null, { timeout: 15000 })
   .then(() => true, () => false);
 
+/* The 3D desk's opening (the lamp clicking on) is over, so screenshots and clicks see the settled desk. Polls: headless frames are slow. */
+const openingDone = (page) => page
+  .waitForFunction(() => NOEL.desk3d._debug.opening() === 'done', null, { timeout: 120000 })
+  .then(() => true, () => false);
+
 for (const { desk, vp, vi } of RUNS) {
   const where = `${desk.name} desk @ ${vp.name}`;
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });
@@ -336,6 +342,7 @@ for (const { desk, vp, vi } of RUNS) {
   if (!vendor.font) fail(`vendor @ ${where}`, 'NOEL_FONTS.caveat is not a woff2 data URL');
 
   if (desk.name === '3d') {
+    if (!(await openingDone(page))) fail(where, 'the opening never finished');
     const d3 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const has = !!(NOEL.desk3d && NOEL.desk3d._debug);
@@ -667,7 +674,8 @@ for (const { desk, vp, vi } of RUNS) {
       const id = await page.evaluate(() => NOEL.slots()[0].id);
       const pt = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
       await page.mouse.click(pt.x, pt.y);
-      await sleep(400);
+      // The click picks it up: the Object floats into the lamplight first (pickup.js), timed by frames, so poll.
+      await page.waitForFunction((i) => NOEL.isRunning(i), id, { timeout: 120000 }).catch(() => {});
       const opened = await page.evaluate((i) => ({
         running: NOEL.isRunning(i),
         stage: !!document.querySelector('.stage .putdown'),
@@ -1140,6 +1148,7 @@ if (!ONLY) {
   else {
     try {
       await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      if (!(await openingDone(page))) fail(where, 'the opening never finished');
       const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
       // Motion is timed by frames, and the headless browser draws slowly (the live Outside makes frames take seconds on CI): poll, with a long limit, rather than sleeping.
       const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
@@ -1239,6 +1248,7 @@ if (!ONLY) {
     try {
       const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
       await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-gadget'), null, { timeout: 15000 });
+      if (!(await openingDone(page))) fail(where, 'the opening never finished');
       const open = async (id, lift) => {
         const p = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
         await page.mouse.click(p.x, p.y - lift); // the click lands on the Object, a little above where it stands
@@ -1290,6 +1300,7 @@ if (!ONLY) {
     try {
       const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
       await page.waitForFunction(() => NOEL.desk3d.keyboard && NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'), null, { timeout: 15000 });
+      if (!(await openingDone(page))) fail(where, 'the opening never finished');
       const kb = () => page.evaluate(() => ({ focused: NOEL.desk3d.keyboard.focused(), ring: NOEL.desk3d.keyboard.ringVisible(), inked: NOEL.desk3d.keyboard.labelInked() }));
       const insp = () => page.evaluate(() => NOEL.desk3d._debug.inspect());
 
@@ -1305,6 +1316,7 @@ if (!ONLY) {
       const expected = bySpot.sort((a, b) => spots.indexOf(a[1]) - spots.indexOf(b[1])).map((o) => o[0]);
       if (JSON.stringify(order) !== JSON.stringify(expected)) fail(where, `Tab order is ${order.join(', ')}; the layout order is ${expected.join(', ')}`);
       await page.keyboard.press('Tab');
+      await until(() => NOEL.desk3d.keyboard.labelInked()); // the label inks over a few frames (feel.js)
       let s = await kb();
       if (s.focused !== order[0] || !s.ring || !s.inked) fail(where, `the first Tab should focus ${order[0]} with its outline and inked label (${JSON.stringify(s)})`);
       await page.keyboard.press('Tab');
@@ -1389,6 +1401,7 @@ if (!ONLY) {
   await context.close();
 }
 
+if (!ONLY) await runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep });
 if (!ONLY) await (await import('./check-sound.mjs')).runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep, firstApp: slotIds.find((id) => appIds.includes(id)) });
 if (!ONLY) await runCarolsChecks({ browser, INDEX_URL, OUT, watchPage, booted, fail });
 
