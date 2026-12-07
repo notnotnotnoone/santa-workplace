@@ -1387,6 +1387,8 @@ if (!ONLY) {
   await context.close();
 }
 
+if (!ONLY) await (await import('./check-sound.mjs')).runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep, firstApp: slotIds.find((id) => appIds.includes(id)) });
+
 await browser.close();
 
 /* ------------------------------------------------------------------ report */

@@ -76,6 +76,7 @@
     NOEL.desk3d.search.mount(el);
     NOEL.host = NOEL.fullscreen;
     NOEL.onHook('running', pauseWhileOpen);
+    NOEL.desk3d.sound.enable(scene); // silent until the first key or click (sound.js)
     scene.start();
     // The Blotter, Objects and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
     var world = scene.scene;
@@ -95,11 +96,13 @@
       scene.stop();
       sky.pause();
       outside.pause();
+      NOEL.desk3d.sound.pause();
     } else {
       scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
       scene.start();
       sky.resume();
       outside.resume();
+      NOEL.desk3d.sound.resume();
     }
   }
 
@@ -177,6 +180,7 @@
       inspect: function () { return NOEL.desk3d.inspect.state(); },
       group: function (id) { var m = objects && objects.byId(id); return m || null; }, // an Object's own group, for the check
       clock: function () { return clock ? clock.shown() : null; },
+      sound: function () { return NOEL.desk3d.sound.state(); }, // { started, room, paused, phone }
       /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
       tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
       /* Frees the Outside (its world and canvas); the Sky takes the window back. Safe to call twice. */
