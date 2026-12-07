@@ -141,7 +141,7 @@ Legend: **(D)** = Daniel decided. **(C)** = Claude's call, written in unless Dan
   - the Seat at the front.
 - **Placement rule (C):** from the Seat, back-row things look smaller and get hidden, so tall things go at
   the back and low things at the front.
-- Earlier ideas parked (not decided, don't assume): a telescope on the windowsill for Jeramy's Observatory,
+- Earlier ideas parked (not decided, don't assume): a telescope on the windowsill for Jeremy's Observatory,
   a hero spot in the centre, an open blotter centre.
 
 ### Who builds what **(D)**
@@ -298,7 +298,7 @@ explosions on the desk.
   Putting the App down resumes it.
 - **One core mixer:** add `ctx.audio` (add-only contract change) as every app's audio output. The check
   rejects apps that create their own `AudioContext`. This is what makes the fade-outs and a global mute
-  work. Do it **before** any app writes audio code (Jeramy is building now).
+  work. Do it **before** any app writes audio code (Jeremy is building now).
 - **500 phones in the gym (D raised it):**
   - the stage controller page is silent;
   - the desk is **silent on phones until someone deliberately turns the boombox on**;
@@ -383,18 +383,18 @@ Plain medium-poly shapes in placeholder colours.
   (check allows the `.app-<id>` palette block).
 - **Open:** PR #5 (Toy / Gadget / App replaces the old "sides" model across the docs and templates). Daniel
   merges with the owner override.
-- **Issue #2** (Jeramy, "Winter Night-Sky Observatory", an App: a night-sky viewer and star-map poster maker,
+- **Issue #2** (Jeremy, "Winter Night-Sky Observatory", an App: a night-sky viewer and star-map poster maker,
   reacts to the weather, says it works on phones):
-  - Claude posted a fast-track comment (Jeramy writes the plan and spec, Daniel reviews each).
+  - Claude posted a fast-track comment (Jeremy writes the plan and spec, Daniel reviews each).
   - A later fork session reviewed his plan (approve once a few things change) and posted a comment
-    superseding that: Jeramy self-approves the spec and goes straight to the slot and app PRs; Daniel
+    superseding that: Jeremy self-approves the spec and goes straight to the slot and app PRs; Daniel
     reviews only the PRs.
 - **Sessions:**
   - `desk-docs-stopgap` (`local_35ab024b-…`) did PRs #3, #4 and #5.
-  - The fork "Landing page redesign brainstorm (fork)" (`local_57d248be-…`) handled Jeramy's plan review.
+  - The fork "Landing page redesign brainstorm (fork)" (`local_57d248be-…`) handled Jeremy's plan review.
 - **Uncommitted in Daniel's checkout:** `CONTEXT.md`, this file, and `CLAUDE.local.md` (personal,
   git-excluded via `.git/info/exclude`).
-- **Team** (constitution §3): Daniel (owner, sole reviewer, builds the desk), Jeramy (heaviest apps),
+- **Team** (constitution §3): Daniel (owner, sole reviewer, builds the desk), Jeremy (heaviest apps),
   Gretsky, Kherion.
 
 ---

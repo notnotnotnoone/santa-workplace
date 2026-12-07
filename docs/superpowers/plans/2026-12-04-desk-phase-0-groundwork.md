@@ -277,7 +277,7 @@ Before copying: if `process.argv` includes `--submit`, read slot ids from `core/
 - [ ] **Step 7: Verify both modes**
 
 Run: `node tools/pack.mjs --submit`
-Expected: exit code 1, `Not ready to submit. Unbuilt Objects: polar-observatory` (true while Jeramy's app is unmerged).
+Expected: exit code 1, `Not ready to submit. Unbuilt Objects: polar-observatory` (true while Jeremy's app is unmerged).
 
 Run: `node tools/pack.mjs`
 Expected: `Packed index.html, core, vendor → dist/` (now including `vendor`), exit 0.

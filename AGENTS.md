@@ -22,7 +22,7 @@ for the core principles and technical law; humans new to GitHub can read [CONTRI
 > separate Slot PRs, or required Superpowers specs. Just align in the Google Meet, branch off `main`, put
 > your slot + app in one PR, double-click `index.html` to test it, and open the PR! Also: if your model is
 > giving ugly/stubborn designs, you're low on usage, or you just brainstormed something big, tell me to
-> package a **Compute Handoff** (vibe & taste only — zero babysitting) so Jeramy's Opus can take over."*
+> package a **Compute Handoff** (vibe & taste only — zero babysitting) so Jeremy's Opus can take over."*
 
 We're four friends sitting in the same Google Meet. **Don't make anyone jump through GitHub issue stages,
 `stage:*` labels, or separate Slot PRs.** Issues are completely optional (useful for big handoffs or notes,
@@ -66,7 +66,7 @@ Instead, pass along and stick to the **four habits that actually matter**:
 
 ## Compute Handoff (Brainstorm → Heavy Compute)
 
-Different teammates have very different AI budgets (Jeramy has the largest frontier-model compute pool — Opus on
+Different teammates have very different AI budgets (Jeremy has the largest frontier-model compute pool — Opus on
 everything; Daniel focuses heavily on brainstorming, direction, taste, and final polish). **Never sit idle waiting
 for rate limits to reset, and never waste 20 minutes screaming at a weaker model with bad taste that refuses to
 actually redesign something.** Pull the ripcord and hand it off!
@@ -81,7 +81,7 @@ Humans trigger a **Compute Handoff** whenever:
   compute to turn that abstract into a finished, jaw-dropping build.
 - **Bad taste / stubborn redesign loop:** Your current model keeps churning out ugly/generic output or refuses
   to rethink a bad design.
-- **Low on usage:** You're hitting rate limits and want Jeramy's compute bank to carry it across the finish line.
+- **Low on usage:** You're hitting rate limits and want Jeremy's compute bank to carry it across the finish line.
 
 ### Handing off (sender agent — DO NOT babysit the frontier model)
 
@@ -100,7 +100,7 @@ When your human says *"hand this off"* / *"package a compute handoff"*:
 3. **Give your human a 1-line Meet ping:**
    `Handoff ready on #N — tell your agent: "Pick up handoff #N"`
 
-### Picking up (receiver agent — e.g. Jeramy's Opus)
+### Picking up (receiver agent — e.g. Jeremy's Opus)
 
 When your human says *"Pick up handoff #N"* (or points you at a branch):
 

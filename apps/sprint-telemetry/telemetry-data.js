@@ -31,10 +31,10 @@ window.SANTA_TELEMETRY = {
         ]
       },
       {
-        "id": "jeramy",
-        "name": "Jeramy",
+        "id": "jeremy",
+        "name": "Jeremy",
         "hasStats": true,
-        "statsFile": "apps/sprint-telemetry/data/jeramy/stats.json",
+        "statsFile": "apps/sprint-telemetry/data/jeremy/stats.json",
         "exportedAt": "2026-12-06T19:12:18.997Z",
         "needsRerun": false,
         "rerunReasons": []
@@ -105,7 +105,7 @@ window.SANTA_TELEMETRY = {
       "minutes": 116.05983333333333,
       "toolCalls": 391,
       "filesEdited": 11,
-      "contributorId": "jeramy",
+      "contributorId": "jeremy",
       "source": "claude",
       "model": "claude-opus-5-5",
       "basis": "One human prompt → the agent kept working with no human input. Minutes count active work only (pauses over 10 minutes are not counted); tool calls include its helper agents."
@@ -1212,7 +1212,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "41824e6f-ec5e-4729-98b2-92c8c16f3c05",
         "source": "antigravity",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace (found by file paths)",
         "title": "Contributing To Christmas Project GitHub",
         "subagentName": null,
@@ -3167,7 +3167,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "000e4952-f6d5-464e-888f-eec3d9b64d15",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Polar Observatory slot setup",
         "subagentName": null,
@@ -9070,7 +9070,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "000e4952-f6d5-464e-888f-eec3d9b64d15:sub:agent-a20acca8ece834ca5",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Review Phase 1.5 branch",
         "subagentName": "Review Phase 1.5 branch",
@@ -9098,7 +9098,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Daniel's phase 3 design",
         "subagentName": null,
@@ -9170,7 +9170,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "7a23a963-7884-47d0-8345-5eecbceb31dd",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace (worktree: wishlist-globe)",
         "title": "Wishlist globe 21st.dev handoff",
         "subagentName": null,
@@ -9202,7 +9202,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "ada5640a-e95d-44f7-833d-1060091a4e7f",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Daniel's GitHub stage live request",
         "subagentName": null,
@@ -9338,7 +9338,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "7a23a963-7884-47d0-8345-5eecbceb31dd:sub:agent-a0d4e8f016bea6fe4",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace (worktree: wishlist-globe)",
         "title": "Write 150 kid wish lists data",
         "subagentName": "Write 150 kid wish lists data",
@@ -9370,7 +9370,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a061288afc3bbba63",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Implement Task 1: shared style",
         "subagentName": "Implement Task 1: shared style",
@@ -9398,7 +9398,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "c7085e1e-698a-4a70-86d2-9a10bc24f75b",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Telemetry Tracker upgrade",
         "subagentName": null,
@@ -9450,7 +9450,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a2dd625f0e59f967f",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Review Task 1 (spec + quality)",
         "subagentName": "Review Task 1 (spec + quality)",
@@ -9478,7 +9478,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a0ffdc13bcd218515",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Build stand-in decoration preview",
         "subagentName": "Build stand-in decoration preview",
@@ -9506,7 +9506,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "7a23a963-7884-47d0-8345-5eecbceb31dd:sub:agent-ad154c2c40dcd51b2",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace (worktree: wishlist-globe)",
         "title": "Review Wishlist Globe rebuild",
         "subagentName": "Review Wishlist Globe rebuild",
@@ -9534,7 +9534,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "686f5480-1e90-4737-b89b-473733f8659a",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "GitHub Santa workplace issue 40",
         "subagentName": null,
@@ -9562,7 +9562,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "c7085e1e-698a-4a70-86d2-9a10bc24f75b:sub:agent-a769871f7b9624bc4",
         "source": "claude",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "workspaceLabel": "santa-workplace",
         "title": "Review telemetry tracker branch",
         "subagentName": "Review telemetry tracker branch",
@@ -9722,7 +9722,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T03:18:59.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "44f6530",
         "hash": "44f65303d0be451cff0af012bc256884a4d1b5aa",
         "additions": 1,
@@ -9742,7 +9742,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "pr_merged",
         "timestamp": "2026-12-05T04:17:53.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "PR #6",
         "prNumber": 6,
         "additions": 1,
@@ -9872,7 +9872,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T17:29:12.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "e88450a",
         "hash": "e88450ad011bed97719cd3e5845565b1966ba49a",
         "additions": 2152,
@@ -9902,7 +9902,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T17:45:54.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "08961b1",
         "hash": "08961b1890d15ae4842f05cb03f72c62ea41946a",
         "additions": 973,
@@ -9942,7 +9942,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T18:01:22.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "51c899c",
         "hash": "51c899c79435d5cd56b631972c65244e6acd2ce9",
         "additions": 450,
@@ -9972,7 +9972,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T18:26:00.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "a8473b5",
         "hash": "a8473b5104780f6639bdc7040b4670d4282258e0",
         "additions": 87,
@@ -9982,7 +9982,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T18:27:53.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "e28c46d",
         "hash": "e28c46dd98da24ae08af2b808e8d3139dc9625ad",
         "additions": 62,
@@ -10022,7 +10022,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T19:02:48.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "e9101cb",
         "hash": "e9101cb276185bfaeeff784ed5353eff3ae85006",
         "additions": 0,
@@ -10072,7 +10072,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T20:02:31.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "4d8c5cc",
         "hash": "4d8c5ccad2995590f292d2996937d10197be071f",
         "additions": 783,
@@ -10122,7 +10122,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T20:41:17.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "4e3802f",
         "hash": "4e3802ff6464144487c8917d9461a6f926854851",
         "additions": 983,
@@ -10252,7 +10252,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T21:58:18.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "dd0a756",
         "hash": "dd0a7564f160149877edce2b3041d00079d5502c",
         "additions": 1542,
@@ -10262,7 +10262,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T22:02:52.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "4e4b905",
         "hash": "4e4b905cfb141891c53ccae307cb77210c4e0209",
         "additions": 0,
@@ -10292,7 +10292,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-05T22:10:24.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "c36619a",
         "hash": "c36619a5fcd26cc2010321b1bf87e1eb5800201d",
         "additions": 31,
@@ -10322,7 +10322,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "pr_merged",
         "timestamp": "2026-12-05T22:17:58.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "PR #10",
         "prNumber": 10,
         "additions": 6182,
@@ -10612,7 +10612,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T00:55:51.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "38849a0",
         "hash": "38849a076f953efe82f323c8b1cd9cb18983c89b",
         "additions": 2,
@@ -10792,7 +10792,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T02:54:27.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "de831e1",
         "hash": "de831e10736e755fd5e5ff29d28b3f3d8716eee6",
         "additions": 115,
@@ -10802,7 +10802,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T03:04:35.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "259b130",
         "hash": "259b13042f9a86e65d40b07554a77a6febff1f37",
         "additions": 276,
@@ -10842,7 +10842,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T03:29:50.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "c456b8e",
         "hash": "c456b8e0c5fa0dea854ef3e8aa9d3a3653e4ff14",
         "additions": 43,
@@ -10882,7 +10882,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T03:48:02.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "7700890",
         "hash": "770089011c17d6333222d24f3ce1d0b3395664e7",
         "additions": 0,
@@ -11042,7 +11042,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T18:11:34.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "8e9e814",
         "hash": "8e9e8143b95b532083b6f4fe9fe47fb4ac129ec6",
         "additions": 0,
@@ -11052,7 +11052,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T18:13:50.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "6a7c3a3",
         "hash": "6a7c3a32d3458ab13ae63391b98ec3b5bf2adadf",
         "additions": 0,
@@ -11062,7 +11062,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T18:14:54.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "4bad496",
         "hash": "4bad4966f2ada94ae7986397bd888ce36cee0fb5",
         "additions": 0,
@@ -11072,7 +11072,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T18:15:36.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "3f39d5f",
         "hash": "3f39d5fa0283b0c5ca9bf2ba0683d72c4c3bec33",
         "additions": 0,
@@ -11082,7 +11082,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T18:17:02.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "c7b683a",
         "hash": "c7b683a7fb9ba28af0a0e1297274398ea2dbb2ed",
         "additions": 0,
@@ -11092,7 +11092,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T18:19:27.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "4727679",
         "hash": "4727679fcdda2965f709939c0c472716df4910ca",
         "additions": 1621,
@@ -11102,7 +11102,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T18:27:41.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "7d6933a",
         "hash": "7d6933adfaf2e17859ecfbf3ef235d3569512a1b",
         "additions": 0,
@@ -11112,7 +11112,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "pr_merged",
         "timestamp": "2026-12-06T18:27:41.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "PR #38",
         "prNumber": 38,
         "additions": 1621,
@@ -11122,7 +11122,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T19:07:39.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "ab3db65",
         "hash": "ab3db652d9f19a15edddf9efcec148f0623ad28e",
         "additions": 0,
@@ -11132,7 +11132,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T19:14:15.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "d98dbf8",
         "hash": "d98dbf81c433a99ba43bb0342b6928ce4133862b",
         "additions": 5956,
@@ -11142,7 +11142,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T19:14:17.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "6de809d",
         "hash": "6de809d478cfdb27dfed74b2d531eda2f61e70be",
         "additions": 0,
@@ -11152,7 +11152,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "pr_merged",
         "timestamp": "2026-12-06T19:21:30.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "PR #41",
         "prNumber": 41,
         "additions": 15428,
@@ -11332,7 +11332,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T21:54:57.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "6c0bc2d",
         "hash": "6c0bc2d86553997ccf9a2e5c9c3a06752b6bef28",
         "additions": 2535,
@@ -11342,7 +11342,7 @@ window.SANTA_TELEMETRY = {
       {
         "type": "commit",
         "timestamp": "2026-12-06T22:23:18.000Z",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "label": "e453512",
         "hash": "e4535123698adbdd9ff44fc26b631fa3383ec129",
         "additions": 76,
@@ -12116,7 +12116,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T03:18:59.000Z",
         "shortHash": "44f6530",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 1,
         "deleted": 0,
         "cumAdded": 3728,
@@ -12226,7 +12226,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T17:29:12.000Z",
         "shortHash": "e88450a",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 2152,
         "deleted": 0,
         "cumAdded": 8083,
@@ -12256,7 +12256,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T17:45:54.000Z",
         "shortHash": "08961b1",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 973,
         "deleted": 212,
         "cumAdded": 9418,
@@ -12296,7 +12296,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T18:01:22.000Z",
         "shortHash": "51c899c",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 450,
         "deleted": 77,
         "cumAdded": 10061,
@@ -12326,7 +12326,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T18:26:00.000Z",
         "shortHash": "a8473b5",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 87,
         "deleted": 36,
         "cumAdded": 10391,
@@ -12336,7 +12336,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T18:27:53.000Z",
         "shortHash": "e28c46d",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 62,
         "deleted": 43,
         "cumAdded": 10453,
@@ -12376,7 +12376,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T19:02:48.000Z",
         "shortHash": "e9101cb",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 10458,
@@ -12416,7 +12416,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T20:02:31.000Z",
         "shortHash": "4d8c5cc",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 783,
         "deleted": 81,
         "cumAdded": 17456,
@@ -12466,7 +12466,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T20:41:17.000Z",
         "shortHash": "4e3802f",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 983,
         "deleted": 128,
         "cumAdded": 21122,
@@ -12586,7 +12586,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T21:58:18.000Z",
         "shortHash": "dd0a756",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 1542,
         "deleted": 297,
         "cumAdded": 23788,
@@ -12596,7 +12596,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T22:02:52.000Z",
         "shortHash": "4e4b905",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 23788,
@@ -12616,7 +12616,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-05T22:10:24.000Z",
         "shortHash": "c36619a",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 31,
         "deleted": 7,
         "cumAdded": 23819,
@@ -12886,7 +12886,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T00:55:51.000Z",
         "shortHash": "38849a0",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 2,
         "deleted": 1,
         "cumAdded": 31837,
@@ -13056,7 +13056,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T02:54:27.000Z",
         "shortHash": "de831e1",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 115,
         "deleted": 30,
         "cumAdded": 34783,
@@ -13066,7 +13066,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T03:04:35.000Z",
         "shortHash": "259b130",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 276,
         "deleted": 25,
         "cumAdded": 35059,
@@ -13106,7 +13106,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T03:29:50.000Z",
         "shortHash": "c456b8e",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 43,
         "deleted": 12,
         "cumAdded": 35336,
@@ -13136,7 +13136,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T03:48:02.000Z",
         "shortHash": "7700890",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 35384,
@@ -13266,7 +13266,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T18:11:34.000Z",
         "shortHash": "8e9e814",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 36361,
@@ -13276,7 +13276,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T18:13:50.000Z",
         "shortHash": "6a7c3a3",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 36361,
@@ -13286,7 +13286,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T18:14:54.000Z",
         "shortHash": "4bad496",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 36361,
@@ -13296,7 +13296,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T18:15:36.000Z",
         "shortHash": "3f39d5f",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 36361,
@@ -13306,7 +13306,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T18:17:02.000Z",
         "shortHash": "c7b683a",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 36361,
@@ -13316,7 +13316,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T18:19:27.000Z",
         "shortHash": "4727679",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 1621,
         "deleted": 0,
         "cumAdded": 37982,
@@ -13326,7 +13326,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T18:27:41.000Z",
         "shortHash": "7d6933a",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 37982,
@@ -13336,7 +13336,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T19:07:39.000Z",
         "shortHash": "ab3db65",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 37982,
@@ -13346,7 +13346,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T19:14:15.000Z",
         "shortHash": "d98dbf8",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 5956,
         "deleted": 2650,
         "cumAdded": 43938,
@@ -13356,7 +13356,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T19:14:17.000Z",
         "shortHash": "6de809d",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
         "cumAdded": 43938,
@@ -13496,7 +13496,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T21:54:57.000Z",
         "shortHash": "6c0bc2d",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 2535,
         "deleted": 1,
         "cumAdded": 63458,
@@ -13506,7 +13506,7 @@ window.SANTA_TELEMETRY = {
       {
         "timestamp": "2026-12-06T22:23:18.000Z",
         "shortHash": "e453512",
-        "contributorId": "jeramy",
+        "contributorId": "jeremy",
         "added": 76,
         "deleted": 48,
         "cumAdded": 63534,
@@ -14981,8 +14981,8 @@ window.SANTA_TELEMETRY = {
   "credits": {
     "contributors": [
       {
-        "id": "jeramy",
-        "name": "Jeramy",
+        "id": "jeremy",
+        "name": "Jeremy",
         "commits": 29,
         "prsMerged": 4,
         "linesAdded": 17688,

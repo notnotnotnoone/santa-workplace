@@ -44,7 +44,7 @@ and the grilling session that followed. Only Daniel amends it.
 | Who | Role |
 | --- | --- |
 | **Daniel** (repo owner) | Owns the core, the overall cohesion, and merges. Reviews PRs, does final polish passes, and coordinates the vision. |
-| **Jeramy** | Builds apps and heavy 3D work (largest AI capacity). |
+| **Jeremy** | Builds apps and heavy 3D work (largest AI capacity). |
 | **Gretsky** | Builds apps. |
 | **Kherion** | Builds apps. |
 
@@ -77,7 +77,7 @@ them for big handoffs or complex multi-part builds whenever they help, skip them
 - **Pass heavy execution via Compute Handoff.** Don't sit idle waiting for rate limits to reset or fight a
   weaker model's bad taste. Brainstorm the vibe & 5-second wow, tell your agent to package a **Compute
   Handoff** with intent and taste *only* — zero technical babysitting (see [AGENTS.md](AGENTS.md)) — and let
-  Jeramy's frontier model own the heavy reasoning, architecture, and craft.
+  Jeremy's frontier model own the heavy reasoning, architecture, and craft.
 
 ## 5. Technical law
 
