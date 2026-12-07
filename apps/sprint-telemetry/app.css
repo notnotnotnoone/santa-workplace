@@ -188,16 +188,19 @@
 .app-sprint-telemetry .st-rail-btn.is-active { color: var(--st-aurora); }
 .app-sprint-telemetry .st-rail-btn.is-active .st-rail-tick { width: 34px; background: var(--st-aurora); }
 
+/* The key hint sits on its own dark pill (never text over a chart) and only stays up for the first
+   few seconds of Presenter mode. */
 .app-sprint-telemetry .st-present-hint {
   position: absolute; z-index: 20; left: 50%; bottom: 18px; transform: translate(-50%, 12px);
-  font-size: var(--st-t12); color: var(--st-ink-3); opacity: 0; pointer-events: none;
+  padding: 7px 14px 7px 6px; border: 1px solid var(--st-line-2); border-radius: 999px; background: var(--st-glass-2);
+  font-size: var(--st-t12); color: var(--st-ink-3); white-space: nowrap; opacity: 0; pointer-events: none;
   transition: opacity var(--dur-slow) var(--st-ease), transform var(--dur-slow) var(--st-ease);
 }
 .app-sprint-telemetry .st-present-hint kbd {
   font-family: var(--st-mono); font-size: var(--st-t11); padding: 2px 6px; margin: 0 2px 0 8px;
   border: 1px solid var(--st-line-2); border-radius: 4px; color: var(--st-ink-2);
 }
-.app-sprint-telemetry.is-presenting .st-present-hint { opacity: 1; transform: translate(-50%, 0); }
+.app-sprint-telemetry.is-presenting.is-hinting .st-present-hint { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Scroll page ---------- */
 .app-sprint-telemetry .st-scroll {
