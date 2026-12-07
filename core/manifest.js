@@ -30,7 +30,6 @@ NOEL.defineSlots([
   { id: 'sprint-telemetry', title: 'Workshop Telemetry', owner: 'daniel', kind: 'app', object: 'ticker', size: [1120, 720], blurb: 'The hackathon sprint unrolled into five live telemetry exhibits.', mobile: true },
   { id: 'santa-tracker', title: 'Santa Tracker', owner: 'kherion', kind: 'app', object: 'atlas', blurb: 'Help Santa test-fly his route: vote where he goes next.', mobile: false },
   { id: 'wishlist-globe', title: 'Wishlist Globe', owner: 'gretsky', kind: 'app', object: 'book', size: [1080, 700], blurb: "Zoom from the whole Earth down to one kid's doorstep, read their letter to Santa, and grant the wish.", mobile: false },
-  { id: 'storefront', title: 'Storefront', owner: 'daniel', kind: 'app', object: 'laptop', blurb: 'A classic storefront web page, Santa edition: browse, pick a finish, fill the bag.', mobile: false },
-  { id: 'job-board', title: 'Elfdeed', owner: 'daniel', kind: 'app', object: 'monitor', blurb: 'A job search site for North Pole elves: search, filter, save and apply.', mobile: false },
+  { id: 'clausbook', title: 'ClausBook', owner: 'daniel', kind: 'app', object: 'laptop', blurb: "Santa's laptop: Claus OS X, the Sleighfari browser, and every North Pole website.", mobile: false },
   { id: 'claus-street', title: 'Claus Street', owner: 'daniel', kind: 'app', object: 'quote-terminal', blurb: 'North Pole Stock Exchange: a live crowd-driven trading floor for Claus, Elfdeed, Sleigh Air and holiday commodities.', mobile: false }
 ]);
