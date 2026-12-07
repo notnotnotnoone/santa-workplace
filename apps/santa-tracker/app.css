@@ -469,3 +469,39 @@
     scale: 1;
   }
 }
+
+/* Dev crowd panel (?devcrowd=1 only) */
+.app-santa-tracker .flight-crowd {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 300px;
+  padding: 8px;
+  border: 1px dashed var(--atlas-rule);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--atlas-panel) 85%, transparent);
+  font-family: var(--font-body);
+  font-size: 12px;
+}
+
+.app-santa-tracker .flight-crowd-title {
+  width: 100%;
+  margin: 0;
+  color: var(--atlas-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.app-santa-tracker .flight-crowd button {
+  padding: 5px 9px;
+  border: 1px solid var(--atlas-rule);
+  border-radius: 6px;
+  background: var(--atlas-panel);
+  color: var(--atlas-text);
+  font: inherit;
+  cursor: pointer;
+}

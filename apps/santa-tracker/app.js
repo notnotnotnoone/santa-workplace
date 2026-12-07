@@ -33,7 +33,8 @@
     return scripts.get(file);
   }
 
-  const loadOwn = () => FILES.reduce((chain, file) => chain.then(() => loadScript(file)), Promise.resolve());
+  const devcrowd = /[?&]devcrowd=1(&|$)/.test(window.location.search);
+  const loadOwn = () => FILES.concat(devcrowd ? ['crowd.js'] : []).reduce((chain, file) => chain.then(() => loadScript(file)), Promise.resolve());
   const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const easeOut = t => 1 - Math.pow(1 - t, 3);
   const clamp01 = x => Math.min(1, Math.max(0, x));
@@ -545,7 +546,7 @@
     state.director = L.createDirector({ onPhase: enterPhase });
     state.enterPhase = enterPhase;
     state.phaseHooks = phaseHooks;
-    if (typeof mountSantaTrackerCrowd === 'function' && /[?&]devcrowd=1(&|$)/.test(window.location.search)) {
+    if (devcrowd && typeof mountSantaTrackerCrowd === 'function') {
       mountSantaTrackerCrowd(root, ctx, state);
     }
     root.__st = {
@@ -578,6 +579,12 @@
 
       if (phase === 'intro' || phase === 'vote' || phase === 'lock') {
         let target = globeFraming(state.current);
+        if (phase === 'vote' && state.tally) {
+          // The globe leans toward the leading city as votes come in, so the race shows on the Earth too.
+          const lead = state.tally.leaders(1)[0];
+          const leader = lead && lead.score > 0 ? cityById.get(lead.id) : state.presenterPick && cityById.get(state.presenterPick);
+          if (leader) target = globeFraming(alongRoute(state.current, leader, 0.55));
+        }
         if (phase === 'lock' && state.destination) {
           const mid = alongRoute(state.current, state.destination, 0.5);
           target = { lat: mid.lat, lon: mid.lon, span: Math.max(4e6, Math.min(16e6, state.flightKm * 1000 * 1.8)), heading: 0, pitch: null };
