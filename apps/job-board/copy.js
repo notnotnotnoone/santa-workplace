@@ -9,8 +9,8 @@ window.JOB_BOARD_COPY = {
   /* Top bar: every item is live */
   topSearch: 'Search jobs, elves, or posts',
   nav: [
-    { id: 'home', label: 'Feed', icon: 'home' },
-    { id: 'jobs', label: 'Jobs', icon: 'case', active: true },
+    { id: 'home', label: 'Home', icon: 'home', active: true },
+    { id: 'jobs', label: 'Jobs', icon: 'case' },
     { id: 'messaging', label: 'Messaging', icon: 'chat' }
   ],
   me: 'Me',
@@ -216,11 +216,11 @@ window.JOB_BOARD_COPY = {
   messaging: 'Messaging',
   searchMessages: 'Search messages',
   conversations: [
-    { name: 'Santa Claus', line: 'Quick sync? Need you to circle back on the 400M Lego sets before Friday.', when: 'Dec 4' },
-    { name: 'Rudolph', line: 'Hey, do you have a USB-C cable for my nose? Leaving for Tokyo in 20.', when: 'Dec 2' },
-    { name: 'Kevin (Stall 10)', line: 'Still on the reserve bench. Eating lukewarm hay. Hope you are well.', when: 'Nov 29' },
-    { name: 'Mrs. Claus (HR)', line: 'Gentle reminder: the peppermint bark in Breakroom B is for morale, not currency.', when: 'Nov 27' },
-    { name: 'Jack Frost', line: 'Love your profile! Quick 15-min chat about an exciting Cold Outreach role?', when: 'Nov 21' }
+    { name: 'Santa Claus', line: 'Quick sync? Need you to circle back on the 400M Lego sets before Friday.', when: 'Dec 4', reply: 'Love the hustle. Adding a 6:00 AM standup to your calendar right now.' },
+    { name: 'Rudolph', line: 'Hey, do you have a USB-C cable for my nose? Leaving for Tokyo in 20.', when: 'Dec 2', reply: 'Lifesaver. I owe you two cinnamon apples.' },
+    { name: 'Kevin (Stall 10)', line: 'Still on the reserve bench. Eating lukewarm hay. Hope you are well.', when: 'Nov 29', reply: 'Thanks for replying. Literally nobody else checks Stall 10.' },
+    { name: 'Mrs. Claus (HR)', line: 'Gentle reminder: the peppermint bark in Breakroom B is for morale, not currency.', when: 'Nov 27', reply: 'Noted in your Workshop file. Have a warm cocoa on me.' },
+    { name: 'Jack Frost', line: 'Love your profile! Quick 15-min chat about an exciting Cold Outreach role?', when: 'Nov 21', reply: 'Awesome, sending a frosty calendar invite for 4:30 AM.' }
   ],
 
   /* Fallback description */
