@@ -1,16 +1,23 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace and mount). Daniel-owned.
  * Loads first of the desk3d files; the others (style, models, scene, room, outside, blotter, labels, layout, objects,
- * decorations, picking) attach to NOEL.desk3d. Every colour and material comes from style.js. mount() runs from boot
- * only.
- * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
- * stops drawing (scene, Sky and Outside), and picks up again when it is put down.
+ * decorations, picking, feel, opening) attach to NOEL.desk3d. Every colour and material comes from style.js. mount()
+ * runs from boot only, and starts the opening (opening.js): the lamp clicks on, then the Objects call the roll.
+ * Apps open full screen (core/fullscreen.js) when their Object is picked up (picking.js, pickup.js: it floats into the
+ * lamplight first). While one is open the desk stops drawing (scene, Sky and Outside), and picks up again when it is put
+ * down, as the Object lands back on its Spot.
  * The Decorations (decorations.js) are built at mount and arrive as their models load; NOEL.desk3d.decorationsReady
  * resolves once every one is on the desk or left out. Their steam runs on the scene's frame, so it stops with the desk.
+ * Then the ones you can use come alive: the snow globe (globe.js) and the snacks (treats.js). Everything you can pick
+ * up glows (glow.js).
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
  * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
  * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
- * (core/aurora.js, a canvas further back) shows there instead, fitted the same way.
+ * (core/aurora.js, a canvas further back) shows there instead, fitted the same way. While the window is off screen the
+ * Outside isn't drawn, nor built.
+ * Phones (phone.js, phase 6): the scene takes the map view, the labels stay inked, and the desk element carries
+ * .desk--phone. Held upright, the turn-sideways card covers everything; the desk pauses behind it (unless an App already
+ * has the screen) and the opening holds, so the lamp clicks on once the phone is sideways.
  */
 (function () {
   'use strict';
@@ -21,6 +28,7 @@
   var clock = null;   // the windowsill clock Decoration (clock.js)
   var decorations = null; // the Decorations on the desk (decorations.js: { ready, frame, debug, fx })
   var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
+  var cardUp = false; // a phone held upright: the turn-sideways card covers the desk (phone.js)
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
   function mount(el) {
@@ -50,36 +58,93 @@
 
     el.classList.add('desk--3d');
     NOEL.desk3d.decorationsReady = decorations.ready;
+    // The Decorations you can use (the globe to shake, the snacks to eat and drink), each with its glow, once they're in.
+    decorations.ready.then(function () {
+      NOEL.desk3d.globe.enable(scene, decorations);
+      if (NOEL.desk3d.treats) NOEL.desk3d.treats.enable(scene, decorations); // before the glow: it splits the cookies
+      ['snow-globe', 'cookies', 'milk', 'mug'].forEach(function (name) {
+        if (NOEL.desk3d.pieces.has(name)) NOEL.desk3d.glow.add('piece:' + name, decorations.piece(name));
+      });
+    }).catch(function (e) { console.error('[NOEL]', e); });
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
     outside = NOEL.desk3d.mountOutside(el, scene, sky); // falls back to the Sky alone if the world can't load
     NOEL.fullscreen.init(el);
     NOEL.desk3d.search.mount(el);
     NOEL.host = NOEL.fullscreen;
     NOEL.onHook('running', pauseWhileOpen);
+    NOEL.desk3d.sound.enable(scene); // silent until the first key or click (sound.js)
+    NOEL.desk3d.mute.mount(el);      // the mute button, bottom right (mute.js)
+    try {
+      NOEL.desk3d.glow.enable(scene); // the yellow glow round what you can pick up (glow.js)
+    } catch (e) {
+      console.warn('[NOEL] the desk glow is unavailable', e && e.message);
+    }
     scene.start();
     // The Blotter, Objects and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
     var world = scene.scene;
     NOEL.desk3d.fontReady.then(function () {
       NOEL.desk3d.buildBlotter(world);
       objects = NOEL.desk3d.buildObjects(world, NOEL.desk3d.assignSpots(NOEL.slots()));
+      objects.meshes.forEach(function (m) { NOEL.desk3d.glow.add(m.userData.slotId, m); });
       NOEL.desk3d.enablePicking(scene, objects);
       NOEL.desk3d.enableInspect(scene, objects);
       NOEL.desk3d.enableKeyboard(scene, objects);
+      NOEL.desk3d.feel.enable(scene, objects);
+      NOEL.desk3d.feel.inkAlways(NOEL.desk3d.phone.is()); // no hover on phones: every label inked
+      NOEL.desk3d.arm.enable(); // Santa's arm (arm.js): pickup.js and inspect.js use it once it has loaded
+      NOEL.desk3d.enablePickup(scene, objects);
+      NOEL.desk3d.sound.objectsReady(objects); // the boombox's place (the music's pan) and its cones
+      NOEL.desk3d.opening.objectsReady(objects); // the roll call can follow the lamp
     }).catch(function (e) { console.error('[NOEL]', e); });
+    // The lamp clicks on (a deep link skips it, boot.js). It waits for the Objects above, so it starts after them.
+    NOEL.desk3d.opening.start(el, scene);
+    mountPhone(el);
     return true;
+  }
+
+  /* Phones (see the header): the map view, inked labels, safe areas, and the turn-sideways card. */
+  function mountPhone(el) {
+    var phone = NOEL.desk3d.phone;
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (meta && !/viewport-fit/.test(meta.content)) meta.content += ', viewport-fit=cover'; // env(safe-area-inset-*)
+    el.classList.toggle('desk--phone', phone.is());
+    phone.onChange(function () {
+      el.classList.toggle('desk--phone', phone.is());
+      scene.resize(); // the map view or the Seat, fitted to the screen as it is now
+      if (NOEL.desk3d.feel) NOEL.desk3d.feel.inkAlways(phone.is());
+    });
+    phone.mountCard(el, function (up) {
+      cardUp = up;
+      NOEL.desk3d.opening.hold(up);
+      if (NOEL.fullscreen.isOpen()) return; // an App has the screen: the desk is paused already, and stays so
+      deskRuns(!up);
+    });
+  }
+
+  /* Starts or stops drawing the desk: the scene, the Sky and the Outside. */
+  function deskRuns(on) {
+    if (on) {
+      scene.start();
+      sky.resume();
+      outside.resume();
+    } else {
+      scene.stop();
+      sky.pause();
+      outside.pause();
+    }
   }
 
   /* Nothing is drawn behind a full-screen App: stop the scene and the Sky while any App is open. */
   function pauseWhileOpen(open) {
     if (open) { // the running hook passes how many Apps are open
-      scene.stop();
-      sky.pause();
-      outside.pause();
+      NOEL.desk3d.pickup.settleLanding(); // a landing behind it lands now: the stopped scene would leave it in the air
+      deskRuns(false);
+      NOEL.desk3d.sound.pause();
     } else {
+      NOEL.desk3d.sound.resume(); // first, so the landing's thump (an instant one under reduced motion) is heard
       scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
-      scene.start();
-      sky.resume();
-      outside.resume();
+      NOEL.desk3d.pickup.putDown(); // the Object lands back on its Spot (nothing to land if it was opened another way)
+      if (!cardUp) deskRuns(true); // a phone held upright: the desk waits behind the card (it lands once turned)
     }
   }
 
@@ -91,7 +156,10 @@
       camera.updateMatrixWorld();
       windowRect(camera, rect);
       sky.frame(rect);
-      outside.frame(rect, dt);
+      // Off screen (a phone's map view looks down past it): nothing to draw, so the Outside isn't drawn or built.
+      if (rect.left < innerWidth && rect.left + rect.width > 0 && rect.top < innerHeight && rect.top + rect.height > 0) {
+        outside.frame(rect, dt);
+      }
     };
   }
 
@@ -103,7 +171,7 @@
   var corner = null;
   function windowRect(camera, out) {
     if (!corners) {
-      var o = NOEL.desk3d.opening;
+      var o = NOEL.desk3d.windowOpening;
       corners = [
         new THREE.Vector3(o.x[0], o.y[0], o.z), new THREE.Vector3(o.x[1], o.y[0], o.z),
         new THREE.Vector3(o.x[0], o.y[1], o.z), new THREE.Vector3(o.x[1], o.y[1], o.z)
@@ -129,8 +197,7 @@
    * outline (their convex hull) contains everything the mesh draws.
    */
   function onScreen(mesh, camera) {
-    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-    var box = mesh.geometry.boundingBox;
+    var box = ownBox(mesh);
     var out = { points: [], near: Infinity, far: -Infinity };
     var v = new THREE.Vector3();
     for (var i = 0; i < 8; i++) {
@@ -143,6 +210,24 @@
       out.points.push([(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]);
     }
     return out;
+  }
+
+  /* A mesh's bounding box in its own space; for a built Object (a Group), the box around all its meshes. */
+  function ownBox(obj) {
+    if (obj.geometry) {
+      if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+      return obj.geometry.boundingBox;
+    }
+    var box = new THREE.Box3();
+    var part = new THREE.Box3();
+    var toOwn = new THREE.Matrix4();
+    var inverse = obj.matrixWorld.clone().invert();
+    obj.traverse(function (o) {
+      if (!o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.union(part.copy(o.geometry.boundingBox).applyMatrix4(toOwn.multiplyMatrices(inverse, o.matrixWorld)));
+    });
+    return box;
   }
 
   /* Where the world point `v` (a Vector3, overwritten) lands in CSS pixels, seen from the Seat now or at rest. */
@@ -228,11 +313,31 @@
     _debug: {
       frames: function () { return scene ? scene.frames() : 0; },
       running: function () { return !!scene && scene.running(); },
+      view: function () { return scene ? scene.view() : null; }, // 'seat', or 'map' on a phone
+      phoneCard: function () { return cardUp; }, // the turn-sideways card is up
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
       outside: function () { return outside ? outside.debug() : null; },
       inspect: function () { return NOEL.desk3d.inspect.state(); },
       group: function (id) { var m = objects && objects.byId(id); return m || null; }, // an Object's own group, for the check
       clock: function () { return clock ? clock.shown() : null; },
+      sound: function () { return NOEL.desk3d.sound.state(); }, // { started, room, paused, phone, voices, last, ... }
+      /* Where the clock's centre is on screen now (CSS px). */
+      clockPoint: function () {
+        if (!clock) return null;
+        var v = clock.group.getWorldPosition(new THREE.Vector3());
+        return NOEL.desk3d._debug.screenOf(v.x, v.y, v.z);
+      },
+      /* Where a world point (metres) is on screen now, in CSS px. */
+      screenOf: function (x, y, z) {
+        if (!scene) return null;
+        scene.camera.updateMatrixWorld();
+        var v = new THREE.Vector3(x, y, z).project(scene.camera);
+        return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+      },
+      feel: function (id) { return NOEL.desk3d.feel.state(id); }, // { lift, ink, holders }
+      opening: function () { return NOEL.desk3d.opening.phase(); }, // 'lamp' | 'roll' | 'done'
+      openingTime: function () { return NOEL.desk3d.opening.time(); }, // seconds into the opening (null when none plays)
+      pickup: function () { return NOEL.desk3d.pickup.state(); }, // { phase, id, quick, progress }
       /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
       tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
       /* Frees the Outside (its world and canvas); the Sky takes the window back. Safe to call twice. */
@@ -300,7 +405,7 @@
             r.spot = mesh.userData.spot;
             out.objects.push(r);
           }
-          mesh.geometry.dispose();
+          mesh.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); // a built Object is a Group of meshes
         });
         return out;
       }

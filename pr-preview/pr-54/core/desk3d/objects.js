@@ -95,7 +95,7 @@
         material(a.slot.kind)
       );
       if (made) {
-        d = footprintDepth(made.group, d);
+        d = Math.max(footprintDepth(made.group, d), d); // a slim Object's label still sits where its Spot's would
         mesh.position.set(spot.x, spot.y === undefined ? OBJECT.desk : spot.y, spot.z);
         mesh.traverse(function (o) { o.userData.slotId = a.slot.id; }); // a click on any part picks the Object
         mesh.userData.inst = made; // Inspect lifts this very Object and sets it back (inspect.js)

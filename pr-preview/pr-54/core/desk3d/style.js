@@ -19,7 +19,8 @@
     app: '#f08a3c',
     toy: '#3cb4a8',
     gadget: '#e8c547',
-    label: '#2a2a33',
+    label: '#2a2a33',       // also a label's ink (feel.js)
+    chalk: '#ffffff',       // the label text's own colour: white, tinted pencil or ink by its material (labels.js)
     paper: '#e8dfcb',       // the Blotter's sheet
     rule: '#8fa3b8',        // its ruled margin
     pencil: '#5c5a60',      // the corner sketched on it
@@ -32,7 +33,10 @@
     present1: '#b58a8f',
     present2: '#7f97a8',
     ribbon: '#e6d8bb',
-    focus: '#f5c76b'         // the keyboard-focus outline on a Spot (keyboard.js)
+    focus: '#f5c76b',        // the keyboard-focus outline on a Spot (keyboard.js)
+    glow: '#ffd23f',         // the soft yellow glow round everything you can pick up (glow.js)
+    speaker: '#4a4d57',      // the boombox's speaker cones and cassette window (boombox.js)
+    chrome: '#c9ced6'        // its speaker rings, handle, knob and key marks
   };
 
   /* The Decorations' colours (a Blender model names its materials after these). A little glossier than the placeholders. */
@@ -57,7 +61,11 @@
     giftGreen: '#3e6e4a',
     letter: '#f1e6cc',
     ink: '#232a3a',
-    quill: '#f4f1ea'
+    quill: '#f4f1ea',
+    crumb: '#b07a45', // cookie crumbs (treats.js): each one shaded, some dark as chocolate
+    coat: '#b4000f',  // Santa's sleeve (arm.js): crimson velvet, its folds baked deeper; a soft sheen (PRESET) lights them
+    fur: '#f2f3f5',   // his shaggy fur cuff: a clean, cool white (grey between the tufts comes from the baked shading)
+    glove: '#e9eaec'  // his mittens: matte white knit (mittens always: never fingers)
   };
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
@@ -66,6 +74,9 @@
   var PRESET = {
     glass: { transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false },
     coffee: { roughness: 0.25 },
+    coat: { roughness: 0.85, sheen: 1, sheenColor: '#ff3a46', sheenRoughness: 0.45 },  // velvet
+    fur: { roughness: 1, sheen: 0.9, sheenColor: '#ffffff', sheenRoughness: 0.75 },     // fluff catches the light at its edges
+    glove: { roughness: 1, sheen: 0.25, sheenColor: '#ffffff', sheenRoughness: 0.8 },  // matte knit
     brass: { roughness: 0.45, metalness: 0.12 },
     gold: { roughness: 0.45, metalness: 0.12 }
   };
@@ -94,11 +105,13 @@
       warned[name] = true;
       console.warn('[NOEL] style: no colour "' + name + '"');
     }
-    var made = new THREE.MeshStandardMaterial(Object.assign({
+    var extra = own(PRESET, name) ? PRESET[name] : null;
+    var Kind = extra && extra.sheen !== undefined ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial; // sheen: cloth and fur
+    var made = new Kind(Object.assign({
       color: colour,
       roughness: own(DECORATION, name) ? ROUGHNESS.decoration : ROUGHNESS.placeholder,
       metalness: 0
-    }, own(PRESET, name) ? PRESET[name] : null, { vertexColors: vertexColors }));
+    }, extra, { vertexColors: vertexColors }));
     made.name = name;
     return register(key, made);
   }

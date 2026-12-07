@@ -11,7 +11,8 @@
  * The first drawn frame takes over from the Sky (the aurora canvas), which is paused behind it.
  * The Outside gives way before the desk does: a degrade ladder (outside-ladder.js) watches the desk's frame time and
  * steps the Outside down (a smaller picture, drawn every other or every third frame, then a still that is drawn again
- * only when the size or the view changes). Software WebGL and reduced motion start at the still.
+ * only when the size or the view changes), and back up once the frames are fast again. Software WebGL and reduced
+ * motion start at the still. The picture is drawn at the screen's own pixel density (up to OUTSIDE.maxDpr).
  */
 (function () {
   'use strict';
@@ -31,7 +32,11 @@
     altOffset: -18,               // degrees the resting view looks above (+) or below (-) the horizon
     zoom: 0.7,                    // 1 = the world at the desk camera's scale; below 1 the window shows a wider slice of it (see above)
     margin: 1.05,                 // extra on the buffer over the window's largest on-screen box (measured over the head's range)
-    maxMegapixels: 0.8,           // the buffer is scaled down to fit this many million pixels
+    maxDpr: 2,                    // drawn at the screen's own pixel density (a Retina screen's 2), up to this
+    maxDprPhone: 3,               // the same on a phone, whose window is small (most phones are 3)
+    maxMegapixels: 1.6,           // the buffer is scaled down to fit this many million pixels
+    grace: 3,                     // seconds after going live (and after each resume) before the ladder judges frames:
+                                  // shader compiles and models still loading are not the Outside's fault
     brightness: 1                 // CSS brightness() on the Outside's canvas (projectors crush dark colours)
   };
 
@@ -134,7 +139,8 @@
     var skyPaused = false;  // the Sky was paused because the Outside covers it
     var aim = { az: 0, alt: 0 };
     var look = null;        // { rest yaw, rest pitch } of the Seat, set when the buffer is sized
-    var size = { key: '', bw: 0, bh: 0, k: 1, W: 0, H: 0 }; // buffer: CSS size, scale, pixel size
+    var size = { key: '', bw: 0, bh: 0, k: 1, W: 0, H: 0, fit: null, fov: 0 }; // buffer: CSS size, scale, pixel size;
+    // on a phone also the laptop picture it shows (outsideMath.windowFrame) and the Seat's field of view
     var restRect = { left: 0, top: 0, width: 0, height: 0 };
     var crop = { fullW: 0, fullH: 0, x: 0, y: 0 };
     var view = { w: 0, h: 0, cropX: 0, cropY: 0, fullW: 0, fullH: 0, S: 0, basis: null, moonDir: null };
@@ -153,7 +159,8 @@
     var restFrames = 0;
     var paints = 0;                      // pictures drawn so far (debug)
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var sharpStill = false; // the still is there for reduced motion, not for a slow machine: draw it at full size
+    var sharpStill = false; // the still is drawn at full size, except on software WebGL (where one full picture is slow)
+    var grace = 0;          // seconds left before the ladder judges frames (OUTSIDE.grace, after going live and resuming)
     var FULL = { quality: 1, every: 1, calm: false };
 
     /* The light and exposure live inside the world's renderer; the Outside's overall brightness is a CSS filter. */
@@ -202,25 +209,44 @@
       else if (world.ready) {
         state = 'live'; // the first drawn frame (this one) turns the canvas on
         ladder = NOEL.desk3d.createLadder({ startLevel: world.software || reduceMotion.matches ? 3 : 0 });
-        sharpStill = reduceMotion.matches; // (even on software WebGL: the head never moves, so it is drawn only on a change)
+        // A still is drawn again only when the head comes to rest somewhere new, so a full-size one costs little; under
+        // reduced motion the head never moves, so it is full size even on software WebGL.
+        sharpStill = reduceMotion.matches || !world.software;
+        grace = OUTSIDE.grace;
       }
     }
 
     /*
-     * The buffer: the window's largest on-screen box over the head's range times OUTSIDE.margin, scaled to fit the megapixel budget, and the
-     * Seat's resting yaw and pitch, all scaled by the ladder's quality. Sized again only when the screen, the field of
-     * view or the ladder's quality changes; returns true when it was (the canvas is then blank until drawn).
+     * The buffer: the window's largest on-screen box over the head's range times OUTSIDE.margin, at the screen's pixel
+     * density (so it is as sharp as the desk on a Retina screen) and scaled to fit the megapixel budget, and the
+     * Seat's resting yaw and pitch, all scaled by the ladder's quality. Sized again only when the screen, its pixel
+     * density, the field of view or the ladder's quality changes; returns true when it was (the canvas is then blank
+     * until drawn). On a phone (the map view) the window shows the laptop's picture instead: the window's part of the
+     * Seat's view on a 16:9 laptop, as wide as the phone's window and squashed to its height.
      */
     function sizeBuffer(quality) {
       var camera = scene.camera;
-      var key = innerWidth + 'x' + innerHeight + '@' + camera.fov + 'q' + quality;
+      var mapped = !!scene.view && scene.view() === 'map';
+      var key = (mapped ? 'map ' : '') + innerWidth + 'x' + innerHeight + '@' + camera.fov + 'q' + quality + 'd' + devicePixelRatio;
       if (key === size.key) return false;
       var rest = scene.restCamera();
       look = { yaw: rest.rotation.y, pitch: rest.rotation.x };
+      var w = 0, h = 0;
+      size.fit = null;
+      if (mapped) {
+        var seat = scene.seatCamera();
+        NOEL.desk3d.windowRect(seat, restRect);
+        var lap = { x: restRect.left / innerWidth, y: restRect.top / innerHeight,
+          w: restRect.width / innerWidth, h: restRect.height / innerHeight };
+        NOEL.desk3d.windowRect(rest, restRect);
+        size.fit = NOEL.desk3d.outsideMath.windowFrame(lap, seat.aspect, restRect);
+        size.fov = seat.fov;
+        w = size.fit.w;
+        h = size.fit.h;
+      }
       // The window's largest on-screen box anywhere in the head's range (turning toward it makes it bigger).
       var range = scene.headRange();
-      var w = 0, h = 0;
-      for (var iy = -2; iy <= 2; iy++) {
+      for (var iy = -2; iy <= 2 && !mapped; iy++) {
         for (var ip = -1; ip <= 1; ip++) {
           rest.rotation.set(look.pitch + ip * range.pitch * DEG, look.yaw + iy * range.yaw / 2 * DEG, 0);
           rest.updateMatrixWorld(true);
@@ -232,7 +258,8 @@
       size.key = key;
       size.bw = Math.ceil(w * OUTSIDE.margin);
       size.bh = Math.ceil(h * OUTSIDE.margin);
-      size.k = Math.min(1, Math.sqrt(OUTSIDE.maxMegapixels * 1e6 / (size.bw * size.bh))) * quality;
+      size.k = NOEL.desk3d.outsideMath.bufferScale(size.bw, size.bh, devicePixelRatio,
+        mapped ? OUTSIDE.maxDprPhone : OUTSIDE.maxDpr, OUTSIDE.maxMegapixels, quality);
       size.W = Math.max(1, Math.floor(size.bw * size.k)); // (floor, so rounding never takes the area past the budget)
       size.H = Math.max(1, Math.floor(size.bh * size.k));
       canvas.width = size.W; // (resizing clears the canvas and resets its 2D context)
@@ -240,7 +267,7 @@
       canvas.style.left = '0';
       canvas.style.top = '0';
       canvas.style.width = size.bw + 'px';
-      canvas.style.height = size.bh + 'px';
+      canvas.style.height = (size.fit ? size.bh * size.fit.sy : size.bh) + 'px';
       g = canvas.getContext('2d');
       return true;
     }
@@ -270,15 +297,24 @@
       var basis = NOEL.desk3d.outsideMath.basisOf(aim.az, aim.alt);
 
       // The canvas sits over the window's centre. The whole screen, at the buffer's scale, is the notional full
-      // image; the canvas is the piece of it that lies there.
+      // image; the canvas is the piece of it that lies there. On a phone the full image is the laptop's screen instead
+      // (size.fit), and the canvas the piece of it around the window there.
       var k = size.k;
+      var fit = size.fit;
       var left = rect.left + rect.width / 2 - size.bw / 2;
-      var top = rect.top + rect.height / 2 - size.bh / 2;
+      var top = rect.top + rect.height / 2 - (fit ? size.bh * fit.sy : size.bh) / 2;
       canvas.style.transform = 'translate(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px)';
-      crop.fullW = innerWidth * k;
-      crop.fullH = innerHeight * k;
-      crop.x = left * k;
-      crop.y = top * k;
+      if (fit) {
+        crop.fullW = fit.fullW * k;
+        crop.fullH = fit.fullH * k;
+        crop.x = (fit.x + fit.w / 2 - size.bw / 2) * k;
+        crop.y = (fit.y + fit.h / 2 - size.bh / 2) * k;
+      } else {
+        crop.fullW = innerWidth * k;
+        crop.fullH = innerHeight * k;
+        crop.x = left * k;
+        crop.y = top * k;
+      }
 
       // Draw now? Every `every`-th frame; at the still level only when the buffer changed, the world's
       // snow maps have just finished loading, or the head has come to rest (10 frames) looking somewhere new. While the
@@ -296,7 +332,8 @@
       s.calm = spec.calm;
 
       s.r = basis.r; s.u = basis.u; s.f = basis.f;
-      s.S = (innerHeight / 2) / Math.tan(camera.fov * DEG / 2) * k * OUTSIDE.zoom;
+      s.S = (fit ? (fit.fullH / 2) / Math.tan(size.fov * DEG / 2) : (innerHeight / 2) / Math.tan(camera.fov * DEG / 2)) *
+        k * OUTSIDE.zoom;
       s.W = size.W; s.H = size.H;
       s.t = clock;
 
@@ -328,7 +365,8 @@
         try {
           if (state === 'loading') build();
           if (state === 'live') {
-            ladder.sample(dt);
+            if (grace > 0) grace -= dt;
+            else ladder.sample(dt);
             draw(rect, dt, false);
           }
         } catch (e) { fallback(e); }
@@ -339,6 +377,7 @@
       },
       resume: function () {
         paused = false;
+        grace = OUTSIDE.grace; // the first frames back carry the App's teardown
         if (skyPaused) sky.pause(); // the desk has just resumed the Sky; the Outside still covers it
       },
       /* Frees the world and removes the canvas; the Sky takes the window back. Calling it again does nothing more. */

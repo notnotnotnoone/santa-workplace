@@ -15,9 +15,11 @@
  * there, and a neighbour's generous zone must not empty them. The check's occlusion rays (from the Seat, with this
  * roster and with every Spot filled) make sure no piece that stays hides an Object or a name. Making way needs each
  * piece's real size, so it is decided as each piece arrives.
- * Decorations never respond to the visitor: no slotId, no label, never picked. Their effects (the mug's steam, the snow
- * drifting in the globe) run on the scene's frame, so they stop with the desk while an App is open and carry on from
- * there; under reduced motion they hold still.
+ * Decorations never pick like Objects: no slotId, no label. A few can be used all the same (the snow globe, the
+ * cookies, the milk and the mug: picking.js hands a click on one to NOEL.desk3d.pieces, which globe.js and treats.js
+ * fill); piece(name) and effect(name) give them the piece on the desk and its moving part. Their effects (the mug's
+ * steam, the snow drifting in the globe, and the snowstorm a shake stirs up) run on the scene's frame, so they stop
+ * with the desk while an App is open and carry on from there; under reduced motion they hold still.
  * Units are metres; the desk top is at y 0.75.
  */
 (function () {
@@ -162,21 +164,33 @@
   var STEAM_SCALE = 1.8;
 
   /*
-   * The snow drifting in the globe, exactly as approved in the preview: a few dozen soft flakes falling slowly and
-   * swirling round inside the glass, fading in near its top and out at the snow mound. In the preview globe's units, as
+   * The snow drifting in the globe, as approved in the preview: a few dozen flakes falling slowly and swirling round
+   * inside the glass, fading in near its top and out at the snow mound. Each is a little six-armed snowflake (one of
+   * four drawings, FLAKES) turning slowly as it falls, and tumbling with the storm. In the preview globe's units, as
    * the steam is: they have their own group scaled SNOW_SCALE at the globe's origin. The glass and the mound are
    * tools/models/snow-globe.py's.
    */
   var SNOW = {
     count: 36,
-    size: 0.004,     // flake diameter
+    size: 0.0055,    // flake diameter (a six-armed snowflake: flakeMaterial)
+    spin: [0.4, 1.2], // rad/s each drifting flake turns, either way
     inside: 0.8,     // flakes stay within this fraction of the glass radius
     fall: 0.012,     // drifting down (per second)
     swirl: 0.25,     // rad/s round the globe's upright axis
     still: 2.0,      // the moment shown under reduced motion
     glass: 0.055,    // the glass's radius; its centre sits where the sphere meets the rim
     rim: { y: 0.0365, radius: 0.0475 },
-    mound: { r: 0.0495, base: 0.036, rise: 0.0225 } // its height at radius r: base + rise (1 - (r / mound.r)^2), near enough
+    mound: { r: 0.0495, base: 0.036, rise: 0.0225 }, // its height at radius r: base + rise (1 - (r / mound.r)^2), near enough
+    // A shake (stir(), globe.js) throws these extra flakes up through the glass; they whirl round and settle on the mound.
+    storm: {
+      count: 80,
+      from: 0.33,      // thrown to between this share of the way up from the mound and the top
+      swirl: [3, 7],   // rad/s round the upright axis as they are thrown, each its own
+      decay: 1.2,      // 1/s: how fast the whirl dies away
+      fall: 1.2,       // times the drift's speed they settle at, once the whirl has died
+      dim: 0.3,        // the drifting flakes fade to this while the storm is up
+      still: 2         // reduced motion: seconds the storm flakes take to fade where they are, without moving
+    }
   };
   var SNOW_SCALE = 1.82;
 
@@ -320,31 +334,112 @@
 
   /* The flakes' one material, made once and shared through style (a soft round dot, faded per flake). */
   var flakes = null;
+  /*
+   * The four snowflake drawings, each six arms (radius 1: an arm's reach): arm length, line width (px), side branches
+   * [where along the arm, length] at 60 degrees either side, a hexagon round the middle, a dot in it.
+   */
+  var FLAKES = [
+    { arm: 1, width: 3, branches: [[0.45, 0.3], [0.72, 0.2]] },                // stellar
+    { arm: 1, width: 3, branches: [[0.8, 0.16]], ring: 0.5 },                 // plate
+    { arm: 1, width: 2.4, branches: [[0.3, 0.24], [0.55, 0.2], [0.8, 0.13]] }, // fern
+    { arm: 0.85, width: 5, branches: [], dot: 0.16 }                          // star
+  ];
+  var ATLAS = { px: 128, cell: 64, reach: 27 }; // 2 x 2 drawings, each within `reach` px of its cell's middle
+
+  /* Draws FLAKES[kind] round the origin, `r` px across each arm: a faint wide pass to soften it, then a crisp one. */
+  function drawFlake(g, kind, r) {
+    var f = FLAKES[kind];
+    for (var pass = 0; pass < 2; pass++) {
+      g.globalAlpha = pass ? 1 : 0.35;
+      g.lineWidth = f.width + (pass ? 0 : 3);
+      for (var i = 0; i < 6; i++) {
+        g.save();
+        g.rotate(i * Math.PI / 3);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(f.arm * r, 0);
+        f.branches.forEach(function (b) {
+          var x = b[0] * r, l = b[1] * r;
+          g.moveTo(x, 0); g.lineTo(x + l * 0.5, l * 0.866);
+          g.moveTo(x, 0); g.lineTo(x + l * 0.5, -l * 0.866);
+        });
+        g.stroke();
+        g.restore();
+      }
+      if (f.ring) {
+        g.beginPath();
+        for (var k = 0; k <= 6; k++) {
+          var a = k * Math.PI / 3 + Math.PI / 6;
+          g[k ? 'lineTo' : 'moveTo'](Math.cos(a) * f.ring * r, Math.sin(a) * f.ring * r);
+        }
+        g.stroke();
+      }
+      if (f.dot) {
+        g.beginPath();
+        g.arc(0, 0, f.dot * r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  /*
+   * The shader's flake: the stock points shader, with each flake turned by its `turn` and drawn from its own cell
+   * (`flake`, 0..3) of the atlas.
+   */
+  var FLAKE_FRAGMENT = [
+    '#if defined( USE_MAP ) || defined( USE_ALPHAMAP )',
+    '  vec2 spun = gl_PointCoord - 0.5;',
+    '  float tc = cos( vTurn ), ts = sin( vTurn );',
+    '  spun = mat2( tc, ts, -ts, tc ) * spun;',
+    '  vec2 cell = vec2( floor( mod( vFlake + 0.5, 2.0 ) ), floor( ( vFlake + 0.5 ) / 2.0 ) );',
+    '  vec2 inCell = clamp( spun + 0.5, 0.0, 1.0 );',
+    '  vec2 uv = vec2( ( cell.x + inCell.x ) * 0.5, 1.0 - ( cell.y + inCell.y ) * 0.5 );',
+    '#endif',
+    '#ifdef USE_MAP',
+    '  diffuseColor *= texture2D( map, uv );',
+    '#endif',
+    '#ifdef USE_ALPHAMAP',
+    '  diffuseColor.a *= texture2D( alphaMap, uv ).g;',
+    '#endif'
+  ].join('\n');
+
+  /* The snow's material: white snowflakes (the palette's snow tints them), each turning on its own. */
   function flakeMaterial() {
     if (flakes) return flakes;
-    var px = 32;
     var canvas = document.createElement('canvas');
-    canvas.width = canvas.height = px;
+    canvas.width = canvas.height = ATLAS.px;
     var g = canvas.getContext('2d');
-    var grad = g.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px / 2);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.55, 'rgba(255,255,255,0.6)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, px, px);
-    var dot = new THREE.CanvasTexture(canvas);
-    dot.colorSpace = THREE.SRGBColorSpace;
+    g.strokeStyle = g.fillStyle = 'rgba(255,255,255,1)'; // a mask: the material's colour (style.palette.snow) tints it
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (var k = 0; k < FLAKES.length; k++) {
+      g.save();
+      g.translate(ATLAS.cell * (k % 2 + 0.5), ATLAS.cell * (Math.floor(k / 2) + 0.5));
+      drawFlake(g, k, ATLAS.reach);
+      g.restore();
+    }
+    var atlas = new THREE.CanvasTexture(canvas);
+    atlas.colorSpace = THREE.SRGBColorSpace;
     flakes = new THREE.PointsMaterial({
-      color: style.palette.snow, size: SNOW.size, map: dot, transparent: true, depthWrite: false, vertexColors: true
+      color: style.palette.snow, size: SNOW.size, map: atlas, transparent: true, depthWrite: false, vertexColors: true
     });
+    flakes.onBeforeCompile = function (shader) {
+      shader.vertexShader = 'attribute float flake;\nattribute float turn;\nvarying float vFlake;\nvarying float vTurn;\n' +
+        shader.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n\tvFlake = flake;\n\tvTurn = turn;');
+      shader.fragmentShader = 'varying float vFlake;\nvarying float vTurn;\n' +
+        shader.fragmentShader.replace('#include <map_particle_fragment>', FLAKE_FRAGMENT);
+    };
+    flakes.customProgramCacheKey = function () { return 'snowFlakes'; };
     flakes.name = 'snowFlakes';
     return style.register('snowFlakes', flakes);
   }
 
   /*
    * The flakes in `group` (the preview globe's units). sortAt: the point they are sorted by among the see-through
-   * things (a hair nearer the Seat than the glass's, so they draw just after it). Returns the effect: update(now) moves
-   * every flake to the effects' time; values() is each flake's height inside the globe, in metres.
+   * things (a hair nearer the Seat than the glass's, so they draw just after it). Returns the effect: update(now, dt)
+   * moves every flake to the effects' time; values() is each drifting flake's height inside the globe, in metres;
+   * stir() throws up a snowstorm (SNOW.storm) and storm() says how much of it is showing.
    */
   function snow(group, sortAt) {
     var R = SNOW.glass * SNOW.inside;
@@ -355,11 +450,27 @@
     for (var i = 0; i < SNOW.count; i++) {
       drift.push({ at: Math.sqrt(rnd()) * 0.92, phi: rnd() * Math.PI * 2, offset: rnd(), speed: 0.75 + rnd() * 0.5, wob: rnd() * 6.28 });
     }
-    var positions = new Float32Array(SNOW.count * 3);
-    var colours = new Float32Array(SNOW.count * 4);
+    var ST = SNOW.storm;
+    var total = SNOW.count + ST.count;
+    var throwRnd = random(11); // each shake throws them somewhere new
+    var storm = { age: -1, flakes: [] }; // age: seconds since the last stir (-1: never stirred, or settled)
+    for (var k = 0; k < ST.count; k++) storm.flakes.push({ y: 0, at: 0, phi: 0, spin: 0, speed: 1, alpha: 0, live: false });
+    var positions = new Float32Array(total * 3);
+    var colours = new Float32Array(total * 4);
+    var kinds = new Float32Array(total);  // which snowflake each flake is (FLAKES)
+    var turns = new Float32Array(total);  // and how far it has turned
+    var spins = new Float32Array(SNOW.count); // a drifting flake's turn rate
+    var flakeRnd = random(13);
+    for (var p = 0; p < total; p++) { kinds[p] = p % FLAKES.length; turns[p] = flakeRnd() * Math.PI * 2; }
+    for (var q = 0; q < SNOW.count; q++) {
+      spins[q] = (SNOW.spin[0] + flakeRnd() * (SNOW.spin[1] - SNOW.spin[0])) * (flakeRnd() < 0.5 ? -1 : 1);
+    }
+    var turnAt = turns.slice(0, SNOW.count); // a drifting flake's turn at time 0
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colours, 4)); // alpha fades a flake in at the top, out at the mound
+    geo.setAttribute('flake', new THREE.BufferAttribute(kinds, 1));
+    geo.setAttribute('turn', new THREE.BufferAttribute(turns, 1));
     geo.boundingSphere = new THREE.Sphere(sortAt, SNOW.glass);
     var points = new THREE.Points(geo, flakeMaterial());
     points.userData.effect = 'snow';
@@ -378,7 +489,58 @@
       return SNOW.mound.base + SNOW.mound.rise * (1 - k * k);
     }
 
-    function update(t) {
+    /* Throws every storm flake to a fresh point in the glass's top part, whirling. */
+    function stir() {
+      for (var k = 0; k < storm.flakes.length; k++) {
+        var f = storm.flakes[k];
+        f.at = Math.sqrt(throwRnd()) * 0.95;
+        var bottom = mound(f.at * R) + 0.004;
+        f.y = bottom + (ST.from + (1 - ST.from) * throwRnd()) * (top - bottom);
+        f.phi = throwRnd() * Math.PI * 2;
+        f.spin = (ST.swirl[0] + throwRnd() * (ST.swirl[1] - ST.swirl[0])) * (throwRnd() < 0.5 ? -1 : 1);
+        f.speed = 0.75 + throwRnd() * 0.5;
+        f.alpha = 0;
+        f.live = true;
+      }
+      storm.age = 0;
+    }
+
+    /* Moves the storm on by dt seconds; returns the share of its flakes still up (0 once it has settled). */
+    function stepStorm(dt) {
+      if (storm.age < 0) return 0;
+      storm.age += dt;
+      var whirl = Math.exp(-ST.decay * storm.age);
+      var up = 0;
+      for (var k = 0; k < storm.flakes.length; k++) {
+        var f = storm.flakes[k];
+        var j = SNOW.count + k;
+        if (!f.live) { colours[4 * j + 3] = 0; continue; }
+        var bottom = mound(f.at * R) + 0.004;
+        if (reduceMotion.matches) {
+          f.alpha = Math.max(0, 1 - storm.age / ST.still);
+        } else {
+          f.phi += f.spin * whirl * dt;
+          turns[j] += f.spin * whirl * dt; // it tumbles as it whirls
+          f.y -= SNOW.fall * ST.fall * f.speed * (1 - 0.6 * whirl) * dt;
+          var u = (f.y - bottom) / (top - bottom);
+          f.alpha = Math.min(1, storm.age / 0.12) * smooth(0, 0.15, u);
+        }
+        if (f.y <= bottom || f.alpha <= 0 && storm.age > 0.2) { f.live = false; f.alpha = 0; }
+        else up++;
+        var r = f.at * Math.sqrt(Math.max(0, R * R - (f.y - centre) * (f.y - centre)));
+        positions[3 * j] = Math.sin(f.phi) * r;
+        positions[3 * j + 1] = f.y;
+        positions[3 * j + 2] = Math.cos(f.phi) * r;
+        colours[4 * j] = colours[4 * j + 1] = colours[4 * j + 2] = 1;
+        colours[4 * j + 3] = f.alpha;
+      }
+      if (!up) storm.age = -1;
+      return up / storm.flakes.length;
+    }
+
+    function update(t, dt) {
+      var up = stepStorm(dt > 0 ? Math.min(dt, 0.1) : 0);
+      var dim = 1 - (1 - ST.dim) * up;
       for (var j = 0; j < drift.length; j++) {
         var f = drift[j];
         var bottom = mound(f.at * R) + 0.004;
@@ -390,25 +552,40 @@
         positions[3 * j] = Math.sin(phi) * r;
         positions[3 * j + 1] = y;
         positions[3 * j + 2] = Math.cos(phi) * r;
+        turns[j] = turnAt[j] + t * spins[j];
         var u = d / range;
         colours[4 * j] = colours[4 * j + 1] = colours[4 * j + 2] = 1;
-        colours[4 * j + 3] = smooth(0, 0.12, u) * (1 - smooth(0.85, 1, u));
+        colours[4 * j + 3] = smooth(0, 0.12, u) * (1 - smooth(0.85, 1, u)) * dim;
       }
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
+      geo.attributes.turn.needsUpdate = true;
     }
     return {
       name: 'snow',
-      update: function (now) { update(now(SNOW.still)); },
+      update: function (now, dt) { update(now(SNOW.still), dt); },
       values: function () {
         var out = [];
         for (var j = 0; j < drift.length; j++) out.push(positions[3 * j + 1] * SNOW_SCALE);
         return out;
+      },
+      stir: stir,
+      /* How much of the storm shows: flakes visible, their mean height and the drifting flakes' (metres). */
+      storm: function () {
+        var shown = 0, sum = 0, driftSum = 0;
+        for (var k = 0; k < storm.flakes.length; k++) {
+          if (colours[4 * (SNOW.count + k) + 3] > 0.01) { shown++; sum += positions[3 * (SNOW.count + k) + 1]; }
+        }
+        for (var j = 0; j < drift.length; j++) driftSum += positions[3 * j + 1];
+        return { shown: shown, meanHeight: shown ? sum / shown * SNOW_SCALE : 0, driftMean: driftSum / drift.length * SNOW_SCALE };
       }
     };
   }
 
-  /* The Blender globe's snow: the preview's, in its own group at the preview's scale, sorted just after the glass. */
+  /*
+   * The Blender globe's snow: the preview's, in its own group at the preview's scale, sorted just after the glass. The
+   * globe's meshes and the snow then go into one `shaker` group (the effect's), so a shake moves glass and snow together.
+   */
   function globeSnow(globe) {
     var group = new THREE.Group();
     group.scale.setScalar(SNOW_SCALE);
@@ -422,7 +599,13 @@
       group.worldToLocal(sortAt.copy(glass.geometry.boundingSphere.center).applyMatrix4(glass.matrixWorld));
     }
     sortAt.z += 0.002;
-    return snow(group, sortAt);
+    var effect = snow(group, sortAt);
+    var shaker = new THREE.Group();
+    shaker.name = 'shaker';
+    while (globe.children.length) shaker.add(globe.children[0]);
+    globe.add(shaker);
+    effect.shaker = shaker;
+    return effect;
   }
 
   /*
@@ -666,7 +849,8 @@
    * the desk or left out (never rejects); frame runs the effects; debug() lists the pieces ({ name, model, built,
    * shown, at, triangles, meshes }; built: something was made for it, shown: it is on the desk; both final once
    * ready); fx() reads the effects ({ steam: each wisp's height above the coffee, snow: each flake's height inside the
-   * globe, both in metres; time: the effects' clock in seconds }).
+   * globe, both in metres; storm: how many storm flakes show; time: the effects' clock in seconds }). piece(name) and
+   * effect(name) give a piece on the desk and its effect (for globe.js and treats.js).
    */
   function buildDecorations(scene, slots) {
     var SPOTS = NOEL.desk3d.SPOTS;
@@ -675,6 +859,8 @@
     var used = new Set(); // the geometry of every piece on the desk
     var pieces = [];  // one entry per piece with a builder, in PLACES order
     var effects = []; // the moving parts of the pieces on the desk
+    var shownGroups = Object.create(null);  // piece name -> its first copy on the desk
+    var shownEffects = Object.create(null); // piece name -> that copy's effect
     var clock = 0;    // the effects' clock (s): runs with the scene's frames, held under reduced motion
 
     /* The effects' time: the clock, or under reduced motion each effect's own still moment. */
@@ -694,10 +880,15 @@
       var outline = topView(box, how.margin === undefined ? MAKE_WAY.margin : how.margin);
       info.shown = flat || !!place.spot || !zones.some(function (zone) { return overlaps(zone, outline); });
       if (!info.shown) return dispose(group, models.shared);
+      var effect = null;
       if (how.effect) {
-        var effect = how.effect(group);
-        effect.update(now);
+        effect = how.effect(group);
+        effect.update(now, 0);
         effects.push(effect);
+      }
+      if (!shownGroups[place.name]) {
+        shownGroups[place.name] = group;
+        shownEffects[place.name] = effect;
       }
       group.traverse(function (o) {
         o.userData.decoration = place.name;
@@ -736,13 +927,18 @@
       ready: ready,
       frame: function (dt) {
         if (!reduceMotion.matches) clock += dt;
-        for (var i = 0; i < effects.length; i++) effects[i].update(now);
+        for (var i = 0; i < effects.length; i++) effects[i].update(now, dt);
       },
+      /* The piece `name` on the desk (its first copy), or null if it is left out or not here yet. */
+      piece: function (name) { return shownGroups[name] || null; },
+      /* That piece's effect (the globe's snow: { stir, storm, shaker, ... }), or null. */
+      effect: function (name) { return shownEffects[name] || null; },
       debug: function () {
         return pieces.map(function (p) { return Object.assign({}, p, { at: p.at.slice() }); });
       },
       fx: function () {
-        return { steam: values('steam'), snow: values('snow'), time: clock };
+        var storm = shownEffects['snow-globe'] ? shownEffects['snow-globe'].storm().shown : 0;
+        return { steam: values('steam'), snow: values('snow'), storm: storm, time: clock };
       }
     };
   }
