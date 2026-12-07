@@ -44,6 +44,8 @@ That's the whole loop: **talk in the Meet → branch → build & test → PR →
    > Read `AGENTS.md`. Switch to `main`, pull the latest, and create branch `app/<id>`. Add my slot line to
    > `core/manifest.js` and build the app in `apps/<id>/`. Then test it, run `npm run check -- --app <id>`
    > until it passes, and open a PR.
+   >
+   > (Only code changes need the check. Changing just words, prices or pictures? Skip it and look in the browser.)
 3. **Check it like a judge:** double-click `index.html` (and try `index.html?desk=3d`) and click around yourself.
    Never take an agent's word that it looks good.
 4. **Watch the PR preview:** every PR gets a live link (`.../pr-preview/pr-N/`) within a couple of minutes.
