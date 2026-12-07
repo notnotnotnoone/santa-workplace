@@ -378,8 +378,8 @@ window.STX = window.STX || {};
         fInt(num(A3.humanTouches)) + ' human touches · ' + fTime(ms(A3.startedAt)) + ' → ' + fTime(ms(A3.endedAt)),
         'Jeremy\'s real Claude Code session rebuilding the Wishlist Globe (act3-session.js). The stopwatch starts at ' +
         'the agent\'s first step after the human answered its one setup question, and stops when ' +
-        '`npm run check -- --app wishlist-globe` printed PASS; no human message arrives in between. Steps are tool ' +
-        'calls in that window, the agent\'s and its helper agents\'. It is shorter than the longest hands-off run ' +
+        'its final npm run check printed PASS; no human message arrives in between. Steps are the tool calls in ' +
+        'that window, by the agent and its helper agents. It is shorter than the longest hands-off run ' +
         'above (' + fNum(num(run.minutes), 0) + ' min · ' + fInt(num(run.toolCalls)) + ' tool calls), which starts ' +
         'at the human\'s first prompt, counts the setup question the human answered and the checks after PASS, ' +
         'and ends at the next human message.');
