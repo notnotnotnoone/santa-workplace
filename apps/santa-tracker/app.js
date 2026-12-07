@@ -106,6 +106,8 @@
     const renderer = new THREE.WebGLRenderer({ canvas: ui.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     renderer.setClearColor(new THREE.Color(colors.nightDeep), 1);
     renderer.autoClear = false;
+    // Don't stall a frame reading each new shader's log (the first dive used to hitch for seconds compiling).
+    renderer.debug.checkShaderErrors = false;
     const camera = new THREE.PerspectiveCamera(VFOV, 1, 1, 1e8);
     const earth = WORLD.Earth({ colors });
     const town = WORLD.Town ? WORLD.Town({ colors, scene: earth.scene, landUniforms: earth.landUniforms, reducedMotion: reduced }) : null;
@@ -428,6 +430,7 @@
         clearBoard();
         s.route = { from: { lat: s.current.lat, lon: s.current.lon }, to: s.destination, startSpan: cam.span, startHeading: cam.heading };
         s.trail.length = 0;
+        s.warmed = false;
         overlay.trail.visible = true;
         sound.whoosh();
         showStatus(copy.flying(s.destination.name), copy.togo(Math.round(s.flightKm)));
@@ -562,6 +565,27 @@
       s.visible = p < 0.6;
     }
 
+    /* Before the dive: build the destination's streets once from a street-level camera and compile every shader
+     * off-screen, so the first frames over the city don't stall while the graphics card compiles. */
+    function warmUp(city) {
+      if (!town || !city || !geo.land.ready) return;
+      const saved = Object.assign({}, cam);
+      Object.assign(cam, { lat: city.lat, lon: city.lon, span: SPAN_STREETS, heading: cam.heading, pitch: 40 });
+      applyCamera();
+      try {
+        town.update(view, camera, time, 0);
+        overlay.warm(() => {
+          [earth.scene, overlay.fxScene].forEach(sc => {
+            if (renderer.compileAsync) renderer.compileAsync(sc, camera).catch(() => {});
+            else renderer.compile(sc, camera);
+          });
+        });
+      } finally {
+        Object.assign(cam, saved);
+        applyCamera();
+      }
+    }
+
     /* ------------------------------------------------------------ loop */
 
     state.director = L.createDirector({ onPhase: enterPhase });
@@ -575,8 +599,9 @@
       view: () => ({ lat: cam.lat, lon: cam.lon, span: cam.span, landReady: landFade }),
       vote: (userId, cityId) => state.tally && state.tally.vote(userId, cityId),
       pick: cityId => { if (cityById.has(cityId)) state.presenterPick = cityId; },
-      seek: seconds => state.director.update(seconds), // jump ahead inside the current phase (screenshot script)
-      debug: () => ({ overlay, camera, view, cam })
+      seek: seconds => state.director.update(seconds),
+      freeze: on => { state.frozen = Boolean(on); }, // hold the current moment (screenshot and timing scripts) // jump ahead inside the current phase (screenshot script)
+      debug: () => ({ overlay, camera, view, cam, renderer, earth, town })
     };
     ctx.cleanup(() => { delete root.__st; });
 
@@ -592,7 +617,7 @@
       while (state.boostTaps.length && now - state.boostTaps[0] > 1000) state.boostTaps.shift();
       const boost = L.boostMultiplier(state.boostTaps.length);
       state.boost = boost;
-      state.director.update(dt, boost);
+      if (!state.frozen) state.director.update(dt, boost);
       const { phase, progress } = state.director;
       let fade = 0;
       const shiftTo = !ui.board.hidden && W > 700 ? Math.min(W * 0.17, 300) : 0;
@@ -628,11 +653,12 @@
         s.visible = cam.span > 1e6;
         if (phase === 'vote') updateVoteUi(dt);
       } else if (phase === 'fly') {
+        if (!state.warmed && progress > 0.6) { state.warmed = true; warmUp(state.destination); }
         const e = directFlight(progress, dt);
         state.presents += dt * (1800 + 9000 * boost * Math.sin(Math.PI * progress));
         // Presents tumble off the sleigh along the way.
         state.lastDrop += dt * boost;
-        if (state.lastDrop > 0.11) {
+        if (state.lastDrop > 0.11 && progress < 0.62) { // none in the last stretch: they'd be giant over the streets
           state.lastDrop = 0;
           overlay.dropPresent(sleighPos, overlay.sleighState.forward, view.dist * 0.006);
         }
@@ -669,6 +695,7 @@
       renderer.render(earth.skyScene, earth.skyCam);
       renderer.clearDepth();
       renderer.render(earth.scene, camera);
+      if (overlay.dropActive) { renderer.clearDepth(); renderer.render(overlay.fxScene, camera); }
     });
 
     function updateVoteUi(dt) {
