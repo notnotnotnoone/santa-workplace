@@ -12,6 +12,7 @@
     'claude-opus-5-5': 'Claude Opus 5.5',
     'claude-sonnet-5-5': 'Claude Sonnet 5.5',
     'claude-haiku-5-5': 'Claude Haiku 5.5',
+    'claude-fable-5-2': 'Claude Fable 5.2',
     'gpt-6.2-sol': 'GPT-6.2 Sol',
     'codex-auto-review': 'Codex Auto Review',
     'gemini-4-neon-high': 'Gemini 4 Neon High',
@@ -30,7 +31,8 @@
 
   function prettyModel(id) {
     if (MODEL_NAMES[id]) return MODEL_NAMES[id];
-    return String(id || 'Unknown model').replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+    /* an unknown id still reads like a name: version digits keep their dot ('x-5-2' is 'X 5.2') */
+    return String(id || 'Unknown model').replace(/(\d)-(?=\d)/g, '$1.').replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   }
 
   function ms(iso) { var t = Date.parse(iso); return isNaN(t) ? 0 : t; }
