@@ -35,7 +35,7 @@ test('director sequence and timings', () => {
   step(1.55); assert.equal(d.phase, 'fly');
   step(10.05); assert.equal(d.phase, 'drop');
   step(8.05); assert.equal(d.phase, 'stamps');
-  step(4.55); assert.equal(d.phase, 'vote'); assert.equal(d.round, 2);
+  step(6.25); assert.equal(d.phase, 'vote'); assert.equal(d.round, 2);
   assert.deepEqual(seen, ['intro0', 'vote1', 'lock1', 'fly1', 'drop1', 'stamps1', 'vote2']);
 });
 
@@ -165,4 +165,14 @@ test('flightSecondsFor: short hops are quick, long hauls cap at 10 s', () => {
   assert.ok(L.flightSecondsFor(1500) > 4 && L.flightSecondsFor(1500) < 7);
   assert.equal(L.flightSecondsFor(20000), 10);
   assert.ok(L.flightSecondsFor(8000) > L.flightSecondsFor(3000));
+});
+
+test('bestFive: pretend filler comes from the nearest cities first', () => {
+  const pretend = [{ id: 'f1', city: 'far' }, { id: 'n1', city: 'near' }, { id: 'f2', city: 'far' }, { id: 'n2', city: 'near' }, { id: 'f3', city: 'far' }];
+  const five = plain(L.bestFive('x', CITIES, [], pretend)).map(w => w.id);
+  assert.deepEqual(five.slice(0, 2), ['n1', 'n2']);
+});
+
+test('stamps phase holds long enough to read the last card', () => {
+  assert.ok(L.TIMINGS.stamps >= 6);
 });

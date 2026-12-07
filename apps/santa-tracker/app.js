@@ -313,7 +313,7 @@
         if (keep.has(id) || row.leaving) return;
         row.leaving = true;
         row.el.classList.add('is-leaving');
-        ctx.timeout(() => { row.el.remove(); rowEls.delete(id); }, 320);
+        ctx.timeout(() => { row.el.remove(); if (rowEls.get(id) === row) rowEls.delete(id); }, 320);
       });
       rows.forEach((r, i) => {
         let row = rowEls.get(r.id);
@@ -343,7 +343,7 @@
     }
 
     function clearBoard() {
-      rowEls.forEach(row => row.el.remove());
+      ui.rows.replaceChildren();
       rowEls.clear();
       overlay.setBeacons([]);
     }
@@ -440,6 +440,7 @@
         showStatus(copy.arrived(s.destination.name), copy.arrivedSub);
         emitHint('drop', { round });
       } else if (phase === 'stamps') {
+        finishDrop(); // the presenter may have skipped the drop: the city is still delivered
         showStatus('', '');
         buildStamps(s.destination);
         emitHint('stamps', { round });
@@ -447,6 +448,17 @@
       for (const hook of phaseHooks) hook(phase, round);
     }
     const phaseHooks = [];
+
+    /* The bundle bursts: presents counter, sparkle, sound, and the city is delivered (once per drop). */
+    function finishDrop() {
+      if (state.burstDone || !state.destination) return;
+      state.burstDone = true;
+      state.presents += 180000 + Math.round(Math.random() * 120000);
+      sound.burst();
+      const at = overlay.ecef(state.destination.lat, state.destination.lon, 60);
+      for (let i = 0; i < (state.quality ? 90 : 40); i++) overlay.sparkle.emit(at, 70, 1.4);
+      deliver(state.destination, state.director.round);
+    }
 
     /* ------------------------------------------------------------ input */
 
@@ -459,7 +471,11 @@
       state.presenterPick = city.id;
     });
     ctx.on(window, 'keydown', event => {
-      if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      const t = event.target;
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (t && t.tagName === 'BUTTON' && event.key === 'Enter') return; // Enter presses the focused button instead
+      if (t && t !== document.body && t !== document.documentElement && !root.contains(t)) return; // typing in another App
       if (event.key === 'Enter') state.director.closeVote();
       else if (event.key === 'n' || event.key === 'N') state.director.skip();
     });
@@ -631,14 +647,7 @@
         overlay.trail.visible = false;
         directDrop(progress);
         if (!state.popped && progress >= 0.32) { state.popped = true; sound.pop(); }
-        if (overlay.playDrop(progress) && !state.burstDone) {
-          state.burstDone = true;
-          state.presents += 180000 + Math.round(Math.random() * 120000);
-          sound.burst();
-          const at = overlay.ecef(state.destination.lat, state.destination.lon, 60);
-          for (let i = 0; i < (state.quality ? 90 : 40); i++) overlay.sparkle.emit(at, 70, 1.4);
-          deliver(state.destination, state.director.round);
-        }
+        if (overlay.playDrop(progress)) finishDrop();
         // Reduced motion: fade out, cut to the streets, and hold the fade while the town builds.
         if (reduced) fade = progress < 0.06 ? progress / 0.06 : progress < 0.2 ? 1 : Math.max(0, 1 - (progress - 0.2) / 0.08);
       } else if (phase === 'stamps') {

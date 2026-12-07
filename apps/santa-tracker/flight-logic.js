@@ -34,7 +34,7 @@
 
   /* ----------------------------------------------------------- director */
 
-  const TIMINGS = Object.freeze({ intro: 3, vote: 15, lock: 1.5, fly: 10, drop: 8, stamps: 4.5 });
+  const TIMINGS = Object.freeze({ intro: 3, vote: 15, lock: 1.5, fly: 10, drop: 8, stamps: 6.2 });
   const NEXT = { intro: 'vote', vote: 'lock', lock: 'fly', fly: 'drop', drop: 'stamps', stamps: 'vote' };
 
   function createDirector({ timings = TIMINGS, onPhase }) {
@@ -179,7 +179,10 @@
       add(others.map(o => o.w));
     }
     add(pretend.filter(w => w.city === cityId));
-    add(pretend);
+    if (out.length < 5) {
+      const away = c => (home && where.get(c) ? distanceKm(home, where.get(c)) : Infinity);
+      add(pretend.map((w, i) => ({ w, d: away(w.city), i })).sort((a, b) => a.d - b.d || a.i - b.i).map(o => o.w));
+    }
     return out;
   }
 
