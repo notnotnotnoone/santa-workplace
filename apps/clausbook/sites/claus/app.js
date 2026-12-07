@@ -1,5 +1,5 @@
 /*
- * apps/storefront/app.js: Storefront, a classic big-city electronics storefront web page, Santa edition.
+ * apps/clausbook/sites/claus/app.js: Claus (claus.np), the storefront, a classic big-city electronics storefront web page, Santa edition.
  *
  * A traditional 2D web page on purpose: Santa's desk has 3D toys; this is the one plain, polished website.
  * Four views in one scrolling page: Home (hero tiles, tile grid, sliding gallery), a Product page (sticky
@@ -15,7 +15,7 @@
 (function () {
   'use strict';
 
-  var ID = 'storefront';
+  var BASE = 'apps/clausbook/sites/claus/'; // this site's folder, for scripts and pictures
   var DWELL = 6000;            // gallery: ms on each slide
 
   /* ---------------------------------------------------------------- tiny helpers */
@@ -51,8 +51,9 @@
     ]
   };
 
-  NOEL.registerApp({
-    id: 'storefront',
+  CLAUSBOOK.registerSite({
+    id: 'claus',
+    className: 'app-storefront',
     mount: function (root, ctx) {
       var alive = true;
       ctx.cleanup(function () { alive = false; });
@@ -61,7 +62,7 @@
       function loadScript(file, globalName, done) {
         if (window[globalName]) { done(true); return; }
         var script = document.createElement('script');
-        script.src = 'apps/' + ID + '/' + file;
+        script.src = BASE + file;
         script.onload = function () { if (alive) done(!!window[globalName]); };
         script.onerror = function () { if (alive) done(false); };
         root.appendChild(script);
@@ -88,7 +89,7 @@
       function maybeStart() { if (copy && fontReady) { var c = copy; copy = null; start(c); } }
       loadFont(function () { fontReady = true; maybeStart(); });
       loadScript('copy.js', 'STOREFRONT_COPY', function (ok) {
-        if (!ok) { root.innerHTML = '<p style="padding:80px 24px;text-align:center">The words for this page are missing. Put copy.js back in apps/storefront/.</p>'; return; }
+        if (!ok) { root.innerHTML = '<p style="padding:80px 24px;text-align:center">The words for this page are missing. Put copy.js back in apps/clausbook/sites/claus/.</p>'; return; }
         copy = window.STOREFRONT_COPY; maybeStart();
       });
 
@@ -106,7 +107,7 @@
         /* A picture slot: the real image when copy.js gives one, otherwise a labelled placeholder. */
         function ph(img, size, extra, attrs) {
           return '<div class="sf-ph ' + (extra || '') + '"' + (attrs || '') + '>' +
-            (img ? '<img src="apps/' + ID + '/' + esc(img) + '" alt="">' :
+            (img ? '<img src="' + BASE + esc(img) + '" alt="">' :
               '<span class="sf-ph__label">' + I.image + '<span>' + esc(size || '') + '</span></span>') + '</div>';
         }
         function bagCount() { return bag.reduce(function (n, l) { return n + l.qty; }, 0); }
@@ -681,7 +682,7 @@
             var img = picture.querySelector('img');
             if (p.finishes[i][2]) {
               if (!img) { picture.innerHTML = ''; img = document.createElement('img'); img.alt = ''; picture.appendChild(img); }
-              img.src = 'apps/' + ID + '/' + p.finishes[i][2];
+              img.src = BASE + p.finishes[i][2];
             } else if (img) {
               picture.innerHTML = '<span class="sf-ph__label">' + I.image + '<span>760 × 690</span></span>';
             }

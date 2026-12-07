@@ -1,5 +1,5 @@
 /*
- * apps/job-board/app.js: the Job Board, a deadpan job site for North Pole elves.
+ * apps/clausbook/sites/elfdeed/app.js: Elfdeed (elfdeed.np), the job board, a deadpan job site for North Pole elves.
  *
  * A traditional web page on purpose, built to read as a real job site at a glance: a social-network top bar,
  * a job-search band (what / where / filter chips), and a three-column body: profile rail, a list of job cards,
@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var ID = 'job-board';
+  var BASE = 'apps/clausbook/sites/elfdeed/'; // this site's folder, for scripts
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -76,8 +76,9 @@
     return '<span class="jb-logoph" style="--s:' + size + 'px">' + I.building + '</span>';
   }
 
-  NOEL.registerApp({
-    id: ID,
+  CLAUSBOOK.registerSite({
+    id: 'elfdeed',
+    className: 'app-job-board',
     mount: function (root, ctx) {
       var alive = true;
       ctx.cleanup(function () { alive = false; });
@@ -85,7 +86,7 @@
       function loadScript(file, globalName, done) {
         if (window[globalName]) { done(true); return; }
         var script = document.createElement('script');
-        script.src = 'apps/' + ID + '/' + file;
+        script.src = BASE + file;
         script.onload = function () { if (alive) done(!!window[globalName]); };
         script.onerror = function () { if (alive) done(false); };
         root.appendChild(script);
@@ -93,7 +94,7 @@
 
       root.innerHTML = '';
       loadScript('copy.js', 'JOB_BOARD_COPY', function (ok) {
-        if (!ok) { root.innerHTML = '<p class="jb-missing">copy.js is missing from apps/job-board/.</p>'; return; }
+        if (!ok) { root.innerHTML = '<p class="jb-missing">copy.js is missing from apps/clausbook/sites/elfdeed/.</p>'; return; }
         start(window.JOB_BOARD_COPY);
       });
 
