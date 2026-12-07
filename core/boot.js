@@ -5,7 +5,8 @@
   // The 3D desk is the default (it makes NOEL.fullscreen the host); without WebGL it returns false and the classic
   // desk takes over, with its windows. ?desk=classic asks for the classic desk; ?desk=3d still works as before.
   var el = document.getElementById('desk');
-  var want3d = new URLSearchParams(location.search).get('desk') !== 'classic';
+  // watchdog.js: a browser session that already had to fall back stays on the classic desk.
+  var want3d = new URLSearchParams(location.search).get('desk') !== 'classic' && !NOEL.desk3d.watchdog.failedBefore();
   var is3d = want3d && NOEL.desk3d.mount(el);
   if (!is3d) {
     NOEL.desk.mount(el);
