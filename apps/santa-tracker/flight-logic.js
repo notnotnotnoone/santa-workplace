@@ -96,13 +96,15 @@
 
   /* ----------------------------------------------------------- director */
 
-  const TIMINGS = Object.freeze({ intro: 3, vote: 15, lock: 1.5, fly: 10, drop: 10 });
-  const NEXT = { intro: 'vote', vote: 'lock', lock: 'fly', fly: 'drop', drop: 'vote' };
+  const TIMINGS = Object.freeze({ intro: 3, vote: 15, lock: 1.5, fly: 10, drop: 10, stamps: 4.5 });
+  const NEXT = { intro: 'vote', vote: 'lock', lock: 'fly', fly: 'drop', drop: 'stamps', stamps: 'vote' };
 
   function createDirector({ timings = TIMINGS, onPhase }) {
     let phase = 'intro';
     let round = 0;
     let elapsed = 0;
+    let flightSeconds = timings.fly;
+    const length = name => (name === 'fly' ? flightSeconds : timings[name]);
     const advance = () => {
       phase = NEXT[phase];
       if (phase === 'vote') round += 1;
@@ -111,11 +113,13 @@
     const director = {
       get phase() { return phase; },
       get round() { return round; },
-      get progress() { return Math.min(1, elapsed / timings[phase]); },
+      get progress() { return Math.min(1, elapsed / length(phase)); },
+      get flightSeconds() { return flightSeconds; },
+      setFlightSeconds(seconds) { flightSeconds = Math.min(10, Math.max(4, seconds)); },
       update(dt, speed = 1) {
         elapsed += dt * (phase === 'fly' ? speed : 1);
-        while (elapsed >= timings[phase]) {
-          elapsed -= timings[phase];
+        while (elapsed >= length(phase)) {
+          elapsed -= length(phase);
           advance();
         }
       },
@@ -155,7 +159,94 @@
     };
   }
 
+  /* ---------------------------------------------------------- open vote */
+
+  const HEAD_START = 0.5;
+  const HEAD_START_CAP = 3;
+
+  function createOpenTally(cityIds, wishCounts = {}) {
+    const known = new Set(cityIds);
+    const votes = new Map();       // userId -> cityId
+    const count = new Map();       // cityId -> votes
+    const reached = new Map();     // cityId -> order in which it last reached its current score
+    let tick = 0;
+    const bonus = id => HEAD_START * Math.min(HEAD_START_CAP, wishCounts[id] || 0);
+    const score = id => (count.get(id) || 0) + bonus(id);
+    const bump = (id, delta) => {
+      count.set(id, (count.get(id) || 0) + delta);
+      if (delta > 0) reached.set(id, ++tick);
+    };
+    const leaders = n => {
+      // Only cities with votes or a head start can lead; fill the rest in list order.
+      const live = new Set([...count.keys(), ...Object.keys(wishCounts).filter(id => known.has(id) && wishCounts[id] > 0)]);
+      const rows = [...live].map(id => ({ id, votes: count.get(id) || 0, score: score(id) }));
+      rows.sort((a, b) => b.score - a.score || (reached.get(a.id) || Infinity) - (reached.get(b.id) || Infinity));
+      for (const id of cityIds) {
+        if (rows.length >= n) break;
+        if (!live.has(id)) rows.push({ id, votes: 0, score: 0 });
+      }
+      return rows.slice(0, n);
+    };
+    return {
+      vote(userId, cityId) {
+        if (!userId || !known.has(cityId)) return false;
+        const key = String(userId);
+        const before = votes.get(key);
+        if (before === cityId) return true;
+        if (before) bump(before, -1);
+        votes.set(key, cityId);
+        bump(cityId, 1);
+        return true;
+      },
+      score,
+      leaders,
+      total: () => votes.size,
+      winner(rand, presenterPick) {
+        const top = leaders(cityIds.length);
+        const best = top.length ? top[0].score : 0;
+        const tied = top.filter(r => r.score === best).map(r => r.id);
+        if (presenterPick && known.has(presenterPick) && (best === 0 || tied.includes(presenterPick))) return presenterPick;
+        if (best === 0) return cityIds[Math.floor(rand() * cityIds.length) % cityIds.length];
+        return tied[Math.floor(rand() * tied.length) % tied.length];
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------- stamps */
+
+  const TIER_RANK = { gold: 0, silver: 1, bronze: 2 };
+  const byQuality = (a, b) =>
+    (TIER_RANK[a.tier] ?? 2) - (TIER_RANK[b.tier] ?? 2) || (b.at || 0) - (a.at || 0);
+
+  function bestFive(cityId, cities, wishes, pretend) {
+    const home = cities.find(c => c.id === cityId);
+    const where = new Map(cities.map(c => [c.id, c]));
+    const out = [];
+    const seen = new Set();
+    const add = list => {
+      for (const w of list) {
+        if (out.length >= 5) return;
+        if (seen.has(w.id)) continue;
+        seen.add(w.id);
+        out.push(w);
+      }
+    };
+    add(wishes.filter(w => w.city === cityId).sort(byQuality));
+    if (out.length < 5 && home) {
+      const others = wishes.filter(w => w.city !== cityId).map(w => {
+        const c = where.get(w.city) || (Number.isFinite(w.lat) ? w : null);
+        return { w, d: c ? distanceKm(home, c) : Infinity };
+      });
+      others.sort((a, b) => a.d - b.d || byQuality(a.w, b.w));
+      add(others.map(o => o.w));
+    }
+    add(pretend.filter(w => w.city === cityId));
+    add(pretend);
+    return out;
+  }
+
   root.santaTrackerLogic = {
+    createOpenTally, bestFive,
     NORTH_POLE, TIMINGS, countdown, cityId, toCities, distanceKm, pickOptions, createTally,
     createDirector, boostMultiplier, createGovernor
   };

@@ -105,8 +105,9 @@ test('director sequence and timings', () => {
   step(15.05); assert.equal(d.phase, 'lock');
   step(1.55); assert.equal(d.phase, 'fly');
   step(10.05); assert.equal(d.phase, 'drop');
-  step(10.05); assert.equal(d.phase, 'vote'); assert.equal(d.round, 2);
-  assert.deepEqual(seen, ['intro0', 'vote1', 'lock1', 'fly1', 'drop1', 'vote2']);
+  step(10.05); assert.equal(d.phase, 'stamps');
+  step(4.55); assert.equal(d.phase, 'vote'); assert.equal(d.round, 2);
+  assert.deepEqual(seen, ['intro0', 'vote1', 'lock1', 'fly1', 'drop1', 'stamps1', 'vote2']);
 });
 
 test('director progress runs 0..1 within a phase', () => {
@@ -148,4 +149,84 @@ test('governor ignores a single long frame (tab switch)', () => {
   let level = g.sample(2.5);
   for (let i = 0; i < 60; i++) level = g.sample(0.016);
   assert.equal(level, 2);
+});
+
+/* ---------------- shared world: open vote, stamps ---------------- */
+
+test('open tally: head start nudges but real votes decide', () => {
+  const t = L.createOpenTally(['a', 'b', 'c'], { b: 5 });
+  assert.equal(t.score('b'), 1.5);                  // capped at 3 wishes x 0.5
+  t.vote('u1', 'a'); t.vote('u2', 'a');
+  assert.equal(t.winner(() => 0), 'a');             // 2 votes beat a 1.5 head start
+  const tie = L.createOpenTally(['a', 'b'], { b: 1 });
+  tie.vote('u1', 'a'); tie.vote('u2', 'b');
+  assert.equal(tie.winner(() => 0), 'b');           // head start breaks a tie
+});
+
+test('open tally: revote, unknown ids, presenter pick when empty', () => {
+  const t = L.createOpenTally(['a', 'b', 'c'], {});
+  t.vote('u1', 'a'); t.vote('u1', 'b');
+  assert.equal(t.vote('u2', 'nope'), false);
+  assert.deepEqual(plain(t.leaders(1)).map(r => [r.id, r.votes]), [['b', 1]]);
+  assert.equal(t.total(), 1);
+  const empty = L.createOpenTally(['a', 'b', 'c'], {});
+  assert.equal(empty.winner(() => 0, 'c'), 'c');
+});
+
+test('open tally: leaders sorted by score, earliest to reach it first', () => {
+  const t = L.createOpenTally(['a', 'b', 'c', 'd'], {});
+  t.vote('u1', 'c'); t.vote('u2', 'b'); t.vote('u3', 'b'); t.vote('u4', 'a');
+  const ids = plain(t.leaders(3)).map(r => r.id);
+  assert.deepEqual(ids, ['b', 'c', 'a']);
+});
+
+test('open tally: 300 votes over 100 cities stays fast', () => {
+  const ids = Array.from({ length: 100 }, (_, i) => 'c' + i);
+  const t = L.createOpenTally(ids, {});
+  const start = performance.now();
+  for (let i = 0; i < 300; i++) { t.vote('u' + i, ids[(i * 7) % 100]); t.leaders(5); }
+  assert.ok(performance.now() - start < 200);
+  assert.equal(t.leaders(5).length, 5);
+});
+
+const W3 = [
+  { id: 'w1', city: 'x', tier: 'bronze', at: 1 }, { id: 'w2', city: 'x', tier: 'gold', at: 2 },
+  { id: 'w3', city: 'x', tier: 'silver', at: 3 }, { id: 'w4', city: 'near', tier: 'gold', at: 4 },
+  { id: 'w5', city: 'far', tier: 'gold', at: 5 }
+];
+const CITIES = [{ id: 'x', lat: 0, lon: 0 }, { id: 'near', lat: 0, lon: 5 }, { id: 'far', lat: 0, lon: 90 }];
+const PRETEND = [{ id: 'p1', city: 'far' }, { id: 'p2', city: 'far' }, { id: 'p3', city: 'far' }, { id: 'p4' }, { id: 'p5' }];
+
+test('bestFive: tier order, then nearest city, then pretend', () => {
+  const five = plain(L.bestFive('x', CITIES, W3, PRETEND)).map(w => w.id);
+  assert.deepEqual(five, ['w2', 'w3', 'w1', 'w4', 'w5']);
+});
+
+test('bestFive: newest first within a tier', () => {
+  const ws = [{ id: 'a', city: 'x', tier: 'gold', at: 1 }, { id: 'b', city: 'x', tier: 'gold', at: 9 }];
+  assert.deepEqual(plain(L.bestFive('x', CITIES, ws, PRETEND)).slice(0, 2).map(w => w.id), ['b', 'a']);
+});
+
+test('bestFive: empty world fills with pretend, always five, no repeats', () => {
+  const five = plain(L.bestFive('x', CITIES, [], PRETEND));
+  assert.equal(five.length, 5);
+  assert.equal(new Set(five.map(w => w.id)).size, 5);
+});
+
+test('director: stamps follow drop, per-round flight seconds', () => {
+  const seen = [];
+  const d = L.createDirector({ onPhase: p => seen.push(p) });
+  d.skip(); d.skip();                 // vote, lock
+  d.setFlightSeconds(5);
+  d.skip();                           // fly
+  for (let t = 0; t < 5.05; t += 0.05) d.update(0.05);
+  assert.equal(d.phase, 'drop');
+  d.skip();
+  assert.equal(d.phase, 'stamps');
+  d.skip();
+  assert.equal(d.phase, 'vote');
+  d.setFlightSeconds(99);
+  assert.equal(d.flightSeconds, 10);
+  d.setFlightSeconds(1);
+  assert.equal(d.flightSeconds, 4);
 });
