@@ -62,6 +62,11 @@
     trash: line('M3.500 5.500h13M8 5.500V3h4v2.500M5 5.500l.800 11.500h8.400L15 5.500M8.500 8.500v5.500M11.500 8.500v5.500'),
     link: line('M8.500 11.500l3-3M7 9l-2.500 2.500a2.800 2.800 0 0 0 4 4L11 13M13 11l2.500-2.500a2.800 2.800 0 0 0-4-4L9 7'),
     rules: line('M5 2.500h10v15H5zM7.500 6.500h5M7.500 10h5M7.500 13.500h3'),
+    homefill: svg('<path fill="currentColor" d="M10 2.2 2.4 8.5v9.1h5.2v-5h4.8v5h5.2V8.5z"/>'),
+    repost: line('M4.500 9a5.500 5.500 0 0 1 9.600-3.200L15.500 7.200M15.500 3.500v3.700h-3.700M15.500 11a5.500 5.500 0 0 1-9.600 3.200L4.500 12.800M4.500 16.500v-3.700h3.700'),
+    chat: svg('<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M10 2.500a7.500 7.500 0 0 1 0 15H3.2c-.5 0-.7-.5-.4-.9l1.4-1.6A7.5 7.5 0 0 1 10 2.500z"/><g fill="currentColor"><circle cx="6.800" cy="10" r="1.100"/><circle cx="10" cy="10" r="1.100"/><circle cx="13.200" cy="10" r="1.100"/></g>'),
+    createbox: line('M6 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM10 7v6M7 10h6'),
+    horn: line('M3.500 8v4H6l7 3.500v-11L6 8zM6 12l1 4.500h2L8.500 12.800M15.500 8a3 3 0 0 1 0 4'),
     globe: line('M10 2.500a7.500 7.500 0 1 1 0 15 7.500 7.500 0 0 1 0-15zM2.500 10h15M10 2.500c-4 4.500-4 10.500 0 15M10 2.500c4 4.500 4 10.500 0 15')
   };
 
@@ -153,6 +158,10 @@
         comments: arr(saved.comments),
         joined: arr(saved.joined),
         awards: arr(saved.awards),
+        recent: arr(saved.recent),   // communities visited, newest first
+        seen: arr(saved.seen),       // posts opened, newest first
+        cq: '',                      // "Search Comments"
+        unscoped: false,             // the visitor removed the community chip from the search bar
         compact: !!saved.compact,
         view: { type: 'feed', sub: null },
         sort: 'hot', csort: 'best', q: '',
@@ -165,7 +174,7 @@
       function has(list, v) { return list.indexOf(v) !== -1; }
       function toggle(list, v) { var i = list.indexOf(v); if (i === -1) list.push(v); else list.splice(i, 1); return i === -1; }
       function persist() {
-        ctx.store.set('state', { votes: S.votes, posts: S.posts, comments: S.comments, joined: S.joined, awards: S.awards, compact: S.compact });
+        ctx.store.set('state', { votes: S.votes, posts: S.posts, comments: S.comments, joined: S.joined, awards: S.awards, compact: S.compact, recent: S.recent, seen: S.seen });
       }
 
       /* ------------------------------------------------------------ data */
@@ -209,11 +218,11 @@
           if (has(S.hidden, p.id)) return false;
           if (v.type === 'profile') return mine(p);
           if (v.sub && p.sub !== v.sub) return false;
+          if (v.sub && !S.q && pinned(p)) return false;       // pins live in Community highlights
           return !S.q || matches(p, S.q);
         });
         function heat(p) {
           if (mine(p)) return 1e12 + p.at;                    // the visitor's own fresh posts lead
-          if (v.sub && pinned(p)) return 1e9;                 // pins hold the top of their own community
           return score(p) / Math.pow(hours(p.time) + 2, 1.2);
         }
         return list.sort(function (a, b) {
@@ -234,14 +243,16 @@
                 '<span class="sd-brand__mark">' + MARK + '</span><span class="sd-brand__word">' + WORDMARK + '</span></button>' +
             '</div>' +
             '<div class="sd-search">' +
-              '<form class="sd-search__box" data-form="search" role="search">' + I.search +
+              '<form class="sd-search__box" data-form="search" role="search">' +
+                '<span class="sd-search__lead" data-lead></span>' +
                 '<input type="text" data-search autocomplete="off" spellcheck="false" aria-label="Search" placeholder="' + esc(C.search) + '">' +
                 '<button type="button" class="sd-search__x" data-act="clearsearch" aria-label="Clear search" hidden>' + I.close + '</button>' +
               '</form>' +
               '<div class="sd-suggest" data-suggest hidden></div>' +
             '</div>' +
             '<div class="sd-top__right">' +
-              '<button class="sd-create" data-act="compose">' + I.plus + '<span>Create</span></button>' +
+              '<button class="sd-iconbtn sd-chat" data-act="chat" aria-label="Chat">' + I.chat + '</button>' +
+              '<button class="sd-create" data-act="compose">' + I.createbox + '<span>Create</span></button>' +
               '<button class="sd-iconbtn sd-bell" data-act="notes" aria-label="Notifications">' + I.bell + '<span class="sd-badge" data-badge hidden></span></button>' +
               '<button class="sd-me" data-act="menu-me" aria-label="Open user menu">' + avatar(ME, 32) + '<span class="sd-me__dot"></span></button>' +
             '</div>' +
@@ -249,6 +260,7 @@
           '<div class="sd-body">' +
             '<div class="sd-scrim" data-act="closedrawer"></div>' +
             '<nav class="sd-nav" data-nav aria-label="Communities">' + nav() + '</nav>' +
+            '<button class="sd-collapse" data-act="navtoggle" aria-label="Toggle navigation">' + I.menu + '</button>' +
             '<div class="sd-scroll" data-scroll>' +
               '<div class="sd-page">' +
                 '<div class="sd-banner" data-banner></div>' +
@@ -275,25 +287,46 @@
       var menu = null;    // the open popover: { el, anchor }
       var modal = null;   // the open dialog element
 
+      function navItem(act, key, icon, text, extra) {
+        return '<button class="sd-nav__item" data-act="' + act + '" data-key="' + esc(key) + '"' + (extra || '') + '>' + icon + '<span>' + esc(text) + '</span></button>';
+      }
+      function navSub(name, key) { return navItem('sub', key, commIcon(name, 32), 'r/' + name, ' data-sub="' + esc(name) + '"'); }
+      function navHead(text) { return '<button class="sd-nav__head" data-act="fold" aria-expanded="true">' + text + I.down2 + '</button>'; }
       function nav() {
-        function item(act, key, icon, text, extra) {
-          return '<button class="sd-nav__item" data-act="' + act + '" data-key="' + esc(key) + '"' + (extra || '') + '>' + icon + '<span>' + esc(text) + '</span></button>';
-        }
         return '<div class="sd-nav__group">' +
-            item('home', 'all', '<i>' + I.home + '</i>', 'All') +
-            item('popular', 'popular', '<i>' + I.popular + '</i>', 'Popular') +
+            navItem('home', 'all', '<i><span class="sd-off">' + I.home + '</span><span class="sd-on">' + I.homefill + '</span></i>', 'All') +
+            navItem('popular', 'popular', '<i>' + I.popular + '</i>', 'Popular') +
+            navItem('compose', 'create', '<i>' + I.plus + '</i>', 'Create Post') +
           '</div>' +
-          '<div class="sd-nav__group">' +
-            '<button class="sd-nav__head" data-act="fold" aria-expanded="true">Communities' + I.down2 + '</button>' +
-            '<div class="sd-nav__fold">' +
-              C.communities.map(function (c) {
-                return item('sub', c.name, commIcon(c.name, 32), 'r/' + c.name, ' data-sub="' + esc(c.name) + '"');
-              }).join('') +
-            '</div>' +
+          '<div class="sd-nav__group" data-recent hidden>' + navHead('Recent') + '<div class="sd-nav__fold"></div></div>' +
+          '<div class="sd-nav__group">' + navHead('Communities') +
+            '<div class="sd-nav__fold">' + C.communities.map(function (c) { return navSub(c.name, c.name); }).join('') + '</div>' +
           '</div>' +
           '<div class="sd-nav__group">' +
             '<p class="sd-online"><span class="sd-dot"></span>' + esc(C.online) + '</p>' +
           '</div>';
+      }
+      function renderRecent() {
+        var group = $('[data-recent]');
+        var list = S.recent.filter(community);
+        group.hidden = !list.length;
+        group.querySelector('.sd-nav__fold').innerHTML = list.map(function (name) { return navSub(name, 'recent'); }).join('');
+      }
+
+      /* The community the search bar is scoped to, if any. */
+      function scope() {
+        if (S.unscoped) return null;
+        if (S.view.type === 'post') return (post(S.view.id) || {}).sub || null;
+        return S.view.sub || null;
+      }
+      function syncScope() {
+        var name = scope();
+        $('.sd-search__box').classList.toggle('is-scoped', !!name);
+        $('[data-lead]').innerHTML = name
+          ? I.search + '<span class="sd-chip">' + commIcon(name, 20) + 'r/' + esc(name) +
+              '<button type="button" data-act="unscope" aria-label="Search all of ' + esc(C.site) + '">' + I.close + '</button></span>'
+          : '<span class="sd-search__mark">' + MARK + '</span>';
+        search.placeholder = name ? 'Search in r/' + name : C.search;
       }
 
       /* ------------------------------------------------------------ pieces */
@@ -310,11 +343,12 @@
         if (!p.flair) return '';
         return '<span class="sd-flair sd-flair--' + (FLAIR[p.flair] || 'slate') + '">' + esc(p.flair) + '</span>';
       }
+      function repostInner(on) { return I.repost + (on ? '<span>1</span>' : ''); }
       function actions(p, inThread) {
-        var awarded = has(S.awards, p.id);
+        var on = has(S.awards, p.id);
         return '<div class="sd-actions">' + voter(p) +
           '<button class="sd-pill" data-act="' + (inThread ? 'jump' : 'open') + '" aria-label="Comments">' + I.comment + '<span data-count="' + esc(p.id) + '">' + num(commentCount(p)) + '</span></button>' +
-          '<button class="sd-pill sd-pill--award" data-act="award" aria-pressed="' + awarded + '" aria-label="Give award">' + I.award + (awarded ? '<span>1</span>' : '') + '</button>' +
+          '<button class="sd-pill sd-pill--repost" data-act="repost" aria-pressed="' + on + '" aria-label="Crosspost">' + repostInner(on) + '</button>' +
           '<button class="sd-pill" data-act="share">' + I.share + '<span>Share</span></button>' +
         '</div>';
       }
@@ -345,14 +379,26 @@
       }
 
       function sortbar() {
-        function tab(key, icon, text) {
-          return '<button class="sd-tab" role="tab" data-act="sort" data-key="' + key + '" aria-selected="' + (S.sort === key) + '">' + icon + text + '</button>';
+        function tab(key, text) {
+          return '<button class="sd-tab" role="tab" data-act="sort" data-key="' + key + '" aria-selected="' + (S.sort === key) + '"><span>' + text + '</span></button>';
         }
         return '<div class="sd-sortbar">' +
-          '<div class="sd-tabs" role="tablist">' + tab('hot', I.hot, 'Hot') + tab('top', I.top, 'Top') + tab('new', I.fresh, 'New') + '</div>' +
+          '<div class="sd-tabs" role="tablist">' + tab('hot', 'Hot') + tab('top', 'Top') + tab('new', 'New') + '</div>' +
           '<button class="sd-viewbtn" data-act="layout" aria-label="Switch to ' + (S.compact ? 'card' : 'compact') + ' view" title="' + (S.compact ? 'Compact' : 'Card') + ' view">' +
             (S.compact ? I.compact : I.card) + I.down2 + '</button>' +
         '</div>';
+      }
+
+      function highlights() {
+        if (!S.view.sub || S.q) return '';
+        var pins = allPosts().filter(function (p) { return p.sub === S.view.sub && pinned(p) && !has(S.hidden, p.id); });
+        if (!pins.length) return '';
+        return '<section class="sd-hl">' +
+          '<button class="sd-hl__head" data-act="fold" aria-expanded="true">' + I.pin + '<span>Community highlights</span>' + I.down2 + '</button>' +
+          '<div class="sd-hl__row">' + pins.map(function (p) {
+            return '<div class="sd-post" data-post="' + esc(p.id) + '"><button class="sd-hl__card" data-act="open"><b>' + esc(p.title) + '</b><span>' + I.horn + 'Announcement</span></button></div>';
+          }).join('') + '</div>' +
+        '</section>';
       }
 
       function feedHtml() {
@@ -370,7 +416,7 @@
             (v.type === 'profile' ? 'u/' + esc(ME) + ' hasn’t posted yet' : S.q ? 'No results for “' + esc(S.q) + '”' : 'Nothing here yet') + '</h2>' +
             '<button class="sd-btn sd-btn--primary" data-act="' + (S.q ? 'clearsearch' : 'compose') + '">' + (S.q ? 'Clear search' : 'Create Post') + '</button></div>';
         }
-        return head + sortbar() + '<div class="sd-feed' + (S.compact ? ' sd-feed--compact' : '') + '">' + list.map(card).join('') + '</div>' + empty;
+        return head + sortbar() + highlights() + '<div class="sd-feed' + (S.compact ? ' sd-feed--compact' : '') + '">' + list.map(card).join('') + '</div>' + empty;
       }
 
       function commentHtml(node, p) {
@@ -393,16 +439,27 @@
               '<button class="sd-textbtn" data-act="reply">' + I.comment + 'Reply</button>' +
               '<button class="sd-textbtn" data-act="award" aria-pressed="' + has(S.awards, c.id) + '">' + I.award + 'Award</button>' +
               '<button class="sd-textbtn" data-act="share">' + I.share + 'Share</button>' +
-              (c.at ? '<button class="sd-textbtn" data-act="delcomment">' + I.trash + 'Delete</button>' : '') +
+              '<button class="sd-textbtn" data-act="menu-comment" aria-label="More options">' + I.more + '</button>' +
             '</div>' +
             '<div class="sd-c__replybox"></div>' +
           '</div>' +
           (node.replies.length ? '<div class="sd-c__replies">' + node.replies.map(function (r) { return commentHtml(r, p); }).join('') + '</div>' : '') +
         '</div>';
       }
+      /* Keeps the comments that mention the query, plus the parents that lead to them. */
+      function sift(nodes, q) {
+        return nodes.map(function (n) {
+          var replies = sift(n.replies, q);
+          var hit = (n.c.text + ' ' + n.c.author).toLowerCase().indexOf(q) !== -1;
+          return hit || replies.length ? { c: n.c, replies: replies } : null;
+        }).filter(Boolean);
+      }
       function treeHtml(p) {
         var nodes = thread(p);
         if (!nodes.length) return '<div class="sd-nocomments">' + MARK + '<h3>Be the first to comment</h3><p>Nobody has responded to this post yet.</p></div>';
+        var q = S.cq.trim().toLowerCase();
+        if (q) nodes = sift(nodes, q);
+        if (!nodes.length) return '<div class="sd-nocomments">' + MARK + '<h3>No comments match “' + esc(S.cq.trim()) + '”</h3></div>';
         return nodes.map(function (n) { return commentHtml(n, p); }).join('');
       }
 
@@ -432,40 +489,60 @@
           (p.body ? '<p class="sd-thread__body">' + esc(p.body) + '</p>' : '') +
           actions(p, true) +
           '<div class="sd-addcomment" data-addcomment>' + composerHtml('Add a comment') + '</div>' +
-          '<div class="sd-csort">Sort by:<button class="sd-textbtn" data-act="menu-csort">' + { best: 'Best', top: 'Top', new: 'New' }[S.csort] + I.down2 + '</button></div>' +
+          '<div class="sd-csort">Sort by:<button class="sd-textbtn" data-act="menu-csort">' + { best: 'Best', top: 'Top', new: 'New' }[S.csort] + I.down2 + '</button>' +
+            '<label class="sd-csearch">' + I.search + '<input type="text" data-csearch autocomplete="off" placeholder="Search Comments" aria-label="Search comments" value="' + esc(S.cq) + '"></label>' +
+          '</div>' +
           '<div class="sd-comments" data-tree>' + treeHtml(p) + '</div>' +
         '</div>';
       }
 
+      /* A short list of posts, the way the rail shows "Recent posts". */
+      function mini(list, title, clear) {
+        if (!list.length) return '';
+        return '<section class="sd-widget"><div class="sd-widget__bar"><h3>' + esc(title) + '</h3>' +
+          (clear ? '<button data-act="clearseen">Clear</button>' : '') + '</div>' +
+          list.map(function (p) {
+            return '<div class="sd-post sd-mini" data-post="' + esc(p.id) + '">' +
+              '<p class="sd-mini__by">' + commIcon(p.sub, 24) + '<b>r/' + esc(p.sub) + '</b><span>• ' + esc(timeOf(p)) + '</span></p>' +
+              '<button class="sd-mini__title" data-act="open">' + esc(p.title) + '</button>' +
+              '<p class="sd-mini__stats">' + num(score(p)) + ' upvotes · ' + num(commentCount(p)) + ' comments</p></div>';
+          }).join('') + '</section>';
+      }
+
       function railHtml() {
-        var name = S.view.type === 'post' ? (post(S.view.id) || {}).sub : S.view.sub;
+        var here = S.view.type === 'post' ? post(S.view.id) : null;
+        var name = here ? here.sub : S.view.sub;
         var c = name && community(name);
+        var stat = /^([\d,]+)\s+(.*)$/.exec(C.procrastinating) || ['', '', C.procrastinating];
+        var recent = !c && S.view.type === 'feed' ? mini(S.seen.map(post).filter(Boolean), 'Recent posts', true) : '';
         var about = '<section class="sd-widget">' +
-          '<h2>' + (c ? 'r/' + esc(c.name) : esc(C.url)) + '</h2>' +
+          '<h2>' + (c ? esc(c.name) : esc(C.url)) + '</h2>' +
           '<p class="sd-widget__about">' + esc(c ? c.about : C.communities.length + ' communities from the workshop floor.') + '</p>' +
           '<p class="sd-widget__meta">' + I.globe + 'Public</p>' +
-          '<p class="sd-widget__stat"><span class="sd-dot"></span>' + esc(C.procrastinating) + '</p>' +
-          '<button class="sd-btn sd-btn--block" data-act="compose">' + I.plus + 'Create Post</button>' +
+          '<p class="sd-widget__stat"><b><span class="sd-dot"></span>' + esc(stat[1]) + '</b><span>' + esc(stat[2]) + '</span></p>' +
+          (S.view.type === 'feed' && S.view.sub ? '' : '<button class="sd-btn sd-btn--block" data-act="compose">' + I.plus + 'Create Post</button>') +
         '</section>';
         var rules = '<section class="sd-widget"><h3>' + esc(C.rulesTitle) + '</h3><ol class="sd-rules">' +
           C.rules.map(function (r, i) { return '<li><b>' + (i + 1) + '</b><span>' + esc(r) + '</span></li>'; }).join('') + '</ol></section>';
         var tags = '<section class="sd-widget"><h3>Trending tags</h3><div class="sd-tags">' +
           C.tags.map(function (t) { return '<button data-act="tag" data-key="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div></section>';
-        return about + rules + tags;
+        var more = here ? mini(allPosts().filter(function (p) { return p.sub === here.sub && p.id !== here.id && !has(S.hidden, p.id); }), 'More from r/' + here.sub) : '';
+        return recent + about + rules + more + tags;
       }
 
       function bannerHtml() {
         var name = S.view.type === 'feed' && S.view.sub;
-        if (!name) return '';
+        if (!name || S.q) return '';
         return '<div class="sd-banner__art sd-banner__art--' + esc(name) + '">' +
             '<svg viewBox="0 0 1100 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
               '<path class="sd-hill sd-hill--far" d="M0 52c90-26 170-30 260-8s170 14 250-12 190-24 290 4 200 10 300-18v62H0z"/>' +
               '<path class="sd-hill sd-hill--near" d="M0 70c120-18 210-6 320 0s190-22 310-16 180 26 290 16 130-18 180-18v28H0z"/>' +
               '<g class="sd-flakes">' + [60, 180, 300, 420, 505, 640, 760, 880, 990, 1060].map(function (x, i) { return '<circle cx="' + x + '" cy="' + (10 + (i * 17) % 34) + '" r="' + (1.5 + i % 3 * .6) + '"/>'; }).join('') + '</g>' +
             '</svg></div>' +
-          '<div class="sd-banner__row">' + commIcon(name, 80) + '<h1>r/' + esc(name) + '</h1>' +
+          '<div class="sd-banner__row">' + commIcon(name, 88) + '<h1>r/' + esc(name) + '</h1>' +
             '<button class="sd-btn sd-btn--line" data-act="compose">' + I.plus + 'Create Post</button>' +
-            joinButton(name, 'sd-join--big') + '</div>';
+            joinButton(name, 'sd-join--big') +
+            '<button class="sd-iconbtn sd-iconbtn--line" data-act="menu-sub" data-sub="' + esc(name) + '" aria-label="Community options">' + I.more + '</button></div>';
       }
 
       function render() {
@@ -473,7 +550,16 @@
         var v = S.view;
         var p = v.type === 'post' ? post(v.id) : null;
         if (v.type === 'post' && !p) { S.view = v = { type: 'feed', sub: null }; }
+        var visit = p ? p.sub : v.sub;
+        if (visit && S.recent[0] !== visit) {
+          S.recent = [visit].concat(S.recent.filter(function (n) { return n !== visit; })).slice(0, 3);
+          persist();
+        }
         banner.innerHTML = bannerHtml();
+        app.classList.toggle('is-banner', !!banner.innerHTML);
+        app.classList.toggle('is-thread', !!p);
+        renderRecent();
+        syncScope();
         main.innerHTML = p ? postHtml(p) : feedHtml();
         rail.innerHTML = railHtml();
         var key = v.type === 'feed' ? (v.sub || (v.popular ? 'popular' : 'all')) : v.type === 'post' ? p.sub : '';
@@ -488,6 +574,7 @@
         if (view.type === 'post' && S.view.type !== 'post') S.feedTop = scroller.scrollTop;
         var back = view.type !== 'post' && S.view.type === 'post' && opts.restore;
         S.view = view;
+        S.unscoped = false;
         app.classList.remove('is-drawer');
         app.classList.toggle('is-settled', !!opts.restore);
         render();
@@ -497,6 +584,9 @@
       function openPost(id, commentId) {
         if (S.view.type !== 'post') previous = S.view;
         S.collapsed = {};
+        S.cq = '';
+        S.seen = [id].concat(S.seen.filter(function (x) { return x !== id; })).slice(0, 5);
+        persist();
         go({ type: 'post', id: id });
         if (commentId) flash(commentNode(commentId), true);
       }
@@ -687,7 +777,9 @@
 
       function share(id) {
         var p = post(id) || post(S.view.id);
-        var url = C.url + '/r/' + p.sub + '/comments/' + p.id + (id === p.id ? '' : '/' + id);
+        copy(C.url + '/r/' + p.sub + '/comments/' + p.id + (id === p.id ? '' : '/' + id));
+      }
+      function copy(url) {
         var done = function () { if (alive) toast('Link copied'); };
         var failed = function () { if (alive) toast(url); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, failed);
@@ -722,7 +814,8 @@
       function showSuggest() {
         var q = search.value.trim().toLowerCase().replace(/^r\//, '');
         var subs = C.communities.filter(function (c) { return !q || (c.name + ' ' + c.about).toLowerCase().indexOf(q) !== -1; });
-        var posts = q ? allPosts().filter(function (p) { return matches(p, q); }).slice(0, 5) : [];
+        var within = scope();
+        var posts = q ? allPosts().filter(function (p) { return (!within || p.sub === within) && matches(p, q); }).slice(0, 5) : [];
         var html = '';
         if (posts.length) {
           html += '<p>Posts</p>' + posts.map(function (p) {
@@ -739,11 +832,12 @@
         suggest.hidden = !html;
       }
       function runSearch(q) {
+        var within = scope();
         S.q = q.trim();
         search.value = S.q;
         syncSearch();
         closeSuggest();
-        go({ type: 'feed', sub: null });
+        go({ type: 'feed', sub: within });
       }
       function dropSearch() {
         S.q = '';
@@ -782,12 +876,16 @@
             j.textContent = on ? 'Joined' : 'Join';
           });
         },
-        award: function (b, pid) {
-          var c = b.closest('[data-cid]');
-          var on = toggle(S.awards, c ? c.dataset.cid : pid);
+        award: function (b) {
+          var on = toggle(S.awards, b.closest('[data-cid]').dataset.cid);
           persist();
           b.setAttribute('aria-pressed', on);
-          if (!c) b.innerHTML = I.award + (on ? '<span>1</span>' : '');
+        },
+        repost: function (b, pid) {
+          var on = toggle(S.awards, pid);
+          persist();
+          b.setAttribute('aria-pressed', on);
+          b.innerHTML = repostInner(on);
         },
         share: function (b, pid) { var c = b.closest('[data-cid]'); share(c ? c.dataset.cid : pid); },
         collapse: function (b) {
@@ -804,8 +902,7 @@
         },
         cancel: function (b) { shutComposer(b.closest('form')); },
         delcomment: function (b) {
-          var id = b.closest('[data-cid]').dataset.cid;
-          var gone = [id];
+          var gone = [b.dataset.id];
           S.comments.forEach(function (c) { if (has(gone, c.parent)) gone.push(c.id); });
           S.comments = S.comments.filter(function (c) { return !has(gone, c.id); });
           persist();
@@ -820,7 +917,23 @@
         drawer: function () { app.classList.toggle('is-drawer'); },
         closedrawer: function () { app.classList.remove('is-drawer'); },
         fold: function (b) { b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); },
-        tag: function (b) { runSearch(b.dataset.key); },
+        tag: function (b) { S.unscoped = true; runSearch(b.dataset.key); },
+        unscope: function () {
+          S.unscoped = true;
+          syncScope();
+          search.focus({ preventScroll: true });
+          showSuggest();
+        },
+        navtoggle: function () { app.classList.toggle('is-navless'); },
+        clearseen: function () { S.seen = []; persist(); rail.innerHTML = railHtml(); },
+        chat: function (b) { openMenu(b, '<h3>Chats</h3><p class="sd-menu__empty">No messages yet</p>', 'sd-menu--notes'); },
+        'menu-sub': function (b) { openMenu(b, menuItem('sublink', I.link, 'Copy link', ' data-sub="' + esc(b.dataset.sub) + '"')); },
+        sublink: function (b) { copy(C.url + '/r/' + b.dataset.sub); closeMenu(); },
+        'menu-comment': function (b) {
+          var id = b.closest('[data-cid]').dataset.cid;
+          openMenu(b, menuItem('copylink', I.link, 'Copy link', ' data-id="' + esc(id) + '"') +
+            (find(id).at ? menuItem('delcomment', I.trash, 'Delete', ' data-id="' + esc(id) + '"') : ''), 'sd-menu--narrow');
+        },
         runsearch: function () { runSearch(search.value); },
         clearsearch: function () { dropSearch(); render(); },
         'menu-post': function (b, pid) {
@@ -916,6 +1029,11 @@
           if (!search.value && S.q) { S.q = ''; render(); }
           return;
         }
+        if (e.target.hasAttribute('data-csearch')) {
+          S.cq = e.target.value;
+          $('[data-tree]').innerHTML = treeHtml(post(S.view.id));
+          return;
+        }
         var form = e.target.closest('form');
         if (!form) return;
         if (form.dataset.form === 'post') validate(form);
@@ -933,6 +1051,11 @@
           var openForm = e.target.closest && e.target.closest('form[data-form="comment"]');
           var used = closeModal() || closeMenu() || closeSuggest();
           if (!used && openForm) { shutComposer(openForm); used = true; }
+          if (!used && S.cq && e.target.hasAttribute('data-csearch')) {
+            S.cq = e.target.value = '';
+            $('[data-tree]').innerHTML = treeHtml(post(S.view.id));
+            used = true;
+          }
           if (!used && app.classList.contains('is-drawer')) { app.classList.remove('is-drawer'); used = true; }
           if (used) e.preventDefault();
           return;
