@@ -9,7 +9,8 @@
  * and on the 3D desk only sound.js, carols.js and boombox.js make sound sources or connect to the master bus.
  * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes, on the classic
  * desk and the 3D desk (?desk=3d), self-tests the kernel, opens every app (full screen on the 3D desk, where it also
- * picks up an Object and puts it down with Escape and Back, and follows a #app deep link; --app skips these core-only
+ * picks up an Object and puts it down with Escape and Back, follows a #app deep link, and checks the glow, the snacks and
+ * the snow globe; --app skips these core-only
  * passes and the kernel self-test), and fails on console errors, uncaught exceptions,
  * [NOEL] contract violations, network requests, page overflow and cleanup leaks. A last pass loads ?desk=3d
  * with WebGL switched off and expects a quiet fallback to the classic desk. Last, tools/check-carols.mjs checks the boombox carols
@@ -1623,6 +1624,61 @@ if (!ONLY) {
         if ((await insp()).open) fail(where, 'Back did not put the Object down');
         if (!page.url().startsWith(INDEX_URL)) fail(where, 'Back left the desk');
         if ((await page.evaluate(() => history.length)) > before + 1) fail(where, 'Inspect grew the history');
+      }
+    } catch (err) {
+      fail(where, `${String(err && err.message).split('\n')[0]}`);
+    }
+  }
+  errors.splice(0).forEach((e) => fail(where, e));
+  await context.close();
+}
+
+/*
+ * Jeremy's fixes: everything you can pick up glows once the opening is over; the snow globe, the cookies, the milk
+ * and the mug answer a click (when they are on the desk); a cookie is eaten (one fewer on the plate, crumbs thrown);
+ * the milk goes down a third; the snow globe lifts into Inspect and puts down again.
+ */
+if (!ONLY) {
+  const where = 'Desk glow and snacks';
+  const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
+  const page = await context.newPage();
+  const errors = await watchPage(page);
+  await page.goto(INDEX_URL + '?desk=3d');
+  if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+  else {
+    try {
+      if (!(await openingDone(page))) fail(where, 'the opening never finished');
+      await page.evaluate(() => NOEL.desk3d.decorationsReady);
+      // Timed by frames, which are slow headless: poll with a long limit rather than sleeping.
+      const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 120000 }).then(() => true, () => false);
+      const id = await page.evaluate(() => NOEL.slots()[0].id);
+      const lit = await until((i) => { const g = NOEL.desk3d.glow.state(i); return !!g && g.strength > 0; }, id);
+      if (!lit) fail(where, `the glow round ${id} never lit (${JSON.stringify(await page.evaluate((i) => NOEL.desk3d.glow.state(i), id))})`);
+      const usable = await page.evaluate(() => {
+        const shown = NOEL.desk3d._debug.decorations().filter((p) => p.shown).map((p) => p.name);
+        return ['snow-globe', 'cookies', 'milk', 'mug'].filter((n) => shown.includes(n)).map((n) => [n, NOEL.desk3d.pieces.has(n)]);
+      });
+      usable.filter(([, has]) => !has).forEach(([n]) => fail(where, `the ${n} is on the desk but does nothing when clicked`));
+      const has = (n) => usable.some(([m, ok]) => m === n && ok);
+      if (has('cookies')) {
+        if (!(await page.evaluate(() => NOEL.desk3d.pieces.use('cookies')))) fail(where, 'clicking the cookies did not start eating one');
+        const ate = await until(() => { const s = NOEL.desk3d.treats.state(); return s.busy === null && s.cookies === 3; });
+        const st = await page.evaluate(() => NOEL.desk3d.treats.state());
+        if (!ate) fail(where, `a cookie was not eaten (${JSON.stringify(st)})`);
+        if (!(st.crumbs.resting + st.crumbs.flying > 0)) fail(where, `eating a cookie threw no crumbs (${JSON.stringify(st.crumbs)})`);
+      }
+      if (has('milk')) {
+        if (!(await page.evaluate(() => NOEL.desk3d.pieces.use('milk')))) fail(where, 'clicking the milk did not start drinking it');
+        const drank = await until(() => NOEL.desk3d.treats.state().busy === null);
+        const milk = await page.evaluate(() => NOEL.desk3d.treats.state().milk);
+        if (!drank || Math.abs(milk - 2 / 3) > 1e-3) fail(where, `a sip of milk should leave two thirds (got ${milk})`);
+      }
+      if (has('snow-globe')) {
+        await page.evaluate(() => NOEL.desk3d.pieces.use('snow-globe'));
+        const held = await until(() => { const s = NOEL.desk3d.inspect.state(); return s.open && s.id === 'snow-globe'; });
+        if (!held) fail(where, `clicking the snow globe did not lift it (${JSON.stringify(await page.evaluate(() => NOEL.desk3d.inspect.state()))})`);
+        await page.evaluate(() => NOEL.desk3d.inspect.close());
+        if (!(await until(() => !NOEL.desk3d.inspect.state().open))) fail(where, 'the snow globe did not go back down');
       }
     } catch (err) {
       fail(where, `${String(err && err.message).split('\n')[0]}`);
