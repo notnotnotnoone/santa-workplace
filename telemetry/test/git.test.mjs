@@ -21,6 +21,6 @@ test('true merge commits are left alone', () => {
 });
 
 test('generated and copied-in files never count as written lines', () => {
-  for (const p of ['telemetry/merge.mjs', 'apps/sprint-telemetry/telemetry-data.js', 'apps/sprint-telemetry/data/jeramy/stats.json', 'vendor/three/three.js', 'package-lock.json']) assert.equal(isExcludedPath(p), true, p);
+  for (const p of ['telemetry/merge.mjs', 'apps/sprint-telemetry/telemetry-data.js', 'apps/sprint-telemetry/data/jeremy/stats.json', 'vendor/three/three.js', 'package-lock.json']) assert.equal(isExcludedPath(p), true, p);
   assert.equal(isExcludedPath('apps/sprint-telemetry/app.js'), false);
 });

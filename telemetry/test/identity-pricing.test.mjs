@@ -14,7 +14,7 @@ test('every teammate identity resolves to the right person', () => {
   assert.equal(id({ name: 'heybroski12', email: 'kheironhero@gmail.com' }), 'kherion');
   assert.equal(id({ email: '365288065+heybroski12@users.noreply.github.com' }), 'kherion');
   assert.equal(id({ login: 'heybroski12' }), 'kherion');
-  assert.equal(id({ email: 'EvoCat123@users.noreply.github.com' }), 'jeramy');
+  assert.equal(id({ email: 'EvoCat123@users.noreply.github.com' }), 'jeremy');
   assert.equal(id({ name: 'Daniel', email: 'lidaniel645@gmail.com' }), 'daniel');
   assert.equal(id({ name: 'Someone New', email: 'x@example.com' }), 'someone-new');
 });

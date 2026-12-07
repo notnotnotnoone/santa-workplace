@@ -4,7 +4,7 @@
 
 **Goal:** The window in the 3D desk's back wall shows the Polar Observatory's North Pole as seen from inside Santa's Cabin, replacing the PLACEHOLDER stamp, following `world.weather`, and degrading before the desk does.
 
-**Architecture:** A new `NOEL.desk3d.mountOutside` module loads the observatory's `world3d.js` and `arctic-assets.js` in place and drives them from the desk's frame loop. The world's state-driven API (`world.render(s)` and `world.renderAurora(s)` return their own canvases) is composited onto a 2D canvas behind the transparent desk canvas, sized to the window and fed the Seat's head angles. Three small add-only options in `world3d.js` (an eye position, a crop, the cabin's pose) are the only change to Jeramy's code. The old `core/aurora.js` canvas is the fallback.
+**Architecture:** A new `NOEL.desk3d.mountOutside` module loads the observatory's `world3d.js` and `arctic-assets.js` in place and drives them from the desk's frame loop. The world's state-driven API (`world.render(s)` and `world.renderAurora(s)` return their own canvases) is composited onto a 2D canvas behind the transparent desk canvas, sized to the window and fed the Seat's head angles. Three small add-only options in `world3d.js` (an eye position, a crop, the cabin's pose) are the only change to Jeremy's code. The old `core/aurora.js` canvas is the fallback.
 
 **Tech Stack:** Three.js (vendored global `THREE`), the observatory's `world3d.js`, plain classic-script JS, the Playwright check.
 
@@ -24,7 +24,7 @@ The spec was written before the world's API was read. Two things change, both fl
 - 60fps on an old school laptop and readable on a projector. The Outside degrades first; the desk stays at 60fps.
 - Reduced motion: the Outside renders as a still.
 - The desk uses only `POLAR_OBSERVATORY_WORLD3D` and `POLAR_OBSERVATORY_ARCTIC` and the `create()`/state options, nothing internal. The observatory app's behaviour with no new options set is unchanged.
-- Edits to `apps/polar-observatory/world3d.js` are **add-only** and the PR says so (AGENTS.md: other people's apps are discouraged territory). Tell Jeramy.
+- Edits to `apps/polar-observatory/world3d.js` are **add-only** and the PR says so (AGENTS.md: other people's apps are discouraged territory). Tell Jeremy.
 - No raw colours in new code: read the observatory palette (`--obs-*` custom properties of `.app-polar-observatory`).
 - Units are metres; the world is y up, north = −z, east = +x.
 - Words are exactly CONTEXT.md's: **Outside**, **Sky**, **Cabin**.
@@ -256,4 +256,4 @@ The spec was written before the world's API was read. Two things change, both fl
 
 - [ ] **Step 6: HAND TEST, ask Daniel to do it.** On a school laptop and on the projector: the desk holds 60fps with the Outside live (level 0 or 1); head turns to both edges look right; weather changes; open the Polar Observatory App from the desk, then Put down (watch for stutter and memory with two worlds alive; if it is bad, the fallback is to dispose the Outside while that App is open and rebuild on Put down). Record the result in the PR.
 
-- [ ] **Step 7: Commit and open the PR.** `git add core index.html tools docs && git commit -m "Desk 3D: Outside degrade ladder, pause, dispose and budgets"`. The PR description must say: it touches `apps/polar-observatory/world3d.js` add-only (list the five additions and that Jeramy has been told); the two deviations above; the hand-test result; and that `core/aurora.js` stays as the fallback and for the classic desk.
+- [ ] **Step 7: Commit and open the PR.** `git add core index.html tools docs && git commit -m "Desk 3D: Outside degrade ladder, pause, dispose and budgets"`. The PR description must say: it touches `apps/polar-observatory/world3d.js` add-only (list the five additions and that Jeremy has been told); the two deviations above; the hand-test result; and that `core/aurora.js` stays as the fallback and for the classic desk.

@@ -22,11 +22,11 @@
  * A slot whose apps/<id>/app.js does not exist yet shows as "still in the workshop".
  *
  * Example:
- *   { id: 'sleigh-sim', title: 'Sleigh Sim', owner: 'jeramy', object: 'globe',
+ *   { id: 'sleigh-sim', title: 'Sleigh Sim', owner: 'jeremy', object: 'globe',
  *     size: [960, 600], blurb: 'Fly the route before Christmas Eve.', mobile: false }
  */
 NOEL.defineSlots([
-  { id: 'polar-observatory', title: 'Polar Observatory', owner: 'jeramy', kind: 'app', object: 'telescope', size: [1040, 680], blurb: "Santa's view of the December night sky, with Polaris overhead.", mobile: true },
+  { id: 'polar-observatory', title: 'Polar Observatory', owner: 'jeremy', kind: 'app', object: 'telescope', size: [1040, 680], blurb: "Santa's view of the December night sky, with Polaris overhead.", mobile: true },
   { id: 'sprint-telemetry', title: 'Workshop Telemetry', owner: 'daniel', kind: 'app', object: 'ticker', size: [1120, 720], blurb: 'The hackathon sprint unrolled into five live telemetry exhibits.', mobile: true },
   { id: 'santa-tracker', title: 'Santa Tracker', owner: 'kherion', kind: 'app', object: 'atlas', blurb: 'Help Santa test-fly his route: vote where he goes next.', mobile: false },
   { id: 'wishlist-globe', title: 'Wishlist Globe', owner: 'gretsky', kind: 'app', object: 'book', size: [1080, 700], blurb: "Zoom from the whole Earth down to one kid's doorstep, read their letter to Santa, and grant the wish.", mobile: false },

@@ -149,8 +149,8 @@
       { ts: hr(3), type: 'commit', ref: 'a1c902f', title: 'Kernel & contract foundation', author: 'Daniel' },
       { ts: hr(7), type: 'pr', ref: '#4', title: 'App palette rules', author: 'Daniel' },
       { ts: hr(10), type: 'pr', ref: '#9', title: '3D Desk phase 0 groundwork', author: 'Daniel' },
-      { ts: hr(20), type: 'pr', ref: '#10', title: 'Polar Observatory', author: 'Jeramy' },
-      { ts: hr(24), type: 'pr', ref: '#14', title: 'Sleigh Sim 3D flight loop', author: 'Jeramy' },
+      { ts: hr(20), type: 'pr', ref: '#10', title: 'Polar Observatory', author: 'Jeremy' },
+      { ts: hr(24), type: 'pr', ref: '#14', title: 'Sleigh Sim 3D flight loop', author: 'Jeremy' },
       { ts: hr(27), type: 'pr', ref: '#16', title: 'Workshop Radio', author: 'Gretsky' },
       { ts: hr(29), type: 'pr', ref: '#18', title: 'Gift Ledger', author: 'Kherion' },
       { ts: hr(30), type: 'pr', ref: '#21', title: 'Workshop Telemetry Gallery', author: 'Daniel' }
@@ -228,7 +228,7 @@
       credits: {
         humans: [
           { name: 'Daniel', handle: 'notnotnotnoone', role: 'Core Architect & Director', commits: 62, prsMerged: 24, humanWordsTyped: 68420, activeHours: 28.4 },
-          { name: 'Jeramy', handle: 'EvoCat123', role: '3D & Simulation Lead', commits: 34, prsMerged: 11, humanWordsTyped: 24810, activeHours: 19.2 },
+          { name: 'Jeremy', handle: 'EvoCat123', role: '3D & Simulation Lead', commits: 34, prsMerged: 11, humanWordsTyped: 24810, activeHours: 19.2 },
           { name: 'Gretsky', handle: 'gretsky', role: 'Audio & App Builder', commits: 19, prsMerged: 7, humanWordsTyped: 14290, activeHours: 14.6 },
           { name: 'Kherion', handle: 'kherion', role: 'App Builder', commits: 13, prsMerged: 5, humanWordsTyped: 9840, activeHours: 11.8 }
         ],

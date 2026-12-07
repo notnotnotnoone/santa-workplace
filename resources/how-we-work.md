@@ -12,7 +12,7 @@ We're sitting in the same Google Meet, so we skip formal GitHub issue stages and
 2. **Branch & build:** cut `app/<id>` from up-to-date `main`, add your slot line to `core/manifest.js`, and build inside `apps/<id>/`. (Use [resources/README.md](README.md) or Superpowers whenever they help — totally optional.)
 3. **Test with your own eyes:** double-click `index.html` (and try `?desk=3d`) and run `npm run check -- --app <id>`.
 4. **Open a PR:** eyeball the live preview link, tweak anything that feels off, and merge to `main`.
-5. **Compute Handoff (anytime):** Finished brainstorming an abstract, running low on AI limits, or stuck on a hard problem? Tell your agent *"Package a compute handoff for this"* — it pushes everything cleanly with the `handoff` label so Jeramy's heavy-compute agent can pick it up in one line (*"Pick up handoff #N"*).
+5. **Compute Handoff (anytime):** Finished brainstorming an abstract, running low on AI limits, or stuck on a hard problem? Tell your agent *"Package a compute handoff for this"* — it pushes everything cleanly with the `handoff` label so Jeremy's heavy-compute agent can pick it up in one line (*"Pick up handoff #N"*).
 
 ---
 
