@@ -56,6 +56,7 @@
         '<header class="st-bar">' +
           '<div class="st-mark"><span class="st-mark-word">Workshop Telemetry</span><span class="st-mark-dates"></span></div>' +
           '<div class="st-bar-tools">' +
+            '<button type="button" class="st-tool st-open-stage">Stage show (unfinished)</button>' +
             '<button type="button" class="st-tool st-tool-present" aria-pressed="false" title="Presenter mode: Space and arrow keys glide between exhibits">' + ICON_PRESENT + '<span>Presenter</span></button>' +
             '<button type="button" class="st-tool st-tool-sound" aria-pressed="false" title="Sound">' + ICON_SOUND_OFF + '</button>' +
           '</div>' +
@@ -67,6 +68,10 @@
             EXHIBITS.map(function (e, i) {
               return '<section class="st-ex st-ex--' + e.key + '" id="st-ex-' + e.n + '" data-i="' + i + '" data-stop></section>';
             }).join('') +
+            '<aside class="st-teaser">' +
+              '<p><strong>Stage show: not finished.</strong><br>A five-act version of this story is still being built. Expect rough edges and out-of-date details.</p>' +
+              '<button type="button" class="st-tool st-open-stage">Try the unfinished stage show</button>' +
+            '</aside>' +
             '<footer class="st-colophon"></footer>' +
           '</main>' +
         '</div>' +
@@ -154,9 +159,66 @@
         scroller.focus({ preventScroll: true });
       });
 
+      /* ---------- The unfinished stage show, opened over the exhibits ---------- */
+      var preview = null;
+      function openStage() {
+        if (preview || !window.SANTA_TELEMETRY) return;
+        var box = document.createElement('div');
+        box.className = 'st-preview';
+        box.innerHTML =
+          '<div class="st-preview-note" role="note"><span><strong>Unfinished.</strong> This stage show is a work in progress. Some details are rough or out of date.</span>' +
+          '<button type="button" class="st-preview-back">Back to telemetry</button></div>' +
+          '<div class="stx-root"></div>';
+        root.appendChild(box);
+        var stage = box.querySelector('.stx-root');
+
+        /* A ctx of its own: everything the show registers is undone when the preview closes. */
+        var sub = window.__ST.lib.subCtx(ctx);
+        var own = Object.create(ctx);
+        ['on', 'frame', 'timeout', 'interval', 'cleanup'].forEach(function (k) { own[k] = sub.ctx[k]; });
+        own.onResize = function (fn) {
+          var ro = new ResizeObserver(function (entries) {
+            var r = entries[0].contentRect;
+            fn({ width: r.width, height: r.height });
+          });
+          ro.observe(stage);
+          sub.ctx.cleanup(function () { ro.disconnect(); });
+        };
+
+        var back = box.querySelector('.st-preview-back');
+        preview = { box: box, dispose: sub.dispose };
+        sub.ctx.on(back, 'click', closeStage);
+        scroller.style.visibility = 'hidden';
+        back.blur();
+        loadScript(BASE + 'stage/show.js').then(function () {
+          if (!preview || preview.box !== box) return;
+          return window.STX.open(stage, own).then(function () {
+            if (!preview || preview.box !== box) return;
+            /* Capture phase beats the classic desk's close key. Added after the show's own, so Receipts closes first. */
+            sub.ctx.on(window, 'keydown', function (e) {
+              if (e.key !== 'Escape' || e.defaultPrevented) return;
+              e.preventDefault();
+              closeStage();
+            }, true);
+          });
+        });
+      }
+      function closeStage() {
+        if (!preview) return;
+        var closing = preview;
+        preview = null;
+        closing.dispose();
+        closing.box.remove();
+        scroller.style.visibility = '';
+        scroller.focus({ preventScroll: true });
+      }
+      ctx.cleanup(closeStage);
+      Array.prototype.forEach.call(root.querySelectorAll('.st-open-stage'), function (b) {
+        ctx.on(b, 'click', function () { b.blur(); openStage(); });
+      });
       /* Presenter mode keys. Escape is never touched: on the 3D desk it always puts the App down. */
       ctx.on(window, 'keydown', function (e) {
-        if (!presenting || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (preview || !presenting || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
         var tag = (e.target && e.target.tagName) || '';
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
         var k = e.key;
