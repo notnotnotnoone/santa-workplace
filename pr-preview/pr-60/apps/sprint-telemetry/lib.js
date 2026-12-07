@@ -157,7 +157,7 @@
     if (ctx.env.reducedMotion) { node.textContent = fmt(target); return function () {}; }
     var t = 0;
     var off = ctx.frame(function (dt) {
-      t += Math.min(dt, 0.05);
+      t += Math.min(dt, 0.25); /* real time, so a slow laptop still lands on the true number on schedule */
       var p = clamp(t / (dur || 1.4), 0, 1);
       node.textContent = fmt(target * easeOutExpo(p));
       if (p >= 1) off();
