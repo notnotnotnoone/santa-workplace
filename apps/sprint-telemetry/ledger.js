@@ -85,6 +85,31 @@ window.__ST_LEDGER = {
     'Off main: 23,013 lines live on stage-live, and 12,514 lines plus 15 Blender models sit in open PRs #44, #52 and #54.',
     '23 unpushed commits (+6,646 / -3,898) sit locally on Daniel\'s app/wishlist-globe-redesign branch.'
   ],
+  /* Who wrote each project: every code line traced to its author with git blame -w. A project is its own folder
+     plus its own tests, tracker and build scripts (apps/<id>/, core/desk3d/ + tools/models/, stage-server/ +
+     core/stage*). Images, generated data and model files, and vendor files are left out. Merged work is read on
+     main b3ac0be and stage-live c72d9ba; open PRs #44 (e453512), #52 (557ba4f) and #54 (b65b70a) are
+     test-merged onto their target branch as they stand. PR #26 was the only squash merge holding two people's
+     commits; its lines are credited from the PR's original head (d98dbf8).
+     where: 'main' or 'stage' = merged; 'open' = an open pull request. openPr marks a merged project that an open
+     PR adds to; mergedLines is then its split counting merged work only. */
+  apps: {
+    asOf: 'main b3ac0be, stage-live c72d9ba and open PRs #44, #52, #54 on Dec 7',
+    list: [
+      { id: 'stage-live', name: 'Stage Live', where: 'stage', lines: { daniel: 18964 }, note: 'The phone link for the gym show: relay server, moderation and QR join, merged to the stage-live branch (PR #47).' },
+      { id: 'sprint-telemetry', name: 'Workshop Telemetry', where: 'main', lines: { jeremy: 7526, daniel: 2606, gretsky: 11 }, note: 'Includes the stats tracker and the live-crowd screens merged to stage-live (PR #38).' },
+      { id: 'desk-3d', name: '3D Desk', where: 'main', openPr: 54, lines: { jeremy: 4293, daniel: 2419 }, mergedLines: { daniel: 2484, jeremy: 116 }, note: 'Counts open PR #54: 15 Blender decorations and the 2,097 lines of Blender scripts that build them.' },
+      { id: 'polar-observatory', name: 'Polar Observatory', where: 'main', lines: { jeremy: 5842, daniel: 494 } },
+      { id: 'sled-grand-prix', name: 'Grade Sled Grand Prix', where: 'open', pr: 52, lines: { jeremy: 4390, gretsky: 147 }, note: 'Includes its tests. Gretsky\'s v0.1 start (PR #45) is still in it.' },
+      { id: 'wishlist-globe', name: 'Wishlist Globe', where: 'main', lines: { jeremy: 1796, daniel: 867, gretsky: 416 }, note: 'PR #26 was squash-merged under Gretsky\'s name; its lines are credited from the PR\'s original commits.' },
+      { id: 'claus-street', name: 'Claus Street', where: 'main', lines: { daniel: 3027 } },
+      { id: 'santa-tracker', name: 'Santa Tracker', where: 'main', lines: { daniel: 2544, kherion: 217 } },
+      { id: 'candy-grams', name: 'Candy Grams', where: 'open', pr: 44, lines: { jeremy: 2561 } },
+      { id: 'job-board', name: 'Elfdeed', where: 'main', lines: { daniel: 2413 } },
+      { id: 'storefront', name: 'Storefront', where: 'main', lines: { daniel: 2126, gretsky: 20, jeremy: 19 }, note: 'Photos are not lines: Jeremy made 5 product photos and 4 Claus TV+ stills, Daniel 4 studio photos.' }
+    ],
+    notYet: 'Not counted: open PR #50 (the telemetry stage show), which clashes with the redesign now on main.'
+  },
   direction: [
     { id: 'daniel', issues: 7, handoffs: 11, handoffNote: '#30, #37, #39, #40, #55, #56, #49, stage-live plan, PR #45, PR #25, BRIEF-NEON', docs: '36 files · 56,918 words', docsNote: '40 files · 65,143 words with local', reviews: '9 PRs · 12 rounds', ghWords: 22955, lineBase: 42007, tokPerLineNote: '13,283 on the local re-run', tokPerWordNote: '29,853 on the local re-run', directionWords: 98562, directionWordsNote: '106,787 with local' },
     { id: 'jeremy', issues: 6, handoffs: 0, handoffNote: 'executed 9 downstream handoff PRs', docs: '4 files · 11,134 words', docsNote: '6 files · 17,985 words with PR #50', reviews: '3 PRs · 3 rounds', ghWords: 11171, lineBase: 25966, tokPerLineNote: '', tokPerWordNote: '', directionWords: 25913, directionWordsNote: '32,764 with PR #50' },

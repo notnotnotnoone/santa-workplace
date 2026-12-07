@@ -149,6 +149,83 @@
 
     var dTotal = (LG.direction || []).filter(function (d) { return M.canonId(d.id) === 'daniel'; })[0];
 
+    /* ---------- who led each project ---------- */
+    /* Each project counts once. Its split is the share of its code lines each person wrote; whoever wrote the most
+       led it. The projects-led percentage is projects led / projects listed, the same part-of-a-whole sum as every
+       share. Open pull requests are listed (striped) and counted, and a second tally counts merged work only. */
+    var AP = LG.apps || null, appsBlock = '';
+    if (AP && AP.list && AP.list.length) {
+      var splitOf = function (lines) {
+        var parts = Object.keys(lines).map(function (k) { return { id: M.canonId(k), n: lines[k] }; });
+        var tot = parts.reduce(function (s, p) { return s + p.n; }, 0) || 1;
+        parts.forEach(function (p) { p.pct = p.n / tot * 100; });
+        parts.sort(function (x, y) { return y.n - x.n; });
+        return { tot: tot, parts: parts, lead: parts[0].id };
+      };
+      var tally = function (list) {
+        var t = {};
+        list.forEach(function (x) { t[x.lead] = (t[x.lead] || 0) + 1; });
+        return { t: t, ids: Object.keys(t).sort(function (x, y) { return t[y] - t[x]; }) };
+      };
+      var apps = AP.list.map(function (a) {
+        var s = splitOf(a.lines);
+        s.a = a;
+        s.open = a.where === 'open';
+        s.merged = s.open ? null : (a.mergedLines ? splitOf(a.mergedLines) : s);
+        /* the lead rests on an open PR when the project is one, or when the open PR changes who leads it */
+        s.leadIsOpen = s.open || (s.merged && s.merged.lead !== s.lead);
+        return s;
+      }).sort(function (x, y) { return y.tot - x.tot; });
+      var led = tally(apps);
+      var mergedOnly = apps.filter(function (x) { return x.merged; }).map(function (x) { return x.merged; });
+      var ledMerged = tally(mergedOnly);
+      var ledCards = led.ids.map(function (id) {
+        return '<div class="st-led" style="--c: var(--st-p-' + id + ')">' +
+          '<b>' + L.fixed(led.t[id] / apps.length * 100, 0) + '%</b>' +
+          '<span><strong>' + name(id) + '</strong> led ' + led.t[id] + ' of ' + apps.length + ' projects</span>' +
+        '</div>';
+      }).join('');
+      var mergedLine = mergedOnly.length < apps.length ?
+        '<p class="st-led-merged">Merged work only (' + mergedOnly.length + ' projects): ' + ledMerged.ids.map(function (id) {
+          return name(id) + ' led ' + ledMerged.t[id] + ' (' + L.fixed(ledMerged.t[id] / mergedOnly.length * 100, 0) + '%)';
+        }).join(', ') + '.</p>' : '';
+      var tiles = led.ids.map(function (id) {
+        /* merged work first, then the striped open-PR tiles, so each person's run reads solid then striped */
+        return apps.filter(function (x) { return x.lead === id; }).sort(function (x, y) { return x.leadIsOpen - y.leadIsOpen; }).map(function (x) {
+          return '<i' + (x.leadIsOpen ? ' class="is-open"' : '') + ' style="--c: var(--st-p-' + id + ')" title="' + L.esc(x.a.name) + '"></i>';
+        }).join('');
+      }).join('');
+      var rows = apps.map(function (x, k) {
+        var segs = x.parts.map(function (p) {
+          return '<i style="flex-basis:' + p.pct.toFixed(3) + '%;--c: var(--st-p-' + p.id + ')"></i>';
+        }).join('');
+        var split = x.parts.map(function (p) {
+          return '<span><i class="st-dot" style="background:var(--st-p-' + p.id + ')"></i>' + name(p.id) + ' ' + L.fixed(p.pct, 1) + '%</span>';
+        }).join('');
+        var tag = x.open ? 'Open PR #' + x.a.pr : (x.a.openPr ? 'With open PR #' + x.a.openPr : (x.a.where === 'stage' ? 'On stage-live' : ''));
+        var note = x.a.note || '';
+        if (x.a.mergedLines) {
+          note += (note ? ' ' : '') + 'Merged today: ' + x.merged.parts.map(function (p) { return M.person(p.id).name + ' ' + L.fixed(p.pct, 1) + '%'; }).join(', ') + '.';
+        }
+        return '<li class="st-app' + (x.open ? ' is-open' : '') + '" style="--c: var(--st-p-' + x.lead + ');--k:' + k + '">' +
+          '<span class="st-app-name">' + L.esc(x.a.name) + (tag ? '<em class="st-app-tag">' + L.esc(tag) + '</em>' : '') + '</span>' +
+          '<span class="st-app-bar">' + segs + '</span>' +
+          '<span class="st-app-lead"><b>' + L.fixed(x.parts[0].pct, 1) + '%</b>' + name(x.lead) + '</span>' +
+          '<span class="st-app-lines">' + L.int(x.tot) + ' lines</span>' +
+          '<span class="st-app-split">' + split + '</span>' +
+          (note ? '<span class="st-app-note">' + L.esc(note) + '</span>' : '') +
+        '</li>';
+      }).join('');
+      appsBlock =
+        '<div class="st-block st-apps" data-stop>' +
+          '<div class="st-block-head"><div><h3 class="st-sub">Who led each project</h3><p class="st-lede">Every project counts once. Each bar is one project\'s code, split by who wrote it; whoever wrote the most of it led it. Striped means an open pull request, not merged yet.</p></div></div>' +
+          '<div class="st-led-row">' + ledCards + '<div class="st-led-tiles" aria-hidden="true">' + tiles + '</div></div>' +
+          mergedLine +
+          '<ol class="st-app-list">' + rows + '</ol>' +
+          '<p class="st-note">Code lines in each project, traced to their authors in the git history: ' + L.esc(AP.asOf || 'main') + '. Each project counts its own folder plus its own tests, tracker and build scripts; images, generated data and vendor files are left out. ' + L.esc(AP.notYet || '') + '</p>' +
+        '</div>';
+    }
+
     section.innerHTML =
       '<header class="st-ex-head">' +
         '<p class="st-eyebrow">05 · The Lineup</p>' +
@@ -170,6 +247,7 @@
         '<p class="st-tier-label"><span>v0.1 Alpha prototype contributors</span></p>' +
         '<div class="st-tier2">' + tier2 + tierNote + '</div>' +
       '</div>' +
+      appsBlock +
       '<div class="st-block st-ledger" data-stop>' +
         '<div class="st-block-head"><div><h3 class="st-sub">The build ledger</h3><p class="st-lede">Un-squashed git and GitHub audit: <b>' + L.int(repo.uniqueCommits) + '</b> unique commits across <b>' + L.int(repo.prs) + '</b> pull requests (' + repo.mergedMain + ' merged to main, ' + repo.mergedStage + ' to stage-live, ' + repo.open + ' open, ' + repo.closed + ' closed), ' + L.int(repo.squashDuplicatesDropped) + ' squash duplicates dropped, plus ' + L.int(repo.localUnpushed) + ' local commits not yet pushed.</p></div></div>' +
         '<div class="st-table-wrap"><table class="st-table">' +
@@ -193,7 +271,7 @@
     var io = new IntersectionObserver(function (en) {
       en.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-in'); });
     }, { root: app.scroller, threshold: 0.25 });
-    section.querySelectorAll('.st-roster, .st-humans').forEach(function (n) { io.observe(n); });
+    section.querySelectorAll('.st-roster, .st-humans, .st-apps').forEach(function (n) { io.observe(n); });
     ctx.cleanup(function () { io.disconnect(); });
     return null;
   };
