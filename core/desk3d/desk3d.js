@@ -13,7 +13,11 @@
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
  * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
  * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
- * (core/aurora.js, a canvas further back) shows there instead, fitted the same way.
+ * (core/aurora.js, a canvas further back) shows there instead, fitted the same way. While the window is off screen (always,
+ * in a phone's map view) the Outside isn't drawn, nor built.
+ * Phones (phone.js, phase 6): the scene takes the map view, the labels stay inked, and the desk element carries
+ * .desk--phone. Held upright, the turn-sideways card covers everything; the desk pauses behind it (unless an App already
+ * has the screen) and the opening holds, so the lamp clicks on once the phone is sideways.
  */
 (function () {
   'use strict';
@@ -24,6 +28,7 @@
   var clock = null;   // the windowsill clock Decoration (clock.js)
   var decorations = null; // the Decorations on the desk (decorations.js: { ready, frame, debug, fx })
   var objects = null; // the placeholder Objects ({ meshes, byId }), once the font is in
+  var cardUp = false; // a phone held upright: the turn-sideways card covers the desk (phone.js)
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
   function mount(el) {
@@ -85,30 +90,60 @@
       NOEL.desk3d.enableInspect(scene, objects);
       NOEL.desk3d.enableKeyboard(scene, objects);
       NOEL.desk3d.feel.enable(scene, objects);
+      NOEL.desk3d.feel.inkAlways(NOEL.desk3d.phone.is()); // no hover on phones: every label inked
       NOEL.desk3d.enablePickup(scene, objects);
       NOEL.desk3d.sound.objectsReady(objects); // the boombox's place (the music's pan) and its cones
       NOEL.desk3d.opening.objectsReady(objects); // the roll call can follow the lamp
     }).catch(function (e) { console.error('[NOEL]', e); });
     // The lamp clicks on (a deep link skips it, boot.js). It waits for the Objects above, so it starts after them.
     NOEL.desk3d.opening.start(el, scene);
+    mountPhone(el);
     return true;
+  }
+
+  /* Phones (see the header): the map view, inked labels, safe areas, and the turn-sideways card. */
+  function mountPhone(el) {
+    var phone = NOEL.desk3d.phone;
+    var meta = document.querySelector('meta[name="viewport"]');
+    if (meta && !/viewport-fit/.test(meta.content)) meta.content += ', viewport-fit=cover'; // env(safe-area-inset-*)
+    el.classList.toggle('desk--phone', phone.is());
+    phone.onChange(function () {
+      el.classList.toggle('desk--phone', phone.is());
+      scene.resize(); // the map view or the Seat, fitted to the screen as it is now
+      if (NOEL.desk3d.feel) NOEL.desk3d.feel.inkAlways(phone.is());
+    });
+    phone.mountCard(el, function (up) {
+      cardUp = up;
+      NOEL.desk3d.opening.hold(up);
+      if (NOEL.fullscreen.isOpen()) return; // an App has the screen: the desk is paused already, and stays so
+      deskRuns(!up);
+    });
+  }
+
+  /* Starts or stops drawing the desk: the scene, the Sky and the Outside. */
+  function deskRuns(on) {
+    if (on) {
+      scene.start();
+      sky.resume();
+      outside.resume();
+    } else {
+      scene.stop();
+      sky.pause();
+      outside.pause();
+    }
   }
 
   /* Nothing is drawn behind a full-screen App: stop the scene and the Sky while any App is open. */
   function pauseWhileOpen(open) {
     if (open) { // the running hook passes how many Apps are open
       NOEL.desk3d.pickup.settleLanding(); // a landing behind it lands now: the stopped scene would leave it in the air
-      scene.stop();
-      sky.pause();
-      outside.pause();
+      deskRuns(false);
       NOEL.desk3d.sound.pause();
     } else {
       NOEL.desk3d.sound.resume(); // first, so the landing's thump (an instant one under reduced motion) is heard
       scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
       NOEL.desk3d.pickup.putDown(); // the Object lands back on its Spot (nothing to land if it was opened another way)
-      scene.start();
-      sky.resume();
-      outside.resume();
+      if (!cardUp) deskRuns(true); // a phone held upright: the desk waits behind the card (it lands once turned)
     }
   }
 
@@ -120,7 +155,10 @@
       camera.updateMatrixWorld();
       windowRect(camera, rect);
       sky.frame(rect);
-      outside.frame(rect, dt);
+      // Off screen (a phone's map view looks down past it): nothing to draw, so the Outside isn't drawn or built.
+      if (rect.left < innerWidth && rect.left + rect.width > 0 && rect.top < innerHeight && rect.top + rect.height > 0) {
+        outside.frame(rect, dt);
+      }
     };
   }
 
@@ -274,6 +312,8 @@
     _debug: {
       frames: function () { return scene ? scene.frames() : 0; },
       running: function () { return !!scene && scene.running(); },
+      view: function () { return scene ? scene.view() : null; }, // 'seat', or 'map' on a phone
+      phoneCard: function () { return cardUp; }, // the turn-sideways card is up
       headYaw: function () { return scene ? scene.headYaw() : 0; }, // degrees from the resting view
       outside: function () { return outside ? outside.debug() : null; },
       inspect: function () { return NOEL.desk3d.inspect.state(); },

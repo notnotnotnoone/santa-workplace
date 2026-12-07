@@ -208,6 +208,7 @@
     objectsApi.meshes.forEach(function (mesh) {
       var id = mesh.userData.slotId;
       entries[id] = makeEntry(mesh, objectsApi.labelOf(id));
+      if (alwaysInked) wake(entries[id]); // inkAlways came first (a phone): ink it now
     });
     scene.onFrame(frame);
   }

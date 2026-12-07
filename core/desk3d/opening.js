@@ -21,6 +21,9 @@
  * It is a failsafe, not a timer: a slow machine's stretched opening (see maxStep) still plays out.
  * Only canvases that are live when it plays (in practice the Sky) are faded by it; one that goes live later (the Outside,
  * once its world loads) fades in by its own CSS.
+ * hold(true) (phones, phase 6: while the turn-sideways card is up and the desk is paused) keeps it waiting: no failsafe
+ * runs, a press (on the card) doesn't skip it, and under reduced motion the plain fade waits too. hold(false) lets it
+ * carry on from where it was, so the lamp clicks on once the phone is turned sideways.
  */
 (function () {
   'use strict';
@@ -58,6 +61,8 @@
   var spill = { reach: 0, clear: 0 }; // the veil's spill (0..1) and how far it has cleared (0..1)
   var lampPoint = null;               // THREE.Vector3, reused to find the lamp on screen
   var frozen = false;                 // the check holds the timeline still for a picture
+  var held = false;                   // a phone held upright: everything waits (hold)
+  var plainWaiting = false;           // reduced motion: the plain fade is due, but held
   var objectsApi = null;              // the Objects, once they exist (objectsReady)
   var roll = null;                    // while the roll call plays: { ids (left to right), next, t }
   var lampLength = 0;                 // the lamp timeline's length (seconds), for time()
@@ -109,8 +114,8 @@
     el.appendChild(veil);
     scene.onFrame(advance);
     phase = 'lamp';
-    window.addEventListener('pointerdown', skip, true);
-    window.addEventListener('keydown', skip, true);
+    window.addEventListener('pointerdown', skipByPress, true);
+    window.addEventListener('keydown', skipByPress, true);
     arm(OPENING.failsafe.wait);
     // The Decorations' models load too (decorationsReady never rejects), so the lamp lights them already in place.
     Promise.all([NOEL.ready, NOEL.desk3d.fontReady, NOEL.desk3d.decorationsReady]).then(play).catch(fail);
@@ -190,6 +195,7 @@
   /* (Re)starts the failsafe: the opening ends in `seconds` unless something re-arms or ends it first. */
   function arm(seconds) {
     clearTimeout(failsafe);
+    if (held) return; // waiting on purpose (hold): not a stall
     failsafe = setTimeout(function () { fail(new Error('failsafe: no progress for ' + seconds + ' s')); }, seconds * 1000);
   }
 
@@ -212,14 +218,20 @@
       return false;
     });
     if (reduceMotion.matches) {
-      veil.style.transitionDuration = OPENING.plainFade + 's';
-      veil.classList.add('is-plain'); // the veil has been opaque since mount, so this fades from there
-      plain = setTimeout(finish, OPENING.plainFade * 1000);
+      if (held) plainWaiting = true; // it fades once the hold is let go
+      else plainFade();
       return;
     }
     tl = build(NOEL.desk3d.lights);
     lampLength = tl.duration();
     arm(OPENING.failsafe.stall);
+  }
+
+  /* Reduced motion: the whole opening is one plain fade of the veil. */
+  function plainFade() {
+    veil.style.transitionDuration = OPENING.plainFade + 's';
+    veil.classList.add('is-plain'); // the veil has been opaque since mount, so this fades from there
+    plain = setTimeout(finish, OPENING.plainFade * 1000);
   }
 
   /* The end, reached or skipped to: lights at base, the veil gone, the canvases back to their own CSS. */
@@ -229,8 +241,8 @@
     if (tl) { var t = tl; tl = null; try { t.progress(1).kill(); } catch (e) { console.error('[NOEL]', e); } }
     clearTimeout(plain);
     clearTimeout(failsafe);
-    window.removeEventListener('pointerdown', skip, true);
-    window.removeEventListener('keydown', skip, true);
+    window.removeEventListener('pointerdown', skipByPress, true);
+    window.removeEventListener('keydown', skipByPress, true);
     showRoom();
     if (roll) { // skipped mid-roll: whoever is still lifted for it lets go now
       var ids = roll.ids;
@@ -256,9 +268,26 @@
     if (phase !== 'done') finish();
   }
 
+  /* A press or key skips it, unless it is held (that press was on the turn-sideways card). */
+  function skipByPress() {
+    if (!held) skip();
+  }
+
+  /* Phones: true while the turn-sideways card is up (see the header). */
+  function hold(on) {
+    on = !!on;
+    if (on === held) return;
+    held = on;
+    if (phase === 'done') return;
+    if (on) { clearTimeout(failsafe); return; }
+    if (plainWaiting) { plainWaiting = false; plainFade(); }
+    arm(tl || roll ? OPENING.failsafe.stall : OPENING.failsafe.wait); // still waiting for the desk: the long wait
+  }
+
   NOEL.desk3d.opening = {
     start: start,
     skip: skip,
+    hold: hold,
     phase: function () { return phase; },
     /* fn runs once the opening is over; at once if it already is. */
     onDone: function (fn) { if (phase === 'done') fn(); else doneFns.push(fn); },

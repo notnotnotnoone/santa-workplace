@@ -144,6 +144,75 @@ kbd {
 /* The drafting grid belongs to the classic desk's open sky, not to the view through the opening. */
 .desk--3d::before { display: none; }
 
+/* Phones (core/desk3d/phone.js): the page never scrolls or bounces, and the scene takes every touch (no pinch or
+   double-tap zoom: the map view is the whole desk already). */
+html, body { height: 100%; height: 100dvh; overscroll-behavior: none; }
+.desk--phone .desk3d__scene { touch-action: none; }
+
+/* The turn-sideways card: a phone held upright sees only this, over everything (an open App too). The phone drawing
+   turns onto its side and back; the title is in the Blotter labels' hand. */
+.desk3d__turn {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-5) max(var(--space-6), env(safe-area-inset-bottom));
+  background:
+    radial-gradient(80% 42% at 50% 36%, color-mix(in oklab, var(--gold) 10%, transparent), transparent 72%),
+    var(--desk);
+  color: var(--ink);
+  text-align: center;
+  touch-action: none;
+  animation: stage-in 240ms var(--ease-out) both;
+}
+.desk3d__turn[hidden] { display: none; }
+.desk3d__turn-drawing { width: 96px; height: 96px; overflow: visible; }
+.desk3d__turn-drawing path,
+.desk3d__turn-drawing rect { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.desk3d__turn-drawing circle { fill: currentColor; }
+.desk3d__turn-arrow { color: var(--gold); opacity: 0.85; }
+.desk3d__turn-phone {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: desk3d-turn 2.8s var(--ease-in-out) infinite;
+}
+@keyframes desk3d-turn {
+  0%, 18% { transform: rotate(0deg); }
+  46%, 78% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+.desk3d__turn-title {
+  margin: var(--space-4) 0 0;
+  font-family: Caveat, cursive; /* the Blotter's hand (labels.js loads it) */
+  font-weight: 500;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.desk3d__turn-note { margin: var(--space-2) 0 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.desk3d__turn-full {
+  margin-top: var(--space-6);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-md);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.desk3d__turn-full:active { transform: scale(0.96); }
+.desk3d__turn-full svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) {
+  .desk3d__turn-phone { animation: none; }
+  .desk3d__turn-full:active { transform: none; }
+}
+
 .desk__hero {
   position: absolute;
   left: 0;
