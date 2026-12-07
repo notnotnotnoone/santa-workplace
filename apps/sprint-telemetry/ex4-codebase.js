@@ -8,6 +8,7 @@
   'use strict';
   var ST = window.__ST = window.__ST || { ex: {} };
   var HOUR = 3600000;
+  var GRID_STEPS = [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
 
   ST.ex.codebase = function (section, ctx, M, app) {
     var L = ST.lib;
@@ -64,8 +65,14 @@
     /* running total in time order (the export's own running total follows a different order) */
     var run = 0;
     ev.forEach(function (c) { run += c.add; c.cumAdd = run; });
-    var maxAdd = 1, maxDel = 1;
-    ev.forEach(function (c) { if (c.add > maxAdd) maxAdd = c.add; if (c.del > maxDel) maxDel = c.del; });
+    var maxAdd = 1, maxDel = 1, biggest = null, second = 0;
+    ev.forEach(function (c) {
+      if (c.add > maxAdd) maxAdd = c.add;
+      if (c.del > maxDel) maxDel = c.del;
+      if (!biggest || c.add > biggest.add) { if (biggest) second = Math.max(second, biggest.add); biggest = c; } else if (c.add > second) second = c.add;
+    });
+    /* a commit four times bigger than any other gets a label, so the spike explains itself */
+    var outlier = biggest && biggest.add > second * 4 ? biggest : null;
     var cumMax = ev.length ? ev[ev.length - 1].cumAdd : 1;
     var T0 = M.start, T1 = M.end;
     var W = 0, H = 0, hits = [], hover = null, grow = 0, started = false, isVisible = false;
@@ -74,32 +81,34 @@
     function draw() {
       var c = L.canvasFit(canvas), g = c.g; W = c.w; H = c.h;
       g.clearRect(0, 0, W, H);
-      var pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+      var ph = H - pad.t - pad.b;
       var upH = ph * (maxAdd / (maxAdd + maxDel)), base = pad.t + upH;
       var lin = upH / maxAdd; /* one linear scale for added and deleted */
-      var x = function (t) { return pad.l + (t - T0) / (T1 - T0) * pw; };
       var e = ctx.env.reducedMotion ? 1 : L.easeOutCubic(L.clamp(grow, 0, 1));
       hits = [];
 
       /* grid */
       g.font = L.px(12) + 'px ' + L.font(ctx, '--st-mono', 'monospace');
       g.textAlign = 'right'; g.textBaseline = 'middle';
-      [0, 1000, 2000, 3000].forEach(function (v) {
-        if (v > maxAdd) return;
-        var y = Math.round(base - v * lin) + 0.5;
+      /* one round step for both directions, wide enough that labels never touch and at most four
+         above the line: a single huge commit stretches the scale, so the step follows it */
+      var gap = L.px(12) * 1.8, step = GRID_STEPS[GRID_STEPS.length - 1];
+      for (var si = 0; si < GRID_STEPS.length; si++) {
+        if (GRID_STEPS[si] * lin >= gap && maxAdd / GRID_STEPS[si] <= 4) { step = GRID_STEPS[si]; break; }
+      }
+      /* the left margin fits the widest label */
+      pad.l = Math.max(64, Math.ceil(g.measureText('+' + L.int(Math.floor(maxAdd / step) * step)).width) + 16);
+      var pw = W - pad.l - pad.r;
+      var x = function (t) { return pad.l + (t - T0) / (T1 - T0) * pw; };
+      var gridLine = function (v, y) {
+        y = Math.round(y) + 0.5;
         g.fillStyle = v === 0 ? col['st-line-2'] : col['st-line'];
         g.fillRect(pad.l, y, pw, 1);
         g.fillStyle = col['st-ink-3'];
-        g.fillText(v === 0 ? '0' : '+' + L.int(v), pad.l - 10, y);
-      });
-      [1000, 2000].forEach(function (v) {
-        if (v > maxDel) return;
-        var y = Math.round(base + v * lin) + 0.5;
-        g.fillStyle = col['st-line'];
-        g.fillRect(pad.l, y, pw, 1);
-        g.fillStyle = col['st-ink-3'];
-        g.fillText('-' + L.int(v), pad.l - 10, y);
-      });
+        g.fillText(v === 0 ? '0' : (v > 0 ? '+' : '-') + L.int(Math.abs(v)), pad.l - 10, y);
+      };
+      for (var gv = 0; gv <= maxAdd; gv += step) gridLine(gv, base - gv * lin);
+      for (gv = step; gv <= maxDel; gv += step) gridLine(-gv, base + gv * lin);
       /* day labels */
       g.textAlign = 'center'; g.textBaseline = 'top';
       for (var t = Math.ceil(T0 / HOUR) * HOUR; t <= T1; t += HOUR) {
@@ -123,6 +132,12 @@
         g.fillRect(cx - bw / 2, base + 1, bw, dh);
         hits.push({ c: cmt, x0: cx - Math.max(4, bw), x1: cx + Math.max(4, bw) });
       });
+      if (outlier && outlier.t <= cut && e > 0.98) {
+        g.font = L.px(12) + 'px ' + L.font(ctx, '--st-mono', 'monospace');
+        g.textAlign = 'right'; g.textBaseline = 'top';
+        g.fillStyle = col['st-ink-2'];
+        g.fillText('+' + L.int(outlier.add) + ' lines in one commit', x(outlier.t) - bw - 6, base - outlier.add * lin + 2);
+      }
 
       /* cumulative written (gold) and surviving today (dashed), on the right-hand scale */
       var cy = function (v) { return base - (v / cumMax) * (upH - 6); };
