@@ -149,11 +149,14 @@
           uLotMode: { value: 0 }, uSpan: { value: 1e4 }, uMask: { value: 1 }
         }, shared, cu),
         vertexShader: [
-          'attribute vec4 aRect; attribute vec4 aInfo;',
-          'varying vec2 vP; varying vec4 vInfo; varying vec3 vViewPos; varying vec2 vUV;',
+          'attribute vec4 aRect; attribute vec4 aInfo; attribute vec4 aQa; attribute vec4 aQb;',
+          'varying vec2 vP; varying vec4 vInfo; varying vec3 vViewPos; varying vec2 vUV; varying vec2 vL;',
           'void main() {',
-          '  vec2 p = mix(aRect.xy, aRect.zw, position.xy);',
-          '  if (aInfo.y != 0.0) { vec2 c = (aRect.xy + aRect.zw) * 0.5; vec2 d = p - c; float cr = cos(aInfo.y), sr = sin(aInfo.y); p = c + vec2(cr * d.x - sr * d.y, sr * d.x + cr * d.y); }',
+          '  vec2 p = mix(aRect.xy, aRect.zw, position.xy); vL = p;',
+          /* a bent piece of a city: its four corners in display metres (aRect stays the straight layout rect) */
+          '  if (abs(aQa.x) + abs(aQa.y) + abs(aQa.z) + abs(aQb.x) + abs(aQb.y) + abs(aQb.z) > 0.0) {',
+          '    p = mix(mix(aQa.xy, aQa.zw, position.x), mix(aQb.zw, aQb.xy, position.x), position.y);',
+          '  } else if (aInfo.y != 0.0) { vec2 c = (aRect.xy + aRect.zw) * 0.5; vec2 d = p - c; float cr = cos(aInfo.y), sr = sin(aInfo.y); p = c + vec2(cr * d.x - sr * d.y, sr * d.x + cr * d.y); }',
           '  vP = p; vInfo = aInfo; vUV = position.xy * (aRect.zw - aRect.xy);',
           '  vec4 mv = modelViewMatrix * vec4(p, 0.0, 1.0);',
           '  vViewPos = mv.xyz;',
@@ -164,7 +167,7 @@
           'uniform vec3 uSnowYard; uniform vec3 uAsphalt; uniform vec3 uYard; uniform vec3 uYard2; uniform vec3 uPath; uniform vec3 uRoofSpeck; uniform vec3 uWin; uniform vec3 uSnowCol;',
           'uniform float uSpan; uniform float uSnow; uniform float uAmt; uniform float uTime; uniform float uMask;',
           LANDMASK_GLSL, LIGHT_GLSL, NWG.Earth.NOISE_GLSL,
-          'varying vec2 vP; varying vec4 vInfo; varying vec3 vViewPos; varying vec2 vUV;',
+          'varying vec2 vP; varying vec4 vInfo; varying vec3 vViewPos; varying vec2 vUV; varying vec2 vL;',
           'void main() {',
           '  if (uMask > 0.5 && landHere(vP) < 0.05) discard;',
           '  vec3 nv = normalize((viewMatrix * vec4(uCityUp, 0.0)).xyz);',
@@ -172,7 +175,7 @@
           '  if (kind < 0.5) {', // asphalt under a block (its streets)
           '    col = uAsphalt * (0.9 + 0.1 * wgNoise2(vP / 7.0));',
           '  } else if (kind < 1.5) {', // a block seen from afar: roofs and lit windows in a lot grid
-          '    vec2 cell = vP / vec2(24.0, 30.0); vec2 id = floor(cell); vec2 f = fract(cell);',
+          '    vec2 cell = vL / vec2(24.0, 30.0); vec2 id = floor(cell); vec2 f = fract(cell);',
           '    float px = fwidth(cell.x);',
           '    float roof = step(0.22, f.x) * step(f.x, 0.78) * step(0.3, f.y) * step(f.y, 0.72);',
           '    float h = wgHash2(id + vInfo.z * 13.0);',
@@ -538,7 +541,7 @@
       var gm = groundMaterial(cu), lm = lampMaterial(cu);
       var L = {
         city: city, group: group, gm: gm, lm: lm, lastUsed: 0,
-        ground: growable(QUAD, { aRect: 4, aInfo: 4 }, gm, 4),
+        ground: growable(QUAD, { aRect: 4, aInfo: 4, aQa: 4, aQb: 4 }, gm, 4),
         lamps: growable(null, { position: 3, aInfo: 2 }, lm, 9, true),
         houses: growable(BOX, { aA: 4, aB: 4, aC: 4, aR: 1 }, sharedHouseMat, 8),
         roofs: growable(ROOF, { aA: 4, aB: 4, aC: 4, aR: 1 }, sharedRoofMat, 8),
@@ -567,7 +570,7 @@
     /* walk the city tree: blocks to draw, streets to light, house blocks to fill */
     var out = { blocks: [], cuts: [], leafParents: [], budget: 0 };
 
-    var VB = {};
+    var VB = {}, B0 = { x: 0, y: 0 }, B1 = { x: 0, y: 0 }, B2 = { x: 0, y: 0 };
     function overlaps(n, vb) { return !(n.x1 < vb.x0 || n.x0 > vb.x1 || n.y1 < vb.y0 || n.y0 > vb.y1); }
 
     /* screen radius of a node, measured from its nearest point to the camera */
@@ -602,8 +605,9 @@
     function updateLayer(L, view, t) {
       var city = L.city;
       out.blocks.length = 0; out.cuts.length = 0; out.leafParents.length = 0; out.budget = 90;
-      var vb = places.viewInFrame(city.frame, view, VB);
+      var vb = places.viewInLayout(city, view, VB);   // the walk happens in layout metres (before the bend)
       walk(places.rootOf(city), vb, view);
+      var piece = geo.clamp(view.span / Math.min(Wpx, Hpx) * 14, 10, 400);
       L.pending = out.budget <= 0;
 
       /* ground: asphalt under every block (covering its half of the streets), then the block or its yards */
@@ -613,12 +617,26 @@
       out.cuts.forEach(function (c) { nCuts += (c.cuts || []).length; });
       var estimate = blocks.length * 2 + lotMode * 130 + nCuts;
       L.ground.ensure(estimate);
-      var A = L.ground.arrays(), R = A.aRect, I = A.aInfo;
-      function pushRect(x0, y0, x1, y1, kind, seed, light, rot) {
+      var A = L.ground.arrays(), R = A.aRect, I = A.aInfo, QA = A.aQa, QB = A.aQb;
+      function pushRect(x0, y0, x1, y1, kind, seed, light, rot, q) {
+        if ((nGround + 1) * 4 > R.length) { L.ground.ensure(nGround * 2 + 64); A = L.ground.arrays(); R = A.aRect; I = A.aInfo; QA = A.aQa; QB = A.aQb; }
         var o = nGround * 4;
         R[o] = x0; R[o + 1] = y0; R[o + 2] = x1; R[o + 3] = y1;
         I[o] = kind; I[o + 1] = rot || 0; I[o + 2] = seed; I[o + 3] = light;
+        for (var qi = 0; qi < 4; qi++) { QA[o + qi] = q ? q[qi] : 0; QB[o + qi] = q ? q[4 + qi] : 0; }
         nGround++;
+      }
+      // a straight layout rectangle, bent: a grid of pieces whose corners are bent exactly, so neighbours share edges
+      var GX = [], GY = [], Q8 = [0, 0, 0, 0, 0, 0, 0, 0];
+      function bentRect(x0, y0, x1, y1, kind, seed, light) {
+        var nx = Math.max(1, Math.min(48, Math.ceil((x1 - x0) / piece))), ny = Math.max(1, Math.min(48, Math.ceil((y1 - y0) / piece)));
+        var sx = (x1 - x0) / nx, sy = (y1 - y0) / ny, i, j, k = 0;
+        for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++, k++) { places.warp(city, x0 + sx * i, y0 + sy * j, B0); GX[k] = B0.x; GY[k] = B0.y; }
+        for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
+          var a = j * (nx + 1) + i, b = a + 1, c = a + nx + 2, d = a + nx + 1;
+          Q8[0] = GX[a]; Q8[1] = GY[a]; Q8[2] = GX[b]; Q8[3] = GY[b]; Q8[4] = GX[c]; Q8[5] = GY[c]; Q8[6] = GX[d]; Q8[7] = GY[d];
+          pushRect(x0 + sx * i, y0 + sy * j, x0 + sx * (i + 1), y0 + sy * (j + 1), kind, seed, light, 0, Q8);
+        }
       }
       // the streets themselves: every gap a split opened, clipped to what the camera sees
       for (var ci = 0; ci < out.cuts.length; ci++) {
@@ -629,23 +647,27 @@
           if (s[0] === s[2]) { sx0 = s[0] - half; sx1 = s[0] + half; sy0 = s[1]; sy1 = s[3]; }
           else { sx0 = s[0]; sx1 = s[2]; sy0 = s[1] - half; sy1 = s[1] + half; }
           sx0 = Math.max(sx0, vb.x0); sy0 = Math.max(sy0, vb.y0); sx1 = Math.min(sx1, vb.x1); sy1 = Math.min(sy1, vb.y1);
-          if (sx1 > sx0 && sy1 > sy0) pushRect(sx0, sy0, sx1, sy1, 0, 0, 0);
+          if (sx1 > sx0 && sy1 > sy0) bentRect(sx0, sy0, sx1, sy1, 0, 0, 0);
         }
       }
       for (var i = 0; i < blocks.length; i++) {
         var n = blocks[i][0], g = (GAPS[Math.min(n.depth - 1 < 0 ? 0 : n.depth - 1, GAPS.length - 1)] || 10) * 0.5 + 0.5;
-        pushRect(n.x0 - g, n.y0 - g, n.x1 + g, n.y1 + g, 0, 0, 0);
+        bentRect(n.x0 - g, n.y0 - g, n.x1 + g, n.y1 + g, 0, 0, 0);
       }
       for (i = 0; i < blocks.length; i++) {
         var b = blocks[i][0], seed = (b.cx * 0.013 + b.cy * 0.007) % 97;
         if (blocks[i][1] === 2) {
           var kids = places.children(b);
           for (var k = 0; k < kids.length; k++) {
-            var kd = kids[k], h = places.houseOf(kd);
-            pushRect(kd.x - kd.lotW / 2 + 1.2, kd.y - kd.lotD * 0.42 - 0.6, kd.x + kd.lotW / 2 - 1.2, kd.y + kd.lotD * 0.58, 2, kd.seed % 97, 0);
-            pushRect(h.doorX - 0.7, kd.y - kd.lotD * 0.42 - 0.6, h.doorX + 0.7, h.doorY - 0.3, 3, 0, 0);
+            var kd = kids[k], h = places.houseOf(kd), kr = kd.rot || 0, kc = Math.cos(kr), ks = Math.sin(kr);
+            // the yard, turned with the house (centred a little behind the house, away from the street)
+            var yx = kd.x - ks * kd.lotD * 0.08, yy = kd.y + kc * kd.lotD * 0.08, yw = kd.lotW / 2 - 1.2, yh = kd.lotD / 2 + 0.3;
+            pushRect(yx - yw, yy - yh, yx + yw, yy + yh, 2, kd.seed % 97, 0, kr);
+            // the garden path from the street to the front door
+            var p0 = -kd.lotD * 0.42 - 0.6, p1 = -h.d / 2 - 0.3, pc = housePt(h, h.doorX - h.x, (p0 + p1) / 2), ph = Math.max(0.2, (p1 - p0) / 2);
+            pushRect(pc.x - 0.7, pc.y - ph, pc.x + 0.7, pc.y + ph, 3, 0, 0, kr);
           }
-        } else pushRect(b.x0, b.y0, b.x1, b.y1, 1, seed, Math.min(1, b.count / 2000));
+        } else bentRect(b.x0, b.y0, b.x1, b.y1, 1, seed, Math.min(1, b.count / 2000));
       }
       L.ground.commit(nGround);
       L.stats = { blocks: blocks.length, lotMode: lotMode, ground: nGround, cap: A.aRect.length / 4, cuts: out.cuts.length, leafParents: out.leafParents.length };
@@ -661,7 +683,8 @@
       function lamp(x, y, size, bright) {
         if (nL >= lampCap) return;
         if (nL * 3 + 3 > LP.length) { L.lamps.ensure(nL * 2 + 64); LA = L.lamps.arrays(); LP = LA.position; LI = LA.aInfo; }
-        LP[nL * 3] = x; LP[nL * 3 + 1] = y; LP[nL * 3 + 2] = 5.5;
+        places.warp(city, x, y, B0);   // lamps are spaced along the straight layout street, then bent with it
+        LP[nL * 3] = B0.x; LP[nL * 3 + 1] = B0.y; LP[nL * 3 + 2] = 5.5;
         LI[nL * 2] = size; LI[nL * 2 + 1] = bright;
         nL++;
       }
@@ -766,11 +789,13 @@
         PA.aInfo[np * 2] = 1.1; PA.aInfo[np * 2 + 1] = 0.9; np++;
         if (trees && h.tree > 0.25) {
           var t4 = nt * 4, tr = geo.rng(kid.seed ^ 0x51ed);
-          TA.aT[t4] = kid.x + (tr() - 0.5) * kid.lotW * 0.7; TA.aT[t4 + 1] = h.y + h.d / 2 + 2.5 + tr() * 3.5;
+          var tp = housePt(h, (tr() - 0.5) * kid.lotW * 0.7, h.d / 2 + 2.5 + tr() * 3.5);
+          TA.aT[t4] = tp.x; TA.aT[t4 + 1] = tp.y;
           TA.aT[t4 + 2] = 6 + tr() * 5; TA.aT[t4 + 3] = tr(); nt++;
-          if (h.tree > 0.7) {
+          if (h.tree > 0.7 && !h.apartment) {
             t4 = nt * 4;
-            TA.aT[t4] = kid.x + (tr() > 0.5 ? 1 : -1) * (kid.lotW * 0.42); TA.aT[t4 + 1] = kid.y - kid.lotD * 0.3;
+            tp = housePt(h, (tr() > 0.5 ? 1 : -1) * (kid.lotW * 0.42), -kid.lotD * 0.3);
+            TA.aT[t4] = tp.x; TA.aT[t4 + 1] = tp.y;
             TA.aT[t4 + 2] = 3.5 + tr() * 2.5; TA.aT[t4 + 3] = tr(); nt++;
           }
         }
@@ -1073,7 +1098,7 @@
       box(w, d, H, x0, y0, 0, mWall);
       var over = 0.55;
       // windows: frames + glowing panes on the front and sides
-      var floors = H > 4.5 ? 2 : 1;
+      var floors = Math.max(1, Math.floor((H - 0.3) / 2.9));
       var nWin = Math.max(1, Math.floor((w - 0.8) / 2.7)), spacing = w / nWin;
       for (var f = 0; f < floors; f++) {
         for (var i = 0; i < nWin; i++) {
@@ -1118,9 +1143,9 @@
         sphere(0.055, bx, front - over * 0.9, H - 0.12 - 0.16 * sw, mBulbs[k % 3], 6);
       }
       // path, bushes, mailbox with the kid's name
-      box(1.3, Math.max(0.5, front - (kid.y - kid.lotD * 0.42) - pd), 0.04, dx, (front - pd + kid.y - kid.lotD * 0.42) / 2, 0, mStep);
+      box(1.3, Math.max(0.5, front - (y0 - kid.lotD * 0.42) - pd), 0.04, dx, (front - pd + y0 - kid.lotD * 0.42) / 2, 0, mStep);
       [-1, 1].forEach(function (s) { sphere(0.55, dx + s * 2.1, front - 0.7, 0.4, mLeaf, 10); });
-      var mx = dx + 2.4, my = kid.y - kid.lotD * 0.42 + 0.8;
+      var mx = dx + 2.4, my = y0 - kid.lotD * 0.42 + 0.8;
       cyl(0.05, 0.05, 1.05, mx, my, 0, mTrunk, 6);
       box(0.32, 0.48, 0.3, mx, my, 1.05, mat(C.door3));
       var label = nameTexture(kid.name);

@@ -123,7 +123,7 @@
     /* ------------------------------------------------------------ the cut */
 
     var want = [], budget = 0, VB = {};
-    /* vb: the visible ground box + camera position in this city's frame (places.viewInFrame) */
+    /* vb: the visible ground box + camera position in this city's layout metres (places.viewInLayout) */
     function visit(node, vb) {
       if (node.x1 < vb.x0 || node.x0 > vb.x1 || node.y1 < vb.y0 || node.y0 > vb.y1) return;
       var nx = vb.cx < node.x0 ? node.x0 : (vb.cx > node.x1 ? node.x1 : vb.cx);
@@ -214,7 +214,7 @@
           if (!facing(WP.x, WP.y, WP.z)) continue;
           if (distTo(WP.x, WP.y, WP.z) > view.dist * 4 + 60e3) continue;
           var root = places.rootOf(city);
-          visit(root, places.viewInFrame(city.frame, view, VB));
+          visit(root, places.viewInLayout(city, view, VB));
         }
         var rural = ruralInView(view);
         for (var k = 0; k < rural.length; k++) pushLeaf(rural[k]);

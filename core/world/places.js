@@ -50,7 +50,45 @@
     return geo.latLonOf(tmpW.x, tmpW.y, tmpW.z);
   }
 
+  /* ------------------------------------------------------------------ the bend
+   * A city is laid out as a straight treemap (layout metres), then bent into a rounder, lobed shape with gently
+   * curving streets before anything is drawn (display metres). The bend is smooth, so every street stays
+   * connected; the downtown keeps its grid and the outskirts curve the most. Land checks use the bent spot, so
+   * nobody lives in the sea. warpPt: layout -> display; unwarpPt: display -> layout. */
+  function makeWarp(c, cx, cy, half) {
+    var r = geo.rng(geo.hash('bend:' + c.id)), lam = geo.clamp(half * 0.55, 320, 1500);
+    return {
+      cx: cx, cy: cy, h: half,
+      a2: 0.09 + 0.05 * r(), p2: r() * 6.283, a3: 0.045 + 0.035 * r(), p3: r() * 6.283,
+      k: 6.2832 / lam, A: 0.13 * lam / 6.2832, q1: r() * 6.283, q2: r() * 6.283
+    };
+  }
+
+  function warpPt(W, x, y, out) {
+    var dx = x - W.cx, dy = y - W.cy, r = Math.sqrt(dx * dx + dy * dy), f = 1;
+    if (r > 1e-6) {
+      var ux = dx / r, uy = dy / r, th = Math.atan2(uy, ux);
+      var g = Math.pow(ux * ux * ux * ux + uy * uy * uy * uy, 0.25);         // square corners -> round
+      var bend = (1 + 0.9 * (g * 1.128 - 1)) * (1 + W.a2 * Math.sin(2 * th + W.p2) + W.a3 * Math.sin(3 * th + W.p3));
+      f = 1 + (bend - 1) * geo.smoothstep(W.h * 0.08, W.h * 0.5, r);                // the downtown stays a grid
+    }
+    var ox = W.A * Math.sin((x * 0.8 + y * 0.6) * W.k + W.q1);
+    var oy = W.A * Math.sin((y * 0.8 - x * 0.6) * W.k * 1.13 + W.q2);
+    out.x = W.cx + dx * f + ox; out.y = W.cy + dy * f + oy;
+    return out;
+  }
+
+  var UW = { x: 0, y: 0 };
+  function unwarpPt(W, x, y, out) {
+    var lx = x, ly = y;
+    for (var i = 0; i < 8; i++) { warpPt(W, lx, ly, UW); lx += x - UW.x; ly += y - UW.y; }
+    out.x = lx; out.y = ly;
+    return out;
+  }
+
+  var WT = { x: 0, y: 0 };
   function landAt(fr, x, y, margin) {
+    if (fr.wp) { warpPt(fr.wp, x, y, WT); x = WT.x; y = WT.y; }
     var ll = localToLatLon(fr, x, y);
     return geo.land.sdfKm(ll.lat, ll.lon) > (margin === undefined ? COAST_MARGIN_KM : margin);
   }
@@ -102,14 +140,16 @@
     }
     var half = side / 2;
     c.frame = fr;
+    c.wp = makeWarp(c, cx, cy, half);
+    c.lframe = Object.create(fr); c.lframe.wp = c.wp;   // the layout frame: land checks happen at the bent spot
     c.layoutLat = at.lat; c.layoutLon = at.lon;
     c.root = {
       id: c.id + '/', city: c, depth: 0, count: c.kids, leaf: false,
-      allLand: landFraction(fr, cx - half, cy - half, cx + half, cy + half, 16) === 1,
+      allLand: landFraction(c.lframe, cx - half, cy - half, cx + half, cy + half, 16) === 1,
       x0: cx - half, y0: cy - half, x1: cx + half, y1: cy + half,
       cx: cx, cy: cy, radius: half
     };
-    c.radius = half * Math.SQRT2;
+    c.radius = half * 1.3;
     c.snow = snowFor(c.lat, c.lon);
   }
 
@@ -208,7 +248,7 @@
   /* Split a rectangle into k children laid out in rows (so a bloom fans out in 2D), sized by land capacity.
    * Child 0 takes the most central slot. The gaps left between children are this node's streets (node.cuts). */
   function split(node) {
-    var c = node.city, fr = c.frame, rnd = geo.rng(geo.hash(node.id));
+    var c = node.city, fr = c.lframe, rnd = geo.rng(geo.hash(node.id));
     var k = splitPlan(node.count), weights = [], i, r, q;
     for (i = 0; i < k; i++) weights.push(0.78 + 0.44 * rnd());
     var counts = apportion(node.count, weights);
@@ -265,13 +305,14 @@
     }
     node.cuts = cuts;
     if (anyWet) landCentre(out);
+    for (i = 0; i < k; i++) { warpPt(c.wp, out[i].cx, out[i].cy, WT); out[i].cx = WT.x; out[i].cy = WT.y; } // orbs sit at the bent spot
     return out;
   }
 
   /* Orb positions sit on the land part of their rectangle (centroid of land samples). */
   function landCentre(list) {
     for (var i = 0; i < list.length; i++) {
-      var n = list[i], fr = n.city.frame, sx = 0, sy = 0, hits = 0;
+      var n = list[i], fr = n.city.lframe, sx = 0, sy = 0, hits = 0;
       if (n.allLand) continue;
       for (var a = 0; a < 6; a++) {
         for (var b = 0; b < 6; b++) {
@@ -286,7 +327,7 @@
   /* ------------------------------------------------------------------ houses */
 
   function houses(node) {
-    var c = node.city, fr = c.frame;
+    var c = node.city, fr = c.lframe;
     var w = node.x1 - node.x0, h = node.y1 - node.y0;
     var rows = Math.max(1, Math.round(h / ROW_D));
     var lots = null, cols = 0, maxCols = Math.max(1, Math.floor(w / 15));
@@ -298,7 +339,7 @@
       var r2 = Math.max(rows, Math.floor(h / 22)), c2 = Math.max(1, Math.floor(w / 13));
       lots = landLots(fr, node, r2, c2);
       rows = r2; cols = c2;
-      if (!lots.length) lots = [{ x: node.cx, y: node.cy, w: 14, d: 20 }];
+      if (!lots.length) lots = [{ x: (node.x0 + node.x1) / 2, y: (node.y0 + node.y1) / 2, w: 14, d: 20 }];
     }
     // spread the kids evenly over the available land lots (leaves some gardens empty)
     var out = [], n = node.count, L = lots.length;
@@ -336,8 +377,15 @@
   function makeKid(id, city, region, x, y, lotW, lotD, lat, lon) {
     var hit = kidCache.get(id);
     if (hit) return hit;
-    var seed = geo.hash(id), fr, ll;
-    if (city) { fr = city.frame; ll = localToLatLon(fr, x, y); }
+    var seed = geo.hash(id), fr, ll, rot = 0, core = 0;
+    if (city) {
+      var W = city.wp, bx, by;
+      core = geo.clamp(1 - Math.sqrt((x - W.cx) * (x - W.cx) + (y - W.cy) * (y - W.cy)) / W.h, 0, 1);
+      warpPt(W, x + 3, y, WT); bx = WT.x; by = WT.y;
+      warpPt(W, x - 3, y, WT); rot = Math.atan2(by - WT.y, bx - WT.x);   // the house faces its (bent) street
+      warpPt(W, x, y, WT); x = WT.x; y = WT.y;
+      fr = city.frame; ll = localToLatLon(fr, x, y);
+    }
     else { ll = { lat: lat, lon: lon }; fr = frameAt(lat, lon); x = 0; y = 0; }
     var src = city || region;
     var kid = {
@@ -347,7 +395,7 @@
       place: city ? city.name : region.name,
       country: src.country,
       lat: ll.lat, lon: ll.lon,
-      frame: fr, x: x, y: y, lotW: lotW, lotD: lotD,
+      frame: fr, x: x, y: y, lotW: lotW, lotD: lotD, rot: rot, core: core,
       seed: seed,
       snow: snowFor(ll.lat, ll.lon),
       rural: !city
@@ -544,19 +592,59 @@
     return out;
   }
 
-  /* The kid's house, in its frame's local metres (x east, y north). Shared by the town and the camera. */
+  /* viewInFrame for a city's layout (the straight treemap before the bend): the box is unbent and padded,
+   * cx/cy (the camera) are unbent too; tx/ty (the target) stay in display metres. */
+  var UV = { x: 0, y: 0 };
+  function viewInLayout(city, view, out) {
+    ensureCity(city);
+    out = viewInFrame(city.frame, view, out);
+    var W = city.wp, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    var X = [out.x0, (out.x0 + out.x1) / 2, out.x1], Y = [out.y0, (out.y0 + out.y1) / 2, out.y1];
+    for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) {
+      unwarpPt(W, X[a], Y[b], UV);
+      if (UV.x < x0) x0 = UV.x; if (UV.x > x1) x1 = UV.x;
+      if (UV.y < y0) y0 = UV.y; if (UV.y > y1) y1 = UV.y;
+    }
+    var m = (x1 - x0 + y1 - y0) * 0.04 + W.A * 2 + 20;
+    out.x0 = x0 - m; out.y0 = y0 - m; out.x1 = x1 + m; out.y1 = y1 + m;
+    unwarpPt(W, out.cx, out.cy, UV); out.cx = UV.x; out.cy = UV.y;
+    return out;
+  }
+
+  /* The kid's house, in its frame's local metres (x east, y north). Shared by the town and the camera.
+   * Downtown kids in bigger cities live in lit apartment blocks (tall, flat-roofed), the rest in cozy houses;
+   * rural kids get farmhouses (with a barn). x/y is the centre; doorX/doorY are given as if the house faced
+   * south and turn with it about the centre (rot, radians counter-clockwise). */
+  function apartmentLine(city) { return 0.8 - 0.32 * Math.min(1, Math.sqrt(city.kids / 250000)); }
+
   function houseOf(kid) {
     if (kid.house) return kid.house;
     var r = geo.rng(geo.mix(kid.seed, 4242));
-    var rural = kid.rural;
+    var rural = kid.rural, rot = kid.rot || 0, cr = Math.cos(rot), sr = Math.sin(rot);
+    var line = kid.city && kid.city.kids >= 25000 ? apartmentLine(kid.city) : 2;
+    if (!rural && kid.core > line) {
+      var up = (kid.core - line) / (1 - line), big = Math.min(1, Math.sqrt(kid.city.kids / 250000));
+      var floors = 3 + Math.round(up * (3 + 9 * big) + r() * 2);
+      var aw = geo.clamp(kid.lotW * 0.86, 11, 21), ad = geo.clamp(kid.lotD * 0.8, 10, 18);
+      var ah = floors * 2.9 + 0.5, adoor = (r() - 0.5) * aw * 0.3;
+      kid.house = {
+        x: kid.x, y: kid.y, w: aw, d: ad, rot: rot, apartment: true, floors: floors,
+        wallH: ah, roofH: 0.45,
+        body: [0, 3, 4, 5][Math.floor(r() * 4)], roof: Math.floor(r() * 4), door: Math.floor(r() * 4),
+        chimney: false, chimneyX: 0,
+        doorX: kid.x + adoor, doorY: kid.y - ad / 2,
+        porch: false, tree: r() * 0.4, barn: false
+      };
+      return kid.house;
+    }
     var w = rural ? 12.5 + 2 * r() : geo.clamp(kid.lotW * 0.5, 9, 12.5) - r() * 1.2;
     var d = rural ? 9.5 + r() : 8.2 + 2.2 * r();
-    var two = rural ? r() < 0.6 : r() < 0.33;
-    var x = kid.x + (rural ? 0 : (kid.lotW - w) * (r() - 0.5) * 0.35);
-    var y = kid.y;
+    var two = rural ? r() < 0.6 : r() < 0.33 + kid.core * 0.3;
+    var off = rural ? 0 : (kid.lotW - w) * (r() - 0.5) * 0.35;
+    var x = kid.x + cr * off, y = kid.y + sr * off;
     var doorOff = (r() - 0.5) * w * 0.38;
     kid.house = {
-      x: x, y: y, w: w, d: d,
+      x: x, y: y, w: w, d: d, rot: rot,
       wallH: two ? 5.9 : 3.1,
       roofH: 2.3 + r() * 1.1 + (two ? 0.3 : 0),
       body: Math.floor(r() * 6), roof: Math.floor(r() * 4), door: Math.floor(r() * 4),
@@ -789,6 +877,8 @@
     houseSpot: houseSpot,
     northPole: function () { init(); return northPole(); },
     viewInFrame: viewInFrame,
+    viewInLayout: viewInLayout,
+    warp: function (city, x, y, out) { return warpPt(ensureCity(city).wp, x, y, out || { x: 0, y: 0 }); },
     localToLatLon: localToLatLon,
     latLonOf: latLonOfItem,
     localToWorld: localToWorld,
