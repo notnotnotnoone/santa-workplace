@@ -259,7 +259,7 @@
 .app-sprint-telemetry .st-seg button {
   height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent;
   color: var(--st-ink-3); font-size: var(--st-t13); cursor: pointer; white-space: nowrap;
-  transition: color var(--dur) var(--st-ease), background var(--dur) var(--st-ease);
+  transition: color var(--dur) var(--st-ease), background var(--dur) var(--st-ease), transform var(--dur-fast) var(--st-ease);
 }
 .app-sprint-telemetry .st-seg button:hover { color: var(--st-ink); }
 .app-sprint-telemetry .st-seg button.is-on { background: var(--st-ink); color: var(--st-ink-dark); }
@@ -277,6 +277,17 @@
 .app-sprint-telemetry .st-btn svg { width: 14px; height: 14px; flex: none; }
 
 .app-sprint-telemetry .st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* Micro-interactions: every small control answers a press, and keyboard focus is always visible
+   (Presenter is driven from the keyboard, so the ring matters on a projector). */
+.app-sprint-telemetry .st-seg button:active,
+.app-sprint-telemetry .st-pill:active,
+.app-sprint-telemetry .st-leg:active,
+.app-sprint-telemetry .st-insp-link:active,
+.app-sprint-telemetry .st-insp-x:active { transform: scale(0.96); }
+.app-sprint-telemetry button:focus-visible,
+.app-sprint-telemetry input:focus-visible { outline: 2px solid var(--st-gold); outline-offset: 3px; }
+.app-sprint-telemetry .st-seg button:focus-visible { outline-offset: 1px; }
 
 /* ---------- Tooltip ---------- */
 .app-sprint-telemetry .st-tip {
@@ -510,6 +521,7 @@
 .app-sprint-telemetry .st-insp-x {
   position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; display: grid; place-items: center;
   border: 1px solid var(--st-line-2); border-radius: 50%; background: none; color: var(--st-ink-2); cursor: pointer;
+  transition: color var(--dur) var(--st-ease), border-color var(--dur) var(--st-ease), transform var(--dur-fast) var(--st-ease);
 }
 .app-sprint-telemetry .st-insp-x svg { width: 12px; height: 12px; }
 .app-sprint-telemetry .st-insp-x:hover { color: var(--st-ink); border-color: var(--st-line-3); }
@@ -527,6 +539,7 @@
   display: block; width: 100%; padding: 7px 10px; text-align: left; cursor: pointer;
   border: 1px solid var(--st-line); border-radius: 8px; background: none; color: var(--st-ink-2); font-size: var(--st-t13);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: color var(--dur) var(--st-ease), border-color var(--dur) var(--st-ease), transform var(--dur-fast) var(--st-ease);
 }
 .app-sprint-telemetry .st-insp-link:hover { border-color: var(--st-line-3); color: var(--st-ink); }
 .app-sprint-telemetry .st-insp .st-note { margin-top: 14px; }
@@ -535,7 +548,7 @@
 .app-sprint-telemetry .st-leg {
   display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; cursor: pointer;
   border: 1px solid var(--st-line); border-radius: 999px; background: none; color: var(--st-ink-2); font-size: var(--st-t13);
-  transition: opacity var(--dur) var(--st-ease), border-color var(--dur) var(--st-ease);
+  transition: opacity var(--dur) var(--st-ease), border-color var(--dur) var(--st-ease), transform var(--dur-fast) var(--st-ease);
 }
 .app-sprint-telemetry .st-leg:hover { border-color: var(--st-line-3); }
 .app-sprint-telemetry .st-leg.is-on { border-color: var(--st-ink-2); color: var(--st-ink); }
@@ -551,7 +564,7 @@
   display: inline-flex; align-items: baseline; gap: 8px; height: 40px; padding: 0 14px; cursor: pointer;
   border: 1px solid var(--st-line-2); border-radius: 999px; background: var(--st-glass);
   font-size: var(--st-t14); color: var(--st-ink-2);
-  transition: opacity var(--dur) var(--st-ease), border-color var(--dur) var(--st-ease), background var(--dur) var(--st-ease);
+  transition: opacity var(--dur) var(--st-ease), border-color var(--dur) var(--st-ease), background var(--dur) var(--st-ease), transform var(--dur-fast) var(--st-ease);
   align-items: center;
 }
 .app-sprint-telemetry .st-pill i { width: 9px; height: 9px; border-radius: 2px; background: var(--k); box-shadow: 0 0 10px var(--k); }
@@ -661,6 +674,15 @@
 .app-sprint-telemetry .st-ros-bar i { position: absolute; left: 0; top: 0; bottom: 0; min-width: 1px; border-radius: 3px; transform-origin: left; transform: scaleX(0); transition: transform 1.2s var(--st-ease); }
 .app-sprint-telemetry .is-in .st-ros-bar i { transform: none; }
 .app-sprint-telemetry .st-ros-num { text-align: right; font-family: var(--st-mono); font-size: 0.95em; color: var(--st-ink-2); white-space: nowrap; }
+/* Reading a row across a dense table: the row under the pointer lights faintly. */
+@media (hover: hover) and (pointer: fine) {
+  .app-sprint-telemetry .st-ros-row:not(.st-ros-head),
+  .app-sprint-telemetry .st-table tbody tr { transition: background var(--dur-fast) var(--st-ease); }
+  .app-sprint-telemetry .st-ros-row:not(.st-ros-head):hover {
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--st-aurora) 7%, transparent) 10%, color-mix(in oklab, var(--st-aurora) 7%, transparent) 90%, transparent);
+  }
+  .app-sprint-telemetry .st-table tbody tr:hover { background: color-mix(in oklab, var(--st-aurora) 6%, transparent); }
+}
 /* In a laptop-sized window the maker sits under the model name, so every name stays on one line. */
 @container (max-width: 1400px) {
   .app-sprint-telemetry .st-roster { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.7fr); }

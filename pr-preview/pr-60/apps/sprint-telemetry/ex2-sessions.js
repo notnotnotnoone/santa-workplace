@@ -218,7 +218,7 @@
       }
       /* day ticks */
       mg.fillStyle = col['st-ink-3'];
-      mg.font = L.px(11) + 'px ' + (ctx.token('--st-mono') || 'monospace');
+      mg.font = L.px(11) + 'px ' + L.font(ctx, '--st-mono', 'monospace');
       mg.textBaseline = 'top';
       var d = new Date(FULL.a); d.setHours(24, 0, 0, 0);
       for (var t = d.getTime(); t < FULL.b; t += 24 * HOUR) {
@@ -263,7 +263,7 @@
       var step = pickStep();
       var first = Math.ceil(view.a / step) * step;
       if (step >= HOUR) { var dd = new Date(view.a); dd.setMinutes(0, 0, 0); first = dd.getTime(); while (first < view.a || L.hourOfDay(first) % (step / HOUR) !== 0) first += HOUR; }
-      g.font = L.px(12) + 'px ' + (ctx.token('--st-mono') || 'monospace');
+      g.font = L.px(12) + 'px ' + L.font(ctx, '--st-mono', 'monospace');
       g.textBaseline = 'middle';
       g.textAlign = 'left';
       for (var t = first; t <= view.b; t += step) {
@@ -293,13 +293,13 @@
           g.fillRect(0, ly - 2, W, lh + 4);
           g.fillStyle = pColor[ln.id] || col['st-ink-2'];
           g.fillRect(0, ly - 2, 2, lh + 4);
-          g.font = '600 ' + L.px(14) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
+          g.font = '600 ' + L.px(14) + 'px ' + L.font(ctx, '--font-body', 'sans-serif');
           g.textAlign = 'left'; g.textBaseline = 'top';
           g.fillStyle = col['st-ink'];
           g.fillText(ln.label, 14, ly + 2);
           if (lh >= 36) {
             var n = M.sessions.filter(function (s) { return s.who === ln.id; }).length;
-            g.font = L.px(12) + 'px ' + (ctx.token('--st-mono') || 'monospace');
+            g.font = L.px(12) + 'px ' + L.font(ctx, '--st-mono', 'monospace');
             g.fillStyle = col['st-ink-3'];
             g.fillText(n + ' chats', 14, ly + 20);
           }
@@ -460,7 +460,7 @@
         if (showLabels && !dim) {
           var room = Math.min(W - 8, x1) - Math.max(gutter + 4, x0);
           if (room > 90 && rh >= 20) {
-            g.font = (s.isSub ? '' : '500 ') + Math.min(L.px(13), Math.round(rh * 0.62)) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
+            g.font = (s.isSub ? '' : '500 ') + Math.min(L.px(13), Math.round(rh * 0.62)) + 'px ' + L.font(ctx, '--font-body', 'sans-serif');
             g.textBaseline = 'bottom'; g.textAlign = 'left';
             var label = s.label;
             var maxW = room - 8;
@@ -509,7 +509,7 @@
         if (peak && spot.line === peak.at && swarmDots.length) {
           var tag = L.int(peak.agents) + ' agents · ' + L.timeLabel(peak.at);
           var tfs = L.px(12);
-          g.font = '600 ' + tfs + 'px ' + (ctx.token('--st-mono') || 'monospace');
+          g.font = '600 ' + tfs + 'px ' + L.font(ctx, '--st-mono', 'monospace');
           var tw3 = g.measureText(tag).width + 16, th3 = tfs + 12;
           var tx3 = lx + 10 + tw3 > W - 4 ? lx - 10 - tw3 : lx + 10, ty3 = axisH + 6;
           g.fillStyle = L.rgba(col['st-night'], 0.9);
