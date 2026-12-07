@@ -13,8 +13,8 @@
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
  * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
  * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
- * (core/aurora.js, a canvas further back) shows there instead, fitted the same way. While the window is off screen (always,
- * in a phone's map view) the Outside isn't drawn, nor built.
+ * (core/aurora.js, a canvas further back) shows there instead, fitted the same way. While the window is off screen the
+ * Outside isn't drawn, nor built.
  * Phones (phone.js, phase 6): the scene takes the map view, the labels stay inked, and the desk element carries
  * .desk--phone. Held upright, the turn-sideways card covers everything; the desk pauses behind it (unless an App already
  * has the screen) and the opening holds, so the lamp clicks on once the phone is sideways.

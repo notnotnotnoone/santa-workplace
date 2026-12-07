@@ -8,7 +8,7 @@
  * After an App is put down the head holds the centre until the pointer has moved SEAT.holdPx from where it was
  * (holdUntilMoved), so putting down with the top-left arrow doesn't swing the view toward that corner (checkpoint d).
  * Phones (phase 6, phone.js) get the map view instead: the camera looks down at SEAT.map.pitch degrees, set back just
- * far enough that the whole desk top fits the screen whatever its shape (mapView), with a slow idle sway (sway) and no
+ * far enough that the whole desk top and the window's lower part fit the screen whatever its shape (mapView), with a slow idle sway (sway) and no
  * head-follow (a finger never turns the head). Off under reduced motion, the sway holds still. The view is chosen on
  * every resize, so turning the phone or a change in phone.is() re-frames it.
  */
@@ -31,15 +31,17 @@
                     // screen edges barely move while you aim at them (checkpoint c)
     ease: 6,        // head-follow easing rate: 1 - exp(-ease * dt)
     holdPx: 40,     // after Put down, the pointer moves this far before head-follow resumes (checkpoint d)
-    // Phones: the map view. It fits these points (the desk top, with room for tall things at the back and the front)
-    // inside the screen less `margin` (a share of the half-screen), centred top to bottom; the windowsill is left out
-    // (nothing on it is used), which makes everything on the desk about a third bigger.
+    // Phones: the map view. It fits these points inside the screen less `margin` (a share of the half-screen), centred
+    // top to bottom: the desk top (with room for tall things at the back and the front) and the window's lower part, so
+    // the snow outside shows across the top of the screen (Jeremy, 2026-12-06; the design's 75 degrees hid the window).
+    // The window's top is left to run off the screen, which keeps the desk big (about 205 px a metre on a phone).
     map: {
-      pitch: 75,     // degrees below the horizon
-      fov: 45,       // vertical, degrees: puts the camera about 2.5 m up, under the 3 m walls
+      pitch: 55,     // degrees below the horizon
+      fov: 55,       // vertical, degrees: puts the camera about 2.35 m up (under the 3 m walls), over the desk's front
       margin: 0.05,
       fit: [[-1.2, 0.75, -0.6], [1.2, 0.75, -0.6], [-1.2, 0.75, 0.6], [1.2, 0.75, 0.6],
-        [-1.2, 1.15, -0.6], [1.2, 1.15, -0.6], [-1.2, 0.95, 0.6], [1.2, 0.95, 0.6]],
+        [-1.2, 1.15, -0.6], [1.2, 1.15, -0.6], [-1.2, 0.95, 0.6], [1.2, 0.95, 0.6],
+        [-1.3, 0.84, -1.1], [1.3, 0.84, -1.1], [-1.3, 1.25, -1.1], [1.3, 1.25, -1.1]],
       sway: { yaw: 0.5, pitch: 0.3, period: [13, 17] } // degrees, and seconds per sway
     }
   };
@@ -97,16 +99,21 @@
       }
       return b;
     }
-    var edge = 1 - M.margin, d = 0;
-    for (var pass = 0; pass < 8; pass++) {
+    var edge = 1 - M.margin;
+    function nearest() { // the nearest distance at which every fit point is inside the margin
       var lo = 0.3, hi = 20;
       for (var i = 0; i < 60; i++) {
         var mid = (lo + hi) / 2, b = extents(mid);
         if (b[0] >= -edge && b[1] <= edge && b[2] >= -edge && b[3] <= edge) hi = mid; else lo = mid;
       }
-      d = hi;
-      var e = extents(d);
-      t.centre.z -= (e[2] + e[3]) / 2 * 0.25; // off-centre upward: look further back
+      return hi;
+    }
+    var d = nearest();
+    for (var pass = 0; pass < 24; pass++) {
+      var e = extents(d), off = (e[2] + e[3]) / 2;
+      if (Math.abs(off) < 0.002) break;
+      t.centre.z -= off * 0.4; // off-centre upward: look further back
+      d = nearest();
     }
     extents(d);
     out.position.copy(cam.position);
