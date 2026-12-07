@@ -1,0 +1,79 @@
+/*
+ * apps/sprint-telemetry/app.css
+ * Workshop Telemetry: the stage shell. A warm cream stage, obsidian ink, graphite ASCII; gold, emerald and
+ * coral-red are kept for the dramatic beats only. No dark mode: the stage is always paper.
+ *
+ * The palette is defined once, here, on .app-sprint-telemetry. Every other rule (here and in the act / receipts /
+ * phone stylesheets) uses these variables, and canvas code reads them with ctx.token('--stx-...').
+ */
+.app-sprint-telemetry {
+  /* Paper and ink */
+  --stx-cream: #F7F5F0;
+  --stx-cream-deep: #EFEBE2;
+  --stx-ink: #16151A;
+  --stx-ink-soft: #3A3833;
+  --stx-graphite: #8C877C;
+  --stx-graphite-faint: #CFC9BC;
+  --stx-rule: rgba(22, 21, 26, 0.12);
+  --stx-shadow: rgba(22, 21, 26, 0.16);
+
+  /* Accents: dramatic beats only */
+  --stx-gold: #C8961E;
+  --stx-emerald: #12855A;
+  --stx-coral: #D9463B;
+
+  /* Soft tints of the accents (washes, glows, stamp fills) */
+  --stx-gold-soft: rgba(200, 150, 30, 0.16);
+  --stx-emerald-soft: rgba(18, 133, 90, 0.14);
+  --stx-coral-soft: rgba(217, 70, 59, 0.14);
+
+  /* Type: offline system stacks only */
+  --stx-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --stx-sans: ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --stx-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Motion: eased and weighty, never bouncy */
+  --stx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--stx-cream);
+  color: var(--stx-ink);
+  font-family: var(--stx-serif);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The canvas: ASCII backdrop and act visuals, full bleed under everything. */
+.app-sprint-telemetry .stx-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The DOM layer: every word and number on stage. Clicks pass through to the canvas except on real controls. */
+.app-sprint-telemetry .stx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* One act at a time, filling the layer. */
+.app-sprint-telemetry .stx-act {
+  position: absolute;
+  inset: 0;
+}
+
+.app-sprint-telemetry .stx-layer button,
+.app-sprint-telemetry .stx-layer a,
+.app-sprint-telemetry .stx-layer iframe {
+  pointer-events: auto;
+}
