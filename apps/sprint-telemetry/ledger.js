@@ -2,8 +2,8 @@
  * apps/sprint-telemetry/ledger.js
  * The forensic build ledger: un-squashed git + GitHub audit figures that the telemetry tracker does not
  * export (pushed commits, surviving lines on main, stage-live and open-PR lines, direction words).
- * Source: Daniel's audit in issue #55, with lines recounted on main 87db25d, stage-live c72d9ba and open PRs #44,
- * #52, #54, #71, #74, #75, #78 (Dec 7) by one rule: code files only, un-squashed; docs, JSON, vendor files, generated
+ * Source: Daniel's audit in issue #55, with lines recounted on main b57024d, stage-live c72d9ba and open PRs #44,
+ * #52, #54 (Dec 7) by one rule: code files only, un-squashed; docs, JSON, vendor files, generated
  * data and models, Natural Earth map data and the bundled skill pack in .claude/ are left out. Commits, PRs merged,
  * prompt words and GitHub words read live from the tracker. features (issue #77) lists who outlined and who
  * executed each app, core system, upgrade and polish pass, from the issues, specs, handoffs and PRs.
@@ -14,22 +14,22 @@
  * (code on main + stage-live + open PRs).
  */
 window.__ST_LEDGER = {
-  asOf: 'Issue #55 audit, lines recounted on main 87db25d and open PRs on Dec 7',
+  asOf: 'Issue #55 audit, lines recounted on main b57024d and open PRs on Dec 7',
   repo: {
     uniqueCommits: 300,
     squashDuplicatesDropped: 21,
     prs: 49, mergedMain: 41, mergedStage: 2, open: 5, closed: 2,
     localUnpushed: 0, localBranch: '',
-    coreShareMain: 98.2, coreShareStage: '99.7%'
+    coreShareMain: 98.5, coreShareStage: '99.5%'
   },
   builders: [
     {
       id: 'daniel', handle: 'notnotnotnoone', tier: 1,
       commits: 160, commitsNote: '',
-      prsMerged: 23, prsSplit: '22 main + 1 stage-live', prsOpen: 1,
+      prsMerged: 23, prsSplit: '22 main + 1 stage-live', prsOpen: 0,
       grossAdd: 50145, grossDel: 7537, grossNote: '+6,646 / -3,898 local',
-      surviving: 22053, survivingPct: 55.0,
-      offMain: '+18,848 on stage-live', offMainNote: '+13,723 in open PRs #71, #74, #75, #78',
+      surviving: 29645, survivingPct: 62.1,
+      offMain: '+18,848 on stage-live', offMainNote: '',
       snapshotNote: 'Local re-run: 557.9M tokens · $197.86 · 22.19h agent · 30.63h human',
       ownership: [
         'Core OS (noel.js, contract.js, ctx.audio, check.mjs)',
@@ -39,8 +39,8 @@ window.__ST_LEDGER = {
         'Claus Storefront and Elfdeed (PR #46, #49)',
         'Polar Observatory final pass (PR #27)',
         'Shared world: Wishlist Globe redesign and Santa Tracker rebuild on one Earth (PR #59)',
-        'Claus Street (PR #64), Sleddit (PR #71, open)',
-        'Elfipedia (PR #74, open), ClausBook (PR #78, open)'
+        'Claus Street (PR #64), Santa Tracker and Wishlist Globe polish (PR #75)',
+        'ClausBook, with Elfdeed, the Storefront, Sleddit and Elfipedia as its sites (PR #78)'
       ]
     },
     {
@@ -48,12 +48,12 @@ window.__ST_LEDGER = {
       commits: 109, commitsNote: '',
       prsMerged: 13, prsSplit: '12 main + 1 stage-live', prsOpen: 4,
       grossAdd: 40085, grossDel: 9775, grossNote: '+27,741 / -5,522 without PR #50',
-      surviving: 17350, survivingPct: 43.2,
+      surviving: 17349, survivingPct: 36.4,
       offMain: '+1,621 on stage-live', offMainNote: '+11,550 in open PRs #44, #52, #54 (+15 Blender models)',
       snapshotNote: '',
       ownership: [
         'Polar Observatory (PR #6, #10)',
-        'Wishlist Globe rebuild (PR #26): 5,235 lines still on main, 3,439 of them now the shared world engine',
+        'Wishlist Globe rebuild (PR #26): 5,234 lines still on main, 3,438 of them now the shared world engine',
         'Workshop Telemetry aurora redesign (PR #60, #66, #70)',
         'Telemetry un-squashed overhaul (PR #41) and live crowd (PR #38)',
         'Desk phase 1.5 ladder and sky (PR #28)',
@@ -77,7 +77,7 @@ window.__ST_LEDGER = {
       commits: 15, commitsNote: '',
       prsMerged: 4, prsSplit: '4 main (1 closed: #45)', prsOpen: 0,
       grossAdd: 5469, grossDel: 775, grossNote: '',
-      surviving: 497, survivingPct: 1.2,
+      surviving: 488, survivingPct: 1.0,
       offMain: '+148 in PR #52', offMainNote: '',
       snapshotNote: '',
       ownership: [
@@ -89,42 +89,43 @@ window.__ST_LEDGER = {
     }
   ],
   corrections: [
-    'Un-squashing PR #26 credits 5,235 lines still on main to Jeremy and 177 to Gretsky, from the PR\'s original head (d98dbf8). 3,439 of Jeremy\'s now live in core/world, where PR #59 moved the globe\'s engine.',
-    'Off main: 20,469 code lines live on stage-live, and 25,421 code lines plus 15 Blender models sit in open PRs #44, #52, #54, #71, #74, #75 and #78.',
+    'Un-squashing PR #26 credits 5,234 lines still on main to Jeremy and 177 to Gretsky, from the PR\'s original head (d98dbf8). 3,438 of Jeremy\'s now live in core/world, where PR #59 moved the globe\'s engine.',
+    'PR #78 moved Elfdeed and the Storefront into ClausBook and rewrote their stylesheets; lines it carried over are traced back to whoever first wrote them (git blame -C on those two folders only).',
+    'Off main: 20,469 code lines live on stage-live, and 11,698 code lines plus 15 Blender models sit in open PRs #44, #52 and #54.',
     'Daniel\'s 23 local commits on app/wishlist-globe-redesign were pushed and merged as PR #59.',
     'Lines are code files only. Docs, JSON, vendor files, generated data and models, Natural Earth map data and the bundled skill pack in .claude/ are left out.'
   ],
   /* Whose code is in each project: every code line traced to its author with git blame -w. A project is its own
      folder plus its own tests, tracker and build scripts (apps/<id>/, core/desk3d/ + tools/models/, stage-server/ +
-     core/stage*). Merged work is read on main 87db25d and stage-live c72d9ba; open PRs #44 (e453512), #52 (557ba4f),
-     #54 (b65b70a), #71, #74, #75 and #78 are test-merged onto their target branch as they stand. PR #26 was the only
+     core/stage*). Merged work is read on main b57024d and stage-live c72d9ba; open PRs #44 (e453512), #52 (557ba4f)
+     and #54 (b65b70a) are test-merged onto their target branch as they stand. ClausBook's four sites each keep a row. PR #26 was the only
      squash merge holding two people's commits; its lines are credited from the PR's original head (d98dbf8).
      where: 'main' or 'stage' = merged; 'open' = an open pull request. openPr marks a merged project that an open
      PR adds to; mergedLines is then its split counting merged work only. */
   apps: {
-    asOf: 'main 87db25d, stage-live c72d9ba and open PRs #44, #52, #54, #71, #74, #75, #78 on Dec 7',
+    asOf: 'main b57024d, stage-live c72d9ba and open PRs #44, #52, #54 on Dec 7',
     list: [
       { id: 'stage-live', name: 'Stage Live', where: 'stage', lines: { daniel: 18794 }, note: 'The phone link for the gym show: relay server, moderation and QR join, merged to the stage-live branch (PR #47).' },
       { id: 'sprint-telemetry', name: 'Workshop Telemetry', where: 'main', lines: { jeremy: 7585, daniel: 2491, gretsky: 11 }, note: 'Includes the stats tracker and the live-crowd screens merged to stage-live (PR #38).' },
-      { id: 'clausbook', name: 'ClausBook', where: 'open', pr: 78, lines: { daniel: 9450 }, note: 'New lines only. PR #78 also moves Elfdeed and Storefront into ClausBook; their lines stay under their own names.' },
+      { id: 'clausbook', name: 'ClausBook', where: 'main', lines: { daniel: 3124 }, note: 'The Claus OS X laptop that hosts the parody sites (PR #78). Its four sites, Storefront, Elfdeed, Sleddit and Elfipedia, each keep their own row.' },
       { id: 'desk-3d', name: '3D Desk', where: 'main', openPr: 54, lines: { jeremy: 4293, daniel: 2419 }, mergedLines: { daniel: 2484, jeremy: 116 }, note: 'Counts open PR #54: 15 Blender decorations and the 2,097 lines of Blender scripts that build them.' },
       { id: 'polar-observatory', name: 'Polar Observatory', where: 'main', lines: { jeremy: 5842, daniel: 494 } },
       { id: 'sled-grand-prix', name: 'Grade Sled Grand Prix', where: 'open', pr: 52, lines: { jeremy: 4390, gretsky: 147 }, note: 'Includes its tests. Gretsky\'s v0.1 start (PR #45) is still in it.' },
-      { id: 'wishlist-globe', name: 'Wishlist Globe', where: 'main', openPr: 75, lines: { jeremy: 1796, daniel: 891, gretsky: 416 }, mergedLines: { jeremy: 1796, daniel: 867, gretsky: 416 }, note: 'PR #26 was squash-merged under Gretsky\'s name; its lines are credited from the PR\'s original commits.' },
+      { id: 'wishlist-globe', name: 'Wishlist Globe', where: 'main', lines: { jeremy: 1796, daniel: 891, gretsky: 416 }, note: 'PR #26 was squash-merged under Gretsky\'s name; its lines are credited from the PR\'s original commits.' },
       { id: 'claus-street', name: 'Claus Street', where: 'main', lines: { daniel: 3027 } },
-      { id: 'santa-tracker', name: 'Santa Tracker', where: 'main', openPr: 75, lines: { daniel: 2619, kherion: 217 }, mergedLines: { daniel: 2544, kherion: 217 } },
+      { id: 'santa-tracker', name: 'Santa Tracker', where: 'main', lines: { daniel: 2619, kherion: 217 } },
       { id: 'candy-grams', name: 'Candy Grams', where: 'open', pr: 44, lines: { jeremy: 2561 } },
-      { id: 'sleddit', name: 'Sleddit', where: 'open', pr: 71, lines: { daniel: 2253 } },
-      { id: 'job-board', name: 'Elfdeed', where: 'main', lines: { daniel: 2413 }, note: 'Open PR #78 moves it into ClausBook.' },
-      { id: 'storefront', name: 'Storefront', where: 'main', lines: { daniel: 1940, gretsky: 70, jeremy: 19 }, note: 'Photos are not lines: Jeremy made 5 product photos and 4 Claus TV+ stills, Daniel 4 studio photos.' },
-      { id: 'elfipedia', name: 'Elfipedia', where: 'open', pr: 74, lines: { daniel: 1879 } }
+      { id: 'sleddit', name: 'Sleddit', where: 'main', lines: { daniel: 2462 }, note: 'A site inside ClausBook (PR #78); its own PR #71 was folded into it.' },
+      { id: 'job-board', name: 'Elfdeed', where: 'main', lines: { daniel: 2418 }, note: 'Now a site inside ClausBook (PR #78).' },
+      { id: 'storefront', name: 'Storefront', where: 'main', lines: { daniel: 1952, gretsky: 61, jeremy: 19 }, note: 'Now the Claus site inside ClausBook (PR #78). Photos are not lines: Jeremy made 5 product photos and 4 Claus TV+ stills, Daniel 4 studio photos.' },
+      { id: 'elfipedia', name: 'Elfipedia', where: 'main', lines: { daniel: 1882 }, note: 'A site inside ClausBook (PR #78); its own PR #74 was folded into it.' }
     ],
     notYet: 'Not counted: open PR #50 (the telemetry stage show), which clashes with the redesign now on main.'
   },
   direction: [
-    { id: 'daniel', issues: 12, handoffs: 16, handoffNote: '#30, #37, #39, #40, #55, #56, #63, #67, #68, #69, #77, #49, stage-live plan, PR #45, PR #25, BRIEF-NEON', docs: '43 files · 69,005 words', docsWords: 69005, reviews: '9 PRs · 12 rounds', lineBase: 54624, tokPerLineNote: '10,215 on the local re-run' },
-    { id: 'jeremy', issues: 6, handoffs: 0, handoffNote: 'executed 11 handoffs and relays', docs: '7 files · 11,362 words', docsWords: 11362, reviews: '3 PRs · 3 rounds', lineBase: 30521, tokPerLineNote: '' },
-    { id: 'gretsky', issues: 2, handoffs: 2, handoffNote: 'WIP handoffs: #26 co-taste, #45 stub', docs: '1 file · 2 words', docsWords: 2, reviews: '0 PRs', lineBase: 645, tokPerLineNote: '' },
+    { id: 'daniel', issues: 12, handoffs: 16, handoffNote: '#30, #37, #39, #40, #55, #56, #63, #67, #68, #69, #77, #49, stage-live plan, PR #45, PR #25, BRIEF-NEON', docs: '43 files · 69,005 words', docsWords: 69005, reviews: '9 PRs · 12 rounds', lineBase: 48493, tokPerLineNote: 'about 11,505 on the local re-run' },
+    { id: 'jeremy', issues: 6, handoffs: 0, handoffNote: 'executed 11 handoffs and relays', docs: '7 files · 11,362 words', docsWords: 11362, reviews: '3 PRs · 3 rounds', lineBase: 30520, tokPerLineNote: '' },
+    { id: 'gretsky', issues: 2, handoffs: 2, handoffNote: 'WIP handoffs: #26 co-taste, #45 stub', docs: '1 file · 2 words', docsWords: 2, reviews: '0 PRs', lineBase: 636, tokPerLineNote: '' },
     { id: 'kherion', issues: 1, handoffs: 0, handoffNote: '', docs: '0', docsWords: 0, reviews: '0 PRs', lineBase: 218, tokPerLineNote: '' }
   ],
   /* The steering map's one caveat, shown under it. */
@@ -153,7 +154,7 @@ window.__ST_LEDGER = {
     { id: 'globe-rebuild', name: 'Wishlist Globe rebuild', kind: 'upgrade', outlined: ['gretsky', 'daniel'], executed: ['jeremy'], handoff: true, refs: '#26', note: 'Gretsky and Daniel\'s taste direction → 116-minute rebuild' },
     { id: 'globe-fix', name: 'Wishlist Globe speed fix and paper airplane', kind: 'polish', outlined: ['daniel'], executed: ['daniel'], refs: '#62' },
     { id: 'santa-tracker', name: 'Santa Tracker flight atlas', kind: 'app', outlined: ['kherion', 'daniel'], executed: ['kherion'], refs: '#15 → #16, #22', note: 'Kherion\'s idea and spec, Daniel\'s brief' },
-    { id: 'tracker-polish', name: 'Santa Tracker and Wishlist Globe polish', kind: 'polish', outlined: ['daniel'], executed: ['daniel'], open: true, refs: '#75' },
+    { id: 'tracker-polish', name: 'Santa Tracker and Wishlist Globe polish', kind: 'polish', outlined: ['daniel'], executed: ['daniel'], refs: '#75' },
     { id: 'storefront', name: 'Claus Storefront', kind: 'app', outlined: ['daniel'], executed: ['daniel'], refs: '#49' },
     { id: 'storefront-photos', name: 'Storefront studio photos and TV+ stills', kind: 'upgrade', outlined: ['daniel'], executed: ['jeremy'], handoff: true, refs: '#49, #56 → #51, #57' },
     { id: 'storefront-fallback', name: 'Storefront fallback images and TV+ scrim', kind: 'polish', outlined: ['daniel'], executed: ['gretsky'], handoff: true, refs: '#56 → #61' },
@@ -162,8 +163,8 @@ window.__ST_LEDGER = {
     { id: 'claus-street', name: 'Claus Street', kind: 'app', outlined: ['daniel'], executed: ['daniel'], refs: '#64' },
     { id: 'candy-grams', name: 'Candy Grams', kind: 'app', outlined: ['daniel'], executed: ['jeremy'], handoff: true, open: true, refs: 'stage-live plan, #36 → #44' },
     { id: 'sled', name: 'Grade Sled Grand Prix', kind: 'app', outlined: ['gretsky', 'daniel', 'jeremy'], executed: ['jeremy', 'gretsky'], handoff: true, open: true, refs: '#45 → #52', note: 'Gretsky\'s WIP handoff, Daniel\'s 870 words of game ideas, Jeremy\'s spec and build' },
-    { id: 'sleddit', name: 'Sleddit', kind: 'app', outlined: ['daniel'], executed: ['daniel'], open: true, refs: '#67 → #71' },
-    { id: 'elfipedia', name: 'Elfipedia', kind: 'app', outlined: ['daniel'], executed: ['daniel'], open: true, refs: '#69 → #74' },
-    { id: 'clausbook', name: 'ClausBook', kind: 'app', outlined: ['daniel'], executed: ['daniel'], open: true, refs: '#63 → #78' }
+    { id: 'sleddit', name: 'Sleddit', kind: 'app', outlined: ['daniel'], executed: ['daniel'], refs: '#67 → #71, #78', note: 'Shipped as a site inside ClausBook' },
+    { id: 'elfipedia', name: 'Elfipedia', kind: 'app', outlined: ['daniel'], executed: ['daniel'], refs: '#69 → #74, #78', note: 'Shipped as a site inside ClausBook' },
+    { id: 'clausbook', name: 'ClausBook', kind: 'app', outlined: ['daniel'], executed: ['daniel'], refs: '#63 → #78' }
   ]
 };
