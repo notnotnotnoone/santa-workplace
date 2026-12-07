@@ -308,7 +308,10 @@
     });
 
     cues.onChange(play);
+    // Where the show is, as a plain attribute (read by tests/smoke.mjs and handy for stage-live): "act1:2".
+    cues.onChange(function (s) { if (s) root.setAttribute('data-stx-cue', s.id + ':' + s.cue); });
     var first = cues.state();
+    if (first) root.setAttribute('data-stx-cue', first.id + ':' + first.cue);
     if (first) play(first, 1);
   }
 
