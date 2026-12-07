@@ -661,6 +661,13 @@
 .app-sprint-telemetry .st-ros-bar i { position: absolute; left: 0; top: 0; bottom: 0; min-width: 1px; border-radius: 3px; transform-origin: left; transform: scaleX(0); transition: transform 1.2s var(--st-ease); }
 .app-sprint-telemetry .is-in .st-ros-bar i { transform: none; }
 .app-sprint-telemetry .st-ros-num { text-align: right; font-family: var(--st-mono); font-size: 0.95em; color: var(--st-ink-2); white-space: nowrap; }
+/* In a laptop-sized window the maker sits under the model name, so every name stays on one line. */
+@container (max-width: 1400px) {
+  .app-sprint-telemetry .st-roster { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.7fr); }
+  .app-sprint-telemetry .st-ros-row { grid-template-columns: 28px minmax(0, 2.2fr) minmax(40px, 1fr) 50px 56px 44px 42px; gap: 10px; }
+  .app-sprint-telemetry .st-ros-name { flex-wrap: wrap; column-gap: 9px; row-gap: 1px; }
+  .app-sprint-telemetry .st-ros-name em { flex-basis: 100%; padding-left: 17px; }
+}
 
 /* the humans */
 .app-sprint-telemetry .st-share { position: relative; display: flex; height: 54px; margin-bottom: 64px; border-radius: 10px; overflow: visible; }
