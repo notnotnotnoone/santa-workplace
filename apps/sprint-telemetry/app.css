@@ -793,6 +793,45 @@
   .app-sprint-telemetry .st-tile > :not(.st-tile-band) { padding: 0 10px; }
 }
 
+/* Steering vs Compute: words per 1M tokens, both axes linear */
+.app-sprint-telemetry .st-steer-plot { width: 100%; min-height: 300px; }
+.app-sprint-telemetry .st-steer-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.app-sprint-telemetry .st-steer-svg text { font-family: var(--st-sans); }
+.app-sprint-telemetry .st-steer-zone { fill: color-mix(in oklab, var(--st-aurora) 8%, transparent); }
+.app-sprint-telemetry .st-steer-grid { stroke: var(--st-line); stroke-width: 1; }
+.app-sprint-telemetry .st-steer-axis { fill: none; stroke: var(--st-line-3); stroke-width: 1; }
+.app-sprint-telemetry .st-steer-tick { font-size: 12px; fill: var(--st-ink-3); }
+.app-sprint-telemetry .st-steer-svg .st-steer-tick { font-family: var(--st-mono); }
+.app-sprint-telemetry .st-steer-title { font-size: 12.5px; fill: var(--st-ink-2); }
+.app-sprint-telemetry .st-steer-avg { stroke: var(--st-aurora); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: 0.75; }
+.app-sprint-telemetry .st-steer-avglabel { font-size: 12px; fill: var(--st-aurora); }
+.app-sprint-telemetry .st-steer-zlabel { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; fill: var(--st-aurora); }
+.app-sprint-telemetry .st-steer-svg .st-steer-zlabel { font-family: var(--st-mono); }
+.app-sprint-telemetry .st-steer-zlabel--low { fill: var(--st-ink-3); }
+.app-sprint-telemetry .st-steer-lead { stroke: var(--c); stroke-width: 1; opacity: 0.55; }
+.app-sprint-telemetry .st-steer-halo { fill: color-mix(in oklab, var(--c) 18%, transparent); }
+.app-sprint-telemetry .st-steer-dot { fill: var(--c); stroke: var(--st-night); stroke-width: 2; }
+.app-sprint-telemetry .st-steer-name { font-size: 15px; font-weight: 600; fill: var(--st-ink); }
+.app-sprint-telemetry .st-steer-sub { font-size: 12.5px; fill: var(--c); }
+.app-sprint-telemetry .st-steer-pt { opacity: 0; transition: opacity 700ms var(--st-ease) calc(var(--k, 0) * 160ms); }
+.app-sprint-telemetry .st-steer-pt circle { transform-box: fill-box; transform-origin: center; transform: scale(0.2); transition: transform 700ms var(--st-ease) calc(var(--k, 0) * 160ms); }
+.app-sprint-telemetry .is-in .st-steer-pt { opacity: 1; }
+.app-sprint-telemetry .is-in .st-steer-pt circle { transform: none; }
+.app-sprint-telemetry .st-steer-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.app-sprint-telemetry .st-steer-list li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0 0; border-top: 2px solid var(--c); }
+.app-sprint-telemetry .st-steer-who { display: inline-flex; align-items: center; gap: 8px; font-size: var(--st-t14); font-weight: 600; color: var(--st-ink); }
+.app-sprint-telemetry .st-steer-who .st-dot { background: var(--c); }
+.app-sprint-telemetry .st-steer-big { font-family: var(--st-serif); font-size: clamp(30px, 2.6cqw, 46px); line-height: 1.05; color: var(--c); }
+.app-sprint-telemetry .st-steer-unit { font-size: var(--st-t13); color: var(--st-ink-2); }
+.app-sprint-telemetry .st-steer-list small { font-family: var(--st-mono); font-size: var(--st-t11); color: var(--st-ink-3); }
+.app-sprint-telemetry .st-steer-note { margin-top: 16px; max-width: 86ch; }
+@media (prefers-reduced-motion: reduce) {
+  .app-sprint-telemetry .st-steer-pt, .app-sprint-telemetry .st-steer-pt circle { opacity: 1; transform: none; transition: none; }
+}
+@container (max-width: 760px) {
+  .app-sprint-telemetry .st-steer-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* who led each app: one row per app, its code split by author, revealed row by row */
 .app-sprint-telemetry .st-led-row { display: flex; align-items: flex-end; gap: clamp(24px, 3cqw, 56px); flex-wrap: wrap; margin: 4px 0 26px; }
 .app-sprint-telemetry .st-led { display: flex; flex-direction: column; gap: 8px; }
