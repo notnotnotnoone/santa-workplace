@@ -167,6 +167,7 @@
         box.className = 'st-preview';
         box.innerHTML =
           '<div class="st-preview-note" role="note"><span><strong>Unfinished.</strong> This stage show is a work in progress. Some details are rough or out of date.</span>' +
+          (ctx.env.phone ? '' : '<span>Press <strong>Right arrow</strong> to go forward, <strong>Left arrow</strong> to go back.</span>') +
           '<button type="button" class="st-preview-back">Back to telemetry</button></div>' +
           '<div class="stx-root"></div>';
         root.appendChild(box);
