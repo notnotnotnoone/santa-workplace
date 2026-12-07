@@ -15,6 +15,8 @@
  *   Pick up: an App's Object floats up toward the lamp as the desk dips to black, then the App opens; put down, the
  *   Object lands back on its Spot. Later pick-ups are quick, a double click opens one App, Escape or Back mid-float
  *   cancels cleanly, Enter floats it too, and under reduced motion the App just opens.
+ *   Inspect feel: a Toy lifted by hover is Inspected from, and put back at, its rest height; the blur behind it grows
+ *   with the lift, from nothing to 7px.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -491,6 +493,70 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
         if (!(await until(page, () => NOEL.isRunning('test-app')))) fail(where, 'clicking the test App under reduced motion did not open it');
         const phases = await page.evaluate(() => window.__pickPhases);
         if (phases.some((ph) => ph !== 'idle')) fail(where, `under reduced motion the pick-up went ${phases.join(' > ')}; it should open the App straight away`);
+      } catch (err) {
+        fail(where, `${String(err && err.message).split('\n')[0]}`);
+      }
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+
+  /*
+   * Inspect polish (step 4.5): a Toy lifted by hover goes into Inspect from its rest height and comes back at rest
+   * (not lifted forever), and the blur behind it grows with the lift, from nothing to its full 7px.
+   */
+  if (want('Inspect feel')) {
+    const where = 'Inspect feel';
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    await page.goto(INDEX_URL + '?desk=3d&test=1');
+    if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+    else {
+      try {
+        await ready(page);
+        const restY = await page.evaluate(() => NOEL.desk3d._debug.group('test-toy').getWorldPosition(new THREE.Vector3()).y);
+
+        // Inspect after hover: hovered (lifted), clicked, put down: it stands at rest the moment it is back.
+        await aim(page, () => NOEL.desk3d._debug.screenPoint('test-toy'));
+        if (!(await until(page, () => NOEL.desk3d._debug.feel('test-toy').lift > 0.9))) fail(where, 'hovering the test Toy did not lift it');
+        const p = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
+        await page.mouse.click(p.x, p.y);
+        if (!(await until(page, () => NOEL.desk3d._debug.inspect().settled))) fail(where, 'clicking the hovered test Toy did not Inspect it');
+        else {
+          // Watched every frame from the Escape on: the first frame the Object is back on the desk.
+          await page.evaluate(() => {
+            window.__back = null;
+            const tick = () => {
+              if (NOEL.desk3d._debug.inspect().deskShown) {
+                window.__back = {
+                  y: NOEL.desk3d._debug.group('test-toy').getWorldPosition(new THREE.Vector3()).y,
+                  lift: NOEL.desk3d._debug.feel('test-toy').lift
+                };
+              } else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          });
+          await page.keyboard.press('Escape');
+          if (!(await until(page, () => window.__back !== null))) fail(where, 'Escape did not put the test Toy back on the desk');
+          else {
+            const back = await page.evaluate(() => window.__back);
+            if (Math.abs(back.y - restY) > 0.0005) fail(where, `the test Toy came back from Inspect ${((back.y - restY) * 1000).toFixed(2)} mm off its rest height`);
+            if (!(back.lift < 0.05)) fail(where, `the test Toy came back from Inspect still lifted (lift ${back.lift.toFixed(3)})`);
+          }
+        }
+
+        // Inspect blur grows: next to nothing as the lift starts, the full 7px once it has arrived.
+        await aim(page, () => NOEL.desk3d._debug.screenOf(-0.2, 0.75, 0.12));
+        const first = await page.evaluate(() => {
+          NOEL.desk3d.inspect.open('test-toy');
+          return parseFloat(getComputedStyle(document.querySelector('.inspect')).getPropertyValue('--inspect-blur'));
+        });
+        await until(page, () => NOEL.desk3d._debug.inspect().settled);
+        const last = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.inspect')).getPropertyValue('--inspect-blur')));
+        if (!(first < 3)) fail(where, `as the lift starts the blur is ${first}px; expected under 3px`);
+        if (last !== 7) fail(where, `once the test Toy has arrived the blur is ${last}px; expected 7px`);
+        await page.keyboard.press('Escape');
       } catch (err) {
         fail(where, `${String(err && err.message).split('\n')[0]}`);
       }

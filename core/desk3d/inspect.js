@@ -5,7 +5,10 @@
  * Drag the body to turn it over, any way: it stays exactly where you leave it, and a flick keeps it coasting for a
  * moment before friction stops it. Press and drag a playable part to work it (objectapi.js). Put down is core's
  * usual control: the arrow, Escape, or Back (Inspect takes one history entry, which Put down gives back).
- * Reduced motion: no lift and no coasting, just the dim and a plain fade.
+ * The lift arrives with a spring (a slight overshoot); the blur behind grows with it, from none to INSPECT.blur, and
+ * shrinks again as it is lowered. Opening takes the Object from rest (feel.rest), so one lifted by hover is Inspected
+ * from, and put back at, its rest height.
+ * Reduced motion: no lift and no coasting, just the dim (its blur full at once) and a plain fade.
  * The Object itself is lifted off its Spot (not a copy) and set back on it when put down, so whatever you did to it
  * (a needle moved, a knob turned) is still there.
  * enableInspect(sceneApi, objectsApi) wires it up once the Objects exist (desk3d.js); picking.js calls inspect.open.
@@ -20,6 +23,9 @@
     best: [0.5, -0.4, 0],  // its best angle (radians about x, y, z): the top tipped toward the Seat, turned a little
     lift: 0.5,             // seconds, desk to hand
     lower: 0.38,           // seconds, hand to desk
+    liftEase: 'back.out(1.25)', // the lift lands with a slight spring
+    lowerEase: 'power2.inOut',
+    blur: 7,               // px: the backdrop blur behind the held Object once it has arrived (grows with the lift)
     friction: 3,           // 1/s: how quickly a flick coasts to a stop (higher stops sooner)
     turnRate: 0.011,       // radians turned per pixel dragged
     maxSpin: 12            // rad/s: the fastest a flick can leave it spinning
@@ -110,17 +116,26 @@
     a.from.pos.copy(a.pivot.position);
     a.from.quat.copy(a.pivot.quaternion);
     a.from.scale = a.pivot.scale.x;
+    a.blurFrom = a.blur;
     a.p.t = 0;
     a.arrived = false;
     if (reduceMotion.matches || seconds === 0) {
       a.p.t = 1;
+      setBlur(a, mode === 'held' ? 1 : 0); // no growing: the full blur at once
       if (done) done();
       return;
     }
     a.tween = gsap.to(a.p, {
-      t: 1, duration: seconds, ease: mode === 'held' ? 'power3.out' : 'power2.inOut',
+      t: 1, duration: seconds, ease: mode === 'held' ? INSPECT.liftEase : INSPECT.lowerEase,
       onComplete: function () { if (done) done(); }
     });
+  }
+
+  /* The backdrop blur, as a share (0..1) of INSPECT.blur; written only when it changes. */
+  function setBlur(a, share) {
+    if (share === a.blur) return;
+    a.blur = share;
+    overlay.el.style.setProperty('--inspect-blur', (share * INSPECT.blur).toFixed(2) + 'px');
   }
 
   /* Turn the Object by `yaw` about the Seat's up and `pitch` about its right, whatever way it is facing now. */
@@ -159,6 +174,7 @@
       a.pivot.quaternion.slerpQuaternions(a.from.quat, target.quat, t);
       a.pivot.scale.setScalar(a.from.scale + (target.scale - a.from.scale) * t);
     }
+    setBlur(a, a.blurFrom + ((a.mode === 'held' ? 1 : 0) - a.blurFrom) * Math.max(0, Math.min(1, t)));
     if (a.inst.def.frame && !a.closing) a.inst.def.frame(dt, a.time += dt, a.inst);
     overlay.renderer.render(overlay.scene, overlay.camera);
   }
@@ -242,6 +258,7 @@
     if (!mesh || !slot || !ensureOverlay()) return false;
     var inst = mesh.userData.inst; // the Object itself, not a copy: whatever you change stays changed when it goes back
     if (!inst) return false;
+    NOEL.desk3d.feel.rest(id); // from its rest height, not a hover's lift: it comes back to rest too
     var group = inst.group;
 
     // Remember where it stands on the desk, then measure it with no turn so its size and centre are its own.
@@ -267,8 +284,10 @@
       heldScale: INSPECT.size / Math.max(size.x, size.y, size.z),
       best: bestAngle(inst.def), orient: bestAngle(inst.def), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
       from: pose(), p: { t: 0 }, mode: 'held', tween: null, arrived: false, closing: false,
-      drag: null, dragPart: null, time: 0, putdown: null
+      drag: null, dragPart: null, time: 0, putdown: null,
+      blur: -1, blurFrom: 0 // the backdrop blur's share now (-1: not yet written) and where the current move began
     };
+    setBlur(a, 0); // the blur starts at nothing and grows with the lift (frame)
     var start = pose();
     deskPose(a, start);
     pivot.position.copy(start.pos);

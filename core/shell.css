@@ -604,8 +604,8 @@ kbd {
   position: absolute;
   inset: 0;
   background: color-mix(in oklab, var(--desk) 45%, transparent);
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(var(--inspect-blur, 7px)); /* grows with the lift: inspect.js sets it on .inspect */
+  -webkit-backdrop-filter: blur(var(--inspect-blur, 7px));
   opacity: 0;
   transition: opacity 320ms var(--ease-out); /* opacity only: kept under reduced motion */
 }
