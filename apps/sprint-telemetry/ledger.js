@@ -66,13 +66,18 @@ window.__ST_LEDGER = {
     },
     {
       id: 'gretsky', handle: 'Zefa77', tier: 2,
-      commits: 5, commitsNote: '',
-      prsMerged: 3, prsSplit: '3 main (1 closed: #45)', prsOpen: 0,
-      grossAdd: 5449, grossDel: 769, grossNote: '',
+      commits: 11, commitsNote: '',
+      prsMerged: 3, prsSplit: '3 main (1 closed: #45)', prsOpen: 1,
+      grossAdd: 5469, grossDel: 775, grossNote: '',
       surviving: 394, survivingPct: 1.1,
-      offMain: '+150 in PR #52', offMainNote: '',
+      offMain: '+150 in PR #52', offMainNote: '+20 in PR #61',
       snapshotNote: '',
-      ownership: ['Wishlist Globe v0.1 Alpha (PR #21, #26; 393 surviving lines)', 'Grade Sled Grand Prix v0.1 handoff (PR #45, #52; 150 surviving lines)', 'Telemetry export (PR #35)']
+      ownership: [
+        'Wishlist Globe v0.1 Alpha (PR #21, #26; 393 surviving lines)',
+        'Grade Sled Grand Prix v0.1 handoff (PR #45, #52; 150 surviving lines)',
+        'Telemetry export (PR #35)',
+        'Storefront fallback images and Claus TV+ scrim (PR #61, open)'
+      ]
     }
   ],
   corrections: [
