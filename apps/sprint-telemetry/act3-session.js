@@ -1,6 +1,6 @@
 /*
  * apps/sprint-telemetry/act3-session.js
- * Act III's event script: Jeramy's real Claude Code session that rebuilt the Wishlist Globe on 2026-12-06,
+ * Act III's event script: Jeremy's real Claude Code session that rebuilt the Wishlist Globe on 2026-12-06,
  * extracted once by hand from his local session log (the log itself is not shipped) and checked by
  * STX.validateAct3 (act3-check.js). Times are UTC, copied from the log. Paths are repo-relative.
  *

@@ -1,6 +1,6 @@
 # Workshop Telemetry: the 5-Act Stage (design)
 
-Issue #40 (Daniel's handoff). Builder: Jeramy + Claude. Date: 2026-12-06.
+Issue #40 (Daniel's handoff). Builder: Jeremy + Claude. Date: 2026-12-06.
 Branch: `app/telemetry-stage` off `main` at `80716d9` (after #41 merged the new telemetry data).
 
 ## Intent
@@ -14,7 +14,7 @@ in a quiet "Receipts" drawer for judges.
 
 ## Goals
 
-- **A presenter talks over the show and clicks through it (Jeramy's call).** The screen stays
+- **A presenter talks over the show and clicks through it (Jeremy's call).** The screen stays
   sparse: big numbers and very few words per beat, no explanatory captions. Auto-playing parts
   (the speedrun, Act III) pause on a click.
 
@@ -67,7 +67,7 @@ in a quiet "Receipts" drawer for judges.
 - **C. Plain DOM + CSS animation only.** Simplest, but cannot move hundreds of books or
   hundreds of thousands of squares smoothly. Rejected.
 
-Jeramy picked A.
+Jeremy picked A.
 
 ## Look
 
@@ -115,7 +115,7 @@ run time, never typed in, so they update when teammates re-run `telemetry/run`.
    Box sets are drawn as simple generic spines (no copyrighted cover art or logos).
 3. **Reality trio** beside the monument:
    - **Nonstop reading:** `highlights.readingYears` (today **5.3 years**, 24/7, no sleep).
-   - **Words the AI wrote, printed (changed from the issue, Jeramy's call):** the issue's printed
+   - **Words the AI wrote, printed (changed from the issue, Jeremy's call):** the issue's printed
      *code* stack is only ~760 pages (~4 cm), which reads tiny next to a person. Instead print the
      words the AI actually wrote: `output tokens × 0.75 words/token` (today ~**3.0 million words**),
      at 250 words per printed page and 0.1 mm per sheet, giving roughly a **1.2 m** stack, shown
@@ -138,15 +138,15 @@ run time, never typed in, so they update when teammates re-run `telemetry/run`.
      with each real merged PR (`swarm.milestones` of type `pr_merged`).
 3. **Playable 30-second speedrun** (Play/Pause + draggable scrubber) of the real sprint
    (`meta.sprintStart` → `sprintEnd`, ~47 hours, compressed to 30 s), across 4 human stations
-   (Daniel, Jeramy, Gretsky, Kherion). Agent sessions (`swarm.sessions`) light up at their real
+   (Daniel, Jeremy, Gretsky, Kherion). Agent sessions (`swarm.sessions`) light up at their real
    times at their person's station; helper agents fork off their parent; real commits/merges
    (`swarm.milestones`) pulse. Callouts for app milestones (Polar Observatory, Wishlist Globe,
    Santa Tracker, 3D Desk, The Outside) come from a hand-checked table in `names.js` (PR number →
    app name), filled from the real PR titles on GitHub (`gh pr list`), because the data only labels
    merges "PR #N". (Builder's call.)
-4. **Bullet-time freeze (Jeramy's call):** freeze at the moment the most *named* agent sessions
+4. **Bullet-time freeze (Jeremy's call):** freeze at the moment the most *named* agent sessions
    were open at once (computed from `swarm.sessions` start/end; today 2026-12-05 ~19:48 UTC: 8
-   sessions, including 2 helper agents, across 3 people: Jeramy, Daniel, Gretsky). Time slows and
+   sessions, including 2 helper agents, across 3 people: Jeremy, Daniel, Gretsky). Time slows and
    stops, ASCII frosts, every one of those sessions fans out with its real title. Headline:
    `N AI SESSIONS · 1 SECOND · H HUMANS`, both numbers counted from the data at run time. The
    tracker's `peakSimultaneousSwarm` (11 overlapping work steps) is not used on stage, because only
@@ -155,7 +155,7 @@ run time, never typed in, so they update when teammates re-run `telemetry/run`.
 
 ### Act III: "Through The Agent's Eyes"
 
-**The chosen session (Jeramy's call):** the Wishlist Globe rebuild, 2026-12-06, Jeramy's Claude
+**The chosen session (Jeremy's call):** the Wishlist Globe rebuild, 2026-12-06, Jeremy's Claude
 Code session. It is also the team's longest hands-off run (`highlights.longestAutonomousRun`:
 116 active minutes, 391 tool calls, 11 files edited). Its local log has a real version of every
 beat:
@@ -175,7 +175,7 @@ and a reviewer helper agent at the end.
 - The stopwatch, steps and minutes in the final receipt come from the extracted session
   (`act3-session.js`), starting after the human's answer, so they will be slightly smaller than the
   `longestAutonomousRun` highlight. Receipts shows both and says why they differ. (Builder's call.)
-- The raw log is on Jeramy's computer (`~/.claude/projects/…wishlist-globe/7a23a963….jsonl`,
+- The raw log is on Jeremy's computer (`~/.claude/projects/…wishlist-globe/7a23a963….jsonl`,
   confirmed present).
 - The event script is extracted once from the local log into `apps/sprint-telemetry/act3-session.js`
   (a small hand-checked list: each beat cites its real timestamp, action and short label; no
@@ -272,5 +272,5 @@ across helper agents.
 
 ## Handpicked elements (soft rule)
 
-`AGENTS.md` asks for ~10% handpicked library details chosen by the human. Jeramy has not picked
+`AGENTS.md` asks for ~10% handpicked library details chosen by the human. Jeremy has not picked
 any yet; this is a near-pure canvas/stage piece, so this may be a fair exception. Ask once.

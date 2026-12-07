@@ -110,7 +110,7 @@ test('people: fixed order, Kherion shows only git numbers', () => {
   assert.equal(k.commits, 15);
   assert.equal(k.signatureApp, 'Santa Tracker');
   const j = show.people.find((p) => p.id === 'jeramy');
-  assert.equal(j.name, 'Jeramy');
+  assert.equal(j.name, 'Jeremy');
   assert.equal(j.hasStats, true);
   assert.equal(j.tokens, 676131228);
   assert.equal(j.wordsTyped, 3608);
@@ -231,7 +231,7 @@ test('receipts: constants, token breakdown, roster, people, rerun reasons, histo
     assert.ok(row, 'roster row ' + name);
     assert.ok(/OVR/.test(row.value) && /unverified/.test(row.value), 'OVR unverified on ' + name);
   }
-  for (const p of ['Daniel', 'Jeramy', 'Gretsky', 'Kherion']) {
+  for (const p of ['Daniel', 'Jeremy', 'Gretsky', 'Kherion']) {
     assert.ok(show.receipts.some((r) => r.group === 'People' && r.label.includes(p)), 'people row ' + p);
   }
   for (const p of T.meta.people) for (const reason of p.rerunReasons) {

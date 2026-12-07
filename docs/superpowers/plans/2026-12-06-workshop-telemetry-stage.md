@@ -289,7 +289,7 @@ Per-act decisions, beyond the spec:
 - **Task 8 (Act II), 5 cues: chaos gag → three buildings → speedrun (play/pause + scrubber) → bullet-time freeze → hold.**
   - The 30 s speedrun maps `sprint.start..end` linearly onto 30 s.
   - Scrubber dragging goes through `ctx.on`.
-  - Station order: Daniel, Jeramy, Gretsky, Kherion.
+  - Station order: Daniel, Jeremy, Gretsky, Kherion.
   - The freeze uses `show.freeze`. Headline: `${n} AI SESSIONS · 1 SECOND · ${h} HUMANS`. If `show.freeze` is `null`, skip the freeze cue's headline.
 - **Task 9 (Act III), 2 cues: auto-play POV sequence (~18 s) → final receipt.**
   - `Space` during the sequence pauses or resumes it, and `→` steps to the next beat.
@@ -328,4 +328,4 @@ Acts 6–10 touch disjoint files, so they can be built in parallel once Tasks 1�
   - It also says that `stage.js` on `stage-live` must be re-wired to the new app.
   - It says the Act IV OVR table is waiting on Daniel.
   - It says this PR rewrites Daniel's app, by his handoff.
-  - Push and PR only with Jeramy's OK.
+  - Push and PR only with Jeremy's OK.

@@ -31,7 +31,7 @@ window.SANTA_TELEMETRY = {
       },
       {
         "id": "jeramy",
-        "name": "Jeramy",
+        "name": "Jeremy",
         "hasStats": true,
         "statsFile": "apps/sprint-telemetry/data/jeramy/stats.json",
         "exportedAt": "2026-12-06T19:12:18.997Z",
@@ -13024,7 +13024,7 @@ window.SANTA_TELEMETRY = {
     "contributors": [
       {
         "id": "jeramy",
-        "name": "Jeramy",
+        "name": "Jeremy",
         "commits": 25,
         "prsMerged": 3,
         "linesAdded": 9121,

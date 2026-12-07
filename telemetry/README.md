@@ -29,7 +29,7 @@ Then commit the two files it names at the end. `--yes` skips the questions, `--n
 | Folder | Person | GitHub |
 | --- | --- | --- |
 | `data/daniel/` | Daniel | `notnotnotnoone` |
-| `data/jeramy/` | Jeramy | `EvoCat123` |
+| `data/jeramy/` | Jeremy | `EvoCat123` |
 | `data/gretsky/` | Gretsky | `Zefa77` |
 | `data/kherion/` | Kherion | `heybroski12` |
 
