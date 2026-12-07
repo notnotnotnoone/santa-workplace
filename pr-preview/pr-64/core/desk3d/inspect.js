@@ -1,0 +1,369 @@
+/*
+ * core/desk3d/inspect.js: Inspect, for Toys and Gadgets. Daniel-owned.
+ * Clicking a Toy or Gadget lifts it from its Spot to a point in front of the Seat. The desk behind keeps drawing,
+ * dimmed and blurred (a CSS backdrop blur under a second transparent canvas that holds only the lifted Object).
+ * Drag the body to turn it over, any way: it stays exactly where you leave it, and a flick keeps it coasting for a
+ * moment before friction stops it. Press and drag a playable part to work it (objectapi.js). Put down is core's
+ * usual control: the arrow, Escape, or Back (Inspect takes one history entry, which Put down gives back).
+ * Reduced motion: no lift and no coasting, just the dim and a plain fade.
+ * The Object itself is lifted off its Spot (not a copy) and set back on it when put down, so whatever you did to it
+ * (a needle moved, a knob turned) is still there.
+ * enableInspect(sceneApi, objectsApi) wires it up once the Objects exist (desk3d.js); picking.js calls inspect.open.
+ */
+(function () {
+  'use strict';
+
+  var INSPECT = {
+    distance: 0.5,         // metres in front of the Seat
+    drop: 0.02,            // held a little below the middle of the view
+    size: 0.3,             // the Object's widest side when held, metres
+    best: [0.5, -0.4, 0],  // its best angle (radians about x, y, z): the top tipped toward the Seat, turned a little
+    lift: 0.5,             // seconds, desk to hand
+    lower: 0.38,           // seconds, hand to desk
+    friction: 3,           // 1/s: how quickly a flick coasts to a stop (higher stops sooner)
+    turnRate: 0.011,       // radians turned per pixel dragged
+    maxSpin: 12            // rad/s: the fastest a flick can leave it spinning
+  };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  var sceneApi = null;
+  var objectsApi = null;
+  var overlay = null;  // { el, canvas, renderer, scene, camera } once the first Inspect has opened
+  var active = null;   // the Object being held
+  var backPending = false; // a history.back() of ours hasn't landed yet
+
+  /* Reused every frame so the loop allocates nothing. */
+  var tmp = { m: new THREE.Matrix4(), v: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ') };
+  function bestAngle(def) {
+    var b = def.best || INSPECT.best; // an Object may set its own best angle (a dial faces the Seat more squarely)
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(b[0], b[1], b[2]));
+  }
+  var heldPos = new THREE.Vector3(0, -INSPECT.drop, -INSPECT.distance);
+
+  function pose() { return { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 }; }
+
+  function ensureOverlay() {
+    if (overlay) return true;
+    var el = document.createElement('div');
+    el.className = 'inspect';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.tabIndex = -1;
+    el.innerHTML = '<div class="inspect__dim"></div><canvas class="inspect__canvas"></canvas>';
+    var canvas = el.querySelector('canvas');
+    var renderer;
+    try {
+      var gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
+      if (!gl) throw new Error('WebGL 2 is unavailable');
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, context: gl, antialias: true, alpha: true });
+    } catch (e) {
+      console.warn('[NOEL] Inspect unavailable', e && e.message);
+      return false;
+    }
+    renderer.setClearAlpha(0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+
+    var scene = new THREE.Scene();
+    var P = NOEL.desk3d.PLACEHOLDER;
+    scene.add(new THREE.HemisphereLight(P.skyLight, P.groundLight, 1.4));
+    var key = new THREE.DirectionalLight(P.lamp, 2.2);
+    key.position.set(-0.6, 1, 0.8);
+    scene.add(key);
+    var camera = new THREE.PerspectiveCamera(sceneApi.camera.fov, innerWidth / innerHeight, 0.02, 5);
+
+    sceneApi.renderer.domElement.parentNode.appendChild(el);
+    overlay = { el: el, canvas: canvas, renderer: renderer, scene: scene, camera: camera };
+    window.addEventListener('resize', resize);
+    bindPointer(canvas);
+    return true;
+  }
+
+  function resize() {
+    if (!overlay || !active) return;
+    overlay.renderer.setSize(innerWidth, innerHeight, false);
+    overlay.camera.aspect = innerWidth / innerHeight;
+    overlay.camera.fov = sceneApi.camera.fov; // the same view as the desk, so the lift starts exactly at the Spot
+    overlay.camera.updateProjectionMatrix();
+  }
+
+  /* The Object's frame (its desk position and turn) as seen from the Seat, in the overlay camera's space. */
+  function deskPose(a, out) {
+    sceneApi.camera.updateMatrixWorld();
+    tmp.m.copy(sceneApi.camera.matrixWorldInverse).multiply(a.deskMatrix);
+    tmp.m.decompose(out.pos, out.quat, tmp.s);
+    out.scale = tmp.s.x;
+    out.pos.add(tmp.v.copy(a.centre).applyQuaternion(out.quat)); // the pivot sits at the Object's centre
+  }
+
+  function heldPose(a, out) {
+    out.pos.copy(heldPos);
+    out.quat.copy(a.orient);
+    out.scale = a.heldScale;
+  }
+
+  /* Eased 0..1 from where the Object is now to its target pose (held, or back on the desk). */
+  function moveTo(a, mode, seconds, done) {
+    if (a.tween) a.tween.kill();
+    a.mode = mode;
+    a.from.pos.copy(a.pivot.position);
+    a.from.quat.copy(a.pivot.quaternion);
+    a.from.scale = a.pivot.scale.x;
+    a.p.t = 0;
+    a.arrived = false;
+    if (reduceMotion.matches || seconds === 0) {
+      a.p.t = 1;
+      if (done) done();
+      return;
+    }
+    a.tween = gsap.to(a.p, {
+      t: 1, duration: seconds, ease: mode === 'held' ? 'power3.out' : 'power2.inOut',
+      onComplete: function () { if (done) done(); }
+    });
+  }
+
+  /* Turn the Object by `yaw` about the Seat's up and `pitch` about its right, whatever way it is facing now. */
+  function turnBy(a, yaw, pitch) {
+    tmp.e.set(pitch, yaw, 0, 'YXZ');
+    a.orient.premultiply(tmp.q.setFromEuler(tmp.e)).normalize();
+  }
+
+  /* After a flick it keeps turning for a moment, then friction stops it where it is. It never returns anywhere. */
+  function stepCoast(a, dt) {
+    if (a.drag === 'turn') return;
+    if (reduceMotion.matches) { a.spin.x = a.spin.y = 0; return; }
+    if (a.spin.x === 0 && a.spin.y === 0) return;
+    dt = Math.min(dt, 0.1);
+    turnBy(a, a.spin.x * dt, a.spin.y * dt);
+    var keep = Math.exp(-INSPECT.friction * dt);
+    a.spin.x *= keep;
+    a.spin.y *= keep;
+    if (Math.abs(a.spin.x) + Math.abs(a.spin.y) < 0.02) a.spin.x = a.spin.y = 0;
+  }
+
+  var target = pose();
+  function frame(dt) {
+    var a = active;
+    if (!a) return;
+    stepCoast(a, dt);
+    if (a.mode === 'held') heldPose(a, target); else deskPose(a, target);
+    var t = a.p.t;
+    if (t >= 1) {
+      a.pivot.position.copy(target.pos);
+      a.pivot.quaternion.copy(target.quat);
+      a.pivot.scale.setScalar(target.scale);
+      a.arrived = true;
+    } else {
+      a.pivot.position.lerpVectors(a.from.pos, target.pos, t);
+      a.pivot.quaternion.slerpQuaternions(a.from.quat, target.quat, t);
+      a.pivot.scale.setScalar(a.from.scale + (target.scale - a.from.scale) * t);
+    }
+    if (a.inst.def.frame && !a.closing) a.inst.def.frame(dt, a.time += dt, a.inst);
+    overlay.renderer.render(overlay.scene, overlay.camera);
+  }
+
+  /* ------------------------------------------------------------------ pointer */
+
+  var raycaster = new THREE.Raycaster();
+  var ndc = new THREE.Vector2();
+  var hits = [];
+
+  function bindPointer(canvas) {
+    var last = { x: 0, y: 0, t: 0 };
+    var speed = { x: 0, y: 0 }; // px/s, smoothed, so a flick leaves it spinning
+
+    canvas.addEventListener('pointerdown', function (e) {
+      var a = active;
+      if (!a || a.closing || a.drag) return;
+      canvas.setPointerCapture(e.pointerId);
+      ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+      overlay.camera.updateMatrixWorld();
+      raycaster.setFromCamera(ndc, overlay.camera);
+      hits.length = 0;
+      raycaster.intersectObject(a.pivot, true, hits);
+      var name = hits.length ? hits[0].object.userData.part : null;
+      var part = name && a.inst.def.parts[name];
+      a.drag = part && part.playable ? 'part' : 'turn';
+      a.dragPart = a.drag === 'part' ? { name: name, mesh: hits[0].object, spec: part, local: hits[0].object.worldToLocal(hits[0].point.clone()) } : null;
+      last.x = e.clientX; last.y = e.clientY; last.t = e.timeStamp;
+      speed.x = speed.y = 0;
+      a.spin.x = a.spin.y = 0; // grabbing it stops it
+      canvas.style.cursor = 'grabbing';
+      if (a.dragPart && a.dragPart.spec.onPress) a.dragPart.spec.onPress(partEvent(a, 0, 0));
+    });
+
+    canvas.addEventListener('pointermove', function (e) {
+      var a = active;
+      if (!a || !a.drag) return;
+      var dx = e.clientX - last.x;
+      var dy = e.clientY - last.y;
+      var dt = Math.max((e.timeStamp - last.t) / 1000, 0.004);
+      last.x = e.clientX; last.y = e.clientY; last.t = e.timeStamp;
+      if (a.drag === 'part') {
+        if (a.dragPart.spec.onDrag) a.dragPart.spec.onDrag(partEvent(a, dx, dy));
+        return;
+      }
+      turnBy(a, dx * INSPECT.turnRate, dy * INSPECT.turnRate);
+      speed.x += (dx / dt - speed.x) * 0.4;
+      speed.y += (dy / dt - speed.y) * 0.4;
+    });
+
+    function release(e) {
+      var a = active;
+      if (!a || !a.drag) return;
+      var was = a.drag;
+      a.drag = null;
+      canvas.style.cursor = '';
+      if (was === 'part') {
+        if (a.dragPart.spec.onRelease) a.dragPart.spec.onRelease(partEvent(a, 0, 0));
+        a.dragPart = null;
+        return;
+      }
+      var cap = INSPECT.maxSpin;
+      var stale = e && e.timeStamp - last.t > 80; // held still before letting go: no flick
+      a.spin.x = stale ? 0 : Math.max(-cap, Math.min(cap, speed.x * INSPECT.turnRate));
+      a.spin.y = stale ? 0 : Math.max(-cap, Math.min(cap, speed.y * INSPECT.turnRate));
+    }
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+  }
+
+  function partEvent(a, dx, dy) {
+    return { part: a.dragPart.mesh, name: a.dragPart.name, group: a.inst.group, dx: dx, dy: dy, local: a.dragPart.local };
+  }
+
+  /* ------------------------------------------------------------------ open / close */
+
+  function open(id) {
+    if (active || !sceneApi) return false;
+    var mesh = objectsApi.byId(id);
+    var slot = NOEL.slots().filter(function (s) { return s.id === id; })[0];
+    if (!mesh || !slot || !ensureOverlay()) return false;
+    var inst = mesh.userData.inst; // the Object itself, not a copy: whatever you change stays changed when it goes back
+    if (!inst) return false;
+    var group = inst.group;
+
+    // Remember where it stands on the desk, then measure it with no turn so its size and centre are its own.
+    mesh.updateMatrixWorld(true);
+    var deskMatrix = mesh.matrixWorld.clone();
+    var home = { parent: group.parent, position: group.position.clone(), quaternion: group.quaternion.clone(), scale: group.scale.clone() };
+    group.position.set(0, 0, 0);
+    group.quaternion.identity();
+    group.scale.set(1, 1, 1);
+    group.updateMatrixWorld(true);
+
+    // Rotate about the Object's middle, not its base: wrap it in a pivot and move it so its centre is the origin.
+    var box = new THREE.Box3().setFromObject(group);
+    var centre = box.getCenter(new THREE.Vector3());
+    var size = box.getSize(new THREE.Vector3());
+    var pivot = new THREE.Group();
+    group.position.sub(centre);
+    pivot.add(group); // this lifts it off the desk (it leaves the desk's scene)
+    overlay.scene.add(pivot);
+
+    var a = active = {
+      id: id, slot: slot, mesh: mesh, inst: inst, pivot: pivot, centre: centre, deskMatrix: deskMatrix, home: home,
+      heldScale: INSPECT.size / Math.max(size.x, size.y, size.z),
+      best: bestAngle(inst.def), orient: bestAngle(inst.def), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
+      from: pose(), p: { t: 0 }, mode: 'held', tween: null, arrived: false, closing: false,
+      drag: null, dragPart: null, time: 0, putdown: null
+    };
+    var start = pose();
+    deskPose(a, start);
+    pivot.position.copy(start.pos);
+    pivot.quaternion.copy(start.quat);
+    pivot.scale.setScalar(start.scale);
+
+    overlay.el.hidden = false;
+    overlay.el.setAttribute('aria-label', 'Inspecting ' + slot.title);
+    resize();
+    overlay.el.offsetWidth; // flush, so the dim fades in rather than appearing
+    overlay.el.classList.add('is-open');
+    a.putdown = NOEL.fullscreen.makePutdown(overlay.el, function () { close(); });
+    a.putdown.button.setAttribute('aria-label', 'Put down ' + slot.title);
+    history.pushState({ noelInspect: id }, '', location.href);
+    moveTo(a, 'held', INSPECT.lift);
+    overlay.el.focus({ preventScroll: true });
+    return true;
+  }
+
+  /* how.fromHistory: Back already left our entry. */
+  function close(how) {
+    var a = active;
+    if (!a || a.closing) return;
+    how = how || {};
+    a.closing = true;
+    a.drag = null;
+    if (!how.fromHistory && history.state && history.state.noelInspect === a.id) {
+      backPending = true;
+      history.back();
+    }
+    overlay.el.classList.remove('is-open');
+    moveTo(a, 'desk', INSPECT.lower, function () { teardown(a); });
+  }
+
+  function teardown(a) {
+    if (active !== a) return;
+    if (a.tween) a.tween.kill();
+    a.putdown.destroy();
+    a.putdown.button.remove();
+    // Set it back on its Spot exactly as it was, with whatever you did to it (a needle, a knob, a lever) kept.
+    if (a.inst.def.settle) a.inst.def.settle(a.inst);
+    overlay.scene.remove(a.pivot);
+    a.home.parent.add(a.inst.group);
+    a.inst.group.position.copy(a.home.position);
+    a.inst.group.quaternion.copy(a.home.quaternion);
+    a.inst.group.scale.copy(a.home.scale);
+    overlay.el.hidden = true;
+    active = null;
+    if (document.activeElement && overlay.el.contains(document.activeElement)) sceneApi.renderer.domElement.parentNode.focus({ preventScroll: true });
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.isComposing || !active || active.closing) return;
+    var held = active; // same rule as the App stage: a listener that handles Escape and prevents default keeps it
+    setTimeout(function () { if (!e.defaultPrevented && active === held) close(); }, 0);
+  });
+  window.addEventListener('popstate', function () {
+    if (backPending) { backPending = false; return; }
+    if (active && !(history.state && history.state.noelInspect === active.id)) close({ fromHistory: true });
+  });
+
+  function enableInspect(scene, objects) {
+    sceneApi = scene;
+    objectsApi = objects;
+    scene.onFrame(frame);
+  }
+
+  NOEL.desk3d.enableInspect = enableInspect;
+  NOEL.desk3d.inspect = {
+    open: open,
+    close: close,
+    current: function () { return active && !active.closing ? active.id : null; },
+    /* For the check: where a point of the held Object's part (in the part's own space) is on screen, in CSS px. */
+    partPoint: function (name, local) {
+      var a = active;
+      if (!a || !a.inst.parts[name]) return null;
+      a.pivot.updateMatrixWorld(true);
+      var v = a.inst.parts[name].localToWorld(new THREE.Vector3().fromArray(local)).project(overlay.camera);
+      return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight };
+    },
+    /* For the check: what Inspect is doing, and where the held Object is on screen (CSS px). */
+    state: function () {
+      var a = active;
+      var v = tmp.v.copy(heldPos);
+      if (overlay) v.applyMatrix4(overlay.camera.projectionMatrix);
+      return {
+        open: !!a && !a.closing,
+        id: a ? a.id : null,
+        settled: !!a && a.mode === 'held' && a.arrived,
+        deskHidden: !!a && a.inst.group.parent !== a.home.parent, // lifted off its Spot
+        deskShown: !objectsApi || objectsApi.meshes.every(function (m) { return m.parent === sceneApi.scene; }), // every Object is on the desk
+        turned: a ? a.orient.angleTo(a.best) : 0, // radians away from its best angle
+        coasting: !!a && (a.spin.x !== 0 || a.spin.y !== 0),
+        point: { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }
+      };
+    }
+  };
+})();
