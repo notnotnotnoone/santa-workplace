@@ -249,9 +249,9 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
 
   const beaconGeometry = keep(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true));
   beaconGeometry.translate(0, 0.5, 0);
-  const ringGeometry = keep(new THREE.RingGeometry(0.7, 1, 48));
+  const ringGeometry = keep(new THREE.RingGeometry(0.82, 1, 48));
   const beaconMaterial = () => keep(new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, tint: { value: color(ink.gold) }, power: { value: 0 } },
+    uniforms: { time: { value: 0 }, tint: { value: color(ink.gold).multiplyScalar(1.6) }, power: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform float time; uniform vec3 tint; uniform float power; varying vec2 vUv;
       void main() { float fade = pow(1.0 - vUv.y, 2.2); float shimmer = 0.75 + 0.25 * sin(vUv.y * 30.0 - time * 4.0);
@@ -456,13 +456,13 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
         if (b.power < 0.01 && b.target === 0) { b.group.visible = false; return; }
         const pulse = 1 + Math.sin(t * 3) * 0.08;
         const dist = camera.position.distanceTo(b.group.position);
-        const width = dist * 0.006 * (b.hot ? 1.5 : 1);
-        b.beam.scale.set(width, Math.min(0.5, dist * 0.09) * pulse, width);
+        const width = dist * 0.0045 * (b.hot ? 1.6 : 1);
+        b.beam.scale.set(width, Math.min(0.16, dist * 0.035) * pulse, width);
         b.beam.material.uniforms.power.value = b.power;
         b.beam.material.uniforms.time.value = t;
-        const ringSize = dist * 0.018 * (1 + ((t * 0.8) % 1) * 1.2);
-        b.ring.scale.setScalar(ringSize);
-        b.ring.material.opacity = b.power * 0.7 * (1 - ((t * 0.8) % 1));
+        const wave = (t * 0.7) % 1;
+        b.ring.scale.setScalar(dist * 0.006 * (1 + wave * 2.2));
+        b.ring.material.opacity = Math.min(1, b.power) * (1 - wave);
       });
       for (const hook of world.hooks) hook(dt, t);
       renderer.render(scene, camera);

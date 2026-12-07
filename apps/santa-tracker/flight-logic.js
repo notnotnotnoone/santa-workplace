@@ -35,7 +35,6 @@
     return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
   }
 
-  const BANDS = [null, [2500, 6500], [7000, Infinity]];
 
   function pickOptions(cities, from, visited, rand) {
     const here = cities.filter(c => distanceKm(from, c) >= 1);
@@ -50,9 +49,12 @@
     };
     const free = () => ranked.filter(r => !chosen.includes(r));
 
-    take(free().slice(0, 6));
-    BANDS.slice(1).forEach(([lo, hi]) => {
-      const left = free();
+    const near = take(free().slice(0, 6));
+    // Bands sit relative to the nearest hop, so a start far from everything (the Pole) still spreads out.
+    const bands = [[near.d + 2000, near.d + 6000], [Math.max(7000, near.d + 6500), Infinity]];
+    bands.forEach(([lo, hi]) => {
+      const spaced = free().filter(r => chosen.every(c => distanceKm(c.c, r.c) > 1500));
+      const left = spaced.length ? spaced : free();
       const inBand = left.filter(r => r.d >= lo && r.d < hi);
       if (inBand.length) take(inBand);
       else {
