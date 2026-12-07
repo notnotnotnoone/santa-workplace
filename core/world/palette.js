@@ -78,6 +78,7 @@
     snowDusk: '#808fcc',
     snowLit: '#cccce8',
     snowYard: '#9eabeb',
+    candy: '#c4473b',
     labelShadow: 'rgba(0, 0, 0, 0.62)'
   };
 })();

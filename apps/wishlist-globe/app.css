@@ -831,3 +831,24 @@
 @media (prefers-reduced-motion: reduce) {
   .app-wishlist-globe .wg-granted { transition: opacity 160ms linear; transform: rotate(-12deg); }
 }
+
+/* ---- Send wish to Santa: the button, and the letter folding away as the paper airplane takes off ---- */
+.app-wishlist-globe .wg-grant-icon { display: inline-flex; font-style: normal; }
+.app-wishlist-globe .wg-grant:disabled { cursor: default; }
+.app-wishlist-globe .wg-grant:disabled:active { transform: none; }
+.app-wishlist-globe .wg-grant.is-on svg { fill: none; transform: none; }
+
+@keyframes wg-fold {
+  0% { opacity: 1; transform: none; }
+  40% { opacity: 1; transform: perspective(700px) rotateX(58deg) scale(0.72); }
+  100% { opacity: 0; transform: perspective(700px) translateY(-180px) rotateX(70deg) rotateZ(-24deg) scale(0.12); }
+}
+
+.app-wishlist-globe.is-sending .wg-card { pointer-events: none; }
+.app-wishlist-globe.is-sending .wg-card-paper { animation: wg-fold 620ms var(--wg-ease-in-out) forwards; }
+.app-wishlist-globe.is-sending .wg-bottom,
+.app-wishlist-globe.is-sending .wg-where { opacity: 0; pointer-events: none; transition: opacity 200ms var(--wg-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-wishlist-globe.is-sending .wg-card-paper { animation: none; }
+}

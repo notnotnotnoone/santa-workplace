@@ -422,6 +422,56 @@
     return out;
   }
 
+  /* ------------------------------------------------------------------ the North Pole */
+
+  /* Santa's workshop village, a stone's throw from the pole: the toy factory, a candy-cane pole on the plaza and
+   * ten elf cottages in a ring, each facing the plaza (the gap in the south is the road in). Local metres in the
+   * village frame (x east, y north at longitude 0); house.rot turns a house (radians, counter-clockwise). */
+  var POLE_LAT = 89.975, POLE_LON = 0;
+  var COTTAGE_ANGLES = [160, 183, 206, 229, 252, 288, 311, 334, 357, 20], COTTAGE_R = 46;
+  var pole = null;
+
+  function northPole() {
+    if (pole) return pole;
+    var fr = frameAt(POLE_LAT, POLE_LON);
+    pole = {
+      lat: POLE_LAT, lon: POLE_LON, frame: fr,
+      factory: { x: 0, y: 34, w: 46, d: 22, wallH: 10.4, roofH: 9.5, rot: 0, body: 4, roof: 1, door: 0 },
+      flagpole: { x: 0, y: 3 },
+      landing: { x: 0, y: 34, h: 23 },          // where paper airplanes land: the star on the factory roof
+      elves: []
+    };
+    var W = NWG.WISHES, list = (W && W.elves) || [];
+    for (var i = 0; i < list.length && i < COTTAGE_ANGLES.length; i++) {
+      var a = COTTAGE_ANGLES[i] * geo.D2R, x = Math.cos(a) * COTTAGE_R, y = Math.sin(a) * COTTAGE_R;
+      var rot = Math.atan2(-x, y), r = geo.rng(geo.hash('elf:' + i));
+      var id = 'elf/' + i, w = 7 + r() * 1.2, d = 6.2 + r() * 0.8, doorOff = (r() - 0.5) * 1.6;
+      var ll = localToLatLon(fr, x, y);
+      var kid = {
+        id: id, leaf: true, count: 1, city: null, region: null, elf: true, index: i,
+        name: list[i].name, place: "Santa's Workshop", country: 'North Pole',
+        lat: ll.lat, lon: ll.lon, frame: fr, x: x, y: y, lotW: 12, lotD: 15,
+        seed: geo.hash(id), snow: 1, rural: false
+      };
+      kid.house = {
+        x: x, y: y, w: w, d: d, rot: rot,
+        wallH: 3.1, roofH: 2.9 + r() * 0.6,
+        body: [1, 2, 4, 0, 5, 3][i % 6], roof: [1, 3, 0, 2][i % 4], door: [0, 1, 2, 3][(i * 3) % 4],
+        chimney: true, chimneyX: (r() - 0.5) * w * 0.4,
+        doorX: x + doorOff, doorY: y - d / 2,
+        porch: true, tree: 0.5, barn: false
+      };
+      kidCache.set(id, kid);
+      pole.elves.push(kid);
+    }
+    return pole;
+  }
+
+  function elfWish(kid) {
+    var e = ((NWG.WISHES && NWG.WISHES.elves) || [])[kid.index] || { opener: 'Dear Santa,', items: ['a surprise'], note: '', signoff: 'Love,', age: 200 };
+    return { kind: 'elf', index: kid.index, opener: e.opener, items: e.items.slice(), note: e.note, signoff: e.signoff, name: kid.name, age: e.age };
+  }
+
   /* ------------------------------------------------------------------ lookup by id */
 
   function kidById(id) {
@@ -430,6 +480,7 @@
     if (hit) return hit;
     init();
     var m;
+    if ((m = /^elf\/(\d+)$/.exec(id))) return northPole().elves[+m[1]] || null;
     if ((m = /^rural\/([a-z0-9-]+)\/(-?\d+)\.(-?\d+)#(\d+)$/.exec(id))) {
       var reg = regionById[m[1]];
       if (!reg) return null;
@@ -515,6 +566,13 @@
       tree: r(), barn: rural
     };
     return kid.house;
+  }
+
+  /* Lat/lon of a point given relative to a kid's house centre (dx, dy in metres, as if the house faced south),
+   * turned with the house (house.rot, radians counter-clockwise; the front door faces -y before turning). */
+  function houseSpot(kid, dx, dy) {
+    var h = houseOf(kid), r = h.rot || 0, c = Math.cos(r), s = Math.sin(r);
+    return localToLatLon(kid.frame, h.x + c * dx - s * dy, h.y + s * dx + c * dy);
   }
 
   /* World position (ECEF metres) of a node's orb or a kid's house. */
@@ -622,6 +680,7 @@
 
   /* The wish list for a kid. Claims the next curated list (mutating store) unless preview is set. */
   function wishFor(kid, store, opts) {
+    if (kid.elf) return elfWish(kid);
     var W = NWG.WISHES;
     var has = W && W.curated && W.curated.length >= CURATED;
     if (has && Object.prototype.hasOwnProperty.call(store.claims, kid.id)) return curatedWish(kid, store.claims[kid.id]);
@@ -710,7 +769,7 @@
   /* ------------------------------------------------------------------ exports */
 
   /* Drop the big per-visit caches (the App calls this on close); everything regenerates the same. */
-  function trim() { nodeCache.clear(); kidCache.clear(); ruralCache.clear(); }
+  function trim() { nodeCache.clear(); kidCache.clear(); ruralCache.clear(); pole = null; }
 
   NWG.places = {
     TIERS: TIERS, LEAF_MAX: LEAF_MAX, CURATED: CURATED, RURAL_CELL: RURAL_CELL,
@@ -727,6 +786,8 @@
     ruralIn: function (a, b, c, d, limit) { init(); return ruralIn(a, b, c, d, limit); },
     worldOf: worldOf,
     houseOf: houseOf,
+    houseSpot: houseSpot,
+    northPole: function () { init(); return northPole(); },
     viewInFrame: viewInFrame,
     localToLatLon: localToLatLon,
     latLonOf: latLonOfItem,

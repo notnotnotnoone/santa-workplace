@@ -219,6 +219,7 @@ window.NoelWorld.PLACES = {
     { id: 'cairo', label: 'Cairo', kind: 'city', ref: 'cairo' },
     { id: 'montana', label: 'Rural Montana', kind: 'region', ref: 'montana', at: [47.05, -109.45] },
     { id: 'hokkaido', label: 'Rural Hokkaido', kind: 'region', ref: 'hokkaido', at: [43.45, 142.75] },
+    { id: 'workshop', label: "Santa's Workshop", kind: 'workshop' },
     { id: 'globe', label: 'Back to the globe', kind: 'globe' }
   ]
 };

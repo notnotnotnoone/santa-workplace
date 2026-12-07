@@ -395,5 +395,20 @@ window.NoelWorld.WISHES = {
       'Yours truly,',
       'Best wishes,'
     ]
-  }
+  },
+
+  /* The ten elves who live in the cottages around Santa's workshop at the North Pole (an Easter egg). */
+  elves: [
+    { name: 'Pip', age: 241, job: 'wrapping', opener: 'Dear Boss,', items: ['a tape dispenser that never loses the end', 'one (1) quiet afternoon', 'mittens with the fingertips cut off, for bows'], note: 'I wrapped a bicycle this year. It still looks like a bicycle. I am not proud.', signoff: 'Wrapping forever,' },
+    { name: 'Juniper', age: 318, job: 'reindeer stables', opener: 'Dear Santa,', items: ['a nose plug (Blitzen knows why)', 'a brush long enough to reach Comet', 'carrots, but for me this time'], note: 'Rudolph asked me to tell you the red is natural. Nobody asked.', signoff: 'Hay in my hair,' },
+    { name: 'Tinsel', age: 156, job: 'quality control', opener: 'Hi Santa!', items: ['a magnifying glass with a little light', 'a rubber stamp that says GOOD', 'a rubber stamp that says VERY GOOD'], note: 'I tested 4,000 yo-yos. Every one came back. That is the job.', signoff: 'Checked twice,' },
+    { name: 'Bram', age: 402, job: 'sleigh mechanic', opener: 'Dear Mr. Claus,', items: ['a new runner for the sleigh (the left one squeaks)', 'a wrench with a candy cane handle', 'a nap in the warm engine shed'], note: 'Please stop telling the reindeer the sleigh has a turbo button. It does not.', signoff: 'Oil on my sleeve,' },
+    { name: 'Holly', age: 289, job: 'mail room', opener: 'Dear Santa,', items: ['a letter opener shaped like a tiny sword', 'a map with every town in the world on it', 'glasses for reading crayon'], note: 'A paper airplane landed in my soup today. It was a very good wish, so I forgave it.', signoff: 'Sorting with love,' },
+    { name: 'Nutmeg', age: 199, job: 'cookie kitchen', opener: 'Dearest Santa,', items: ['an oven mitt that goes up to my elbow', 'a cookie cutter shaped like a reindeer that looks like a reindeer', 'more sprinkles (we ran out in July)'], note: 'Mrs. Claus says I am not allowed to taste-test anymore. I would like to appeal.', signoff: 'Flour everywhere,' },
+    { name: 'Sprocket', age: 134, job: 'toy engineering', opener: 'Hey Boss!', items: ['a robot that builds robots', 'a tiny screwdriver that does not roll away', 'a whiteboard for my big ideas'], note: 'The robot that builds robots built a robot that builds snacks. I am calling it a win.', signoff: 'Gears turning,' },
+    { name: 'Clementine', age: 367, job: 'list keeper', opener: 'Dear Santa,', items: ['a pen that never runs out (the list is long)', 'a second pen, in case', 'a comfy chair for checking it twice'], note: 'Good news: almost everybody is on the nice list this year. I checked. Twice.', signoff: 'Neatly yours,' },
+    { name: 'Figgy', age: 88, job: 'apprentice', opener: 'Hi Santa, it is me, the new one!', items: ['a hat that stays on in the wind', 'a name tag so the reindeer remember me', 'a turn riding in the sleigh (just around the block)'], note: 'This is my first Christmas at the workshop. I already broke a snow globe and fixed it. It snows sideways now.', signoff: 'Your newest elf,' },
+    { name: 'Ollie', age: 512, job: 'lights and lanterns', opener: 'Dear old friend,', items: ['a ladder one rung taller', 'a box of bulbs that all work', 'one more string of lights for the big tree'], note: 'I have hung lights on this workshop for five hundred years. It still gives me a little thrill every time they come on.', signoff: 'Shining bright,' }
+  ]
+
 };

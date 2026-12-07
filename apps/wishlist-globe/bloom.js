@@ -36,7 +36,7 @@
   }
 
   function parentId(id) {
-    if (id.indexOf('rural/') === 0) return null;
+    if (id.indexOf('rural/') === 0 || id.indexOf('elf/') === 0) return null;
     var h = id.indexOf('#');
     if (h !== -1) return id.slice(0, h);
     var s = id.indexOf('/'), path = id.slice(s + 1);
@@ -62,6 +62,8 @@
     var ruralCache = { key: '', list: [] };
     var labelWidths = {};
     var lastT = 0;
+    var WORKSHOP = { id: 'workshop', workshop: true, count: 10 }; // the toy factory at the North Pole (clickable)
+    var pulseAt = -10;            // when the last paper airplane landed (the workshop glows up)
     var grantedCities = null;     // Set of city ids Santa Tracker delivered to (they glow gold: "Granted")
     function isGranted(it) { return !!(grantedCities && it.city && grantedCities.has(it.city.id)); }
 
@@ -216,14 +218,16 @@
         }
         var rural = ruralInView(view);
         for (var k = 0; k < rural.length; k++) pushLeaf(rural[k]);
+        if (view.lat > 88.5) { var elves = places.northPole().elves; for (var e = 0; e < elves.length; e++) pushLeaf(elves[e]); }
       } else if (expanded.size) expanded.clear();
 
       reconcile(t, dt);
       if (span < 3.5e6 && span > CLUSTER_SPAN * 0.7) drawCityLabels(view, geo.smoothstep(3.5e6, 2.2e6, span) * (1 - clusterFade * 0.999));
-      if (span > 900e3) drawPole(view, t);
+      drawWorkshop(view, t);
       drawStars(view, state.stars, t);
       drawStates(view, t, dt, clusterFade, state.stars);
       drawBursts(t);
+      if (state.plane) drawPlane(state.plane, t);
     }
 
     /* match the wanted cut against live states: births spring from an ancestor, deaths coalesce into one */
@@ -483,21 +487,140 @@
       }
     }
 
-    function drawPole(view, t) {
-      geo.ecef(90, 0, WP);
-      WP.y += 30000;
-      if (!facing(WP.x, WP.y - 30000, WP.z)) return;
-      project(WP.x, WP.y, WP.z, P3);
-      if (!P3.ok) return;
-      var pulse = reduced ? 1 : 1 + 0.12 * Math.sin(t * 1.4);
+    /* Santa's workshop on top of the world: a little glowing toy factory you can click to visit. It hands over
+     * to the real 3D village once you are close enough to see it. */
+    var WP2 = { x: 0, y: 0, z: 0 };
+    function workshopAnchor(out) {
+      var P = places.northPole();
+      return places.localToWorld(P.frame, P.landing.x, P.landing.y, P.landing.h, out);
+    }
+
+    function drawWorkshop(view, t) {
+      var span = view.span;
+      var amt = geo.smoothstep(1400, 4200, span);
+      if (amt <= 0.01) return;
+      workshopAnchor(WP2);
+      var P = places.northPole(), base = places.localToWorld(P.frame, 0, 0, 0, WP);
+      if (!facing(base.x, base.y, base.z)) return;
+      project(WP2.x, WP2.y, WP2.z, P3);
+      if (!P3.ok || P3.x < -80 || P3.x > W + 80 || P3.y < -80 || P3.y > H + 80) return;
+      var since = t - pulseAt, pulse = since < 1.4 ? Math.sin(Math.min(1, since / 1.4) * Math.PI) : 0;
+      var hov = hoverId === WORKSHOP.id;
+      var s = (17 + 7 * (1 - geo.smoothstep(4e5, 8e6, span))) * (1 + pulse * 0.35) * (hov ? 1.1 : 1);
+      var x = P3.x, y = P3.y;
+      g.save();
+      g.globalAlpha = amt;
+      g.globalCompositeOperation = 'lighter';
+      var gl = s * (4.2 + pulse * 3) * (reduced ? 1 : 1 + 0.06 * Math.sin(t * 1.3));
+      g.drawImage(glow, x - gl / 2, y - s * 0.55 - gl / 2, gl, gl);
+      g.restore();
+
+      g.save();
+      g.globalAlpha = amt;
+      g.translate(x, y);
+      g.lineJoin = 'round';
+      // snowy mound
+      g.fillStyle = rgba(C.snow, 0.92);
+      g.beginPath(); g.ellipse(0, 0, s * 1.15, s * 0.22, 0, 0, Math.PI * 2); g.fill();
+      // the hall
+      var hw = s * 0.95, hh = s * 0.5, top = -hh;
+      g.fillStyle = rgba(C.skyWall, 1);
+      g.fillRect(-hw, top, hw * 2, hh);
+      // roof: wide gable in candy red with snow on the ridge
+      g.fillStyle = rgba(C.candy, 1);
+      g.beginPath(); g.moveTo(-hw * 1.12, top + 0.5); g.lineTo(0, top - s * 0.42); g.lineTo(hw * 1.12, top + 0.5); g.closePath(); g.fill();
+      g.strokeStyle = rgba(C.snow, 0.95); g.lineWidth = Math.max(1, s * 0.07);
+      g.beginPath(); g.moveTo(-hw * 0.7, top - s * 0.16); g.lineTo(0, top - s * 0.42); g.lineTo(hw * 0.7, top - s * 0.16); g.stroke();
+      // the clock tower in the middle, with the star on top
+      var tw = s * 0.26, th = s * 0.5, tt = top - s * 0.3 - th;
+      g.fillStyle = rgba(C.skyWall2, 1);
+      g.fillRect(-tw / 2, tt, tw, th);
+      g.fillStyle = rgba(C.candy, 1);
+      g.beginPath(); g.moveTo(-tw * 0.75, tt); g.lineTo(0, tt - s * 0.32); g.lineTo(tw * 0.75, tt); g.closePath(); g.fill();
+      g.fillStyle = rgba(C.window, 1);
+      g.beginPath(); g.arc(0, tt + th * 0.4, tw * 0.28, 0, Math.PI * 2); g.fill();
+      // windows: two rows of warm light, and the big doors
+      var n = 4, ww = hw * 2 / (n * 2 + 1);
+      for (var r = 0; r < 2; r++) {
+        for (var i = 0; i < n; i++) {
+          var wx = -hw + ww * (i * 2 + 1) + (i >= n / 2 ? ww * 0.6 : -ww * 0.6) * 0.5;
+          g.fillStyle = rgba(C.window, 0.95);
+          g.fillRect(wx, top + hh * (0.16 + r * 0.42), ww * 0.85, hh * 0.24);
+        }
+      }
+      g.fillStyle = rgba(C.door1, 1);
+      g.fillRect(-ww * 0.55, -hh * 0.46, ww * 1.1, hh * 0.46);
+      g.restore();
+
+      g.save();
+      g.globalAlpha = amt;
+      drawStarShape(x, y + tt - s * 0.38, s * 0.3 * (1 + pulse * 0.5), s * 0.08, t * 0.4, 1);
+      g.restore();
+      if (pulse > 0) {
+        g.save();
+        g.globalAlpha = amt * (1 - since / 1.4) * 0.9;
+        g.strokeStyle = rgba(C.starGold, 1); g.lineWidth = 2;
+        g.beginPath(); g.arc(x, y - s * 0.4, s * (1 + since * 2.4), 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+      if (hov || span < 2.2e6) {
+        g.save();
+        g.globalAlpha = amt * (hov ? 1 : 0.85);
+        g.font = '600 12.5px ' + SERIF; g.textAlign = 'center'; g.textBaseline = 'top';
+        g.shadowColor = C.labelShadow; g.shadowBlur = 6;
+        g.fillStyle = rgba(C.label, 1);
+        g.fillText("Santa's Workshop", x, y + s * 0.32);
+        g.restore();
+      }
+      if (amt > 0.5) hits.push({ item: WORKSHOP, x: x, y: y - s * 0.45, r: s * 1.2 });
+    }
+
+    /* The paper airplane carrying a wish to the workshop. plane = { x, y, z, trail: [[x, y, z], ...], a } (world). */
+    var PP = { x: 0, y: 0, w: 1, ok: false };
+    function drawPlane(plane, t) {
+      var a = plane.a === undefined ? 1 : plane.a;
+      if (a <= 0.01) return;
+      var tr = plane.trail || [];
+      // sparkle trail
       g.save();
       g.globalCompositeOperation = 'lighter';
-      g.globalAlpha = 0.9;
-      var s = 26 * pulse;
-      g.drawImage(glow, P3.x - s, P3.y - s, s * 2, s * 2);
+      for (var i = 0; i < tr.length; i++) {
+        var p = tr[i];
+        if (!facing(p[0], p[1], p[2])) continue;
+        project(p[0], p[1], p[2], PP);
+        if (!PP.ok) continue;
+        var f = (i + 1) / tr.length, sz = 2 + 7 * f;
+        g.globalAlpha = a * f * 0.8;
+        g.drawImage(sparkGlow, PP.x - sz, PP.y - sz, sz * 2, sz * 2);
+      }
       g.restore();
+      project(plane.x, plane.y, plane.z, P3);
+      if (!P3.ok) return;
+      var hx = 1, hy = 0;
+      if (tr.length) {
+        var last = tr[Math.max(0, tr.length - 3)];
+        project(last[0], last[1], last[2], PP);
+        if (PP.ok) { hx = P3.x - PP.x; hy = P3.y - PP.y; }
+      }
+      var len = Math.sqrt(hx * hx + hy * hy);
+      var ang = len > 0.5 ? Math.atan2(hy, hx) : (plane.ang || -Math.PI / 2);
+      plane.ang = ang;
+      var s = 13;
       g.save();
-      drawStarShape(P3.x, P3.y, 11 * pulse, 2.2, t * 0.4, 1);
+      g.globalAlpha = a;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(glow, P3.x - s * 2.2, P3.y - s * 2.2, s * 4.4, s * 4.4);
+      g.globalCompositeOperation = 'source-over';
+      g.translate(P3.x, P3.y);
+      g.rotate(ang);
+      g.lineJoin = 'round';
+      // two wings and the fold, like a real folded sheet seen from above
+      g.fillStyle = rgba(C.trim, 1);
+      g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.75, -s * 0.62); g.lineTo(-s * 0.42, 0); g.closePath(); g.fill();
+      g.fillStyle = rgba(C.wall2, 1);
+      g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.42, 0); g.lineTo(-s * 0.75, s * 0.62); g.closePath(); g.fill();
+      g.strokeStyle = rgba(C.orbInk, 0.45); g.lineWidth = 0.9;
+      g.beginPath(); g.moveTo(s, 0); g.lineTo(-s * 0.42, 0); g.stroke();
       g.restore();
     }
 
@@ -599,6 +722,8 @@
       setHover: function (id) { hoverId = id; },
       setSelected: function (id) { selectedId = id; },
       grant: function (id, on) { if (on) bursts.push({ id: id, t: lastT }); },
+      workshopPulse: function () { pulseAt = lastT; },
+      workshopAt: function (out) { return workshopAnchor(out || { x: 0, y: 0, z: 0 }); },
       debug: function () { return { states: states.size, expanded: expanded.size, hits: hits.map(function (h) { return { id: h.item.id, x: Math.round(h.x), y: Math.round(h.y), count: h.item.count }; }) }; },
       dispose: function () { states.clear(); expanded.clear(); hits.length = 0; g.clearRect(0, 0, canvas.width, canvas.height); }
     };
