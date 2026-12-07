@@ -5,6 +5,8 @@
  * the roll call (pulse) only say who holds an Object; it is lifted and inked while anyone holds it.
  * While an Object is lifted, the first playable part it has (definition order) gives a hair, like a dial being touched.
  * Placeholder boxes have no parts and only lift. Decorations are never here: they never react.
+ * A hover that starts an Object inking (nobody held it) makes the pencil-scratch desk sound (sound.js); the roll call
+ * and keyboard focus are silent.
  * The lift is an offset on top of the Object's resting height (userData.restY, stored once), so nothing else's idea of
  * where it stands changes. The part's give is applied as a change, so a knob turned in Inspect stays turned.
  * Only Objects whose values are still moving are touched each frame, and the frame allocates nothing.
@@ -148,8 +150,10 @@
     var e = entries[id];
     if (!e) return;
     var at = e.holders.indexOf(who);
-    if (on && at < 0) e.holders.push(who);
-    else if (!on && at >= 0) e.holders.splice(at, 1);
+    if (on && at < 0) {
+      if (who === 'hover' && !e.holders.length && NOEL.desk3d.sound) NOEL.desk3d.sound.play('ink');
+      e.holders.push(who);
+    } else if (!on && at >= 0) e.holders.splice(at, 1);
     else return;
     wake(e);
   }

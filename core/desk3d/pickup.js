@@ -16,6 +16,7 @@
  * desk) leaves it alone, and it is set back exactly as it stood. Both motions are GSAP timelines moved by the scene's
  * frames, at most PICKUP.maxStep per frame, like the opening, so a slow frame stretches them rather than jumping.
  * Reduced motion: the App opens straight away and goes as it came (today's plain fades); nothing floats or dips.
+ * Sound (sound.js): a soft lift as a pick-up starts, and a thump as the landing settles.
  */
 (function () {
   'use strict';
@@ -69,6 +70,7 @@
   function pickUp(slotId) {
     if (phase === 'landing') settle(); // the last one lands at once rather than eat this click
     if (phase !== 'idle') return;      // already picking one up: a second click is not a second App
+    NOEL.desk3d.sound.play('lift');
     var m = objectsApi && objectsApi.byId(slotId);
     if (!m || reduceMotion.matches || NOEL.fullscreen.isOpen() || m.parent !== sceneApi.scene) {
       NOEL.open(slotId); // nothing to float (or nothing should): open it as before
@@ -145,6 +147,7 @@
 
   /* Ends any motion at once: the Object stands on its Spot as it did, the black gone. */
   function settle() {
+    if (phase === 'landing') NOEL.desk3d.sound.play('thump'); // it lands (a cancelled float makes no sound)
     if (tl) { var t = tl; tl = null; t.kill(); }
     if (mesh) {
       sceneApi.scene.add(mesh); // leaves the carrier

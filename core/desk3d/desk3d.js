@@ -108,12 +108,12 @@
       outside.pause();
       NOEL.desk3d.sound.pause();
     } else {
+      NOEL.desk3d.sound.resume(); // first, so the landing's thump (an instant one under reduced motion) is heard
       scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
       NOEL.desk3d.pickup.putDown(); // the Object lands back on its Spot (nothing to land if it was opened another way)
       scene.start();
       sky.resume();
       outside.resume();
-      NOEL.desk3d.sound.resume();
     }
   }
 
@@ -208,7 +208,7 @@
       inspect: function () { return NOEL.desk3d.inspect.state(); },
       group: function (id) { var m = objects && objects.byId(id); return m || null; }, // an Object's own group, for the check
       clock: function () { return clock ? clock.shown() : null; },
-      sound: function () { return NOEL.desk3d.sound.state(); }, // { started, room, paused, phone }
+      sound: function () { return NOEL.desk3d.sound.state(); }, // { started, room, paused, phone, voices, last, ... }
       /* Where the clock's centre is on screen now (CSS px). */
       clockPoint: function () {
         if (!clock) return null;

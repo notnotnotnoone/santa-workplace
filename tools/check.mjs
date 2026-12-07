@@ -335,11 +335,13 @@ for (const { desk, vp, vi } of RUNS) {
       .filter((n) => typeof (window.THREE && THREE[n]) !== 'function'),
     gsap: typeof gsap === 'object' && typeof gsap.timeline === 'function',
     font: typeof NOEL_FONTS === 'object' && /^data:font\/woff2;base64,/.test(NOEL_FONTS.caveat || ''),
+    zzfx: typeof ZZFX === 'object' && typeof ZZFX.buildSamples === 'function',
   }));
   if (!vendor.three) fail(`vendor @ ${where}`, 'THREE is not loaded');
   if (vendor.addons.length) fail(`vendor @ ${where}`, `THREE is missing add-ons: ${vendor.addons.join(', ')}`);
   if (!vendor.gsap) fail(`vendor @ ${where}`, 'gsap is not loaded');
   if (!vendor.font) fail(`vendor @ ${where}`, 'NOEL_FONTS.caveat is not a woff2 data URL');
+  if (!vendor.zzfx) fail(`vendor @ ${where}`, 'ZZFX.buildSamples is not loaded (vendor/zzfx)');
 
   if (desk.name === '3d') {
     if (!(await openingDone(page))) fail(where, 'the opening never finished');

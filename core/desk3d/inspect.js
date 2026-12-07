@@ -11,6 +11,7 @@
  * Reduced motion: no lift and no coasting, just the dim (its blur full at once) and a plain fade.
  * The Object itself is lifted off its Spot (not a copy) and set back on it when put down, so whatever you did to it
  * (a needle moved, a knob turned) is still there.
+ * Sound (sound.js): a soft lift as it opens, and a thump once it is lowered back onto its Spot.
  * enableInspect(sceneApi, objectsApi) wires it up once the Objects exist (desk3d.js); picking.js calls inspect.open.
  */
 (function () {
@@ -302,6 +303,7 @@
     a.putdown = NOEL.fullscreen.makePutdown(overlay.el, function () { close(); });
     a.putdown.button.setAttribute('aria-label', 'Put down ' + slot.title);
     history.pushState({ noelInspect: id }, '', location.href);
+    NOEL.desk3d.sound.play('lift');
     moveTo(a, 'held', INSPECT.lift);
     overlay.el.focus({ preventScroll: true });
     return true;
@@ -336,6 +338,7 @@
     a.inst.group.scale.copy(a.home.scale);
     overlay.el.hidden = true;
     active = null;
+    NOEL.desk3d.sound.play('thump');
     if (document.activeElement && overlay.el.contains(document.activeElement)) sceneApi.renderer.domElement.parentNode.focus({ preventScroll: true });
   }
 

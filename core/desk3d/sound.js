@@ -6,7 +6,7 @@
  * AudioContext):
  *
  *   NOEL.audio.master <- desk <- room   (the room tone: wind and a faint fire crackle)
- *                             <- sfx    (small desk sounds, later)
+ *                             <- sfx    (small desk sounds: lift, ink, thump)
  *                             <- music  (the boombox's carols, later)
  *
  * `desk` is what picking up an App fades out (over half a second) and putting it down brings back; Apps' own sound
@@ -14,6 +14,11 @@
  * click that opens one), the room tone waits until it is put down.
  * The room tone is made in code: looped brown noise under a lowpass with a slow gust, plus sparse clicks through a
  * bandpass for the crackle. No audio files.
+ * Desk sounds: play('lift' | 'ink' | 'thump') plays one short sound on `sfx`, built once at the first gesture from a
+ * ZzFX parameter list (vendor/zzfx: only its sample builder, never its own AudioContext). One voice: a new sound
+ * fades the one before it out over 10 ms first, so a fast sweep across the desk never stacks. Silent before the first
+ * gesture, while an App is open, on phones and under mute. The hooks: feel.js (ink, when a hover starts inking),
+ * pickup.js (lift as a pick-up starts, thump as the landing settles), inspect.js (lift on open, thump once lowered).
  * Phones stay silent here (no room tone, no desk sounds).
  * Classic script; loaded after the other core/desk3d/ files. enable() runs from desk3d.js mount.
  */
@@ -33,6 +38,15 @@
     crackleRate: 3,  // clicks per second, on average
     crackleDecay: 0.004 // s: each click's decaying burst
   };
+  /* The desk sounds: ZzFX parameter lists (volume, randomness, frequency, attack, sustain, release, shape, ...). */
+  var SFX = {
+    level: 0.6,  // the sfx bus
+    fade: 0.01,  // s: a new sound fades the one before it out this fast
+    lift: [0.25, 0, 220, 0.01, 0.06, 0.12, 0, 0.6, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0.6], // a soft rising whoosh
+    ink: [0.08, 0, 1800, 0, 0.02, 0.04, 4, 0.2, 0, 0, 0, 0, 0, 0.6],               // a tiny pencil scratch
+    thump: [0.35, 0, 90, 0, 0.02, 0.09, 1, 2, -2]                                  // a felt-padded thunk
+  };
+  var SFX_NAMES = ['lift', 'ink', 'thump'];
   var WIND_SECONDS = 4;
   var CRACKLE_SECONDS = 6;
 
@@ -45,6 +59,9 @@
   var phone = false;
   var bus = null;         // { room, sfx, music, desk }
   var ac = null;
+  var buffers = null;     // desk sound name -> AudioBuffer, built at the first gesture
+  var voice = null;       // the desk sound playing now: { src, gain }
+  var last = null;        // the last desk sound played (for the check)
 
   function isPhone() {
     var mm = window.matchMedia;
@@ -99,11 +116,65 @@
     };
     bus.desk.gain.value = paused ? 0 : 1;
     bus.room.gain.value = 0; // fades in when the room tone starts
+    bus.sfx.gain.value = SFX.level;
     bus.room.connect(bus.desk);
     bus.sfx.connect(bus.desk);
     bus.music.connect(bus.desk);
     bus.desk.connect(NOEL.audio.master);
     started = true;
+    if (!phone) buildBuffers();
+  }
+
+  /* The desk sounds' buffers, once. Without ZzFX (vendor/zzfx) the desk simply has no small sounds. */
+  function buildBuffers() {
+    buffers = {};
+    var Z = window.ZZFX;
+    if (!Z || typeof Z.buildSamples !== 'function') {
+      console.warn('[NOEL] desk sounds unavailable: vendor/zzfx is not loaded');
+      return;
+    }
+    Z.sampleRate = ac.sampleRate;
+    SFX_NAMES.forEach(function (name) {
+      var samples = Z.buildSamples.apply(Z, SFX[name]);
+      if (!samples || !samples.length) return;
+      var buffer = ac.createBuffer(1, samples.length, ac.sampleRate);
+      buffer.getChannelData(0).set(samples);
+      buffers[name] = buffer;
+    });
+  }
+
+  /* Plays one desk sound (see the header). The one before it, if still sounding, fades out first. */
+  function play(name) {
+    if (!bus || phone || paused || !buffers || !buffers[name]) return;
+    if (NOEL.audio.muted && NOEL.audio.muted()) return;
+    stopVoice();
+    var src = ac.createBufferSource();
+    src.buffer = buffers[name];
+    var gain = ac.createGain();
+    src.connect(gain);
+    gain.connect(bus.sfx);
+    var v = { src: src, gain: gain };
+    src.onended = function () {
+      try { src.disconnect(); gain.disconnect(); } catch (e) { /* already disconnected */ }
+      if (voice === v) voice = null;
+    };
+    voice = v;
+    last = name;
+    src.start();
+  }
+
+  /* Fades the playing desk sound out over SFX.fade and lets it go; it no longer counts as a voice. */
+  function stopVoice() {
+    var v = voice;
+    if (!v) return;
+    voice = null;
+    var now = ac.currentTime;
+    try {
+      v.gain.gain.cancelScheduledValues(now);
+      v.gain.gain.setValueAtTime(v.gain.gain.value, now);
+      v.gain.gain.linearRampToValueAtTime(0, now + SFX.fade);
+      v.src.stop(now + SFX.fade + 0.002);
+    } catch (e) { /* it had already ended */ }
   }
 
   function startRoomIfShown() {
@@ -227,13 +298,17 @@
       started: started,
       room: bus ? bus.room.gain.value : 0,
       paused: paused,
-      phone: phone
+      phone: phone,
+      voices: voice ? 1 : 0, // desk sounds playing on sfx now (one voice, never more)
+      last: last             // the last desk sound played, or null
     };
   }
 
   NOEL.desk3d.sound = {
     SOUND: SOUND,
+    SFX: SFX,
     enable: enable,
+    play: play,
     buses: function () { return bus; },
     pause: pause,
     resume: resume,

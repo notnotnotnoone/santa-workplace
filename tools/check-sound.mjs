@@ -5,6 +5,8 @@
  * fades the desk's sound out over half a second; putting it down brings it back.
  * No tone under an App: when the first gesture lands on an App (a #app deep link), the room tone stays silent until
  * the App is put down.
+ * Desk sounds: a hover inks with a scratch, Inspect lifts with a whoosh and lands with a thump; a fast sweep across
+ * every Object never has more than one desk sound playing.
  *
  * Sound is timed by the audio clock, and the headless browser can be very slow: poll with long limits, never sleep.
  */
@@ -89,6 +91,60 @@ export async function runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watch
       return s.started && !s.paused && b && b.desk.gain.value > 0.9 && s.room > 0.8 * room;
     }, SOUND_ROOM);
     if (!back) fail('No tone under an App', `the room tone did not start after Put down (${JSON.stringify(await snd(page))})`);
+  });
+
+  // Desk sounds: a hover's ink, Inspect's lift, and the thump once it is back on its Spot.
+  await pass('Desk sounds', '?desk=3d&test=1', async (page, until) => {
+    await page.keyboard.press('Shift'); // the first gesture: buses and the desk sounds' buffers
+    await until(() => NOEL.desk3d._debug.opening() === 'done' && NOEL.desk3d._debug.objects().some((o) => o.id === 'test-toy'));
+    if (!(await until(() => NOEL.desk3d._debug.sound().started))) { fail('Desk sounds', 'sound never started after a key'); return; }
+    const pt = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('test-toy'));
+    await page.mouse.move(pt.x - 40, pt.y - 40);
+    await page.mouse.move(pt.x, pt.y, { steps: 4 });
+    if (!(await until(() => NOEL.desk3d._debug.sound().last === 'ink'))) {
+      fail('Desk sounds', `hovering test-toy made no ink sound (${JSON.stringify(await snd(page))})`);
+    }
+    await page.mouse.click(pt.x, pt.y);
+    if (!(await until(() => NOEL.desk3d._debug.sound().last === 'lift'))) {
+      fail('Desk sounds', `Inspecting test-toy made no lift sound (${JSON.stringify(await snd(page))})`);
+    }
+    await until(() => NOEL.desk3d._debug.inspect().settled);
+    await page.keyboard.press('Escape');
+    if (!(await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown))) {
+      fail('Desk sounds', 'Escape did not put test-toy back'); return;
+    }
+    const last = await page.evaluate(() => NOEL.desk3d._debug.sound().last);
+    if (last !== 'thump') fail('Desk sounds', `putting test-toy down made no thump (last: ${last})`);
+  });
+
+  // Never stack: sweep across every Object five times in about a second; at most one desk sound at a time.
+  await pass('Desk sounds never stack', '?desk=3d&test=1', async (page, until) => {
+    await page.keyboard.press('Shift');
+    await until(() => NOEL.desk3d._debug.opening() === 'done' && NOEL.desk3d._debug.objects().length > 0);
+    await until(() => NOEL.desk3d._debug.sound().started);
+    const points = await page.evaluate(() => NOEL.desk3d._debug.objects()
+      .map((o) => NOEL.desk3d._debug.screenPoint(o.id)).filter(Boolean));
+    await page.evaluate(() => {
+      window.__voices = { max: 0, frames: 0, on: true };
+      const sample = () => {
+        const v = NOEL.desk3d._debug.sound().voices;
+        if (v > window.__voices.max) window.__voices.max = v;
+        window.__voices.frames++;
+        if (window.__voices.on) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    const per = Math.max(1, Math.floor(200 / Math.max(1, points.length))); // ~1 s over 5 sweeps
+    for (let sweep = 0; sweep < 5; sweep++) {
+      for (const p of points) {
+        await page.mouse.move(p.x, p.y);
+        await sleep(per);
+      }
+    }
+    const v = await page.evaluate(() => { window.__voices.on = false; return window.__voices; });
+    if (v.max > 1) fail('Desk sounds never stack', `${v.max} desk sounds played at once while sweeping (${v.frames} frames sampled)`);
+    const last = await page.evaluate(() => NOEL.desk3d._debug.sound().last);
+    if (last !== 'ink') fail('Desk sounds never stack', `sweeping across the Objects made no ink sound (last: ${last})`);
   });
 }
 
