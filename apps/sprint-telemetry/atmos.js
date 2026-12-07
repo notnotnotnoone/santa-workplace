@@ -37,6 +37,8 @@
       cell = Math.max(14, Math.round(Math.min(W, 1920) / 110));
       aw = Math.ceil(W / cell); ah = Math.ceil(H / (cell * 1.35));
       asciiClock = 1;
+      allocField();
+      buildAtlas();
       /* a thin scatter of stars, mostly high in the sky, a few of them slowly breathing */
       var rnd = lib.rng(2026);
       var n = Math.round(W * H / 9000);
@@ -47,37 +49,54 @@
       }
     }
 
-    /* Aurora intensity at normalised (x, y). Three drifting curtains shaped like the real thing:
+    /* Aurora intensity over the small grid. Three drifting curtains shaped like the real thing:
        a sharp, bright lower hem that ripples across the sky, thin vertical rays, and a long fade
-       upward. Each curtain covers a wide stretch of sky rather than a single pillar. */
-    function field(x, y, t, shift) {
-      var v = 0;
-      for (var k = 0; k < 3; k++) {
+       upward. Each curtain covers a wide stretch of sky rather than a single pillar.
+       Everything that depends only on the row or only on the column is worked out once per frame,
+       so each pixel costs two exponentials per curtain. The ASCII layer reads the same values. */
+    var vals = null, cxRow = [], rayCol = [], hemCol = [];
+    function allocField() {
+      vals = new Float32Array(w * h);
+      for (var k = 0; k < 3; k++) { cxRow[k] = new Float32Array(h); rayCol[k] = new Float32Array(w); hemCol[k] = new Float32Array(w); }
+    }
+    function computeField(t, shift) {
+      var k, x, y, nx;
+      vals.fill(0);
+      for (k = 0; k < 3; k++) {
         var phase = t * (0.05 + k * 0.017) + k * 2.1 + shift * 1.7;
-        var cx = 0.16 + k * 0.34 + 0.1 * Math.sin(phase + y * 1.6);
-        var width = 0.17 + 0.05 * Math.sin(phase * 1.3 + k);
-        var d = (x - cx) / width;
-        var curtain = Math.exp(-d * d);
-        var rays = 0.5 + 0.5 * Math.sin(x * 70 + phase * 3.2 + 2.2 * Math.sin(x * 9 + phase));
-        rays = 0.45 + 0.55 * rays * rays;
-        var hem = 0.36 + k * 0.07 + 0.06 * Math.sin(x * 6 + phase * 1.4) + 0.025 * Math.sin(x * 17 - phase * 2.1);
-        var dy = y - hem;
-        var vertical = dy > 0 ? Math.exp(-(dy * dy) / 0.0022) : Math.exp(dy / (0.24 - k * 0.04));
-        v += curtain * rays * vertical * (k === 1 ? 1 : 0.8);
+        var inv = 1 / (0.17 + 0.05 * Math.sin(phase * 1.3 + k));
+        var tau = 0.24 - k * 0.04, wk = k === 1 ? 1 : 0.8;
+        var cr = cxRow[k], rc = rayCol[k], hc = hemCol[k];
+        for (y = 0; y < h; y++) cr[y] = 0.16 + k * 0.34 + 0.1 * Math.sin(phase + (y / h) * 1.6);
+        for (x = 0; x < w; x++) {
+          nx = x / w;
+          var r = 0.5 + 0.5 * Math.sin(nx * 70 + phase * 3.2 + 2.2 * Math.sin(nx * 9 + phase));
+          rc[x] = (0.45 + 0.55 * r * r) * wk;
+          hc[x] = 0.36 + k * 0.07 + 0.06 * Math.sin(nx * 6 + phase * 1.4) + 0.025 * Math.sin(nx * 17 - phase * 2.1);
+        }
+        for (y = 0; y < h; y++) {
+          var ny = y / h, cxy = cr[y], row = y * w;
+          for (x = 0; x < w; x++) {
+            var d = (x / w - cxy) * inv;
+            if (d > 3 || d < -3) continue;
+            var dy = ny - hc[x];
+            var vertical = dy > 0 ? Math.exp(-(dy * dy) / 0.0022) : Math.exp(dy / tau);
+            vals[row + x] += Math.exp(-d * d) * rc[x] * vertical;
+          }
+        }
       }
-      return Math.min(1, v);
     }
 
     function draw() {
       var d = img.data;
       var shift = progressShown;
+      computeField(time, shift);
       /* exhibits drift the hue: emerald (01) to polar teal (02-04) to a touch of lamplight gold (05) */
       var warm = Math.max(0, (shift - 0.7) / 0.3) * 0.28;
       for (var y = 0; y < h; y++) {
         var ny = y / h;
         for (var x = 0; x < w; x++) {
-          var nx = x / w;
-          var v = field(nx, ny, time, shift);
+          var v = Math.min(1, vals[y * w + x]);
           var hi = Math.max(0, 1 - ny * 0.9);
           /* green at the hem, cooling to teal as the curtain fades upward; the brightest folds go icy */
           var t1 = Math.min(1, Math.max(0, 1 - ny * 2.1) + shift * 0.2);
@@ -110,23 +129,33 @@
         ag.globalAlpha = st.f ? st.a * (0.55 + 0.45 * Math.sin(time * st.f + st.p)) : st.a;
         ag.fillRect(st.x, st.y, st.r, st.r);
       }
-      ag.globalAlpha = 1;
-      ag.font = Math.round(cell * 0.78) + 'px ' + (ctx.token('--font-mono') || 'monospace');
-      ag.textBaseline = 'top';
-      var shift = progressShown;
       var ch = cell * 1.35;
       for (var y = 0; y < ah; y++) {
         var ny = y / ah;
+        var sy = Math.min(h - 1, Math.floor((y + 0.5) * ch / H * h));
         for (var x = 0; x < aw; x++) {
-          var nx = x / aw;
-          var v = field(nx, ny, time + 0.6, shift);
+          var sx = Math.min(w - 1, Math.floor((x + 0.5) * cell / W * w));
+          var v = Math.min(1, vals[sy * w + sx]);
           if (v < 0.18) continue;
           var gi = Math.min(GLYPHS.length - 1, Math.floor(v * GLYPHS.length));
-          var a = (v - 0.18) * 0.16 * (1 - ny * 0.6);
-          ag.fillStyle = 'rgba(' + cA[0] + ',' + cA[1] + ',' + cA[2] + ',' + a.toFixed(3) + ')';
-          ag.fillText(GLYPHS[gi], x * cell, y * ch);
+          ag.globalAlpha = (v - 0.18) * 0.16 * (1 - ny * 0.6);
+          ag.drawImage(atlas, gi * atlasW, 0, atlasW, atlasH, x * cell, y * ch, cell, ch);
         }
       }
+      ag.globalAlpha = 1;
+    }
+
+    /* the glyphs are drawn once into a strip and stamped from there, which is far cheaper than text */
+    var atlas = document.createElement('canvas'), atlasW = 1, atlasH = 1;
+    function buildAtlas() {
+      atlasW = Math.ceil(cell * dpr); atlasH = Math.ceil(cell * 1.35 * dpr);
+      atlas.width = atlasW * GLYPHS.length; atlas.height = atlasH;
+      var a = atlas.getContext('2d');
+      a.clearRect(0, 0, atlas.width, atlas.height);
+      a.font = Math.round(cell * 0.78 * dpr) + 'px ' + (ctx.token('--font-mono') || 'monospace');
+      a.textBaseline = 'top';
+      a.fillStyle = col['st-aurora'];
+      for (var i = 0; i < GLYPHS.length; i++) a.fillText(GLYPHS[i], i * atlasW, 0);
     }
 
     resize();

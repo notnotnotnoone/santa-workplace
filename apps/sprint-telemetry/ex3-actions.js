@@ -170,7 +170,9 @@
     }
     var wallSize = 4, hourSize = 3, dayMarks = [], wallBottom = 0;
 
-    function draw(time) {
+    /* draw(time, target, still): target is the visible canvas while things move, or the cached
+       still image once the wall has settled; still drops the per-spark shimmer. */
+    function draw(time, g, still) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
       var cutoff = M.start + (M.end - M.start) * reveal;
@@ -214,7 +216,7 @@
         var on = !active || active === s.k;
         var age = (cutoff - s.t) / HOUR;
         var fresh = reveal < 1 ? L.clamp(1 - age * 1.5, 0, 1) : 0;
-        g.globalAlpha = on ? (0.82 + 0.18 * Math.sin(time * 1.7 + s.tw)) : 0.09;
+        g.globalAlpha = on ? (still ? 0.9 : 0.82 + 0.18 * Math.sin(time * 1.7 + s.tw)) : 0.09;
         g.fillStyle = kc[s.k];
         var sz = size * (1 + fresh * 0.8);
         g.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
@@ -325,13 +327,47 @@
     io.observe(host);
     ctx.cleanup(function () { io.disconnect(); });
 
+    /* Once nothing is moving, the wall is drawn once into a still image; each frame then costs one
+       image copy plus a handful of brief sparkles, instead of redrawing all 4,505 sparks. */
+    var still = document.createElement('canvas'), sg = still.getContext('2d'), stillKey = '';
+    function sparkle(time) {
+      var active = focus || hoverKind;
+      var size = mode === 'wall' ? wallSize : hourSize;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.globalCompositeOperation = 'lighter';
+      var cutoff = M.start + (M.end - M.start) * reveal;
+      for (var i = 0; i < sparks.length; i++) {
+        var s = sparks[i];
+        if (s.t > cutoff || (active && active !== s.k)) continue;
+        var v = Math.sin(time * 0.9 + s.tw * 7.3);
+        if (v < 0.985) continue;
+        var a = (v - 0.985) / 0.015;
+        g.globalAlpha = a * 0.7;
+        g.fillStyle = kc[s.k];
+        var sz = size * (1 + a * 0.5);
+        g.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
+      }
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 1;
+    }
     var clock = 0;
     ctx.frame(function (dt) {
       if (!isVisible) return;
       clock += Math.min(dt, 0.05);
-      draw(ctx.env.reducedMotion ? 0 : clock);
+      var calm = ctx.env.reducedMotion;
+      if ((play || morph < 1) && !calm) { stillKey = ''; draw(clock, g, false); return; }
+      var key = [canvas.width, canvas.height, mode, focus, hoverKind, reveal].join('|');
+      if (key !== stillKey) {
+        still.width = canvas.width; still.height = canvas.height;
+        draw(clock, sg, true);
+        stillKey = key;
+      }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(still, 0, 0);
+      if (!calm) sparkle(clock);
     });
-    return { visible: function (v) { isVisible = v; }, resize: function () { layout(); draw(clock); } };
+    return { visible: function (v) { isVisible = v; }, resize: function () { layout(); stillKey = ''; draw(clock, g, true); } };
   }
 
   function mountRecorder(section, ctx, M, app) {

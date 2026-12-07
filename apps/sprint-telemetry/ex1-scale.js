@@ -622,8 +622,10 @@
     function colorOf(id) { return slotColor[id] || ctx.token('--st-m-x'); }
 
     var g = canvas.getContext('2d');
-    var glow = document.createElement('canvas');
-    var gg = glow.getContext('2d');
+    /* the glow is drawn and blurred at quarter size, then scaled up: same look, a fraction of the work */
+    var GLOW = 0.25;
+    var glow = document.createElement('canvas'), gg = glow.getContext('2d');
+    var glowB = document.createElement('canvas'), gb = glowB.getContext('2d');
     var W = 0, H = 0, dpr = 1, pad = { l: 64, r: 16, t: 34, b: 44 };
     var hits = [];
     var hover = null, grow = 0, started = false, isVisible = false;
@@ -632,8 +634,10 @@
       var r = stage.getBoundingClientRect();
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = glow.width = Math.round(W * dpr);
-      canvas.height = glow.height = Math.round(H * dpr);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      glow.width = glowB.width = Math.max(1, Math.ceil(W * GLOW));
+      glow.height = glowB.height = Math.max(1, Math.ceil(H * GLOW));
       draw();
     }
 
@@ -645,7 +649,7 @@
 
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
-      gg.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gg.setTransform(GLOW, 0, 0, GLOW, 0, 0);
       gg.clearRect(0, 0, W, H);
 
       /* grid */
@@ -703,14 +707,16 @@
       });
 
       /* soft aurora glow under the skyline */
+      gb.clearRect(0, 0, glowB.width, glowB.height);
+      gb.filter = 'blur(' + (14 * GLOW).toFixed(2) + 'px)';
+      gb.drawImage(glow, 0, 0);
+      gb.filter = 'none';
       g.save();
       g.globalCompositeOperation = 'screen';
       g.globalAlpha = 0.35;
-      g.filter = 'blur(14px)';
       g.setTransform(1, 0, 0, 1, 0, 0);
-      g.drawImage(glow, 0, 0);
+      g.drawImage(glowB, 0, 0, glowB.width * dpr / GLOW, glowB.height * dpr / GLOW);
       g.restore();
-      g.filter = 'none';
 
       /* x axis: day and hour labels */
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
