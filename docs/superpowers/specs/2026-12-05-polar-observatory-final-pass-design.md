@@ -6,7 +6,7 @@
 
 ## Goal
 
-Polish Jeramy's **Polar Observatory** app (`apps/polar-observatory/`) for final review with four targeted improvements:
+Polish Jeremy's **Polar Observatory** app (`apps/polar-observatory/`) for final review with four targeted improvements:
 1. Expand the island's wildlife by duplicating existing animal models (with shared geometries/materials) and adding cute Christmas hats to more ground animals.
 2. Keep the snowy owls continuously visible in the world via a perch-and-fly cycle instead of toggling them invisible mid-sky.
 3. Add a clean `"PLACEHOLDER"` full-screen loading overlay wired to the real 3D build lifecycle so a custom loading animation can be dropped in later.

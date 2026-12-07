@@ -44,6 +44,8 @@ That's the whole loop: **talk in the Meet → branch → build & test → PR →
    > Read `AGENTS.md`. Switch to `main`, pull the latest, and create branch `app/<id>`. Add my slot line to
    > `core/manifest.js` and build the app in `apps/<id>/`. Then test it, run `npm run check -- --app <id>`
    > until it passes, and open a PR.
+   >
+   > (Only code changes need the check. Changing just words, prices or pictures? Skip it and look in the browser.)
 3. **Check it like a judge:** double-click `index.html` (and try `index.html?desk=3d`) and click around yourself.
    Never take an agent's word that it looks good.
 4. **Watch the PR preview:** every PR gets a live link (`.../pr-preview/pr-N/`) within a couple of minutes.
@@ -69,7 +71,7 @@ If GitHub says **"This branch has conflicts"**, tell your agent:
 
 ## 6. Compute Handoff (bad model taste, low usage, or brainstorm → build)
 
-Don't waste 20 minutes screaming at a stubborn model with bad taste or waiting for AI limits to reset — pass it to Jeramy's Opus:
+Don't waste 20 minutes screaming at a stubborn model with bad taste or waiting for AI limits to reset — pass it to Jeremy's Opus:
 
 - **Handing off:** tell your agent *"Package a compute handoff for this."* It commits/pushes your branch and writes down **only the vibe, taste calls, and what felt wrong** (no technical babysitting — all heavy reasoning and design craft are left to the frontier model), tags it `handoff`, and gives you a 1-line link for the Meet.
 - **Picking up:** paste *"Pick up handoff #N"* to your agent. It pulls the branch, makes its own frontier-level architecture & design calls, runs `npm run check`, pushes back to the same PR, and pings the Meet.

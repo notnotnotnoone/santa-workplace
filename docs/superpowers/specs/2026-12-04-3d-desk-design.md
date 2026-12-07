@@ -35,7 +35,7 @@ Goal: win the first five seconds (constitution §2.4). Awe first, then quiet nos
 ### Sky
 - A framed window in the back wall shows the aurora: wall visible around it, a windowsill along its bottom.
   Reuse today's shader (`core/aurora.js`), fitted to the window. Shooting stars move into the Sky.
-- Until phase 1.5 (the Outside, which brings in Jeramy's Polar Observatory North Pole), the 3D desk stamps a
+- Until phase 1.5 (the Outside, which brings in Jeremy's Polar Observatory North Pole), the 3D desk stamps a
   temporary "PLACEHOLDER" across it. From phase 1.5 the window shows the **Outside** (the whole North Pole seen from
   Santa's **Cabin**), not just the Sky; see [2026-12-05-desk-phase-1-5-outside-design.md](2026-12-05-desk-phase-1-5-outside-design.md).
 

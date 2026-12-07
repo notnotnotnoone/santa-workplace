@@ -27,7 +27,7 @@ This replaces the temporary "PLACEHOLDER" stamp (`skyStamp()` in `core/desk3d/ro
 
 ### Source
 - The desk loads `world3d.js` and `arctic-assets.js` from `apps/polar-observatory/` after the desk first shows, and builds the world one piece per frame the way the app does.
-- `create()` in `world3d.js` gains **add-only options**: a target canvas, a size, a camera supplied by the desk, and a viewpoint at the Cabin window. With none set, the app behaves exactly as before. The PR says plainly that it touches Jeramy's file, and he is told.
+- `create()` in `world3d.js` gains **add-only options**: a target canvas, a size, a camera supplied by the desk, and a viewpoint at the Cabin window. With none set, the app behaves exactly as before. The PR says plainly that it touches Jeremy's file, and he is told.
 - By convention the desk uses only those two files' public globals (`POLAR_OBSERVATORY_WORLD3D`, `POLAR_OBSERVATORY_ARCTIC`) and `create()` options, nothing internal.
 
 ### Drawing
@@ -87,7 +87,7 @@ Real 60fps is tested by hand on a school laptop and the projector, as the parent
 - **Frame rate** on old laptops and the projector: the degrade ladder, and the hand test.
 - **WebGL contexts:** the world uses two (world and aurora) plus the desk's one; fine for browsers, but dispose must be exact.
 - **Load size:** about 220 KB of extra scripts and maps, loaded lazily behind the opening.
-- **Merge conflicts:** Jeramy keeps editing `world3d.js`, so the edits stay small, add-only and flagged to him.
+- **Merge conflicts:** Jeremy keeps editing `world3d.js`, so the edits stay small, add-only and flagged to him.
 - **Deadline:** Tuesday 2026-12-08. If time runs out, stop after 1.5.2: the Outside is already on screen and the fallback covers the rest.
 
 ## 8. Out of scope

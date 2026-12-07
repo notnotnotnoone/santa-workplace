@@ -44,7 +44,7 @@ and the grilling session that followed. Only Daniel amends it.
 | Who | Role |
 | --- | --- |
 | **Daniel** (repo owner) | Owns the core, the overall cohesion, and merges. Reviews PRs, does final polish passes, and coordinates the vision. |
-| **Jeramy** | Builds apps and heavy 3D work (largest AI capacity). |
+| **Jeremy** | Builds apps and heavy 3D work (largest AI capacity). |
 | **Gretsky** | Builds apps. |
 | **Kherion** | Builds apps. |
 
@@ -71,12 +71,13 @@ them for big handoffs or complex multi-part builds whenever they help, skip them
   if it makes the project better — just keep `core/contract.js` **add-only** (renaming breaks merged apps), mention
   out-of-folder edits in your PR description, and give a quick heads-up in the Meet before touching someone else's
   app or the desk look.
-- **Verify with your own eyes.** Double-click `index.html` (`file://`), try `?desk=3d`, and run
-  `npm run check -- --app <id>`. Everything lands via PR + live preview + review.
+- **Verify with your own eyes.** Double-click `index.html` (`file://`) and try `?desk=3d`. Run the check only
+  when it can catch something: `npm run check -- --app <id>` after app code changes, the full `npm run check` after
+  core/tools changes, nothing for words, pictures or docs. Everything lands via PR + live preview + review.
 - **Pass heavy execution via Compute Handoff.** Don't sit idle waiting for rate limits to reset or fight a
   weaker model's bad taste. Brainstorm the vibe & 5-second wow, tell your agent to package a **Compute
   Handoff** with intent and taste *only* — zero technical babysitting (see [AGENTS.md](AGENTS.md)) — and let
-  Jeramy's frontier model own the heavy reasoning, architecture, and craft.
+  Jeremy's frontier model own the heavy reasoning, architecture, and craft.
 
 ## 5. Technical law
 
