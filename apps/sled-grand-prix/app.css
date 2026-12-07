@@ -375,6 +375,38 @@
 .app-sled-grand-prix .sgp-btn:active { transform: scale(0.97); }
 .app-sled-grand-prix .sgp-btn.is-primary { color: var(--sgp-ink); background: var(--sgp-gold); border-color: var(--sgp-gold); }
 
+/* ---------- Live lobby: four gates with phone counts ---------- */
+.app-sled-grand-prix .sgp-lobby .sgp-gate { cursor: default; }
+.app-sled-grand-prix .sgp-lobby .sgp-gate:hover { transform: none; }
+.app-sled-grand-prix .sgp-count { font-style: normal; font-family: var(--font-mono); font-weight: 700; font-size: 1.25em; }
+
+/* ---------- Vote-split flashes beside each sled at every lock ---------- */
+.app-sled-grand-prix .sgp-flashes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.app-sled-grand-prix .sgp-flash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 3px;
+  padding: 6px 8px;
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-line);
+  border-left: 4px solid var(--sgp-g);
+  border-radius: var(--radius);
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out);
+}
+.app-sled-grand-prix .sgp-flash.is-on { opacity: 1; }
+.app-sled-grand-prix .sgp-flash-row { display: grid; grid-template-columns: 16px 64px 22px; align-items: center; gap: 6px; opacity: 0.55; }
+.app-sled-grand-prix .sgp-flash-row.is-win { opacity: 1; }
+.app-sled-grand-prix .sgp-flash-row svg { width: 16px; height: 16px; fill: currentColor; }
+.app-sled-grand-prix .sgp-flash-row[data-act="boost"] { color: var(--sgp-gold); }
+.app-sled-grand-prix .sgp-flash-row[data-act="sabotage"] { color: var(--sgp-snow); }
+.app-sled-grand-prix .sgp-flash-row[data-act="shield"] { color: var(--sgp-aurora); }
+.app-sled-grand-prix .sgp-flash-row i { height: 6px; border-radius: 3px; background: var(--sgp-glass); overflow: hidden; }
+.app-sled-grand-prix .sgp-flash-row u { display: block; height: 100%; background: currentColor; transform-origin: left center; transform: scaleX(0); }
+.app-sled-grand-prix .sgp-flash-row em { font: 700 12px/1 var(--font-mono); font-style: normal; text-align: right; }
+
 /* ---------- No-WebGL fallback: four plain lanes ---------- */
 .app-sled-grand-prix .sgp-lanes { position: absolute; inset: 130px 40px 150px 40px; display: grid; gap: 12px; align-content: center; }
 .app-sled-grand-prix .sgp-lane { position: relative; height: 46px; background: var(--sgp-glass); border-radius: 23px; }
