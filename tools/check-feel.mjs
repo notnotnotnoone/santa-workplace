@@ -362,7 +362,9 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
           tick();
         });
         const putDown = async (label) => {
-          await aim(page, bare); // off the Object, so no hover lifts it once it is back
+          // Off the Object, so no hover lifts it once it is back. A plain move: the desk is not drawing behind the App.
+          const b = await page.evaluate(bare);
+          await page.mouse.move(b.x, b.y, { steps: 4 });
           await watchPhases();
           await page.keyboard.press('Escape');
           const idle = await until(page, () => !NOEL.isRunning('test-app') && NOEL.desk3d._debug.pickup().phase === 'idle');
