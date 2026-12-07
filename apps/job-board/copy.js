@@ -6,14 +6,12 @@ window.JOB_BOARD_COPY = {
   brand: 'Elfdeed',
   windowTitle: 'Elfdeed',
 
-  /* Top bar */
-  topSearch: 'Search jobs, elves, or reindeer',
+  /* Top bar: every item is live */
+  topSearch: 'Search jobs, elves, or posts',
   nav: [
-    { id: 'home', label: 'Home', icon: 'home' },
-    { id: 'network', label: 'My Workshop', icon: 'people' },
+    { id: 'home', label: 'Feed', icon: 'home' },
     { id: 'jobs', label: 'Jobs', icon: 'case', active: true },
-    { id: 'messaging', label: 'Messaging', icon: 'chat' },
-    { id: 'notifications', label: 'Notifications', icon: 'bell', badge: 4 }
+    { id: 'messaging', label: 'Messaging', icon: 'chat' }
   ],
   me: 'Me',
   business: 'For Santa',
@@ -98,13 +96,85 @@ window.JOB_BOARD_COPY = {
     company: 'Santa Corp'
   },
   rail: [
-    { icon: 'list', label: 'My Applications' },
-    { icon: 'bookmark', label: 'Saved Jobs' },
-    { icon: 'chart', label: 'December Burnout Insights' },
-    { icon: 'edit', label: 'Post a Job' }
+    { key: 'all', icon: 'list', label: 'All North Pole Jobs' },
+    { key: 'saved', icon: 'bookmark', label: 'Saved Jobs' },
+    { key: 'applied', icon: 'edit', label: 'My Applications' }
   ],
-  railFooter: ['About', 'Accessibility', 'Elf Help', 'Privacy & Terms', 'Cocoa Choices', 'Advertising', 'Santa Services', 'Get the Elfdeed App'],
   railCopyright: 'Elfdeed Corporation © 2026',
+
+  /* LinkedIn-style Home Feed */
+  feed: {
+    placeholder: 'Share a workshop update, humblebrag, or mild December complaint...',
+    postButton: 'Post',
+    like: 'Agree?',
+    liked: 'Agreed',
+    comment: 'Comment',
+    commentPlaceholder: 'Add a comment...',
+    commentSend: 'Reply',
+    posts: [
+      {
+        id: 'p1', author: 'Santa Claus', headline: 'Founder & CEO, Santa Corp | Scaling Joy Globally | 1,700+ Consecutive Q4 Beats', when: '2h', likes: 14209,
+        body: 'Someone asked me how we deliver 2 billion packages in one night without burning out.\n\nSimple. We do not have "work-life balance." We have work-life jingle.\n\nI wake up at 4:00 AM every day, eat 6 raw candy canes, and cold-call chimneys. Most elves are not ready for this conversation. Agree?',
+        comments: [
+          { author: 'Donner', headline: 'VP of Left Turns', text: 'Louder for the reindeer in the back.' },
+          { author: 'Barnaby Jingle', headline: 'Senior Glitter Removal Specialist', text: 'Boss, the breakroom coffee machine is still frozen solid.' }
+        ]
+      },
+      {
+        id: 'p2', author: 'Barnaby Jingle', headline: 'Senior Glitter Removal Specialist | Open to Literally Anything Else', when: '4h', likes: 842,
+        body: 'Day 47 of finding silver glitter in my lunchbox.\n\nI do not even work in the glitter department anymore. I moved to Building B in October. Honestly at this point I am 14% sparkle and I have made peace with it. #WorkshopLife #OpenToWork',
+        comments: [
+          { author: 'Mrs. Claus', headline: 'VP of Culinary Operations & HR', text: 'Have you tried our complimentary lint roller station in Hallway 2?' }
+        ]
+      },
+      {
+        id: 'p3', author: 'Jingle McSparkle', headline: 'Ex-Workshop | 10x Gift Wrapper | Building in Stealth', when: '6h', likes: 3104,
+        body: 'I am humbled, honored, and deeply blessed to announce that after 140 winters in Ribbon Operations, I am taking my talents to Mrs. Claus Ventures as Chief Marshmallow Evangelist.\n\nI did not get here by cutting corners. I got here by folding them at a crisp 45-degree angle. Drop a "congrats" below so the algorithm boosts my ego.',
+        comments: [
+          { author: 'Bowsley Crisp', headline: 'Floor Coordinator', text: 'Congrats! Please stop taking the good scissors when you leave.' }
+        ]
+      },
+      {
+        id: 'p4', author: 'Kevin Hoof', headline: 'Backup Sleigh Puller | Reserve Bench (Stall 10)', when: '8h', likes: 1920,
+        body: 'Another December, another warm email from Flight Ops saying "we will definitely call you if Blitzen pulls a hamstring."\n\nSitting in Stall 10 eating lukewarm hay, watching the starting nine do press interviews, and refreshing my inbox. Stay humble, I guess.',
+        comments: [
+          { author: 'Rudolph', headline: 'Principal Illumination Engineer', text: 'Keep grinding bro! Your time is coming! (sent from my heated private paddock)' }
+        ]
+      },
+      {
+        id: 'p5', author: 'Frosty the Snowman', headline: 'Fractional CFO | Seasonal Thought Leader', when: '1d', likes: 5612,
+        body: 'Yesterday I melted in a client meeting.\n\nDid I panic? No. I pivoted to a liquid asset strategy.\n\nStop fearing Q2 climate shifts. Start monetizing puddles. #GrowthMindset #WinterLeadership',
+        comments: []
+      },
+      {
+        id: 'p6', author: 'Tinsel McBang', headline: 'Staff QA Engineer, Loud Gifts Division', when: '1d', likes: 2411,
+        body: 'Just quality-tested 600 plastic drum sets in a row.\n\nMy ears are gently ringing in C-sharp. If a toddler opens a drum set at 6:14 AM on Christmas morning, just know I suffered first so their parents would not suffer alone.',
+        comments: []
+      },
+      {
+        id: 'p7', author: 'Rudolph', headline: 'Principal Illumination Engineer | Keynote Speaker', when: '2d', likes: 9830,
+        body: 'They laughed at my nose. They would not let me join their reindeer games.\n\nThree foggy winters later, they needed me to rescue their entire Q4 supply chain.\n\nMoral of the story: never dim your personal brand just because legacy management does not understand disruption.',
+        comments: [
+          { author: 'Dasher', headline: 'Lead Antler Velocity', text: 'Bro that was 80 years ago, we literally apologized in 1947.' }
+        ]
+      },
+      {
+        id: 'p8', author: 'Jack Frost', headline: 'Head of Cold Outreach', when: '2d', likes: 412,
+        body: 'Just got rejected by 47 living room windows in a row.\n\nLove that for me. Every "closed blind" is just a "not yet." Stay frosty, kings. #ColdCalls #Hustle',
+        comments: []
+      },
+      {
+        id: 'p9', author: 'Pippin Twinkle', headline: 'Director of Tangled Assets (Workshop Basement B2)', when: '3d', likes: 1588,
+        body: 'Small update for everyone asking about the fairy lights:\n\nWe pulled the storage bin out on Tuesday. It is now one solid glowing orb with its own gravitational field. Three interns looked at it, nodded politely, and immediately updated their Elfdeed profiles to "Open to Easter."\n\nAnyway, we are urgently hiring. Free cocoa.',
+        comments: []
+      },
+      {
+        id: 'p10', author: 'The Grinch', headline: 'Chief Disruption Officer | Formerly Mount Crumpit', when: '4d', likes: 6205,
+        body: 'Thrilled to share that I have stepped down from ruining Christmas to enter management consulting.\n\nExcited to help enterprise teams streamline Q1 synergy and reduce holiday overhead by 30%. My heart grew three sizes, and so did my hourly rate.',
+        comments: []
+      }
+    ]
+  },
 
   /* Easy apply modal */
   modal: {
