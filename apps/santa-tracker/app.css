@@ -1,298 +1,363 @@
 .app-santa-tracker {
-  --atlas-ocean: #101a2e;
-  --atlas-land: #364a64;
-  --atlas-border: #26364f;
-  --atlas-coast: #6a86a6;
-  --atlas-graticule: #5b779d;
-  --atlas-night: #060a15;
-  --atlas-gold: #ffd489;
-  --atlas-text: #e7eef9;
+  --atlas-ocean: #0c1628;
+  --atlas-land: #22344d;
+  --atlas-border: #1a2a40;
+  --atlas-coast: #6f9fd0;
+  --atlas-night: #03060e;
+  --atlas-gold: #ffcf7a;
+  --atlas-text: #eef3fb;
   --atlas-shade: #c9d8ed;
-  --atlas-crimson: #9e3836;
-  --atlas-coat: #98443c;
-  --atlas-coat-shadow: #552925;
-  --atlas-skin: #c99678;
-  --atlas-fur: #d7cdbb;
+  --atlas-crimson: #c2413a;
+  --atlas-coat: #a8423a;
+  --atlas-coat-shadow: #5a2622;
+  --atlas-skin: #d6a283;
+  --atlas-fur: #ece4d6;
   --atlas-leather: #332522;
   --atlas-deer: #bd946c;
   --atlas-house: #ba684a;
   --atlas-timber: #51372d;
   --atlas-roof: #30333c;
   --atlas-stone: #747477;
-  --atlas-ice: #687b8e;
-  --atlas-panel: #080d18;
+  --atlas-ice: #9fb6cc;
+  --atlas-snow: #f4f7fb;
+  --atlas-pine: #2c6a50;
+  --atlas-aurora: #3ff0a6;
+  --atlas-aurora-high: #5fc8ff;
+  --atlas-panel: #070c18;
   --atlas-rule: #283650;
   --atlas-muted: #a4b3cd;
-  --atlas-control-accent: var(--atlas-gold);
   position: relative;
-  container-type: inline-size;
+  container-type: size;
   isolation: isolate;
   overflow: hidden;
-  background: var(--atlas-ocean);
+  background: var(--atlas-night);
   color: var(--atlas-text);
   color-scheme: dark;
   font-family: var(--font-display);
 }
 
-.app-santa-tracker .atlas-world,
-.app-santa-tracker .atlas-map {
+.app-santa-tracker .flight-world {
   position: absolute;
   inset: 0;
-  display: block;
   width: 100%;
   height: 100%;
-}
-
-.app-santa-tracker .atlas-world {
-  pointer-events: none;
-}
-
-.app-santa-tracker .atlas-map {
-  cursor: grab;
-  touch-action: none;
-}
-
-.app-santa-tracker .atlas-map:active {
-  cursor: grabbing;
-}
-
-.app-santa-tracker .atlas-legend,
-.app-santa-tracker .atlas-readouts p,
-.app-santa-tracker [data-eta] {
-  margin: 0;
-  color: var(--atlas-muted);
-  font: 500 10px/1.4 var(--font-mono);
-  letter-spacing: 0.095em;
-}
-
-.app-santa-tracker .atlas-legend {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  pointer-events: none;
-  color: var(--atlas-text);
-  text-shadow: 0 1px 6px var(--atlas-night);
-}
-
-.app-santa-tracker .atlas-legend span:first-child {
-  width: 9px;
-  height: 9px;
-  background: var(--atlas-night);
-  border: 1px solid var(--atlas-rule);
-  border-radius: 50%;
-}
-
-.app-santa-tracker .atlas-legend span:last-child {
-  width: 16px;
-  margin-left: 8px;
-  border-top: 1px dashed var(--atlas-gold);
-}
-
-.app-santa-tracker .atlas-panel {
-  position: absolute;
-  bottom: 7px;
-  left: 8px;
-  right: 8px;
-  max-width: 1160px;
-  margin-inline: auto;
-}
-
-.app-santa-tracker .atlas-map-tools {
-  position: absolute;
-  top: 35%;
-  right: clamp(9px, 2cqw, 27px);
-  display: grid;
-  gap: 3px;
-}
-
-.app-santa-tracker button,
-.app-santa-tracker select {
-  box-sizing: border-box;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--atlas-rule);
-  border-radius: 2px;
-  background: var(--atlas-panel);
-  color: var(--atlas-text);
-  font: 500 11px/1 var(--font-mono);
-  cursor: pointer;
-}
-
-.app-santa-tracker button:hover,
-.app-santa-tracker select:hover {
-  border-color: var(--atlas-control-accent);
-  color: var(--atlas-control-accent);
-}
-
-.app-santa-tracker button:focus-visible,
-.app-santa-tracker select:focus-visible,
-.app-santa-tracker input:focus-visible,
-.app-santa-tracker canvas:focus-visible {
-  outline: 2px solid var(--atlas-control-accent);
-  outline-offset: -2px;
-}
-
-.app-santa-tracker .atlas-map-tools button {
-  width: 34px;
-  padding: 0;
-  font-size: 18px;
-}
-
-.app-santa-tracker .atlas-flight,
-.app-santa-tracker .atlas-city {
-  box-sizing: border-box;
-  border: 1px solid var(--atlas-rule);
-  background: var(--atlas-panel);
-  box-shadow: 0 6px 24px var(--atlas-night);
-}
-
-.app-santa-tracker .atlas-flight {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 14px;
-  padding: 6px 10px;
-}
-
-.app-santa-tracker .atlas-readouts {
-  display: flex;
-  flex: 1 1 262px;
-  align-items: start;
-  gap: clamp(9px, 1.6cqw, 22px);
-  min-width: 0;
-}
-
-.app-santa-tracker .atlas-readouts p {
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.app-santa-tracker .atlas-readouts > div:first-child {
-  min-width: 0;
-}
-
-.app-santa-tracker .atlas-readouts strong {
   display: block;
-  margin-top: 4px;
-  color: var(--atlas-text);
-  font: 500 clamp(11px, 1.2cqw, 15px)/1.15 var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  outline: none;
 }
 
-.app-santa-tracker .atlas-readouts [data-utc],
-.app-santa-tracker .atlas-readouts [data-local] {
-  white-space: nowrap;
-}
-
-.app-santa-tracker [data-leg] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.app-santa-tracker .atlas-choices {
-  display: flex;
-  gap: 6px;
-  max-width: 100%;
-}
-
-.app-santa-tracker [data-select] {
-  max-width: 150px;
-}
-
-.app-santa-tracker [data-follow] {
-  white-space: nowrap;
-}
-
-.app-santa-tracker [data-follow][aria-pressed="true"],
-.app-santa-tracker [data-now][aria-pressed="true"] {
-  border-color: var(--atlas-control-accent);
-  color: var(--atlas-control-accent);
-}
-
-.app-santa-tracker .atlas-history {
-  display: flex;
-  flex: 2 1 230px;
-  box-sizing: border-box;
-  align-items: center;
-  gap: 8px;
-}
-
-.app-santa-tracker .atlas-history input {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  accent-color: var(--atlas-control-accent);
-  cursor: pointer;
-}
-
-.app-santa-tracker [data-now] {
-  flex: none;
-  white-space: nowrap;
-}
-
-.app-santa-tracker .atlas-clock-mode {
-  min-width: 7ch;
-  color: var(--atlas-muted);
-  font: 500 10px/1.4 var(--font-mono);
-  letter-spacing: 0.06em;
-  text-align: right;
-  text-transform: uppercase;
-}
-
-.app-santa-tracker .atlas-clock-mode[data-live="true"] {
-  color: var(--atlas-control-accent);
-}
-
-.app-santa-tracker .atlas-city {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  max-width: 510px;
-  margin: 0 0 8px;
-  padding: 9px 11px;
-}
-
-.app-santa-tracker .atlas-city[hidden] {
-  display: none;
-}
-
-.app-santa-tracker .atlas-city h2 {
-  margin: 0;
-  color: var(--atlas-gold);
-  font: 500 20px/1.1 var(--font-display);
-}
-
-.app-santa-tracker .atlas-city [data-note] {
-  margin: 4px 0;
-  color: var(--atlas-text);
-  font-size: 13px;
-  line-height: 1.3;
-}
-
-.app-santa-tracker [data-eta]:empty {
-  display: none;
-}
-
-.app-santa-tracker [data-watch] {
-  flex: none;
-  white-space: nowrap;
-}
-
-.app-santa-tracker .atlas-sr {
+.app-santa-tracker .flight-fade {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  inset: 0;
+  background: var(--atlas-night);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.app-santa-tracker .atlas-error {
-  margin: 24px;
+.app-santa-tracker[data-phase='drop'] .flight-overlay::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--atlas-night) 75%, transparent));
+}
+
+.app-santa-tracker .flight-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 2rem;
+  text-align: center;
+  color: var(--atlas-muted);
+}
+
+/* ------------------------------------------------------------------ overlay */
+
+.app-santa-tracker .flight-overlay {
+  --u: min(1cqw, 1.6cqh);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-display);
+}
+
+.app-santa-tracker .flight-overlay p,
+.app-santa-tracker .flight-overlay h2 {
+  margin: 0;
+}
+
+.app-santa-tracker .flight-banner {
+  position: absolute;
+  top: calc(var(--u) * 3);
+  left: calc(var(--u) * 3.5);
+}
+
+.app-santa-tracker .flight-kicker,
+.app-santa-tracker .flight-counter-label,
+.app-santa-tracker .flight-card-tag {
+  font-family: var(--font-body);
+  font-size: max(11px, calc(var(--u) * 1.15));
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--atlas-gold);
+}
+
+.app-santa-tracker .flight-countdown {
+  margin-top: calc(var(--u) * 0.4);
+  font-size: max(20px, calc(var(--u) * 3.1));
+  line-height: 1.05;
+  text-shadow: 0 2px 24px var(--atlas-night);
+}
+
+.app-santa-tracker .flight-counter {
+  position: absolute;
+  top: calc(var(--u) * 3);
+  right: calc(var(--u) * 3.5);
+  text-align: right;
+}
+
+.app-santa-tracker .flight-counter-value {
+  font-size: max(22px, calc(var(--u) * 3.4));
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--atlas-text);
+  text-shadow: 0 0 calc(var(--u) * 2) var(--atlas-gold);
+}
+
+.app-santa-tracker .flight-counter-label {
+  margin-top: calc(var(--u) * 0.6);
+}
+
+/* Vote header */
+.app-santa-tracker .flight-vote {
+  position: absolute;
+  top: calc(var(--u) * 10.5);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.6);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  animation: flight-rise 0.6s var(--ease-out) both;
+}
+
+.app-santa-tracker .flight-vote[hidden],
+.app-santa-tracker .flight-status[hidden],
+.app-santa-tracker .flight-card[hidden] {
+  display: none;
+}
+
+.app-santa-tracker .flight-question {
+  font-size: max(22px, calc(var(--u) * 3.6));
+  font-weight: 400;
+  line-height: 1.05;
+  text-shadow: 0 2px 30px var(--atlas-night);
+}
+
+.app-santa-tracker .flight-hint {
+  margin-top: calc(var(--u) * 0.5);
+  font-family: var(--font-body);
+  font-size: max(13px, calc(var(--u) * 1.5));
+  color: var(--atlas-muted);
+}
+
+.app-santa-tracker .flight-ring {
+  width: max(54px, calc(var(--u) * 7));
+  height: max(54px, calc(var(--u) * 7));
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.app-santa-tracker .flight-ring circle {
+  fill: none;
+  stroke-width: 4;
+}
+
+.app-santa-tracker .flight-ring-track {
+  stroke: var(--atlas-rule);
+}
+
+.app-santa-tracker .flight-ring-fill {
+  stroke: var(--atlas-gold);
+  stroke-linecap: round;
+}
+
+.app-santa-tracker .flight-ring text {
+  fill: var(--atlas-text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  transform: rotate(90deg);
+  transform-origin: 30px 30px;
+}
+
+/* City cards */
+.app-santa-tracker .flight-cards {
+  position: absolute;
+  inset: 0;
+}
+
+.app-santa-tracker .flight-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: calc(var(--u) * 0.5);
+  padding: calc(var(--u) * 1.3) calc(var(--u) * 1.6) calc(var(--u) * 1.4);
+  border: 1px solid var(--atlas-rule);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--atlas-panel) 82%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--atlas-text);
+  font: inherit;
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 0 calc(var(--u) * 1.4) calc(var(--u) * 4) color-mix(in srgb, var(--atlas-night) 70%, transparent);
+  transition: border-color 0.25s, box-shadow 0.25s, opacity 0.4s, scale 0.45s var(--ease-out);
+  animation: flight-pop 0.55s var(--ease-out) both;
+}
+
+.app-santa-tracker .flight-card:nth-child(2) { animation-delay: 0.08s; }
+.app-santa-tracker .flight-card:nth-child(3) { animation-delay: 0.16s; }
+
+.app-santa-tracker .flight-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.app-santa-tracker .flight-leaders line {
+  stroke: var(--atlas-gold);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.app-santa-tracker .flight-card:hover,
+.app-santa-tracker .flight-card:focus-visible,
+.app-santa-tracker .flight-card.is-picked {
+  border-color: var(--atlas-gold);
+  box-shadow: 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--atlas-gold) 35%, transparent);
+  outline: none;
+}
+
+.app-santa-tracker .flight-card.is-winner {
+  border-color: var(--atlas-gold);
+  scale: 1.12;
+  box-shadow: 0 0 calc(var(--u) * 5) color-mix(in srgb, var(--atlas-gold) 55%, transparent);
+}
+
+.app-santa-tracker .flight-card.is-loser {
+  opacity: 0;
+  scale: 0.92;
+}
+
+.app-santa-tracker .flight-card-key {
+  position: absolute;
+  top: calc(var(--u) * 1.1);
+  right: calc(var(--u) * 1.2);
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 2.3);
+  height: calc(var(--u) * 2.3);
+  min-width: 18px;
+  min-height: 18px;
+  border: 1px solid var(--atlas-rule);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: max(10px, calc(var(--u) * 1.1));
+  color: var(--atlas-muted);
+}
+
+.app-santa-tracker .flight-card-name {
+  font-size: max(18px, calc(var(--u) * 2.9));
+  line-height: 1.05;
+}
+
+.app-santa-tracker .flight-card-bar {
+  display: none;
+  height: calc(var(--u) * 0.7);
+  min-height: 5px;
+  margin-top: calc(var(--u) * 0.4);
+  border-radius: 999px;
+  background: var(--atlas-rule);
+  overflow: hidden;
+}
+
+.app-santa-tracker .flight-card-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--atlas-gold), var(--atlas-text));
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.app-santa-tracker .flight-card-votes {
+  display: none;
+  font-family: var(--font-body);
+  font-size: max(12px, calc(var(--u) * 1.3));
+  font-variant-numeric: tabular-nums;
+  color: var(--atlas-muted);
+}
+
+.app-santa-tracker.has-phones .flight-card-bar,
+.app-santa-tracker.has-phones .flight-card-votes {
+  display: block;
+}
+
+.app-santa-tracker.has-phones .flight-card-key {
+  display: none;
+}
+
+/* Status line (lock, flight, drop) */
+.app-santa-tracker .flight-status {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 5);
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  animation: flight-rise 0.6s var(--ease-out) both;
+}
+
+.app-santa-tracker .flight-status-main {
+  font-size: max(24px, calc(var(--u) * 4.6));
+  line-height: 1.05;
+  text-shadow: 0 2px 30px var(--atlas-night), 0 0 calc(var(--u) * 3) color-mix(in srgb, var(--atlas-gold) 40%, transparent);
+}
+
+.app-santa-tracker .flight-status-sub {
+  margin-top: calc(var(--u) * 0.8);
+  font-family: var(--font-body);
+  font-size: max(13px, calc(var(--u) * 1.6));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--atlas-muted);
+}
+
+
+@keyframes flight-pop {
+  from { opacity: 0; translate: 0 calc(var(--u) * 2); scale: 0.9; }
+}
+
+@keyframes flight-rise {
+  from { opacity: 0; translate: 0 calc(var(--u) * 1.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-santa-tracker .flight-card,
+  .app-santa-tracker .flight-vote,
+  .app-santa-tracker .flight-status {
+    animation: none;
+    transition: opacity 0.3s;
+  }
 }
