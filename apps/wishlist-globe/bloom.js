@@ -356,25 +356,17 @@
       g.save();
       g.globalAlpha = a;
       var granted = isGranted(it);
-      var grad = g.createRadialGradient(s.x - r * 0.35, s.y - r * 0.4, r * 0.1, s.x, s.y, r);
-      grad.addColorStop(0, rgba(C.orbCore, 1));
-      grad.addColorStop(0.55, rgba(granted ? C.starGold : C.orb, 1));
-      grad.addColorStop(1, rgba(granted ? C.gold : C.orb, granted ? 0.95 : 0.92));
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(s.x, s.y, r, 0, Math.PI * 2); g.fill();
+      r = Math.round(r * 2) / 2;   // half-pixel steps, so the painted orb can be reused (see orbSprite)
+      var spr = orbSprite(r, granted, fmtCount(it.count));
+      g.drawImage(spr, s.x - spr.half, s.y - spr.half, spr.half * 2, spr.half * 2);
       if (granted) drawGrantRing(s.x, s.y, r, t);
       if (hov) {
         g.strokeStyle = rgba(C.orbCore, 0.9);
         g.lineWidth = 1.5;
         g.beginPath(); g.arc(s.x, s.y, r + 4, 0, Math.PI * 2); g.stroke();
       }
-      var label = fmtCount(it.count);
-      var fs = Math.max(8.5, Math.min(13, r * (label.length > 3 ? 0.66 : 0.8)));
-      g.font = '700 ' + fs.toFixed(1) + 'px ' + SANS;
-      g.fillStyle = rgba(C.orbInk, 0.92);
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(label, s.x, s.y + 0.5);
       if (it.depth === 0) {
+        g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = '600 13px ' + SERIF;
         g.fillStyle = rgba(C.label, 0.95);
         g.shadowColor = C.labelShadow; g.shadowBlur = 6;
@@ -384,6 +376,33 @@
       }
       g.restore();
       if (a > 0.5 && !s.dying) hits.push({ item: it, x: s.x, y: s.y, r: r + 6 });
+    }
+
+    /* An orb (shaded ball + its count) painted once per size/colour/label and reused: hundreds of orbs share a
+     * handful of these instead of each building a gradient and laying out text every frame. */
+    var orbSprites = new Map(), orbSpriteDpr = 0;
+    function orbSprite(r, granted, label) {
+      if (orbSpriteDpr !== dpr || orbSprites.size > 600) { orbSprites.clear(); orbSpriteDpr = dpr; }
+      var key = r + (granted ? 'g' : 'o') + label, c = orbSprites.get(key);
+      if (c) return c;
+      var half = Math.ceil(r + 1.5), px = Math.ceil(half * 2 * dpr);
+      c = document.createElement('canvas');
+      c.width = c.height = px; c.half = half;
+      var x = c.getContext('2d');
+      x.setTransform(px / (half * 2), 0, 0, px / (half * 2), 0, 0);
+      var grad = x.createRadialGradient(half - r * 0.35, half - r * 0.4, r * 0.1, half, half, r);
+      grad.addColorStop(0, rgba(C.orbCore, 1));
+      grad.addColorStop(0.55, rgba(granted ? C.starGold : C.orb, 1));
+      grad.addColorStop(1, rgba(granted ? C.gold : C.orb, granted ? 0.95 : 0.92));
+      x.fillStyle = grad;
+      x.beginPath(); x.arc(half, half, r, 0, Math.PI * 2); x.fill();
+      var fs = Math.max(8.5, Math.min(13, r * (label.length > 3 ? 0.66 : 0.8)));
+      x.font = '700 ' + fs.toFixed(1) + 'px ' + SANS;
+      x.fillStyle = rgba(C.orbInk, 0.92);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(label, half, half + 0.5);
+      if (!document.fonts || document.fonts.status === 'loaded') orbSprites.set(key, c);   // repaint until the font is in
+      return c;
     }
 
     function drawSpark(s, a, t, starred) {

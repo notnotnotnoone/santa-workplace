@@ -32,15 +32,17 @@
   function loadScripts() {
     if (loading) return loading;
     loading = window.NoelWorld.load().then(function () {
-      var own = window.NoelWishlistGlobe;
-      if (own && own.Bloom) return null;
-      return new Promise(function (resolve, reject) {
-        var s = document.createElement('script');
-        s.src = BASE + 'bloom.js';
-        s.onload = function () { resolve(); };
-        s.onerror = function () { reject(new Error('Wishlist Globe could not load bloom.js')); };
-        document.head.appendChild(s);
-      });
+      var own = window.NoelWishlistGlobe || {};
+      return Promise.all([['Bloom', 'bloom.js'], ['Fold', 'fold.js']].map(function (f) {
+        if (own[f[0]]) return null;
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = BASE + f[1];
+          s.onload = function () { resolve(); };
+          s.onerror = function () { reject(new Error('Wishlist Globe could not load ' + f[1])); };
+          document.head.appendChild(s);
+        });
+      }));
     });
     loading.catch(function () { loading = null; });
     return loading;
@@ -109,6 +111,7 @@
         '<button type="button" class="wg-visit">' + icon('spark') + '<span>Visit a kid</span></button>' +
       '</div>' +
       '<div class="wg-tip" aria-hidden="true"></div>' +
+      '<canvas class="wg-fold" aria-hidden="true"></canvas>' +
       '<aside class="wg-card" aria-live="polite" aria-hidden="true">' +
         '<div class="wg-card-paper">' +
           '<div class="wg-card-head">' +
@@ -127,6 +130,7 @@
             '<button type="button" class="wg-grant" aria-pressed="false"><i class="wg-grant-icon">' + icon('plane') + '</i><span>Send wish to Santa</span></button>' +
             '<button type="button" class="wg-doorstep">' + icon('door') + '<span>Doorstep</span></button>' +
           '</div>' +
+          '<label class="wg-fly"><input type="checkbox" class="wg-fly-input"><span class="wg-fly-switch" aria-hidden="true"></span><span>Fly it as a paper airplane</span></label>' +
           '<p class="wg-card-meta"></p>' +
         '</div>' +
       '</aside>' +
@@ -606,7 +610,13 @@
       b.disabled = on; // a wish that has flown to the workshop cannot be called back
       b.querySelector('.wg-grant-icon').innerHTML = icon(on ? 'check' : 'plane');
       b.querySelector('span').textContent = on ? 'Sent to Santa' : 'Send wish to Santa';
+      $('.wg-fly').hidden = on;
     }
+
+    /* The paper airplane trip is optional (saved): off, a wish is sent on the spot. */
+    var flyInput = $('.wg-fly-input');
+    flyInput.checked = ctx.store.get('fly_plane', true) !== false;
+    ctx.on(flyInput, 'change', function () { ctx.store.set('fly_plane', flyInput.checked); });
 
     function closeCard() {
       if (!selected) return;
@@ -646,13 +656,46 @@
         kid: kid, from: from, D: D, roof: h.wallH + h.roofH + 1.2, phase: 'up', t0: now(), tc: 0, landed: false,
         endR: Math.sqrt(end.x * end.x + end.y * end.y + end.z * end.z), plane: { x: 0, y: 0, z: 0, trail: [], a: 1 }, alt0: 0
       };
-      root.classList.add('is-sending');
       onFirstMove();
-      if (reduced) { landWish(); finishSend(); return; }
-      flyTo(mid.lat, mid.lon, Math.max(2.4e6, Math.min(16.5e6, D * 1.45)), {
+      if (reduced || !flyInput.checked) { landWish(); finishSend(); return; }
+      sending.mid = mid;
+      // first the letter folds itself into an airplane on the card, then darts down to the roof
+      var Fold = window.NoelWishlistGlobe.Fold;
+      if (Fold) {
+        sending.phase = 'fold'; sending.plane.a = 0;
+        sending.fold = Fold({ canvas: $('.wg-fold'), paper: $('.wg-card-paper'), colors: foldColors(), to: houseOnScreen, size: 24 });
+        chime([392, 523.25], 0.03, 0.35);
+      }
+      root.classList.add('is-sending');
+      if (!sending.fold) takeOff();
+    }
+
+    function takeOff() {
+      var S = sending;
+      if (!S) return;
+      if (S.fold) { S.fold.cancel(); S.fold = null; }
+      S.phase = 'up'; S.plane.a = 1;
+      flyTo(S.mid.lat, S.mid.lon, Math.max(2.4e6, Math.min(16.5e6, S.D * 1.45)), {
         duration: 1.7, heading: 0,
         onDone: function () { if (sending) { sending.phase = 'cross'; sending.tc = now(); } }
       });
+    }
+
+    function foldColors() {
+      var cs = getComputedStyle(root), v = function (n) { return cs.getPropertyValue(n).trim(); };
+      return { paper: v('--wg-paper'), paper2: v('--wg-paper-2'), rule: v('--wg-paper-rule'), back: v('--wg-paper-2'),
+        shade: v('--wg-paper-ink'), crease: v('--wg-paper-dim'), shadow: v('--wg-shadow') };
+    }
+
+    // the kid's roof on screen, where the folded airplane heads before the globe's own airplane takes over
+    var HS = new THREE.Vector3();
+    function houseOnScreen() {
+      if (!sending) return null;
+      var w = places.worldOf(sending.kid, sending.roof, {});
+      HS.set(w.x, w.y, w.z).project(camera);
+      var r = glCanvas.getBoundingClientRect();
+      if (HS.z > 1 || Math.abs(HS.x) > 1.2 || Math.abs(HS.y) > 1.2) return { x: r.left + r.width * 0.45, y: r.top - 60 };
+      return { x: r.left + (HS.x + 1) / 2 * r.width, y: r.top + (1 - HS.y) / 2 * r.height };
     }
 
     function now() { return performance.now() / 1000; }
@@ -660,6 +703,11 @@
     /* Where the airplane is this frame (world metres), and its sparkle trail. */
     function stepSend() {
       var S = sending, pl = S.plane, alt;
+      if (S.phase === 'fold') {
+        if (S.fold.step(Math.min(0.05, now() - (S.lastStep || now())))) takeOff();
+        S.lastStep = now();
+        if (S.phase === 'fold') return;
+      }
       if (S.phase === 'up') {
         // it rises off the roof as the camera pulls back, so it stays in view
         alt = S.roof + cam.span * 0.14;
@@ -722,6 +770,7 @@
       if (!sending) return;
       var f = sending.from;
       flight = null;
+      if (sending.fold) { sending.fold.cancel(); sending.fold = null; }
       landWish();
       cam.lat = f.lat; cam.lon = f.lon; cam.span = f.span; cam.heading = f.heading; zoomLog = Math.log(f.span);
       finishSend();
