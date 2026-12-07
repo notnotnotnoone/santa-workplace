@@ -9,7 +9,7 @@
   const scripts = new Map();
   const INK = ['night', 'gold', 'text', 'crimson', 'deer', 'house', 'coat', 'coat-shadow', 'skin', 'fur', 'leather', 'timber',
     'roof', 'stone', 'ice', 'snow', 'pine', 'aurora', 'aurora-high'];
-  const FILES = ['models.js', 'flight-logic.js', 'copy.js', 'overlay.js'];
+  const FILES = ['models.js', 'flight-logic.js', 'copy.js', 'overlay.js', 'sound.js'];
   const RING = 2 * Math.PI * 26;
   const D2R = Math.PI / 180;
   const VFOV = 30;
@@ -110,6 +110,8 @@
     const earth = WORLD.Earth({ colors });
     const town = WORLD.Town ? WORLD.Town({ colors, scene: earth.scene, landUniforms: earth.landUniforms, reducedMotion: reduced }) : null;
     const overlay = createSantaTrackerOverlay({ scene: earth.scene, geo, ink, reducedMotion: reduced });
+    const sound = createSantaTrackerSound(ctx.audio);
+    ctx.cleanup(() => sound.dispose());
 
     let alive = true;
     let landShown = geo.land.ready ? 1 : 0, landFade = landShown;
@@ -374,7 +376,7 @@
       stampCards.forEach((card, i) => {
         if (!card.shown && seconds >= card.at) { card.shown = true; card.el.classList.add('is-in'); }
         const stampAt = card.at + (i === 0 ? 0.7 : 0.18);
-        if (!card.stamped && seconds >= stampAt) { card.stamped = true; card.el.classList.add('is-stamped'); }
+        if (!card.stamped && seconds >= stampAt) { card.stamped = true; card.el.classList.add('is-stamped'); sound.thunk(i === 0); }
       });
     }
 
@@ -420,16 +422,19 @@
         s.flightKm = L.distanceKm(s.current, s.destination);
         s.director.setFlightSeconds(L.flightSecondsFor(s.flightKm));
         showStatus(copy.locked(s.destination.name), '');
+        sound.chime();
         emitHint('lock', { round, to: { id: s.destination.id, name: s.destination.name } });
       } else if (phase === 'fly') {
         clearBoard();
         s.route = { from: { lat: s.current.lat, lon: s.current.lon }, to: s.destination, startSpan: cam.span, startHeading: cam.heading };
         s.trail.length = 0;
         overlay.trail.visible = true;
+        sound.whoosh();
         showStatus(copy.flying(s.destination.name), copy.togo(Math.round(s.flightKm)));
         emitHint('fly', { round, to: { id: s.destination.id, name: s.destination.name } });
       } else if (phase === 'drop') {
         s.burstDone = false;
+        s.popped = false;
         s.dropFrom = { span: cam.span, heading: cam.heading, pitch: cam.pitch === null ? pitchFor(cam.span) : cam.pitch };
         overlay.beginDrop(s.destination, wishesNear(s.destination), s.quality);
         showStatus(copy.arrived(s.destination.name), copy.arrivedSub);
@@ -460,7 +465,7 @@
     });
     ctx.events.on('stage:status', ({ active, connectedCount } = {}) => { state.phones = active ? connectedCount || 0 : 0; });
     ctx.events.on('stage:tracker-vote', ({ kind, choice, userId } = {}) => {
-      if (kind === 'boost') { if (state.director.phase === 'fly') state.boostTaps.push(performance.now()); return; }
+      if (kind === 'boost') { if (state.director.phase === 'fly') { state.boostTaps.push(performance.now()); sound.boost(); } return; }
       if (state.director.phase === 'vote' && state.tally) state.tally.vote(userId, choice);
     });
 
@@ -625,14 +630,17 @@
       } else if (phase === 'drop') {
         overlay.trail.visible = false;
         directDrop(progress);
+        if (!state.popped && progress >= 0.32) { state.popped = true; sound.pop(); }
         if (overlay.playDrop(progress) && !state.burstDone) {
           state.burstDone = true;
           state.presents += 180000 + Math.round(Math.random() * 120000);
+          sound.burst();
           const at = overlay.ecef(state.destination.lat, state.destination.lon, 60);
           for (let i = 0; i < (state.quality ? 90 : 40); i++) overlay.sparkle.emit(at, 70, 1.4);
           deliver(state.destination, state.director.round);
         }
-        if (reduced) fade = Math.max(0, 1 - Math.abs(progress - 0.08) / 0.06);
+        // Reduced motion: fade out, cut to the streets, and hold the fade while the town builds.
+        if (reduced) fade = progress < 0.06 ? progress / 0.06 : progress < 0.2 ? 1 : Math.max(0, 1 - (progress - 0.2) / 0.08);
       } else if (phase === 'stamps') {
         cam.heading += reduced ? 0 : dt * 0.07;
         applyCamera();
@@ -658,6 +666,7 @@
       const remaining = (1 - state.director.progress) * L.TIMINGS.vote;
       const seconds = Math.ceil(remaining);
       if (seconds !== state.lastSeconds) {
+        if (state.lastSeconds !== -1 && seconds <= 5 && seconds > 0) sound.tick(seconds === 1);
         state.lastSeconds = seconds;
         ui.seconds.textContent = String(seconds);
       }
