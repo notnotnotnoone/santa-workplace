@@ -25,7 +25,7 @@ Full glossary in [`CONTEXT.md`](../CONTEXT.md) — helpful when talking about th
 - **Sky / Outside**: The polar night and aurora visible through the cabin window behind the Desk.
 - **Blotter**: The desk surface with handwritten labels beside each Object.
 - **Spot**: A placed position on the Desk for an Object.
-- **Object**: Any interactive thing on the Desk — a **Toy** (Inspect for fun), **Gadget** (Inspect and it does something real, like the barometer), or **App** (Pick up into a full-screen experience).
+- **Object**: Any interactive thing on the Desk — a **Toy** (Inspect for fun), **Gadget** (Inspect and it does something real, like the boombox), or **App** (Pick up into a full-screen experience).
 - **Decoration**: Non-interactive scenery on or around the Desk.
 
 ---

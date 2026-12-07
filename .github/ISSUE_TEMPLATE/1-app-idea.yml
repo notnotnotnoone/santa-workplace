@@ -23,7 +23,7 @@ body:
       label: The pitch (3-5 paragraphs)
       description: |
         Cover: what it is, the five-second wow, how it feels to use, and how it connects to the rest of the desk
-        (weather, notifications, other apps, audience phones). Don't write code or file structure.
+        (notifications, other apps, audience phones). Don't write code or file structure.
     validations:
       required: true
   - type: dropdown

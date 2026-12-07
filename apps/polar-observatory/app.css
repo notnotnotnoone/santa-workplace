@@ -15,7 +15,6 @@
   --obs-ice: #9dd4e8;
   --obs-ice-dim: rgba(157, 212, 232, 0.35);
   --obs-amber: #efb87a;
-  --obs-cloud: rgba(14, 23, 39, 0.78);
   --obs-vignette: rgba(1, 2, 6, 0.72);
   --obs-shadow: rgba(2, 4, 9, 0.9);
   /* Northern lights: emerald lower edges fading through glacier cyan into night blue (no violet). */
@@ -94,6 +93,39 @@
 /* A short dip when jumping to another night, so the jump reads as a cut rather than a glitch. */
 .app-polar-observatory .po-sky.is-jumping {
   animation: po-jump 420ms var(--ease-out);
+}
+
+/* Placeholder loading screen: swap in the custom loading animation inside .po-loading later. */
+.app-polar-observatory .po-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--obs-sky);
+  color: var(--obs-ivory);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 250ms var(--ease-out), visibility 0s linear 0s;
+}
+
+.app-polar-observatory .po-loading.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 250ms var(--ease-out), visibility 0s linear 250ms;
+}
+
+.app-polar-observatory .po-loading.is-instant {
+  transition: none;
+}
+
+.app-polar-observatory .po-loading-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3vw, 2.25rem);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 
 @keyframes po-jump {
@@ -322,12 +354,6 @@
   border-color: var(--obs-ice);
   background: var(--obs-ice-dim);
   color: var(--obs-ivory);
-}
-
-.app-polar-observatory .po-chart.is-suggested {
-  border-color: var(--obs-ice);
-  color: var(--obs-ice);
-  box-shadow: 0 0 0 4px var(--obs-ice-dim);
 }
 
 @media (hover: hover) and (pointer: fine) {

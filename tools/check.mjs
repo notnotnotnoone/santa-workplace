@@ -8,10 +8,11 @@
  * Static: no import/export/fetch, no app-made AudioContext (apps use ctx.audio), app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
  * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes, on the classic
  * desk and the 3D desk (?desk=3d), self-tests the kernel, opens every app (full screen on the 3D desk, where it also
- * picks up an Object and puts it down with Escape and Back, and follows a #app deep link; --app skips these core-only
- * passes and the kernel self-test), and fails on console errors, uncaught exceptions,
+ * picks up an Object and puts it down with Escape and Back, and follows a #app deep link), and fails on console errors, uncaught exceptions,
  * [NOEL] contract violations, network requests, page overflow and cleanup leaks. A last pass loads ?desk=3d
  * with WebGL switched off and expects a quiet fallback to the classic desk.
+ * --app <id> is the light run: it tests that one App, full screen on the 3D desk only, and skips everything that
+ * tests core itself (the classic desk, the kernel self-test, the Outside's world, layout and pick-up passes).
  * Screenshots land in .check/.
  */
 import fs from 'node:fs';
@@ -235,20 +236,21 @@ const VIEWPORTS = [
 ];
 const DESKS = [{ name: 'classic', query: '' }, { name: '3d', query: '?desk=3d' }];
 /*
- * The Outside's budget at the frozen ladder level (software WebGL): measured 2026-12-05 at 68 draw calls and 191 814
- * triangles (rising to about 75 and 193 000 as the world's actors appear), times 1.25 and rounded up.
+ * The Outside's budget at the frozen ladder level (software WebGL): measured 2026-12-06 after the Polar Observatory
+ * wildlife expansion (#27) at 134 draw calls and 211 834 triangles, times 1.25 and rounded up.
  */
-const OUTSIDE_BUDGET_CALLS = 85;
-const OUTSIDE_BUDGET_TRIANGLES = 240000;
+const OUTSIDE_BUDGET_CALLS = 170;
+const OUTSIDE_BUDGET_TRIANGLES = 265000;
 /* A roster that fills every App and Toy Spot on the 3D desk (8 Apps, 4 Toys, 2 Gadgets), to check the full layout. */
 const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
   ['Elf Radio', 'app'], ['Reindeer Racer', 'app'], ['Toy Workshop', 'app'], ['Cocoa Lab', 'app'],
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
-  ['Boombox', 'gadget'], ['Weathervane', 'gadget'], // stand-ins for the roster to come (the real barometer sits on the sill)
+  ['Boombox', 'gadget'], ['Music Box', 'gadget'], // stand-ins for the roster to come
 ].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
 
-const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
+/* --app tests one App full screen, so it only needs the 3D desk (the classic desk is on its way out). */
+const RUNS = (ONLY ? DESKS.filter((d) => d.name === '3d') : DESKS).flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -368,7 +370,9 @@ for (const { desk, vp, vi } of RUNS) {
       fail(where, `roster entries with no label on the Blotter: ${unlabelled.join(', ')} (labels: ${labels.texts.join(', ') || 'none'})`);
     }
 
-    // The Outside: the PLACEHOLDER stamp's colours are gone, and the observatory's world loads and goes live.
+    // The Outside (core-only: an App can't change it, and building its world is the slowest part of the check):
+    // the PLACEHOLDER stamp's colours are gone, and the observatory's world loads and goes live.
+    if (!ONLY) {
     const stamp = await page.evaluate(() => ({
       fill: NOEL.desk3d.PLACEHOLDER.stampFill,
       edge: NOEL.desk3d.PLACEHOLDER.stampEdge,
@@ -382,6 +386,8 @@ for (const { desk, vp, vi } of RUNS) {
       if (outside.level !== 3) fail(where, `the Outside is at ladder level ${outside.level} on software WebGL; expected 3`);
     } catch (err) {
       fail(where, `the Outside never went live or fell back: ${String(err && err.message).split('\n')[0]}`);
+    }
+
     }
 
     // Outside math (core-only): the direction basis and the pinhole projection.
@@ -553,14 +559,12 @@ for (const { desk, vp, vi } of RUNS) {
       await sleep(1000);
     }
 
-    // The Sky's stars, and the weather: the Outside follows world.weather (aurora, storm and haze ease toward the
-    // weather's values). Software-GL frames are slow at the projector's size, so every wait is generous.
+    // The Sky's stars. Software-GL frames are slow at the projector's size, so every wait is generous.
     {
       const read = () => page.evaluate(() => {
         const o = NOEL.desk3d._debug.outside();
-        return { aurora: o.aurora, storm: o.storm, haze: o.haze, stars: o.stars, flakes: o.flakes };
+        return { stars: o.stars };
       });
-      const setWeather = (w) => page.evaluate((id) => NOEL.state.set('world.weather', id), w);
       // How the window looks: the mean and spread of the Outside canvas's luminance (sampled as the flatness test does).
       const look = () => page.evaluate(() => {
         const canvas = document.querySelector('.desk__outside');
@@ -570,18 +574,9 @@ for (const { desk, vp, vi } of RUNS) {
         const mean = lum.reduce((a, b) => a + b, 0) / lum.length;
         return { mean, sd: Math.sqrt(lum.reduce((a, b) => a + (b - mean) ** 2, 0) / lum.length) };
       });
-      // Waits (up to 45 s) for the eased values to arrive: the scene clamps a frame to 0.1 s, so slow frames ease slowly.
-      const settle = async (want) => {
-        let o = await read();
-        for (let i = 0; i < 90 && !want(o); i++) { await sleep(500); o = await read(); }
-        return o;
-      };
-      const before = await page.evaluate(() => NOEL.state.get('world.weather'));
-      await setWeather('clear');
-      const clear0 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
       await sleep(1000);
+      const clear0 = await read();
       if (!(clear0.stars > 20)) fail(where, `the Outside drew ${clear0.stars} stars; expected more than 20`);
-      if (clear0.flakes !== 0) fail(where, `the Outside drew ${clear0.flakes} snowflakes in clear weather; expected none`);
       const shoot = async (name) => {
         if (vp.name === 'laptop') await page.screenshot({ path: path.join(OUT, `outside-${name}.png`) });
       };
@@ -592,43 +587,6 @@ for (const { desk, vp, vi } of RUNS) {
       await page.evaluate(() => NOEL.desk3d._debug.tuneOutside({}));
       const clearAgain = await look();
       if (Math.abs(clearAgain.mean - clearLook.mean) > 2) fail(where, `the Outside's picture changed when drawn again (brightness ${clearLook.mean.toFixed(1)}, then ${clearAgain.mean.toFixed(1)}); the still was drawn before the world was ready`);
-
-      await setWeather('blizzard');
-      const bliz = await settle((o) => Math.abs(o.aurora - 0.18) < 0.02 && o.storm > 0.98 && Math.abs(o.haze - 0.6) < 0.02);
-      if (Math.abs(bliz.aurora - 0.18) > 0.03) fail(where, `in a blizzard the Outside's aurora is ${bliz.aurora}; expected 0.18 +- 0.03`);
-      if (!(bliz.storm > 0.95)) fail(where, `in a blizzard the Outside's storm is ${bliz.storm}; expected above 0.95`);
-      if (Math.abs(bliz.haze - 0.6) > 0.05) fail(where, `in a blizzard the Outside's haze is ${bliz.haze}; expected 0.6 +- 0.05`);
-      if (!(bliz.flakes > 0)) fail(where, 'the Outside drew no snowflakes in a blizzard');
-      await shoot('blizzard');
-      // A blizzard reads as one: storm cloud over the whole view flattens it well below the clear night's contrast.
-      const blizLook = await look();
-      if (!(blizLook.sd < 0.75 * clearLook.sd)) fail(where, `a blizzard does not read through the window: contrast ${blizLook.sd.toFixed(1)} against ${clearLook.sd.toFixed(1)} when clear; expected below 75%`);
-
-      await setWeather('snow');
-      const snow = await settle((o) => Math.abs(o.aurora - 0.6) < 0.02 && o.storm < 0.02 && o.haze > 0.98);
-      if (Math.abs(snow.aurora - 0.6) > 0.03) fail(where, `in snow the Outside's aurora is ${snow.aurora}; expected 0.6 +- 0.03`);
-      if (!(snow.haze > 0.95)) fail(where, `in snow the Outside's haze is ${snow.haze}; expected above 0.95`);
-      if (!(snow.flakes > 0 && snow.flakes < bliz.flakes)) fail(where, `snow drew ${snow.flakes} flakes and a blizzard ${bliz.flakes}; expected 0 < snow < blizzard`);
-      await shoot('snow');
-      // Snow reads as one: an icy veil lifts the dark night toward the snow's pale grey.
-      const snowLook = await look();
-      if (!(snowLook.mean > clearLook.mean + 3)) fail(where, `snow does not read through the window: brightness ${snowLook.mean.toFixed(1)} against ${clearLook.mean.toFixed(1)} when clear; expected at least 3 more`);
-
-      await setWeather('clear');
-      const clear1 = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
-      if (Math.abs(clear1.aurora - 1) > 0.03) fail(where, `back in clear weather the Outside's aurora is ${clear1.aurora}; expected 1 +- 0.03`);
-      if (!(clear1.storm < 0.05)) fail(where, `back in clear weather the Outside's storm is ${clear1.storm}; expected below 0.05`);
-
-      // Flipping the weather again and again settles on the last one and adds nothing to the scene (no more than a few calls).
-      await page.evaluate(() => { for (let i = 0; i < 5; i++) for (const w of ['clear', 'blizzard', 'snow', 'clear']) NOEL.state.set('world.weather', w); });
-      const flip = await settle((o) => o.aurora > 0.99 && o.storm < 0.01 && o.haze < 0.01);
-      if (Math.abs(flip.aurora - 1) > 0.03 || !(flip.storm < 0.05)) fail(where, `after flipping the weather the Outside is at aurora ${flip.aurora}, storm ${flip.storm}; expected the clear values`);
-      if (flip.flakes !== 0) fail(where, `the Outside still drew ${flip.flakes} snowflakes once the weather had settled on clear; expected none`);
-      // (No draw-call or memory comparison here: the world's owl, whale and other actors appear on their own clock and
-      // are uploaded the first time they are drawn, so both counts grow with no weather change at all. The weather path
-      // only moves numbers; review guards it.)
-      await setWeather(before);
-      await sleep(500);
     }
 
     // One Object per roster entry on a Spot.
@@ -749,14 +707,15 @@ for (const { desk, vp, vi } of RUNS) {
       const ax = arrow.x + arrow.width / 2;
       const ay = arrow.y + arrow.height / 2;
       await page.mouse.move(ax, ay);
+      const fBefore = await page.evaluate(() => NOEL.desk3d._debug.frames());
       await page.mouse.click(ax, ay);
-      await sleep(600);
+      // Motion is timed by frames (software WebGL at projector size can take seconds per frame), so wait on frames rather than a short sleep.
+      await page.waitForFunction((f) => NOEL.desk3d._debug.frames() >= f + 2, fBefore, { timeout: 30000 }).catch(() => {});
       const held = await page.evaluate(() => NOEL.desk3d._debug.headYaw());
       if (Math.abs(held) > 3) fail(`3d desk @ ${vp.name}`, `the head swung ${held.toFixed(1)}° after Put down; it should hold the centre until the pointer moves`);
       await page.mouse.move(ax + 100, ay);
-      await sleep(800);
-      const followed = await page.evaluate(() => NOEL.desk3d._debug.headYaw());
-      if (Math.abs(followed - held) < 1) fail(`3d desk @ ${vp.name}`, 'head-follow did not resume after the pointer moved 100 px');
+      const resumed = await page.waitForFunction((h) => Math.abs(NOEL.desk3d._debug.headYaw() - h) >= 1, held, { timeout: 30000 }).then(() => true, () => false);
+      if (!resumed) fail(`3d desk @ ${vp.name}`, 'head-follow did not resume after the pointer moved 100 px');
     }
   }
 
@@ -779,8 +738,8 @@ for (const { desk, vp, vi } of RUNS) {
       NOEL.desk3d._debug.disposeOutside();
       NOEL.desk3d._debug.disposeOutside();
       const f0 = NOEL.desk3d._debug.frames();
-      // (software WebGL at the projector's size can take a while over a frame once the Sky's aurora is back)
-      for (let i = 0; i < 30 && NOEL.desk3d._debug.frames() <= f0; i++) await wait(100);
+      // (software WebGL at the projector's size can take several seconds over a frame once the Sky's aurora is back)
+      for (let i = 0; i < 300 && NOEL.desk3d._debug.frames() <= f0; i++) await wait(100);
       return {
         state: NOEL.desk3d._debug.outside().state,
         canvas: !!document.querySelector('.desk__outside'),
@@ -810,6 +769,7 @@ for (const { desk, vp, vi } of RUNS) {
       const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const base = NOEL._debug.subscriptions();
       const hits = { watch: 0, event: 0, frame: 0, resize: 0 };
+      NOEL.declare({ state: { 'check.probe': { owner: 'core', default: 'a', values: ['a', 'b'] } } });
       NOEL.defineSlots([{ id: 'check-kind-default', title: 'k', owner: 'core' }]);
       const def = NOEL.slots().find((s) => s.id === 'check-kind-default');
       if (!def || def.kind !== 'app') out.push(`a slot without kind should default to 'app' (got ${def && def.kind})`);
@@ -818,7 +778,7 @@ for (const { desk, vp, vi } of RUNS) {
         id: 'check-probe',
         mount(root, ctx) {
           root.textContent = 'probe';
-          ctx.state.watch('world.weather', () => hits.watch++);
+          ctx.state.watch('check.probe', () => hits.watch++);
           ctx.events.on('desk:notify', () => hits.event++);
           ctx.frame(() => hits.frame++);
           ctx.onResize(() => hits.resize++);
@@ -836,14 +796,14 @@ for (const { desk, vp, vi } of RUNS) {
           if (NOEL.audio._debug.outputs() !== 1) out.push('ctx.audio did not create exactly one output');
         },
       });
-      const before = NOEL.state.get('world.weather');
+      const before = NOEL.state.get('check.probe');
       const title = document.title;
       NOEL.open('check-probe');
       if (NOEL.host === NOEL.fullscreen) {
         if (!document.querySelector('.stage .app-check-probe')) out.push('the App did not open in the full-screen stage');
         if (document.title !== "Check probe · Santa's Workplace") out.push(`document.title is "${document.title}" while open`);
       }
-      NOEL.state.set('world.weather', before === 'snow' ? 'clear' : 'snow');
+      NOEL.state.set('check.probe', before === 'b' ? 'a' : 'b');
       NOEL.events.emit('desk:notify', { title: 'Kernel self-test', body: 'Ignore me.' });
       // At least 300 ms, then up to 3 s for two frames: the 3D desk draws only a few fps in headless software WebGL.
       const t0 = performance.now();
@@ -854,7 +814,7 @@ for (const { desk, vp, vi } of RUNS) {
       if (hits.frame < 2) out.push('ctx.frame did not run');
       if (hits.resize < 1) out.push('ctx.onResize did not fire');
       NOEL.close('check-probe');
-      NOEL.state.set('world.weather', before);
+      NOEL.state.set('check.probe', before);
       const frames = hits.frame;
       await wait(150);
       if (hits.frame !== frames) out.push('ctx.frame kept running after close');
@@ -1070,7 +1030,7 @@ if (!ONLY) {
         }
         const base = () => ({
           r: [1, 0, 0], u: [0, 0, 1], f: [0, 1, 0], S: 1000, W: 300, H: 120, insetB: 0, dpr: 1, quality: 1,
-          aurora: 1, storm: 0, haze: 0, t: 1, curtains: [],
+          aurora: 1, t: 1, curtains: [],
         });
         const size = (label, s) => {
           try {
@@ -1243,7 +1203,7 @@ if (!ONLY) {
 }
 
 /*
- * The Outside under reduced motion: it starts at the frozen level (one still picture) and still follows the weather.
+ * The Outside under reduced motion: it starts at the frozen level (one still picture).
  */
 if (!ONLY) {
   const where = 'Outside reduced motion';
@@ -1260,12 +1220,6 @@ if (!ONLY) {
       // Drawn once, the still can be sharp: under reduced motion the buffer is at least as wide as the window on screen.
       const win = await page.evaluate(() => NOEL.desk3d._debug.windowRect().width);
       if (!(before.size[0] >= win * 0.95)) fail(where, `under reduced motion the Outside is drawn ${before.size[0]} px wide for a window ${Math.round(win)} px wide; expected full sharpness`);
-      const was = await page.evaluate(() => NOEL.state.get('world.weather'));
-      const next = was === 'blizzard' ? 'clear' : 'blizzard';
-      await page.evaluate((w) => NOEL.state.set('world.weather', w), next);
-      await page.waitForFunction((a) => Math.abs(NOEL.desk3d._debug.outside().aurora - a) > 0.3, before.aurora, { timeout: 30000 })
-        .catch(() => fail(where, `the Outside's aurora stayed at ${before.aurora} after the weather changed to ${next}`));
-      await page.evaluate((w) => NOEL.state.set('world.weather', w), was);
     } catch (err) {
       fail(where, `the Outside never settled: ${String(err && err.message).split('\n')[0]}`);
     }
@@ -1275,8 +1229,8 @@ if (!ONLY) {
 }
 
 /*
- * Gadgets (phase 2): the barometer on the windowsill sets world.weather (click a mark, or drag the face), and the test
- * Gadget's lever clicks into a notch on release. Both go through Inspect and its playable-part events.
+ * Gadgets (phase 2): the test Gadget's lever clicks into a notch on release. It goes through Inspect and its
+ * playable-part events.
  */
 if (!ONLY) {
   const where = 'Gadgets';
@@ -1288,44 +1242,18 @@ if (!ONLY) {
   else {
     try {
       const until = (fn) => page.waitForFunction(fn, null, { timeout: 120000 }).then(() => true, () => false);
-      await page.waitForFunction(() => ['barometer', 'test-gadget'].every((id) => NOEL.desk3d._debug.objects().some((o) => o.id === id)), null, { timeout: 15000 });
+      await page.waitForFunction(() => NOEL.desk3d._debug.objects().some((o) => o.id === 'test-gadget'), null, { timeout: 15000 });
       const open = async (id, lift) => {
         const p = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
         await page.mouse.click(p.x, p.y - lift); // the click lands on the Object, a little above where it stands
         await until(() => NOEL.desk3d._debug.inspect().settled);
         return (await page.evaluate(() => NOEL.desk3d._debug.inspect())).id === id;
       };
-      const weather = () => page.evaluate(() => NOEL.state.get('world.weather'));
       const partPoint = (name, at) => page.evaluate(([n, a]) => NOEL.desk3d.inspect.partPoint(n, a), [name, at]);
       const close = async () => {
         await page.keyboard.press('Escape');
         await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
       };
-
-      // The barometer: each mark sets its weather, then dragging the face sweeps the needle across.
-      if (!(await open('barometer', 18))) fail(where, 'clicking the barometer did not Inspect it');
-      else {
-        const marks = await page.evaluate(() => NOEL.desk3d.barometer.marks);
-        for (const id of ['snow', 'blizzard', 'clear']) {
-          const at = marks.find((m) => m.id === id).at;
-          const p = await partPoint('dial', at);
-          await page.mouse.click(p.x, p.y);
-          for (let i = 0; i < 40 && (await weather()) !== id; i++) await sleep(250);
-          if ((await weather()) !== id) fail(where, `pressing the "${id}" mark did not set world.weather to ${id} (it is ${await weather()})`);
-        }
-        const mid = await partPoint('dial', [0, 0, 0]);
-        await page.mouse.move(mid.x, mid.y);
-        await page.mouse.down();
-        for (let i = 1; i <= 10; i++) { await page.mouse.move(mid.x + 16 * i, mid.y); await sleep(250); } // slow frames: let each move land
-        await page.mouse.up();
-        for (let i = 0; i < 40 && (await weather()) !== 'blizzard'; i++) await sleep(250);
-        if ((await weather()) !== 'blizzard') fail(where, `dragging the barometer face to the right did not reach blizzard (it is ${await weather()})`);
-        await page.screenshot({ path: path.join(OUT, 'barometer-blizzard.png') });
-      }
-      await close();
-      // What you did to it is still there on the desk: the needle sits on blizzard, not back where it started.
-      const needle = await page.evaluate(() => NOEL.desk3d._debug.group('barometer').userData.dial.pivot.rotation.z);
-      if (Math.abs(needle - (-55 * Math.PI / 180)) > 0.1) fail(where, `the barometer's needle went back to ${needle.toFixed(2)} rad when it was put down; it should stay on blizzard`);
 
       // The test Gadget: dragging the lever and letting go clicks it into a notch.
       if (!(await open('test-gadget', 8))) fail(where, 'clicking the test Gadget did not Inspect it');
@@ -1403,9 +1331,9 @@ if (!ONLY) {
       const panel = () => page.evaluate(() => ({ open: NOEL.desk3d.search.isOpen(), results: NOEL.desk3d.search.results() }));
       await page.keyboard.press('Control+k');
       if (!(await panel()).open) fail(where, 'Ctrl+K did not open the search panel');
-      await page.keyboard.type('baro');
+      await page.keyboard.type('gadget');
       const found = await panel();
-      if (JSON.stringify(found.results) !== '["barometer"]') fail(where, `searching "baro" listed ${JSON.stringify(found.results)}`);
+      if (JSON.stringify(found.results) !== '["test-gadget"]') fail(where, `searching "gadget" listed ${JSON.stringify(found.results)}`);
       await page.screenshot({ path: path.join(OUT, 'search-panel.png') });
       await page.keyboard.press('Escape');
       s = await panel();
@@ -1413,10 +1341,10 @@ if (!ONLY) {
       if ((await insp()).open) fail(where, 'Escape in the search panel also opened or kept something open');
       await page.keyboard.press('/');
       if (!(await panel()).open) fail(where, '/ did not open the search panel');
-      await page.keyboard.type('baro');
+      await page.keyboard.type('gadget');
       await page.keyboard.press('Enter');
       await until(() => NOEL.desk3d._debug.inspect().settled);
-      if ((await insp()).id !== 'barometer' || (await panel()).open) fail(where, 'Enter on the "baro" match did not Inspect the barometer');
+      if ((await insp()).id !== 'test-gadget' || (await panel()).open) fail(where, 'Enter on the "gadget" match did not Inspect the test Gadget');
       await page.keyboard.press('Escape');
       await until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
 

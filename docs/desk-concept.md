@@ -26,7 +26,7 @@ Words we use (please use them exactly, in issues, specs and PRs):
 | **Blotter** | The printed or hand-drawn desk surface, with a handwritten label beside each Object. |
 | **Object** | One interactive thing on the Desk, and one entry in the roster (`core/manifest.js`). Every Object is exactly **one** of: Toy, Gadget or App. Nothing is both. |
 | **Toy** | An Object you **Inspect** and fiddle with for fun (shake the snow globe). No lasting function. |
-| **Gadget** | An Object you **Inspect** that does something real while you hold it (the boombox plays carols; the barometer sets the weather). A Toy with a real function, **never connected to an App**. |
+| **Gadget** | An Object you **Inspect** that does something real while you hold it (the boombox plays carols). A Toy with a real function, **never connected to an App**. |
 | **App** | An Object you **Pick up**: a full-screen experience built around one central feature, often with audience participation. |
 | **Inspect** | Clicking a Toy or Gadget. Santa lifts it close in front of the Seat, still in 3D, to turn it over and play with it. |
 | **Pick up** | Opening an App. Santa lifts the Object, looks it over, and the screen fades into the App, which fills the whole screen. Only one App at a time. |

@@ -14,12 +14,7 @@
  */
 NOEL.declare({
   state: {
-    'world.weather': {
-      owner: 'core',
-      default: 'clear',
-      values: ['clear', 'snow', 'blizzard'],
-      doc: 'Weather over the North Pole. Apps can react to it (wind, frost, lighting).'
-    }
+    // Declare shared state keys here as needed (owner, default, doc, and optional values/type).
   },
 
   events: {
