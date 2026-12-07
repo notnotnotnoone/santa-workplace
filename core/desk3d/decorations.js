@@ -164,14 +164,16 @@
   var STEAM_SCALE = 1.8;
 
   /*
-   * The snow drifting in the globe, exactly as approved in the preview: a few dozen soft flakes falling slowly and
-   * swirling round inside the glass, fading in near its top and out at the snow mound. In the preview globe's units, as
+   * The snow drifting in the globe, as approved in the preview: a few dozen flakes falling slowly and swirling round
+   * inside the glass, fading in near its top and out at the snow mound. Each is a little six-armed snowflake (one of
+   * four drawings, FLAKES) turning slowly as it falls, and tumbling with the storm. In the preview globe's units, as
    * the steam is: they have their own group scaled SNOW_SCALE at the globe's origin. The glass and the mound are
    * tools/models/snow-globe.py's.
    */
   var SNOW = {
     count: 36,
-    size: 0.004,     // flake diameter
+    size: 0.0055,    // flake diameter (a six-armed snowflake: flakeMaterial)
+    spin: [0.4, 1.2], // rad/s each drifting flake turns, either way
     inside: 0.8,     // flakes stay within this fraction of the glass radius
     fall: 0.012,     // drifting down (per second)
     swirl: 0.25,     // rad/s round the globe's upright axis
@@ -332,23 +334,103 @@
 
   /* The flakes' one material, made once and shared through style (a soft round dot, faded per flake). */
   var flakes = null;
+  /*
+   * The four snowflake drawings, each six arms (radius 1: an arm's reach): arm length, line width (px), side branches
+   * [where along the arm, length] at 60 degrees either side, a hexagon round the middle, a dot in it.
+   */
+  var FLAKES = [
+    { arm: 1, width: 3, branches: [[0.45, 0.3], [0.72, 0.2]] },                // stellar
+    { arm: 1, width: 3, branches: [[0.8, 0.16]], ring: 0.5 },                 // plate
+    { arm: 1, width: 2.4, branches: [[0.3, 0.24], [0.55, 0.2], [0.8, 0.13]] }, // fern
+    { arm: 0.85, width: 5, branches: [], dot: 0.16 }                          // star
+  ];
+  var ATLAS = { px: 128, cell: 64, reach: 27 }; // 2 x 2 drawings, each within `reach` px of its cell's middle
+
+  /* Draws FLAKES[kind] round the origin, `r` px across each arm: a faint wide pass to soften it, then a crisp one. */
+  function drawFlake(g, kind, r) {
+    var f = FLAKES[kind];
+    for (var pass = 0; pass < 2; pass++) {
+      g.globalAlpha = pass ? 1 : 0.35;
+      g.lineWidth = f.width + (pass ? 0 : 3);
+      for (var i = 0; i < 6; i++) {
+        g.save();
+        g.rotate(i * Math.PI / 3);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.lineTo(f.arm * r, 0);
+        f.branches.forEach(function (b) {
+          var x = b[0] * r, l = b[1] * r;
+          g.moveTo(x, 0); g.lineTo(x + l * 0.5, l * 0.866);
+          g.moveTo(x, 0); g.lineTo(x + l * 0.5, -l * 0.866);
+        });
+        g.stroke();
+        g.restore();
+      }
+      if (f.ring) {
+        g.beginPath();
+        for (var k = 0; k <= 6; k++) {
+          var a = k * Math.PI / 3 + Math.PI / 6;
+          g[k ? 'lineTo' : 'moveTo'](Math.cos(a) * f.ring * r, Math.sin(a) * f.ring * r);
+        }
+        g.stroke();
+      }
+      if (f.dot) {
+        g.beginPath();
+        g.arc(0, 0, f.dot * r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  /*
+   * The shader's flake: the stock points shader, with each flake turned by its `turn` and drawn from its own cell
+   * (`flake`, 0..3) of the atlas.
+   */
+  var FLAKE_FRAGMENT = [
+    '#if defined( USE_MAP ) || defined( USE_ALPHAMAP )',
+    '  vec2 spun = gl_PointCoord - 0.5;',
+    '  float tc = cos( vTurn ), ts = sin( vTurn );',
+    '  spun = mat2( tc, ts, -ts, tc ) * spun;',
+    '  vec2 cell = vec2( floor( mod( vFlake + 0.5, 2.0 ) ), floor( ( vFlake + 0.5 ) / 2.0 ) );',
+    '  vec2 inCell = clamp( spun + 0.5, 0.0, 1.0 );',
+    '  vec2 uv = vec2( ( cell.x + inCell.x ) * 0.5, 1.0 - ( cell.y + inCell.y ) * 0.5 );',
+    '#endif',
+    '#ifdef USE_MAP',
+    '  diffuseColor *= texture2D( map, uv );',
+    '#endif',
+    '#ifdef USE_ALPHAMAP',
+    '  diffuseColor.a *= texture2D( alphaMap, uv ).g;',
+    '#endif'
+  ].join('\n');
+
+  /* The snow's material: white snowflakes (the palette's snow tints them), each turning on its own. */
   function flakeMaterial() {
     if (flakes) return flakes;
-    var px = 32;
     var canvas = document.createElement('canvas');
-    canvas.width = canvas.height = px;
+    canvas.width = canvas.height = ATLAS.px;
     var g = canvas.getContext('2d');
-    var grad = g.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px / 2);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.55, 'rgba(255,255,255,0.6)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, px, px);
-    var dot = new THREE.CanvasTexture(canvas);
-    dot.colorSpace = THREE.SRGBColorSpace;
+    g.strokeStyle = g.fillStyle = 'rgba(255,255,255,1)'; // a mask: the material's colour (style.palette.snow) tints it
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (var k = 0; k < FLAKES.length; k++) {
+      g.save();
+      g.translate(ATLAS.cell * (k % 2 + 0.5), ATLAS.cell * (Math.floor(k / 2) + 0.5));
+      drawFlake(g, k, ATLAS.reach);
+      g.restore();
+    }
+    var atlas = new THREE.CanvasTexture(canvas);
+    atlas.colorSpace = THREE.SRGBColorSpace;
     flakes = new THREE.PointsMaterial({
-      color: style.palette.snow, size: SNOW.size, map: dot, transparent: true, depthWrite: false, vertexColors: true
+      color: style.palette.snow, size: SNOW.size, map: atlas, transparent: true, depthWrite: false, vertexColors: true
     });
+    flakes.onBeforeCompile = function (shader) {
+      shader.vertexShader = 'attribute float flake;\nattribute float turn;\nvarying float vFlake;\nvarying float vTurn;\n' +
+        shader.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n\tvFlake = flake;\n\tvTurn = turn;');
+      shader.fragmentShader = 'varying float vFlake;\nvarying float vTurn;\n' +
+        shader.fragmentShader.replace('#include <map_particle_fragment>', FLAKE_FRAGMENT);
+    };
+    flakes.customProgramCacheKey = function () { return 'snowFlakes'; };
     flakes.name = 'snowFlakes';
     return style.register('snowFlakes', flakes);
   }
@@ -375,9 +457,20 @@
     for (var k = 0; k < ST.count; k++) storm.flakes.push({ y: 0, at: 0, phi: 0, spin: 0, speed: 1, alpha: 0, live: false });
     var positions = new Float32Array(total * 3);
     var colours = new Float32Array(total * 4);
+    var kinds = new Float32Array(total);  // which snowflake each flake is (FLAKES)
+    var turns = new Float32Array(total);  // and how far it has turned
+    var spins = new Float32Array(SNOW.count); // a drifting flake's turn rate
+    var flakeRnd = random(13);
+    for (var p = 0; p < total; p++) { kinds[p] = p % FLAKES.length; turns[p] = flakeRnd() * Math.PI * 2; }
+    for (var q = 0; q < SNOW.count; q++) {
+      spins[q] = (SNOW.spin[0] + flakeRnd() * (SNOW.spin[1] - SNOW.spin[0])) * (flakeRnd() < 0.5 ? -1 : 1);
+    }
+    var turnAt = turns.slice(0, SNOW.count); // a drifting flake's turn at time 0
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colours, 4)); // alpha fades a flake in at the top, out at the mound
+    geo.setAttribute('flake', new THREE.BufferAttribute(kinds, 1));
+    geo.setAttribute('turn', new THREE.BufferAttribute(turns, 1));
     geo.boundingSphere = new THREE.Sphere(sortAt, SNOW.glass);
     var points = new THREE.Points(geo, flakeMaterial());
     points.userData.effect = 'snow';
@@ -427,6 +520,7 @@
           f.alpha = Math.max(0, 1 - storm.age / ST.still);
         } else {
           f.phi += f.spin * whirl * dt;
+          turns[j] += f.spin * whirl * dt; // it tumbles as it whirls
           f.y -= SNOW.fall * ST.fall * f.speed * (1 - 0.6 * whirl) * dt;
           var u = (f.y - bottom) / (top - bottom);
           f.alpha = Math.min(1, storm.age / 0.12) * smooth(0, 0.15, u);
@@ -458,12 +552,14 @@
         positions[3 * j] = Math.sin(phi) * r;
         positions[3 * j + 1] = y;
         positions[3 * j + 2] = Math.cos(phi) * r;
+        turns[j] = turnAt[j] + t * spins[j];
         var u = d / range;
         colours[4 * j] = colours[4 * j + 1] = colours[4 * j + 2] = 1;
         colours[4 * j + 3] = smooth(0, 0.12, u) * (1 - smooth(0.85, 1, u)) * dim;
       }
       geo.attributes.position.needsUpdate = true;
       geo.attributes.color.needsUpdate = true;
+      geo.attributes.turn.needsUpdate = true;
     }
     return {
       name: 'snow',
