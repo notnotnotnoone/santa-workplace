@@ -1,0 +1,122 @@
+/*
+ * apps/sprint-telemetry/atmos.js
+ * The polar night behind every exhibit: slow aurora curtains drawn on a tiny canvas and blown up
+ * soft, plus a faint ASCII field that only lights where the aurora is bright.
+ * Cheap on purpose: the curtains render at 1/8 size, the ASCII field redraws ~12 times a second.
+ */
+(function () {
+  'use strict';
+  var ST = window.__ST = window.__ST || { ex: {} };
+
+  var GLYPHS = ' .·:-=+*#%';
+
+  ST.atmos = function (canvas, asciiCanvas, ctx, app) {
+    var lib = ST.lib;
+    var col = lib.tokens(ctx, ['st-night', 'st-aurora', 'st-aurora-2', 'st-aurora-3', 'st-ice', 'st-gold']);
+    var cA = lib.rgb(col['st-aurora']), cB = lib.rgb(col['st-aurora-2']), cC = lib.rgb(col['st-aurora-3']), cG = lib.rgb(col['st-gold']), cN = lib.rgb(col['st-night']);
+    var g = canvas.getContext('2d');
+    var ag = asciiCanvas.getContext('2d');
+    var W = 0, H = 0, w = 0, h = 0, img = null;
+    var aw = 0, ah = 0, cell = 16, dpr = 1;
+    var progress = 0, progressShown = 0;
+    var time = 0, asciiClock = 1;
+
+    function resize() {
+      var r = canvas.getBoundingClientRect();
+      W = Math.max(1, r.width); H = Math.max(1, r.height);
+      w = Math.max(32, Math.round(W / 8)); h = Math.max(20, Math.round(H / 8));
+      canvas.width = w; canvas.height = h;
+      img = g.createImageData(w, h);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      asciiCanvas.width = Math.round(W * dpr); asciiCanvas.height = Math.round(H * dpr);
+      cell = Math.max(14, Math.round(Math.min(W, 1920) / 110));
+      aw = Math.ceil(W / cell); ah = Math.ceil(H / (cell * 1.35));
+      asciiClock = 1;
+    }
+
+    /* Aurora intensity at normalised (x, y). Three drifting curtains, brighter near the top. */
+    function field(x, y, t, shift) {
+      var v = 0;
+      for (var k = 0; k < 3; k++) {
+        var phase = t * (0.05 + k * 0.017) + k * 2.1 + shift * 1.7;
+        var cx = 0.18 + k * 0.32 + 0.12 * Math.sin(phase + y * 2.4) + 0.05 * Math.sin(phase * 2.3 + y * 6.0);
+        var width = 0.06 + 0.035 * Math.sin(phase * 1.3 + k);
+        var d = (x - cx) / width;
+        var curtain = Math.exp(-d * d);
+        var fold = 0.6 + 0.4 * Math.sin(x * 38 + phase * 3.0 + y * 4.0);
+        var vertical = Math.pow(Math.max(0, 1 - Math.abs(y - (0.26 + k * 0.05)) / (0.55 - k * 0.06)), 1.6);
+        v += curtain * fold * vertical * (k === 1 ? 1 : 0.75);
+      }
+      return Math.min(1, v);
+    }
+
+    function draw() {
+      var d = img.data;
+      var shift = progressShown;
+      /* exhibits drift the hue: emerald (01) to polar teal (02-04) to a touch of lamplight gold (05) */
+      var warm = Math.max(0, (shift - 0.7) / 0.3) * 0.28;
+      for (var y = 0; y < h; y++) {
+        var ny = y / h;
+        for (var x = 0; x < w; x++) {
+          var nx = x / w;
+          var v = field(nx, ny, time, shift);
+          var hi = Math.max(0, 1 - ny * 1.15);
+          var t1 = Math.min(1, ny * 1.4 + shift * 0.35);
+          var r = cA[0] * (1 - t1) + cB[0] * t1, gg = cA[1] * (1 - t1) + cB[1] * t1, b = cA[2] * (1 - t1) + cB[2] * t1;
+          r = r * (1 - warm) + cG[0] * warm; gg = gg * (1 - warm) + cG[1] * warm; b = b * (1 - warm) + cG[2] * warm;
+          var a = v * 0.42 * (0.35 + 0.65 * hi);
+          var top = Math.max(0, 0.22 - ny) * 0.5;
+          var i = (y * w + x) * 4;
+          d[i] = cN[0] + (r - cN[0]) * a + cC[0] * top;
+          d[i + 1] = cN[1] + (gg - cN[1]) * a + cC[1] * top;
+          d[i + 2] = cN[2] + (b - cN[2]) * a + cC[2] * top;
+          d[i + 3] = 255;
+        }
+      }
+      g.putImageData(img, 0, 0);
+    }
+
+    function drawAscii() {
+      ag.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ag.clearRect(0, 0, W, H);
+      ag.font = Math.round(cell * 0.78) + 'px ' + (ctx.token('--font-mono') || 'monospace');
+      ag.textBaseline = 'top';
+      var shift = progressShown;
+      var ch = cell * 1.35;
+      for (var y = 0; y < ah; y++) {
+        var ny = y / ah;
+        for (var x = 0; x < aw; x++) {
+          var nx = x / aw;
+          var v = field(nx, ny, time + 0.6, shift);
+          if (v < 0.18) continue;
+          var gi = Math.min(GLYPHS.length - 1, Math.floor(v * GLYPHS.length));
+          var a = (v - 0.18) * 0.16 * (1 - ny * 0.6);
+          ag.fillStyle = 'rgba(' + cA[0] + ',' + cA[1] + ',' + cA[2] + ',' + a.toFixed(3) + ')';
+          ag.fillText(GLYPHS[gi], x * cell, y * ch);
+        }
+      }
+    }
+
+    resize();
+    draw();
+    drawAscii();
+
+    var still = ctx.env.reducedMotion;
+    var frameClock = 0;
+    ctx.frame(function (dt) {
+      if (still) return;
+      dt = Math.min(dt, 0.1);
+      time += dt;
+      progressShown += (progress - progressShown) * Math.min(1, dt * 2.5);
+      frameClock += dt;
+      if (frameClock >= 1 / 30) { frameClock = 0; draw(); }
+      asciiClock += dt;
+      if (asciiClock >= 1 / 12) { asciiClock = 0; drawAscii(); }
+    });
+
+    return {
+      resize: function () { resize(); draw(); drawAscii(); },
+      progress: function (p) { progress = p; if (still) { progressShown = p; draw(); drawAscii(); } }
+    };
+  };
+})();
