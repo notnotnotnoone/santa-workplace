@@ -33,6 +33,7 @@
     zoom: 0.7,                    // 1 = the world at the desk camera's scale; below 1 the window shows a wider slice of it (see above)
     margin: 1.05,                 // extra on the buffer over the window's largest on-screen box (measured over the head's range)
     maxDpr: 2,                    // drawn at the screen's own pixel density (a Retina screen's 2), up to this
+    maxDprPhone: 3,               // the same on a phone, whose window is small (most phones are 3)
     maxMegapixels: 1.6,           // the buffer is scaled down to fit this many million pixels
     grace: 3,                     // seconds after going live (and after each resume) before the ladder judges frames:
                                   // shader compiles and models still loading are not the Outside's fault
@@ -257,7 +258,8 @@
       size.key = key;
       size.bw = Math.ceil(w * OUTSIDE.margin);
       size.bh = Math.ceil(h * OUTSIDE.margin);
-      size.k = NOEL.desk3d.outsideMath.bufferScale(size.bw, size.bh, devicePixelRatio, OUTSIDE.maxDpr, OUTSIDE.maxMegapixels, quality);
+      size.k = NOEL.desk3d.outsideMath.bufferScale(size.bw, size.bh, devicePixelRatio,
+        mapped ? OUTSIDE.maxDprPhone : OUTSIDE.maxDpr, OUTSIDE.maxMegapixels, quality);
       size.W = Math.max(1, Math.floor(size.bw * size.k)); // (floor, so rounding never takes the area past the budget)
       size.H = Math.max(1, Math.floor(size.bh * size.k));
       canvas.width = size.W; // (resizing clears the canvas and resets its 2D context)

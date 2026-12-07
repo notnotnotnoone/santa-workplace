@@ -74,7 +74,7 @@
     }
     renderer.setClearAlpha(0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(NOEL.desk3d.pixelRatio(window.devicePixelRatio, NOEL.desk3d.phone.is())); // (scene.js)
 
     var scene = new THREE.Scene();
     var P = NOEL.desk3d.PLACEHOLDER;

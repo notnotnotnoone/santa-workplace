@@ -34,10 +34,11 @@
     // Phones: the map view. It fits these points inside the screen less `margin` (a share of the half-screen), centred
     // top to bottom: the desk top (with room for tall things at the back and the front) and the whole window, which
     // shows the laptop's picture of the Outside: ice, ocean and sky (Jeremy, 2026-12-06; the design's 75 degrees hid the
-    // window, and 55 showed only its lower half, which was all sky). About 195 px a metre on a phone.
+    // window, and 55 showed only its lower half, which was all sky; then "tilt down more" from 40). About 175 px a metre
+    // on a phone.
     map: {
-      pitch: 40,     // degrees below the horizon
-      fov: 55,       // vertical, degrees: puts the camera about 2.15 m up (under the 3 m walls), over the desk's front
+      pitch: 50,     // degrees below the horizon
+      fov: 55,       // vertical, degrees: puts the camera about 2.55 m up (under the 3 m walls), over the desk's front
       margin: 0.05,
       fit: [[-1.2, 0.75, -0.6], [1.2, 0.75, -0.6], [-1.2, 0.75, 0.6], [1.2, 0.75, 0.6],
         [-1.2, 1.15, -0.6], [1.2, 1.15, -0.6], [-1.2, 0.95, 0.6], [1.2, 0.95, 0.6],
@@ -45,6 +46,16 @@
       sway: { yaw: 0.5, pitch: 0.3, period: [13, 17] } // degrees, and seconds per sway
     }
   };
+  /*
+   * How sharp the desk is drawn: the screen's own pixel density, up to these. Laptops are held to 1.5 for 60fps on old
+   * high-DPI laptops; a phone's screen is small, so it gets its full density (Jeremy, 2026-12-06: 1.5 looked blurry).
+   */
+  var SHARP = { laptop: 1.5, phone: 3 };
+  function pixelRatio(dpr, phone) {
+    return Math.min(dpr > 0 ? dpr : 1, phone ? SHARP.phone : SHARP.laptop);
+  }
+  function isPhone() { return !!(NOEL.desk3d.phone && NOEL.desk3d.phone.is()); }
+
   var DEG = Math.PI / 180;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -139,7 +150,7 @@
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, context: gl, antialias: true, alpha: true });
     renderer.setClearAlpha(0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // cap for 60fps on high-DPI old laptops
+    renderer.setPixelRatio(pixelRatio(window.devicePixelRatio, isPhone()));
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(SEAT.fov, innerWidth / innerHeight, 0.05, 20);
@@ -207,9 +218,10 @@
     }
 
     function resize() {
+      renderer.setPixelRatio(pixelRatio(window.devicePixelRatio, isPhone()));
       renderer.setSize(innerWidth, innerHeight, false); // CSS sizes the canvas; this sets its buffer
       camera.aspect = innerWidth / innerHeight;
-      if (NOEL.desk3d.phone && NOEL.desk3d.phone.is()) { // the map view, fitted to this screen
+      if (isPhone()) { // the map view, fitted to this screen
         mapView(camera.aspect, map);
         view = 'map';
         camera.position.copy(map.position);
@@ -311,5 +323,6 @@
 
   NOEL.desk3d.createScene = createScene;
   NOEL.desk3d.mapView = mapView;
+  NOEL.desk3d.pixelRatio = pixelRatio;
   NOEL.desk3d.sway = sway;
 })();
