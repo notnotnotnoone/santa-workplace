@@ -87,6 +87,13 @@
       return out;
     }
     var rows = [], lanes = [];
+    var famSpan = new Map();
+    roots.forEach(function (r) {
+      var a = r.start, b = r.end;
+      familyOf(r).forEach(function (s) { if (s.start < a) a = s.start; if (s.end > b) b = s.end; });
+      famSpan.set(r, [a, b]);
+    });
+    var packGap = 6 * MIN;
     function packRows(list, rowFree, baseRow) {
       /* children of a root sit in rows under it; families reuse rows once the earlier family ends */
       list.sort(function (a, b) { return a.start - b.start; });
@@ -96,12 +103,12 @@
         var kids = fam.slice(1).sort(function (a, b) { return a.start - b.start; });
         var kidRows = [];
         kids.forEach(function (k) {
-          for (var i = 0; ; i++) { if (!kidRows[i] || kidRows[i] + 2 * MIN < k.start) { kidRows[i] = k.end; k._kr = i; break; } }
+          for (var i = 0; ; i++) { if (!kidRows[i] || kidRows[i] + packGap / 3 < k.start) { kidRows[i] = k.end; k._kr = i; break; } }
         });
         var height = 1 + kidRows.length;
         var famEnd = r.end;
         kids.forEach(function (k) { if (k.end > famEnd) famEnd = k.end; });
-        var gapMs = 6 * MIN;
+        var gapMs = packGap;
         for (var row = baseRow; ; row++) {
           var ok = true;
           for (var j = 0; j < height; j++) if ((rowFree[row + j] || 0) + gapMs > r.start) { ok = false; break; }
@@ -116,15 +123,28 @@
       });
       return maxRow;
     }
-    function layout() {
+    /* Rows are packed for the time window on screen, so a zoomed view fills the space with the chats
+       that are actually in it. When the window changes, rows glide to their new places and chats that
+       left the window fade out (trans holds where everything was drawn a moment ago). */
+    var layoutKey = '', trans = null, TRANS = 0.55;
+    function layout(a, b, instant) {
+      a = a == null ? view.a : a; b = b == null ? view.b : b;
+      packGap = L.clamp((b - a) * 0.002, 20000, 6 * MIN);
+      var inView = roots.filter(function (r) { var sp = famSpan.get(r); return sp[1] >= a && sp[0] <= b; });
+      var key = group + '|' + Math.round(packGap / 1000) + '|' + inView.map(function (r) { return r.idx; }).join(',');
+      if (key === layoutKey) return;
+      layoutKey = key;
+      var snap = new Map(), laneSnap = {};
+      M.sessions.forEach(function (s) { if (s._py != null) snap.set(s, s._py); s._row = null; s._py = null; });
+      lanes.forEach(function (ln) { if (ln._py != null) laneSnap[ln.id] = [ln._py, ln._ph]; });
       lanes = [];
       if (group === 'model') {
-        var n = packRows(roots.slice(), {}, 0);
+        var n = packRows(inView.slice(), {}, 0);
         lanes.push({ id: null, label: '', from: 0, to: n });
       } else {
         var r0 = 0;
         M.people.forEach(function (p) {
-          var mine = roots.filter(function (s) { return s.who === p.id; });
+          var mine = inView.filter(function (s) { return s.who === p.id; });
           if (!mine.length) return;
           var end = packRows(mine, {}, r0);
           lanes.push({ id: p.id, label: p.name, from: r0, to: end });
@@ -132,9 +152,15 @@
         });
       }
       rows = lanes.length ? lanes[lanes.length - 1].to : 0;
+      trans = (instant || ctx.env.reducedMotion || !snap.size) ? null : { t: 0, snap: snap, laneSnap: laneSnap, rh: rowH };
       dirty = true;
     }
-    layout();
+    var relayoutTimer = null;
+    function relayoutSoon() {
+      if (relayoutTimer) relayoutTimer();
+      relayoutTimer = ctx.timeout(function () { relayoutTimer = null; layout(); }, 260);
+    }
+    layout(FULL.a, FULL.b, true);
 
     /* ---------------- the seismograph: agents working, minute by minute ---------------- */
     var bins = Math.ceil((T1 - T0) / MIN) + 1;
@@ -224,9 +250,11 @@
       var span = view.b - view.a;
       var pxPerMin = (W - gutter) / (span / MIN);
       var avail = H - axisH - 8;
-      rowH = L.clamp(avail / Math.max(1, rows + (lanes.length > 1 ? lanes.length - 1 : 0)), 8, 46);
+      rowH = L.clamp(avail / Math.max(1, rows + (lanes.length > 1 ? lanes.length - 1 : 0)), 8, 56);
       gutter = group === 'person' ? 118 : 0;
       hits = [];
+      var tE = trans ? L.easeInOutCubic(L.clamp(trans.t / TRANS, 0, 1)) : 1;
+      var rh = trans ? L.lerp(trans.rh, rowH, tE) : rowH; /* the row height bars are drawn at */
 
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
@@ -252,23 +280,29 @@
 
       /* lanes */
       var laneTop = {};
-      var yCursor = axisH + 4;
+      var usedH = (rows + (lanes.length > 1 ? lanes.length - 1 : 0)) * rowH;
+      var yCursor = axisH + 4 + Math.max(0, (avail - usedH) * 0.32); /* a sparse window sits nearer the middle */
       lanes.forEach(function (ln, li) {
         laneTop[li] = yCursor - ln.from * rowH;
         var h = (ln.to - ln.from) * rowH;
         if (ln.id) {
+          var from = trans && trans.laneSnap[ln.id];
+          var ly = from ? L.lerp(from[0], yCursor, tE) : yCursor, lh = from ? L.lerp(from[1], h, tE) : h;
+          ln._py = ly; ln._ph = lh;
           g.fillStyle = L.rgba(pColor[ln.id] || col['st-ink-3'], 0.05);
-          g.fillRect(0, yCursor - 2, W, h + 4);
+          g.fillRect(0, ly - 2, W, lh + 4);
           g.fillStyle = pColor[ln.id] || col['st-ink-2'];
-          g.fillRect(0, yCursor - 2, 2, h + 4);
+          g.fillRect(0, ly - 2, 2, lh + 4);
           g.font = '600 14px ' + (ctx.token('--font-body') || 'sans-serif');
           g.textAlign = 'left'; g.textBaseline = 'top';
           g.fillStyle = col['st-ink'];
-          g.fillText(ln.label, 14, yCursor + 2);
-          var n = M.sessions.filter(function (s) { return s.who === ln.id; }).length;
-          g.font = '12px ' + (ctx.token('--st-mono') || 'monospace');
-          g.fillStyle = col['st-ink-3'];
-          g.fillText(n + ' chats', 14, yCursor + 20);
+          g.fillText(ln.label, 14, ly + 2);
+          if (lh >= 36) {
+            var n = M.sessions.filter(function (s) { return s.who === ln.id; }).length;
+            g.font = '12px ' + (ctx.token('--st-mono') || 'monospace');
+            g.fillStyle = col['st-ink-3'];
+            g.fillText(n + ' chats', 14, ly + 20);
+          }
         }
         yCursor += h + rowH;
       });
@@ -278,6 +312,18 @@
           if (s._row >= ln.from && s._row < ln.to) return laneTop[li] + s._row * rowH;
         }
         return -100;
+      }
+      /* where a chat is drawn right now: gliding from its old row, or fading out where it was */
+      function yDisp(s) {
+        var from = trans ? trans.snap.get(s) : null;
+        if (s._row == null) return from != null ? from : null;
+        var to = yOfRow(s) + (rowH - rh) / 2;
+        return from != null ? L.lerp(from, to, tE) : to;
+      }
+      function alphaOf(s) {
+        if (!trans) return 1;
+        if (s._row == null) return 1 - tE;
+        return trans.snap.has(s) ? 1 : tE;
       }
 
       /* spotlight band */
@@ -295,13 +341,17 @@
       var showTicks = pxPerMin > 5;
       var showLabels = true;
       var labelSpans = {}; /* row -> [[x0,x1]] already used by a label */
+      var labels = []; /* drawn last, over every bar, with a dark outline so they stay readable */
 
       /* connectors first, under the bars */
       M.sessions.forEach(function (s) {
-        if (!s.parent || s.parent._row == null || s._row == null) return;
-        var px = xOf(s.start), py = yOfRow(s.parent) + rowH / 2, cy = yOfRow(s) + rowH / 2;
+        if (!s.parent) return;
+        var ys = yDisp(s), yp = yDisp(s.parent);
+        if (ys == null || yp == null) return;
+        var px = xOf(s.start), py = yp + rh / 2, cy = ys + rh / 2;
         if (px > W + 20 || xOf(s.end) < gutter - 20) return;
         var dim = isDim(s) && isDim(s.parent);
+        g.globalAlpha = Math.min(alphaOf(s), alphaOf(s.parent));
         g.strokeStyle = L.rgba(colorOf(s.parent), dim ? 0.1 : 0.55);
         g.lineWidth = 1;
         var r = Math.min(6, Math.abs(cy - py) / 2);
@@ -313,38 +363,53 @@
         g.stroke();
         g.fillStyle = L.rgba(colorOf(s.parent), dim ? 0.15 : 0.9);
         g.beginPath(); g.arc(px, py, 1.8, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1;
       });
 
       /* bars */
       M.sessions.forEach(function (s) {
-        if (s._row == null) return;
+        var y = yDisp(s);
+        s._py = s._row == null ? null : y;
+        if (y == null) return;
         var x0 = xOf(s.start), x1 = xOf(s.end);
         if (x1 < gutter - 4 || x0 > W + 4) return;
-        var y = yOfRow(s), cy = y + rowH / 2;
+        var cy = y + rh / 2;
         var c = colorOf(s);
         var dim = isDim(s);
-        var a = dim ? 0.16 : 1;
+        var a = (dim ? 0.16 : 1) * alphaOf(s);
+        if (a <= 0.01) return;
         var isSel = selected === s, isHov = hover === s;
 
         /* the chat's whole life: a hairline */
         g.fillStyle = L.rgba(c, 0.32 * a);
         g.fillRect(x0, cy - 0.75, Math.max(1, x1 - x0), 1.5);
-        g.fillRect(x0, cy - rowH * 0.22, 1.2, rowH * 0.44);
+        g.fillRect(x0, cy - rh * 0.22, 1.2, rh * 0.44);
 
         /* working turns, brighter where the chat burned more tokens per working minute */
         var heat = s.activeMs > 0 ? (s.tokens / (s.activeMs / MIN)) : 0;
         var hot = L.clamp(Math.log(1 + heat / 2e5) / Math.log(1 + 2e6 / 2e5), 0, 1);
-        var bh = Math.max(3, rowH * (0.36 + hot * 0.2));
+        var bh = Math.max(3, rh * (0.36 + hot * 0.2));
         var fill = L.mix(c, col['st-ice'], hot * 0.45);
-        var strandGap = Math.min(4, Math.max(2, rowH * 0.09));
+        var strandGap = Math.min(6, Math.max(2, rh * 0.09));
         var fan = pxPerMin > 3 && s.tracks > 1;
+        var lastX = -1e9, i, w, tx0, tx1, tw;
+        /* a soft glow under each working pulse, so busy stretches read as light, not a barcode */
+        if (!dim) {
+          g.fillStyle = L.rgba(fill, 0.09 * a);
+          for (i = 0; i < s.turns.length; i++) {
+            w = s.turns[i];
+            tx0 = xOf(w[0]); tx1 = xOf(w[1]);
+            if (tx1 < gutter || tx0 > W || (fan && s.track[i] > 0)) continue;
+            tw = Math.max(1, tx1 - tx0);
+            g.fillRect(tx0 - 2, cy - bh * 0.75, tw + 4, bh * 1.5);
+          }
+        }
         g.fillStyle = L.rgba(fill, a);
-        var lastX = -1e9;
-        for (var i = 0; i < s.turns.length; i++) {
-          var w = s.turns[i];
-          var tx0 = xOf(w[0]), tx1 = xOf(w[1]);
+        for (i = 0; i < s.turns.length; i++) {
+          w = s.turns[i];
+          tx0 = xOf(w[0]); tx1 = xOf(w[1]);
           if (tx1 < gutter || tx0 > W) continue;
-          var tw = Math.max(1, tx1 - tx0);
+          tw = Math.max(1, tx1 - tx0);
           var tk = fan ? s.track[i] : 0;
           if (tk > 0) {
             /* a helper strand: thinner, stacked under the main pulse */
@@ -395,8 +460,8 @@
         /* label where the bar has room */
         if (showLabels && !dim) {
           var room = Math.min(W - 8, x1) - Math.max(gutter + 4, x0);
-          if (room > 90 && rowH >= 20) {
-            g.font = (s.isSub ? '' : '500 ') + Math.min(13, Math.round(rowH * 0.62)) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
+          if (room > 90 && rh >= 20) {
+            g.font = (s.isSub ? '' : '500 ') + Math.min(13, Math.round(rh * 0.62)) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
             g.textBaseline = 'bottom'; g.textAlign = 'left';
             var label = s.label;
             var maxW = room - 8;
@@ -405,17 +470,28 @@
               label += '…';
             }
             var lx0 = Math.max(gutter + 4, x0) + 6, lx1 = lx0 + g.measureText(label).width + 10;
-            var used = labelSpans[s._row] || (labelSpans[s._row] = []);
+            var lk = Math.round(cy / 4);
+            var used = labelSpans[lk] || (labelSpans[lk] = []);
             var clash = used.some(function (u) { return lx0 < u[1] && lx1 > u[0]; });
             if (label.length > 4 && !clash) {
               used.push([lx0, lx1]);
-              g.fillStyle = L.rgba(col['st-ink'], isSel || isHov ? 1 : 0.78);
-              g.fillText(label, lx0, cy - bh / 2 - (showTicks ? 5 : 2));
+              labels.push({ text: label, font: g.font, x: lx0, y: cy - bh / 2 - (showTicks ? 5 : 2), a: (isSel || isHov ? 1 : 0.82) * alphaOf(s) });
             }
           }
         }
-        hits.push({ s: s, x0: x0, x1: x1, y0: y, y1: y + rowH });
+        if (s._row != null) hits.push({ s: s, x0: x0, x1: x1, y0: y, y1: y + rh });
       });
+
+      g.textBaseline = 'bottom'; g.textAlign = 'left';
+      g.lineJoin = 'round'; g.lineWidth = 3.5;
+      labels.forEach(function (lb) {
+        g.font = lb.font;
+        g.strokeStyle = L.rgba(col['st-night'], 0.85 * lb.a);
+        g.strokeText(lb.text, lb.x, lb.y);
+        g.fillStyle = L.rgba(col['st-ink'], lb.a);
+        g.fillText(lb.text, lb.x, lb.y);
+      });
+      g.lineWidth = 1;
 
       /* spotlight instant */
       if (spot && spot.line) {
@@ -446,6 +522,7 @@
       if (span < 4 * MIN) { var c = (a + b) / 2; a = c - 2 * MIN; b = c + 2 * MIN; }
       a = Math.max(FULL.a - HOUR, a); b = Math.min(FULL.b + HOUR, b);
       if (anim) anim();
+      layout(a, b);
       if (ctx.env.reducedMotion) { view.a = a; view.b = b; dirty = true; return; }
       var fa = view.a, fb = view.b, t = 0;
       var fc = (fa + fb) / 2, tc = (a + b) / 2, fs = Math.log(fb - fa), ts = Math.log(b - a);
@@ -636,6 +713,7 @@
     });
     ctx.on(canvas, 'pointerup', function () {
       if (drag && !drag.moved) { if (hover) { openInspector(hover); app.tick(900); } else if (selected) closeInspector(); }
+      if (drag && drag.moved) relayoutSoon();
       drag = null;
     });
     ctx.on(canvas, 'pointerleave', function () { if (hover) { hover = null; dirty = true; } app.tooltip.hide(); });
@@ -657,6 +735,7 @@
       }
       setZoomButtons(null);
       dirty = true;
+      relayoutSoon();
     }, { passive: false });
 
     /* mini-map: drag the window, drag its edges, or click to jump */
@@ -686,13 +765,16 @@
       else view.b = Math.max(mdrag.b + dt, view.a + 4 * MIN);
       dirty = true;
     });
-    ctx.on(mini, 'pointerup', function () { mdrag = null; });
+    ctx.on(mini, 'pointerup', function () { if (mdrag) relayoutSoon(); mdrag = null; });
 
     resize();
-    ctx.frame(function () {
-      if (!isVisible || !dirty) return;
+    ctx.frame(function (dt) {
+      if (!isVisible) return;
+      if (trans) { trans.t += dt; dirty = true; }
+      if (!dirty) return;
       dirty = false;
       draw();
+      if (trans && trans.t >= TRANS) trans = null;
     });
 
     return {
