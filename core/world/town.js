@@ -549,7 +549,8 @@
         trees: growable(FIR, { aT: 4 }, sharedTreeMat, 8),
         porch: growable(null, { position: 3, aInfo: 2 }, lm, 10, true),
         pools: growable(QUAD, { aRect: 4, aInfo: 4 }, sharedPoolMat, 5),
-        houseSig: ''
+        houseSig: '',
+        bent: new Map(), bentPiece: 0, built: null, hardKey: ''
       };
       [L.ground, L.lamps, L.houses, L.roofs, L.chimneys, L.trees, L.porch, L.pools].forEach(function (b) { group.add(b.mesh); });
       scene.add(group);
@@ -570,7 +571,7 @@
     /* walk the city tree: blocks to draw, streets to light, house blocks to fill */
     var out = { blocks: [], cuts: [], leafParents: [], budget: 0 };
 
-    var VB = {}, B0 = { x: 0, y: 0 }, B1 = { x: 0, y: 0 }, B2 = { x: 0, y: 0 };
+    var VB = {}, CV = {}, BUILD_PAD = 0.3, B0 = { x: 0, y: 0 }, B1 = { x: 0, y: 0 }, B2 = { x: 0, y: 0 };
     function overlaps(n, vb) { return !(n.x1 < vb.x0 || n.x0 > vb.x1 || n.y1 < vb.y0 || n.y0 > vb.y1); }
 
     /* screen radius of a node, measured from its nearest point to the camera */
@@ -606,8 +607,14 @@
       var city = L.city;
       out.blocks.length = 0; out.cuts.length = 0; out.leafParents.length = 0; out.budget = 90;
       var vb = places.viewInLayout(city, view, VB);   // the walk happens in layout metres (before the bend)
+      // build a margin past the screen edge, so small pans and zooms reuse this build (see update)
+      var padX = (vb.x1 - vb.x0) * BUILD_PAD, padY = (vb.y1 - vb.y0) * BUILD_PAD;
+      vb.x0 -= padX; vb.x1 += padX; vb.y0 -= padY; vb.y1 += padY;
+      L.built = { x0: vb.x0, y0: vb.y0, x1: vb.x1, y1: vb.y1, span: view.span, hard: L.hardKey };
       walk(places.rootOf(city), vb, view);
-      var piece = geo.clamp(view.span / Math.min(Wpx, Hpx) * 14, 10, 400);
+      // bend pieces ~20px on screen, snapped to powers of two so a block's bent grid can be reused while zooming
+      var piece = Math.pow(2, Math.round(Math.log(geo.clamp(view.span / Math.min(Wpx, Hpx) * 20, 12, 400)) / Math.LN2));
+      if (L.bentPiece !== piece || L.bent.size > 6000) { L.bent.clear(); L.bentPiece = piece; }
       L.pending = out.budget <= 0;
 
       /* ground: asphalt under every block (covering its half of the streets), then the block or its yards */
@@ -628,15 +635,30 @@
       }
       // a straight layout rectangle, bent: a grid of pieces whose corners are bent exactly, so neighbours share edges
       var GX = [], GY = [], Q8 = [0, 0, 0, 0, 0, 0, 0, 0];
-      function bentRect(x0, y0, x1, y1, kind, seed, light) {
+      function bentRect(x0, y0, x1, y1, kind, seed, light, cacheKey) {
+        var hit = cacheKey && L.bent.get(cacheKey), j, i, o;
+        if (hit) {   // same block, same piece size: replay its bent pieces
+          for (o = 0; o < hit.r.length; o += 4) {
+            for (j = 0; j < 8; j++) Q8[j] = hit.q[o * 2 + j];
+            pushRect(hit.r[o], hit.r[o + 1], hit.r[o + 2], hit.r[o + 3], kind, seed, light, 0, Q8);
+          }
+          return;
+        }
         var nx = Math.max(1, Math.min(48, Math.ceil((x1 - x0) / piece))), ny = Math.max(1, Math.min(48, Math.ceil((y1 - y0) / piece)));
-        var sx = (x1 - x0) / nx, sy = (y1 - y0) / ny, i, j, k = 0;
+        var sx = (x1 - x0) / nx, sy = (y1 - y0) / ny, k = 0;
+        var save = cacheKey ? { r: new Float32Array(nx * ny * 4), q: new Float32Array(nx * ny * 8) } : null;
         for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++, k++) { places.warp(city, x0 + sx * i, y0 + sy * j, B0); GX[k] = B0.x; GY[k] = B0.y; }
         for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
           var a = j * (nx + 1) + i, b = a + 1, c = a + nx + 2, d = a + nx + 1;
           Q8[0] = GX[a]; Q8[1] = GY[a]; Q8[2] = GX[b]; Q8[3] = GY[b]; Q8[4] = GX[c]; Q8[5] = GY[c]; Q8[6] = GX[d]; Q8[7] = GY[d];
           pushRect(x0 + sx * i, y0 + sy * j, x0 + sx * (i + 1), y0 + sy * (j + 1), kind, seed, light, 0, Q8);
+          if (save) {
+            o = (j * nx + i) * 4;
+            save.r[o] = x0 + sx * i; save.r[o + 1] = y0 + sy * j; save.r[o + 2] = x0 + sx * (i + 1); save.r[o + 3] = y0 + sy * (j + 1);
+            for (var qk = 0; qk < 8; qk++) save.q[o * 2 + qk] = Q8[qk];
+          }
         }
+        if (save) L.bent.set(cacheKey, save);
       }
       // the streets themselves: every gap a split opened, clipped to what the camera sees
       for (var ci = 0; ci < out.cuts.length; ci++) {
@@ -652,7 +674,7 @@
       }
       for (var i = 0; i < blocks.length; i++) {
         var n = blocks[i][0], g = (GAPS[Math.min(n.depth - 1 < 0 ? 0 : n.depth - 1, GAPS.length - 1)] || 10) * 0.5 + 0.5;
-        bentRect(n.x0 - g, n.y0 - g, n.x1 + g, n.y1 + g, 0, 0, 0);
+        bentRect(n.x0 - g, n.y0 - g, n.x1 + g, n.y1 + g, 0, 0, 0, 'a' + n.id);
       }
       for (i = 0; i < blocks.length; i++) {
         var b = blocks[i][0], seed = (b.cx * 0.013 + b.cy * 0.007) % 97;
@@ -667,7 +689,7 @@
             var p0 = -kd.lotD * 0.42 - 0.6, p1 = -h.d / 2 - 0.3, pc = housePt(h, h.doorX - h.x, (p0 + p1) / 2), ph = Math.max(0.2, (p1 - p0) / 2);
             pushRect(pc.x - 0.7, pc.y - ph, pc.x + 0.7, pc.y + ph, 3, 0, 0, kr);
           }
-        } else bentRect(b.x0, b.y0, b.x1, b.y1, 1, seed, Math.min(1, b.count / 2000));
+        } else bentRect(b.x0, b.y0, b.x1, b.y1, 1, seed, Math.min(1, b.count / 2000), 'b' + b.id);
       }
       L.ground.commit(nGround);
       L.stats = { blocks: blocks.length, lotMode: lotMode, ground: nGround, cap: A.aRect.length / 4, cuts: out.cuts.length, leafParents: out.leafParents.length };
@@ -1358,10 +1380,17 @@
           L.group.visible = true;
           L.lastUsed = t;
           active.add(city.id);
-          // a still camera needs no rebuild (unless splits were left for the next frame)
-          var key = view.lat.toFixed(7) + ',' + view.lon.toFixed(7) + ',' + view.span.toFixed(3) + ',' + view.w + 'x' + view.h + ',' +
-            view.rays[0].x.toFixed(6) + ',' + view.rays[2].y.toFixed(6) + ',' + (heroKid ? heroKid.id : '');
-          if (L.viewKey !== key || L.pending) { updateLayer(L, view, t); L.viewKey = key; }
+          // rebuild only when the view leaves what was built (it has a margin), the zoom moved a step, or splits
+          // were left for the next frame; otherwise the last build is still right
+          L.hardKey = view.w + 'x' + view.h + ',' + (heroKid ? heroKid.id : '') + ',' + (view.span < TREE_SPAN ? 1 : 0);
+          var B = L.built, need = !B || L.pending || B.hard !== L.hardKey || view.span > B.span * 1.15 || view.span < B.span / 1.15;
+          if (!need) {
+            var cv = places.viewInLayout(city, view, CV);
+            need = cv.x0 < B.x0 || cv.y0 < B.y0 || cv.x1 > B.x1 || cv.y1 > B.y1;
+          }
+          if (need) updateLayer(L, view, t);
+          L.gm.uniforms.uSpan.value = view.span;
+          L.lm.uniforms.uDpr.value = view.dpr; L.lm.uniforms.uFocal.value = focal; L.lm.uniforms.uMin.value = view.span < 3000 ? 1.0 : 1.6;
         }
       }
       layers.forEach(function (L, id) {
