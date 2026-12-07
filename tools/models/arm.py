@@ -93,6 +93,26 @@ def lathe_geometry(profile, segments):
     return verts, faces
 
 
+def tube_geometry(path, radius, sides, bumps=0.0):
+    """A round tube along `path` (open ends), lying across the X axis: for a welt drawn in a plane facing X."""
+    verts, faces = [], []
+    across = Vector((1, 0, 0))
+    for i, p in enumerate(path):
+        a, b = path[max(0, i - 1)], path[min(len(path) - 1, i + 1)]
+        t = (b - a).normalized()
+        n = t.cross(across).normalized()
+        x = n.cross(t).normalized()
+        rr = radius * (1 + bumps * math.cos(i * math.pi))  # alternate fat and thin: stitches
+        for j in range(sides):
+            c = 2 * math.pi * j / sides
+            verts.append(p + (x * math.cos(c) + n * math.sin(c)) * rr)
+    for i in range(len(path) - 1):
+        for j in range(sides):
+            j2 = (j + 1) % sides
+            faces.append((i * sides + j, i * sides + j2, (i + 1) * sides + j2, (i + 1) * sides + j))
+    return verts, faces
+
+
 def build():
     reset()
     for action in list(bpy.data.actions):
@@ -116,6 +136,19 @@ def build():
         shaped.append(p + Vector((0, -WRIST_Y, 0)))  # relative to the wrist
     mesh_object('Mitt', shaped, faces, leather, hand)
 
+    # Its seam: a raised, stitched welt round its outline (where the leather's two halves are sewn), from the cuff on one
+    # side, over the tip, back to the cuff on the other. Its ends hide in the cuff.
+    def mitt_point(r, z, side):
+        p = Vector((0.0, z, side * (r + 0.0012)))
+        p.x -= 7.0 * max(0.0, p.y - 0.005) ** 2
+        p.y += 0.008
+        return p + Vector((0, -WRIST_Y, 0))
+    rim = [(r, z) for r, z in outline if r > 1e-6]
+    path = [mitt_point(r, z, 1) for r, z in rim]
+    path.append(mitt_point(0.0, outline[-1][1] + 0.0012, 1))
+    path += [mitt_point(r, z, -1) for r, z in reversed(rim)]
+    mesh_object('Seam', *tube_geometry(path, 0.0034, 8, bumps=0.22), material=leather, parent=hand)
+
     # The thumb: a short fat capsule on its own pivot at the top front of the mitten.
     thumb_root = empty('ThumbRoot', (-0.004, -WRIST_Y - 0.030, 0.034), hand)
     outline = fillet([(0, 0.0), (0.017, 0.0), (0.017, 0.064), (0, 0.064)], [0, 0.012, 0.016, 0], steps=6)
@@ -131,14 +164,15 @@ def build():
     # The fur cuff: a fat, lumpy ring round the wrist.
     rnd = random.Random(11)
     bumps = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 2 * math.pi), k) for k in (3, 5, 7, 11)]
-    ring, tube, seg, sides = 0.046, 0.022, 36, 14
+    ring, tube, seg, sides = 0.046, 0.022, 56, 18
     verts, faces = [], []
     for i in range(seg):
         a = 2 * math.pi * i / seg
         for j in range(sides):
             b = 2 * math.pi * j / sides
             lump = 1 + sum(0.05 * math.sin(k * a + pa) * math.cos((k % 4 + 1) * b + pb) for pa, pb, k in bumps)
-            lump += 0.06 * (rnd.random() - 0.5)
+            lump += 0.07 * math.sin(17 * a + 3 * b) * math.sin(5 * b)  # tufts
+            lump += 0.09 * (rnd.random() - 0.5)                          # and fluff
             r = ring + tube * lump * math.cos(b)
             p = turn((r * math.cos(a), r * math.sin(a), tube * lump * math.sin(b) * 1.25))
             p.x *= 0.92
