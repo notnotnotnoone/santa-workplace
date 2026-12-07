@@ -96,3 +96,56 @@ test('tally: 300 votes in a burst', () => {
   for (let i = 0; i < 300; i++) t.vote('u' + i, ['a', 'b', 'c'][i % 3]);
   assert.equal(t.total(), 300);
 });
+
+test('director sequence and timings', () => {
+  const seen = [];
+  const d = L.createDirector({ onPhase: (p, r) => seen.push(p + r) });
+  const step = (secs, speed) => { for (let t = 0; t < secs; t += 0.05) d.update(0.05, speed); };
+  step(3.01); assert.equal(d.phase, 'vote'); assert.equal(d.round, 1);
+  step(15.05); assert.equal(d.phase, 'lock');
+  step(1.55); assert.equal(d.phase, 'fly');
+  step(10.05); assert.equal(d.phase, 'drop');
+  step(10.05); assert.equal(d.phase, 'vote'); assert.equal(d.round, 2);
+  assert.deepEqual(seen, ['intro0', 'vote1', 'lock1', 'fly1', 'drop1', 'vote2']);
+});
+
+test('director progress runs 0..1 within a phase', () => {
+  const d = L.createDirector({ onPhase() {} });
+  d.update(1.5);
+  assert.ok(Math.abs(d.progress - 0.5) < 1e-9);
+});
+
+test('boost shortens the flight', () => {
+  const d = L.createDirector({ onPhase() {} });
+  d.skip(); d.skip(); d.skip(); assert.equal(d.phase, 'fly');
+  for (let t = 0; t < 7; t += 0.05) d.update(0.05, 1.5);
+  assert.equal(d.phase, 'drop');
+});
+
+test('closeVote and skip', () => {
+  const d = L.createDirector({ onPhase() {} });
+  d.closeVote(); assert.equal(d.phase, 'intro');
+  d.skip(); d.closeVote(); assert.equal(d.phase, 'lock');
+});
+
+test('boostMultiplier', () => {
+  assert.equal(L.boostMultiplier(0), 1);
+  assert.ok(L.boostMultiplier(10) > 1.2);
+  assert.ok(L.boostMultiplier(1000) < 1.6);
+});
+
+test('governor steps down under slow frames and back up', () => {
+  const g = L.createGovernor({ levels: 3 });
+  let level = 2;
+  for (let i = 0; i < 120; i++) level = g.sample(0.033);
+  assert.ok(level < 2);
+  for (let i = 0; i < 1500; i++) level = g.sample(0.008);
+  assert.equal(level, 2);
+});
+
+test('governor ignores a single long frame (tab switch)', () => {
+  const g = L.createGovernor({ levels: 3 });
+  let level = g.sample(2.5);
+  for (let i = 0; i < 60; i++) level = g.sample(0.016);
+  assert.equal(level, 2);
+});
