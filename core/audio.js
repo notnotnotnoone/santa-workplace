@@ -10,6 +10,9 @@
  * and avoids creating a context the visitor never needed. Once it exists it is resumed on the first gesture
  * (pointer, key, click or touch) anywhere, because browsers may keep it suspended until the visitor interacts.
  *
+ * Mute: setMuted(on) takes the master bus to 0 (or back to 1) over 60 ms; it is remembered in localStorage['noel.muted']
+ * and applied at load, so a muted visitor's first sound is silent too (the master starts at 0 when the context is made).
+ *
  * Classic script on purpose (see core/noel.js). Loaded after core/manifest.js; used by createCtx in noel.js.
  */
 (function () {
@@ -17,9 +20,13 @@
 
   var FADE_SECONDS = 0.03; // per-app output ramps to silence over this long before it is disconnected
   var FADE_MS = 40;        // a hair longer than the ramp, so the disconnect never clips it
+  var MUTE_SECONDS = 0.06; // the master bus's ramp to silence and back
+  var MUTE_KEY = 'noel.muted';
 
   var audioContext = null;
   var live = []; // per-app outputs that have not been disconnected yet
+  var isMuted = false;
+  try { isMuted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* storage unavailable: not muted */ }
 
   function context() {
     if (audioContext) return audioContext;
@@ -27,6 +34,7 @@
     if (!Ctor) throw new Error('[NOEL] this browser has no Web Audio');
     audioContext = new Ctor();
     api.master = audioContext.createGain();
+    api.master.gain.value = isMuted ? 0 : 1;
     api.master.connect(audioContext.destination);
     armResume();
     return audioContext;
@@ -88,8 +96,24 @@
     return { output: gain, dispose: dispose };
   }
 
+  /* Mute (true) or unmute everything: the desk and every App. Remembered for the next visit. */
+  function setMuted(on) {
+    isMuted = !!on;
+    try { localStorage.setItem(MUTE_KEY, isMuted ? '1' : '0'); } catch (e) { /* storage unavailable: this visit only */ }
+    if (!audioContext) return; // applied when the context is made
+    var g = api.master.gain;
+    var now = audioContext.currentTime;
+    try {
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(isMuted ? 0 : 1, now + MUTE_SECONDS);
+    } catch (e) { g.value = isMuted ? 0 : 1; }
+  }
+
   var api = {
     context: context,
+    setMuted: setMuted,
+    muted: function () { return isMuted; },
     master: null, // the master bus; null until the context exists
     outputFor: outputFor,
     _debug: {

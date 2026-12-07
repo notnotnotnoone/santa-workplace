@@ -1,10 +1,10 @@
 /*
- * core/desk3d/objects.js: the placeholder Objects on their Spots, each with its handwritten label, and the two
- * placeholder Decorations at the desk's far ends. Daniel-owned.
+ * core/desk3d/objects.js: the placeholder Objects on their Spots, each with its handwritten label, and the
+ * placeholder tree and presents. Daniel-owned.
  * An Object is a rounded box sized to its Spot's footprint, coloured by kind, taller toward the back; real models
  * replace them. Its label lies on the Blotter just in front of it, turned with it.
- * Decorations (a tree on sideLeft, a stack of presents on sideRight) are static scenery: no label, no slotId,
- * never clickable. Placeholder Decorations, replaced in the style pass.
+ * placeholderTree() and placeholderPresents() build the old code-made tree and pile of presents, standing on y = 0;
+ * decorations.js places them until their Blender models arrive, and then falls back to them if a model can't load.
  * Units are metres; the desk top is at y 0.75.
  */
 (function () {
@@ -40,11 +40,7 @@
   ];
   var RIBBON = { width: 0.018, proud: 0.002 }; // the ribbon cross: band width, and how far it stands off the box
 
-  var materials = {};
-  function material(name) {
-    if (!materials[name]) materials[name] = new THREE.MeshStandardMaterial({ color: NOEL.desk3d.PLACEHOLDER[name] });
-    return materials[name];
-  }
+  var material = NOEL.desk3d.style.material; // the one shared material per colour name
 
   /* 0 at the front of the layout .. 1 at the back. */
   function backness(spot) {
@@ -99,7 +95,7 @@
         material(a.slot.kind)
       );
       if (made) {
-        d = footprintDepth(made.group, d);
+        d = Math.max(footprintDepth(made.group, d), d); // a slim Object's label still sits where its Spot's would
         mesh.position.set(spot.x, spot.y === undefined ? OBJECT.desk : spot.y, spot.z);
         mesh.traverse(function (o) { o.userData.slotId = a.slot.id; }); // a click on any part picks the Object
         mesh.userData.inst = made; // Inspect lifts this very Object and sets it back (inspect.js)
@@ -169,20 +165,7 @@
     return group;
   }
 
-  function place(group, spot) {
-    group.position.set(spot.x, OBJECT.desk, spot.z);
-    group.rotation.y = spot.rotY;
-    return group;
-  }
-
-  /* The two core Decorations on the side Spots. */
-  function buildDecorations(scene) {
-    var S = NOEL.desk3d.SPOTS;
-    scene.add(place(tree(), S.sideLeft));
-    scene.add(place(presents(), S.sideRight));
-  }
-
-  NOEL.desk3d.material = material;
   NOEL.desk3d.buildObjects = buildObjects;
-  NOEL.desk3d.buildDecorations = buildDecorations;
+  NOEL.desk3d.placeholderTree = tree;
+  NOEL.desk3d.placeholderPresents = presents;
 })();

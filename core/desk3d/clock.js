@@ -4,7 +4,7 @@
  * It never responds to the visitor (no slotId, so it can't be picked). The hands are set from Date, so the minute hand
  * moves the moment the minute changes; the second hand ticks once a second (and is left out under reduced motion).
  * The face is drawn once. It replaces the classic desk's top-bar clock.
- * Units are metres; the wall is the plane z = NOEL.desk3d.opening.z, facing +z (into the room).
+ * Units are metres; the wall is the plane z = NOEL.desk3d.windowOpening.z, facing +z (into the room).
  */
 (function () {
   'use strict';
@@ -63,7 +63,7 @@
     var R = CLOCK.radius;
     var group = new THREE.Group();
     // The frame is a shallow drum whose back touches the wall; its axis points into the room.
-    group.position.set(CLOCK.at[0], CLOCK.at[1], NOEL.desk3d.opening.z + CLOCK.depth / 2);
+    group.position.set(CLOCK.at[0], CLOCK.at[1], NOEL.desk3d.windowOpening.z + CLOCK.depth / 2);
 
     var rim = new THREE.Mesh(new THREE.CylinderGeometry(R + CLOCK.rim, R + CLOCK.rim, CLOCK.depth, 48), material('frame'));
     rim.rotation.x = Math.PI / 2;

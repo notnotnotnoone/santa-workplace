@@ -10,6 +10,11 @@
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
+  /* The classic desk lists Apps only: core Toys and Gadgets (the boombox) live on the 3D desk. */
+  function appSlots() {
+    return NOEL.slots().filter(function (s) { return s.kind !== 'toy' && s.kind !== 'gadget'; });
+  }
+
   function mount(desk) {
     desk.innerHTML =
       '<canvas class="desk__sky" aria-hidden="true"></canvas>' +
@@ -49,7 +54,7 @@
 
     function render() {
       shelf.innerHTML = '';
-      var slots = NOEL.slots();
+      var slots = appSlots();
       dock.classList.toggle('is-empty', slots.length === 0);
       if (!slots.length) {
         shelf.innerHTML = '<p class="dock__empty"><span class="dock__pulse"></span>The elves are building the first apps</p>';
@@ -134,13 +139,13 @@
 
     function filter() {
       var q = input.value.trim().toLowerCase();
-      items = NOEL.slots().filter(function (s) {
+      items = appSlots().filter(function (s) {
         return !q || (s.title + ' ' + (s.blurb || '') + ' ' + s.id).toLowerCase().indexOf(q) !== -1;
       });
       active = Math.min(active, Math.max(0, items.length - 1));
       list.innerHTML = '';
       if (!items.length) {
-        list.innerHTML = '<li class="palette__none">' + (NOEL.slots().length ? 'No app matches that.' : 'No apps yet. The elves are on it.') + '</li>';
+        list.innerHTML = '<li class="palette__none">' + (appSlots().length ? 'No app matches that.' : 'No apps yet. The elves are on it.') + '</li>';
         input.removeAttribute('aria-activedescendant');
         return;
       }

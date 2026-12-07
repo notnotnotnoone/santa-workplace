@@ -1,6 +1,6 @@
 /*
  * core/desk3d/room.js: the room around the Seat: desk, back wall with a framed window, windowsill,
- * side walls, floor and lighting. Daniel-owned.
+ * side walls, floor and lighting (exported as NOEL.desk3d.lights). Daniel-owned.
  * Tuned at checkpoint a. Units are metres; +z points from the back wall toward the Seat.
  * Everything outside the window is opaque, so the Outside (the observatory's world on a canvas behind the scene, or
  * the old aurora canvas until it loads) shows only there.
@@ -23,9 +23,7 @@
     fill: { at: [0.9, 1.7, 0.3], intensity: 1.1, decay: 1 }     // a soft cool fill on the right, balancing the lamp
   };
 
-  function material(name) {
-    return new THREE.MeshStandardMaterial({ color: NOEL.desk3d.PLACEHOLDER[name] });
-  }
+  var material = NOEL.desk3d.style.material; // the one shared material per colour name
 
   function box(size, colour, x, y, z) {
     var mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), material(colour));
@@ -110,17 +108,24 @@
     floor.position.set(0, w.y[0], midZ);
     scene.add(floor);
 
-    var P = NOEL.desk3d.PLACEHOLDER;
-    scene.add(new THREE.HemisphereLight(P.skyLight, P.groundLight, ROOM.hemisphere));
+    var P = NOEL.desk3d.style.palette;
+    var hemisphere = new THREE.HemisphereLight(P.skyLight, P.groundLight, ROOM.hemisphere);
+    scene.add(hemisphere);
     var lamp = new THREE.PointLight(P.lamp, ROOM.lamp.intensity, 0, ROOM.lamp.decay);
     lamp.position.fromArray(ROOM.lamp.at);
     scene.add(lamp);
     var fill = new THREE.PointLight(P.fillLight, ROOM.fill.intensity, 0, ROOM.fill.decay);
     fill.position.fromArray(ROOM.fill.at);
     scene.add(fill);
+    // The real lights, and their resting intensities: the opening (opening.js) brings them up to base.
+    NOEL.desk3d.lights = {
+      hemisphere: hemisphere, lamp: lamp, fill: fill,
+      base: { hemisphere: ROOM.hemisphere, lamp: ROOM.lamp.intensity, fill: ROOM.fill.intensity }
+    };
   }
 
   NOEL.desk3d.buildRoom = buildRoom;
-  // The window opening in world space, so desk3d.js can fit the Sky into it.
-  NOEL.desk3d.opening = { x: ROOM.window.x.slice(), y: ROOM.window.y.slice(), z: ROOM.wall.z };
+  // The window opening in world space, so desk3d.js can fit the Sky into it. (NOEL.desk3d.opening is the desk's
+  // opening animation, opening.js.)
+  NOEL.desk3d.windowOpening = { x: ROOM.window.x.slice(), y: ROOM.window.y.slice(), z: ROOM.wall.z };
 })();
