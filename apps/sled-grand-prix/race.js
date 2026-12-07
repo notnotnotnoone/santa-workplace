@@ -12,6 +12,9 @@
   var COUNTDOWN = 3;
   var BPM = 120;
   var EPS = 1e-6;
+  var HEARTBEAT = 3;      // a phone counts while heard from in the last 3 s
+  var LIVE_PRIOR = 2;     // live average includes 2 phantom idle phones
+  var SMOOTH = 0.6;       // seconds for a grade's rhythm to follow its target
 
   function isGrade(g) { return GRADES.indexOf(g) !== -1; }
   function isAction(a) { return ACTIONS.indexOf(a) !== -1; }
@@ -32,6 +35,13 @@
     var ballots = {};   // grade -> { userId: action }
     var counts = {};    // grade -> split
     var reachedAt = {}; // grade -> { action: time its count last went up }
+    var userGrade = {}; // userId -> the first grade seen from them (kept for the show)
+    var phones = {};    // grade -> { userId: { rhythm, at } }
+    race.sleds = {};
+    GRADES.forEach(function (g) {
+      phones[g] = {};
+      race.sleds[g] = { rhythm: 0 };
+    });
 
     function clearVotes() {
       GRADES.forEach(function (g) {
@@ -71,8 +81,44 @@
       race.phase = 'countdown';
     };
 
+    function claim(userId, grade) {
+      if (!isUser(userId) || !isGrade(grade)) return false;
+      if (userGrade[userId] && userGrade[userId] !== grade) return false;
+      userGrade[userId] = grade;
+      return true;
+    }
+
+    function heard(g) {
+      var list = [];
+      Object.keys(phones[g]).forEach(function (u) {
+        var p = phones[g][u];
+        if (race.time - p.at <= HEARTBEAT + EPS) list.push(p);
+      });
+      return list;
+    }
+
+    race.reins = function (userId, grade, rhythm) {
+      if (typeof rhythm !== 'number' || rhythm !== rhythm) return false;
+      if (!claim(userId, grade)) return false;
+      phones[grade][userId] = { rhythm: Math.max(0, Math.min(1, rhythm)), at: race.time };
+      return true;
+    };
+
+    race.phoneCounts = function () {
+      var out = {};
+      GRADES.forEach(function (g) { out[g] = heard(g).length; });
+      return out;
+    };
+
+    race.targetRhythm = function (grade) {
+      var list = heard(grade);
+      if (!list.length) return 0;
+      var sum = list.reduce(function (acc, p) { return acc + p.rhythm; }, 0);
+      return sum / (list.length + (race.mode === 'live' ? LIVE_PRIOR : 0));
+    };
+
     race.vote = function (userId, grade, action) {
-      if (race.phase !== 'racing' || !isUser(userId) || !isGrade(grade) || !isAction(action)) return false;
+      if (race.phase !== 'racing' || !isAction(action) || !claim(userId, grade)) return false;
       var prev = ballots[grade][userId];
       if (prev === action) return true;
       if (prev) counts[grade][prev] -= 1;
@@ -94,6 +140,10 @@
     race.step = function (dt) {
       var out = [];
       race.time += dt;
+      GRADES.forEach(function (g) {
+        var s = race.sleds[g];
+        s.rhythm += (race.targetRhythm(g) - s.rhythm) * Math.min(1, dt / SMOOTH);
+      });
       if (race.phase === 'countdown') {
         countdownLeft -= dt;
         if (countdownLeft <= EPS) {
