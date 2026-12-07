@@ -163,41 +163,40 @@
           var p = P[n.product];
           var models = p.models.map(function (m) { return [m[0], n.product]; });
           return [
-            { title: 'Explore All ' + n.label, big: true, links: models.map(function (m) { return { label: m[0], go: 'product', id: m[1] }; })
-              .concat([{ label: 'Compare ' + n.label, go: 'product', id: n.product }]) },
-            { title: 'Shop ' + n.label, links: [{ label: 'Shop ' + n.label, go: 'buy', id: n.product }, { label: n.label + ' Accessories', go: 'buy', id: 'veniam' }, { label: 'Lorem Ipsum Dolor' }, { label: 'Financing' }] },
-            { title: 'More from ' + n.label, links: [{ label: n.label + ' Support' }, { label: 'Lorem Care' }, { label: 'Ipsum Dolor Sit' }] }
+            { title: 'Explore ' + n.label, big: true, links: models.map(function (m) { return { label: m[0], go: 'product', id: m[1] }; }) },
+            { title: 'Shop ' + n.label, links: [{ label: 'Learn about ' + p.name, go: 'product', id: n.product }, { label: 'Buy ' + p.name, go: 'buy', id: n.product }, { label: 'Carrot Pro', go: 'product', id: 'carrot-pro' }] }
           ];
+        }
+        function quickLinksHtml() {
+          return C.quickLinks.map(function (q) {
+            return '<a data-go="product" data-id="' + esc(q[1]) + '">' + esc(q[0]) + '</a>';
+          }).join('');
         }
         function flyColumns(key) {
           if (key === 'search') {
             return '<div class="sf-fly__col sf-fly__item" style="flex:1">' +
               '<label class="sf-fly__search">' + I.searchBig + '<input type="search" placeholder="Search ' + esc(C.brand.toLowerCase()) + '" aria-label="Search"></label>' +
-              '<p class="sf-fly__title">Quick Links</p><div class="sf-fly__results">' +
-              C.quickLinks.map(function (q) { return '<a data-q="' + esc(q) + '">' + esc(q) + '</a>'; }).join('') + '</div></div>';
+              '<p class="sf-fly__title">Quick Links</p><div class="sf-fly__results">' + quickLinksHtml() + '</div></div>';
           }
           if (key === 'bag') {
             var body;
             if (!bag.length) {
-              body = '<p class="sf-fly__col--big sf-fly__item" style="font-family:var(--sf-font-display);font-size:24px;font-weight:600;margin-bottom:12px">' + esc(C.bag.flyEmpty) + '</p>';
+              body = '<p class="sf-fly__col--big sf-fly__item" style="font-family:var(--sf-font-display);font-size:24px;font-weight:600;margin-bottom:12px">' + esc(C.bag.flyEmpty) + '</p>' +
+                '<div class="sf-fly__bagbtn sf-fly__item"><a class="sf-btn sf-btn--sm" data-go="home">Browse Claus</a></div>';
             } else {
               body = '<div class="sf-fly__item">' + bag.slice(0, 3).map(function (l) {
                 return '<div class="sf-fly__bagitem">' + ph(l.img || '', '', 'sf-ph--tint', ' data-fin="' + esc(l.fin) + '"') +
-                  '<div><b>' + esc(l.name) + '</b><span>' + esc(l.model) + ' · ' + esc(l.finName) + (l.qty > 1 ? ' · ×' + l.qty : '') + '</span></div></div>';
+                  '<div><b>' + esc(l.name) + '</b><span>' + esc(l.model) + (l.qty > 1 ? ' · ×' + l.qty : '') + '</span></div></div>';
               }).join('') + '<div class="sf-fly__bagbtn"><a class="sf-btn sf-btn--sm" data-go="bag">Review Bag</a></div></div>';
             }
-            return '<div class="sf-fly__col sf-fly__col--bag" style="flex:1">' + body +
-              '<p class="sf-fly__title sf-fly__item">My Profile</p>' +
-              C.bag.profile.map(function (t, i) { return '<a class="sf-fly__item"' + (i === 0 ? ' data-go="bag"' : '') + '>' + esc(t) + '</a>'; }).join('') + '</div>';
+            return '<div class="sf-fly__col sf-fly__col--bag" style="flex:1">' + body + '</div>';
           }
           var n = C.nav[key];
-          var cols = n.product ? productFly(n) : n.columns.map(function (c) {
-            return { title: c.title, big: c.big, links: c.links.map(function (l) { return { label: l }; }) };
-          });
+          var cols = productFly(n);
           return cols.map(function (c) {
             return '<div class="sf-fly__col' + (c.big ? ' sf-fly__col--big' : '') + '"><p class="sf-fly__title sf-fly__item">' + esc(c.title) + '</p>' +
               c.links.map(function (l) {
-                return '<a class="sf-fly__item"' + (l.go ? ' data-go="' + l.go + '" data-id="' + esc(l.id) + '"' : '') + '>' + esc(l.label) + '</a>';
+                return '<a class="sf-fly__item" data-go="' + l.go + '" data-id="' + esc(l.id) + '">' + esc(l.label) + '</a>';
               }).join('') + '</div>';
           }).join('');
         }
@@ -246,7 +245,7 @@
           q = q.trim().toLowerCase();
           if (!q) {
             title.textContent = 'Quick Links';
-            box.innerHTML = C.quickLinks.map(function (t) { return '<a>' + esc(t) + '</a>'; }).join('');
+            box.innerHTML = quickLinksHtml();
           } else {
             var hits = Object.keys(P).filter(function (id) { return P[id].name.toLowerCase().indexOf(q) !== -1 || P[id].tagline.toLowerCase().indexOf(q) !== -1; });
             title.textContent = hits.length ? 'Suggested Links' : 'No results';
@@ -389,7 +388,7 @@
             ph(s.img, '1250 × 703', 'sf-ph--tint', ' data-fin="' + esc(s.tint) + '"') +
             '<span class="sf-slide__label">' + esc(s.label) + '</span>' +
             '<span class="sf-slide__big">' + esc(s.title) + '</span>' +
-            '<div class="sf-slide__caption"><a class="sf-btn sf-btn--neutral">' + esc(s.cta) + '</a><p class="sf-slide__note">' + esc(s.note) + '</p></div></div>';
+            '<div class="sf-slide__caption"><a class="sf-btn sf-btn--neutral" data-go="product" data-id="orbitcam-4k">' + esc(s.cta) + '</a><p class="sf-slide__note">' + esc(s.note) + '</p></div></div>';
         }
         function galleryHtml() {
           var slides = '';
@@ -398,7 +397,7 @@
             var dark = s.tint === 'night' || s.tint === 'ember' || s.tint === 'pine';
             return '<div class="sf-shelf__card' + (dark ? ' is-dark' : '') + '">' + ph(s.img, '420 × 236', 'sf-ph--tint', ' data-fin="' + esc(s.tint) + '"') +
               '<span class="sf-slide__label">' + esc(s.label) + '</span><b>' + esc(s.title) + '</b>' +
-              '<a class="sf-btn sf-btn--neutral sf-btn--xs">' + esc(s.cta) + '</a></div>';
+              '<a class="sf-btn sf-btn--neutral sf-btn--xs" data-go="product" data-id="orbitcam-4k">' + esc(s.cta) + '</a></div>';
           }).join('');
           return '<section class="sf-gallery"><h2 class="sf-gallery__title">' + esc(C.gallery.title) + '</h2>' +
             '<div class="sf-gallery__track">' + slides + '</div>' +
@@ -479,38 +478,91 @@
           var p = P[id];
           return '<div class="sf-ln"><div class="sf-ln__inner"><a class="sf-ln__name" data-go="product" data-id="' + id + '">' + esc(p.name) + '</a>' +
             '<div class="sf-ln__links"><a class="' + (active === 'overview' ? 'is-current' : '') + '" data-go="product" data-id="' + id + '">Overview</a>' +
-            '<a>Tech Specs</a><a>Compare</a>' +
             (active === 'buy' ? '' : '<a class="sf-btn sf-btn--xs" data-go="buy" data-id="' + id + '">Buy</a>') + '</div></div></div>';
         }
         function productView(id) {
           var p = P[id];
           var vars = { name: p.name, brand: C.brand };
           var pg = C.page;
-          var hl = pg.highlights.map(function (h) {
+          var highlights = p.highlights || pg.highlights;
+          var bigTitle = p.bigTitle || pg.bigTitle;
+          var bigBody = p.bigBody || pg.bigBody;
+          var bigParas = Array.isArray(bigBody) ? bigBody : [bigBody];
+          var stats = p.stats || pg.stats;
+          var bigImg = p.bigImg != null ? p.bigImg : (p.heroImg || pg.bigImg);
+          var hl = highlights.map(function (h) {
             var dark = h.tint === 'night' || h.tint === 'ember' || h.tint === 'pine';
             return '<div class="sf-hl__card' + (dark ? ' is-dark' : '') + '" style="' + (dark ? '' : 'color:var(--sf-ink)') + '">' +
-              ph(h.img, '980 × 588', 'sf-ph--tint', ' data-fin="' + h.tint + '"') + '<h3>' + esc(fill(h.title, vars)) + '</h3></div>';
+              ph(h.img, '980 × 588', 'sf-ph--tint', ' data-fin="' + h.tint + '"') +
+              '<div class="sf-hl__copy"><h3>' + esc(fill(h.title, vars)) + '</h3>' +
+              (h.body ? '<p>' + esc(fill(h.body, vars)) + '</p>' : '') + '</div></div>';
           }).join('');
           return localNav(id, 'overview') +
             '<section class="sf-pp-hero">' + (p.eyebrow ? '<p class="sf-pp-eyebrow">' + esc(p.eyebrow) + '</p>' : '') +
               '<h1 class="sf-pp-title">' + esc(p.name) + '</h1><p class="sf-pp-sub">' + esc(p.tagline) + '</p>' +
+              (p.lead ? '<p class="sf-pp-lead">' + esc(p.lead) + '</p>' : '') +
               '<p class="sf-pp-price">From ' + money(p.from) + '</p>' +
               '<div class="sf-btns"><a class="sf-btn" data-go="buy" data-id="' + id + '">Buy</a></div>' +
               '<div class="sf-pp-hero__media">' + ph(p.heroImg, '1260 × 573') + '</div></section>' +
             '<section class="sf-section"><h2 class="sf-section__head">' + esc(pg.highlightsTitle) + '</h2>' +
               '<div class="sf-hl">' + hl + '</div>' +
               '<div class="sf-hl__nav"><button class="sf-round" data-hl="-1" aria-label="Previous">' + I.chevL + '</button><button class="sf-round" data-hl="1" aria-label="Next">' + I.chevR + '</button></div></section>' +
-            '<section class="sf-section sf-section--dark is-dark"><div class="sf-big"><h2>' + esc(pg.bigTitle) + '</h2>' +
-              '<p><b>' + esc(p.name) + '.</b> ' + esc(pg.bigBody) + '</p>' +
-              '<div class="sf-stats">' + pg.stats.map(function (s) { return '<div><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }).join('') + '</div>' +
-              ph(pg.bigImg, '980 × 490') + '</div></section>' +
+            '<section class="sf-section sf-section--dark is-dark"><div class="sf-big"><h2>' + esc(fill(bigTitle, vars)) + '</h2>' +
+              bigParas.map(function (para, idx) {
+                return '<p>' + (idx === 0 ? '<b>' + esc(p.name) + '.</b> ' : '') + esc(fill(para, vars)) + '</p>';
+              }).join('') +
+              '<div class="sf-stats">' + stats.map(function (s) { return '<div><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }).join('') + '</div>' +
+              ph(bigImg, '980 × 490') + '</div></section>' +
             '<section class="sf-section sf-section--grey"><h2 class="sf-section__head">' + esc(fill(pg.whyTitle, vars)) + '</h2>' +
               '<div class="sf-why">' + pg.why.map(function (w, i) {
                 return '<div class="sf-why__card">' + I.why[i % 4] + '<h3>' + esc(w[0]) + '</h3><p>' + esc(fill(w[1], vars)) + '</p></div>';
               }).join('') + '</div>' +
               '<div class="sf-btns" style="margin-top:56px"><a class="sf-btn" data-go="buy" data-id="' + id + '">Buy ' + esc(p.name) + '</a></div></section>';
         }
+        var activeTweens = [];
+        var activeObserver = null;
+        function clearViewEffects() {
+          activeTweens.length = 0;
+          if (activeObserver) { activeObserver.disconnect(); activeObserver = null; }
+        }
+        ctx.cleanup(clearViewEffects);
+        ctx.frame(function (dt) {
+          if (!activeTweens.length) return;
+          for (var i = activeTweens.length - 1; i >= 0; i--) {
+            var tw = activeTweens[i];
+            tw.t += dt;
+            var p = Math.min(1, tw.t / tw.dur);
+            var ease = 1 - Math.pow(1 - p, 3);
+            tw.step(ease);
+            if (p >= 1) activeTweens.splice(i, 1);
+          }
+        });
+        function animateStat(el) {
+          var raw = el.textContent.trim();
+          var m = raw.match(/^([^0-9.-]*)(-?[0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/);
+          if (!m) return;
+          var pre = m[1], numStr = m[2], suf = m[3];
+          var target = parseFloat(numStr.replace(/,/g, ''));
+          if (!isFinite(target) || target === 0) return;
+          var decimals = (numStr.indexOf('.') >= 0) ? numStr.split('.')[1].length : 0;
+          var commas = numStr.indexOf(',') >= 0;
+          el.textContent = pre + (0).toFixed(decimals) + suf;
+          activeTweens.push({
+            t: 0, dur: 0.95,
+            step: function (e) {
+              var val = target * e;
+              var out = decimals ? val.toFixed(decimals) : String(Math.round(val));
+              if (commas) {
+                var parts = out.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                out = parts.join('.');
+              }
+              el.textContent = pre + out + suf;
+            }
+          });
+        }
         function wireProduct() {
+          clearViewEffects();
           var row = main.querySelector('.sf-hl');
           var btns = main.querySelectorAll('[data-hl]');
           function sync() {
@@ -525,6 +577,25 @@
           });
           row.addEventListener('scroll', sync, { passive: true });
           sync();
+
+          var reveals = main.querySelectorAll('.sf-big, .sf-why__card');
+          if (!motion || !window.IntersectionObserver) {
+            reveals.forEach(function (el) { el.classList.add('is-revealed'); });
+            return;
+          }
+          reveals.forEach(function (el) { el.classList.add('sf-reveal'); });
+          activeObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (!entry.isIntersecting) return;
+              var el = entry.target;
+              el.classList.add('is-revealed');
+              if (el.classList.contains('sf-big')) {
+                el.querySelectorAll('.sf-stats b').forEach(animateStat);
+              }
+              activeObserver.unobserve(el);
+            });
+          }, { root: root, threshold: 0.18 });
+          reveals.forEach(function (el) { activeObserver.observe(el); });
         }
 
         /* ---------------------------------------------------------- buy page */
@@ -551,12 +622,12 @@
               '<div class="sf-buy__thumbs"><i></i><i></i><i></i><i></i></div></div>' +
             '<div class="sf-buy__steps">' +
               '<div class="sf-step" data-step="model"><h2 class="sf-step__head">' + esc(B.modelHeading) + ' <span>' + esc(B.modelHint) + '</span></h2><div class="sf-opts">' + models + '</div></div>' +
-              '<div class="sf-step" data-step="fin"><h2 class="sf-step__head">' + esc(B.finishHeading) + ' <span>' + esc(B.finishHint) + '</span></h2>' +
+              '<div class="sf-step" data-step="fin"' + (p.finishes.length <= 1 ? ' hidden' : '') + '><h2 class="sf-step__head">' + esc(B.finishHeading) + ' <span>' + esc(B.finishHint) + '</span></h2>' +
                 '<p class="sf-swatch-name">&nbsp;</p><div class="sf-swatches">' + fins + '</div></div>' +
               '<div class="sf-step" data-step="size"><h2 class="sf-step__head">' + esc(B.sizeHeading) + ' <span>' + esc(B.sizeHint) + '</span></h2><div class="sf-opts">' + sizes + '</div></div>' +
             '</div></div></div>' +
             '<div class="sf-summary is-hidden"><div class="sf-summary__inner">' +
-              '<div class="sf-summary__price"><span class="sf-total"></span><small>or lorem ipsum per month</small></div>' +
+              '<div class="sf-summary__price"><span class="sf-total"></span><small>or 0% APR in cookies for 12 mo.</small></div>' +
               '<div class="sf-summary__ship"><div>' + I.truck + '<b>' + esc(B.deliver) + '</b>' + esc(B.deliverNote) + '</div>' +
                 '<div>' + I.store + '<b>' + esc(B.pickup) + '</b>' + esc(B.pickupNote) + '</div></div>' +
               '<a class="sf-btn sf-add" role="button" tabindex="0">' + esc(B.add) + '</a></div></div>';
@@ -682,20 +753,23 @@
         /* ---------------------------------------------------------- footer */
         function footer() {
           var notes = view.name === 'home'
-            ? '<ol class="sf-footer__notes" style="list-style:none">' + C.footnotes.map(function (f, i) {
-                return i < 2 ? '<li>' + (i + 1) + '. ' + esc(f) + '</li>' : '<p>' + esc(f) + '</p>';
+            ? '<ol class="sf-footer__notes" style="list-style:none">' + C.footnotes.map(function (f) {
+                return '<p>' + esc(f) + '</p>';
               }).join('') + '</ol>' : '';
           var here = view.name === 'home' ? '' : '<span>' + esc(view.name === 'bag' || view.name === 'done' ? 'Bag' : P[view.id].name) + '</span>';
+          var ids = Object.keys(P);
           return '<footer class="sf-footer"><div class="sf-footer__inner">' + notes +
             '<div class="sf-footer__crumbs"><a data-go="home" aria-label="Home">' + I.logo.replace('viewBox="0 0 16 44"', 'viewBox="0 14 16 16" style="width:14px;height:14px"') + '</a>' +
             (here ? I.crumb + here : '') + '</div>' +
-            '<div class="sf-footer__dir">' + C.footer.map(function (col) {
-              return '<div class="sf-footer__col">' + col.map(function (s) {
-                return '<section><h3>' + esc(s.title) + '</h3>' + s.links.map(function (l) { return '<a>' + esc(l) + '</a>'; }).join('') + '</section>';
-              }).join('') + '</div>';
-            }).join('') + '</div>' +
+            '<div class="sf-footer__dir">' +
+              '<div class="sf-footer__col"><section><h3>Explore</h3>' + ids.slice(0, 5).map(function (id) { return '<a data-go="product" data-id="' + id + '">' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>More Gear</h3>' + ids.slice(5).map(function (id) { return '<a data-go="product" data-id="' + id + '">' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>Buy Direct</h3>' + ids.slice(0, 5).map(function (id) { return '<a data-go="buy" data-id="' + id + '">Buy ' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>More to Buy</h3>' + ids.slice(5).map(function (id) { return '<a data-go="buy" data-id="' + id + '">Buy ' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>Your Order</h3><a data-go="bag">Review Bag</a><a data-go="home">Store Home</a></section></div>' +
+            '</div>' +
             '<p class="sf-footer__more">' + esc(C.footerMore) + '</p>' +
-            '<div class="sf-footer__legal"><span>' + esc(C.legal[0]) + '</span>' + C.legal.slice(1).map(function (l) { return '<a>' + esc(l) + '</a>'; }).join('') +
+            '<div class="sf-footer__legal"><span>' + esc(C.legal[0]) + '</span>' +
             '<span class="sf-footer__region">' + esc(C.region) + '</span></div></div></footer>';
         }
 
