@@ -4,6 +4,9 @@
  * export (pushed commits, surviving lines on main, stage-live and open-PR lines, direction words).
  * Source: Daniel's audit in issue #55. Everything else on the page reads live from window.SANTA_TELEMETRY.
  * Contributor ids match telemetry ids; display names come from the telemetry data.
+ * Two direction-table cells are the audit's own formulas over telemetry tokens: tokens per word typed
+ * (tokens / humanWordsTyped) and tokens per surviving line (tokens / audited lines). Gretsky's row was
+ * recomputed with those formulas after his re-run (49ed9a2: 43,426,044 tokens, 4,625 words, 544 lines).
  */
 window.__ST_LEDGER = {
   asOf: 'Issue #55 audit, 2026-12-07',
@@ -80,7 +83,7 @@ window.__ST_LEDGER = {
   direction: [
     { id: 'daniel', issues: 7, handoffs: 11, handoffNote: '#30, #37, #39, #40, #55, #56, #49, stage-live plan, PR #45, PR #25, BRIEF-NEON', docs: '36 files · 56,918 words', docsNote: '40 files · 65,143 words with local', reviews: '9 PRs · 12 rounds', ghWords: 22955, tokPerLine: '5,171', tokPerLineNote: '13,283 on the local re-run', tokPerWord: '10,686', tokPerWordNote: '29,853 on the local re-run', directionWords: 98562, directionWordsNote: '106,787 with local' },
     { id: 'jeremy', issues: 6, handoffs: 0, handoffNote: 'executed 9 downstream handoff PRs', docs: '4 files · 11,134 words', docsNote: '6 files · 17,985 words with PR #50', reviews: '3 PRs · 3 rounds', ghWords: 11171, tokPerLine: '26,035', tokPerLineNote: 'snapshot before 19:12 UTC', tokPerWord: '187,398', tokPerWordNote: '', directionWords: 25913, directionWordsNote: '32,764 with PR #50' },
-    { id: 'gretsky', issues: 2, handoffs: 2, handoffNote: 'WIP handoffs: #26 co-taste, #45 stub', docs: '0 primary', docsNote: '', reviews: '0 PRs', ghWords: 3577, tokPerLine: '56,821', tokPerLineNote: '', tokPerWord: '7,663', tokPerWordNote: '', directionWords: 7615, directionWordsNote: '' },
+    { id: 'gretsky', issues: 2, handoffs: 2, handoffNote: 'WIP handoffs: #26 co-taste, #45 stub', docs: '0 primary', docsNote: '', reviews: '0 PRs', ghWords: 3577, tokPerLine: '79,827', tokPerLineNote: 'after his Dec 7 re-run', tokPerWord: '9,389', tokPerWordNote: 'after his Dec 7 re-run', directionWords: 7615, directionWordsNote: '' },
     { id: 'kherion', issues: 1, handoffs: 0, handoffNote: '', docs: '0', docsNote: '', reviews: '0 PRs', ghWords: 1761, tokPerLine: '60,366', tokPerLineNote: '', tokPerWord: '693,875', tokPerWordNote: '', directionWords: 1943, directionWordsNote: '' }
   ],
   chains: [
