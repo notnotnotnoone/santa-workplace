@@ -1,0 +1,494 @@
+/* Santa Tracker: the 3D world. Night globe, city lights, aurora, option beacons, the sleigh and the camera.
+ * Flight (trail + falling presents) and the town drop plug in through the same object. */
+function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) {
+  const RAD = Math.PI / 180;
+  const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+  const color = value => new THREE.Color(value);
+  const disposables = [];
+  const keep = item => { disposables.push(item); return item; };
+  const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
+
+  function toVector(lat, lon, radius = 1, out = v3()) {
+    const phi = (lon + 180) * RAD;
+    const cosLat = Math.cos(lat * RAD);
+    return out.set(-Math.cos(phi) * cosLat, Math.sin(lat * RAD), Math.sin(phi) * cosLat).multiplyScalar(radius);
+  }
+
+  /* ------------------------------------------------------------ renderer */
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(color(ink.night));
+  const scene = new THREE.Scene();
+  scene.fog = null;
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 200);
+  let basePixelRatio = 1;
+  let quality = 2;
+  let viewW = 1, viewH = 1;
+
+  /* --------------------------------------------------------------- stars */
+
+  const STAR_COUNT = 2400;
+  const stars = (() => {
+    const pos = new Float32Array(STAR_COUNT * 3);
+    const seed = new Float32Array(STAR_COUNT);
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
+      pos.set([r * Math.cos(a) * 60, u * 60, r * Math.sin(a) * 60], i * 3);
+      seed[i] = Math.random();
+    }
+    const geometry = keep(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geometry.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    const material = keep(new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, tint: { value: color(ink.text) }, scale: { value: 1 } },
+      vertexShader: `attribute float seed; uniform float time; uniform float scale; varying float vGlow;
+        void main() { vGlow = 0.35 + 0.65 * (0.5 + 0.5 * sin(time * (0.6 + seed * 1.8) + seed * 40.0)) * seed;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = (0.8 + seed * 1.9) * scale; }`,
+      fragmentShader: `uniform vec3 tint; varying float vGlow;
+        void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+          gl_FragColor = vec4(tint, vGlow * smoothstep(0.5, 0.0, d)); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    const points = new THREE.Points(geometry, material);
+    scene.add(points);
+    return points;
+  })();
+
+  /* --------------------------------------------------------------- globe */
+
+  const plate = (() => {
+    const width = 4096;
+    const canvas2d = document.createElement('canvas');
+    canvas2d.width = width;
+    canvas2d.height = width / 2;
+    const paint = canvas2d.getContext('2d');
+    paint.fillStyle = ink.ocean;
+    paint.fillRect(0, 0, width, width / 2);
+    paint.save();
+    paint.scale(width / 360, width / 360);
+    const outline = (target, line, close) => {
+      target.moveTo(180 + line[0] / 100, 90 - line[1] / 100);
+      for (let i = 2; i < line.length; i += 2) target.lineTo(180 + line[i] / 100, 90 - line[i + 1] / 100);
+      if (close) target.closePath();
+    };
+    paint.fillStyle = ink.land;
+    paint.strokeStyle = ink.border;
+    paint.lineWidth = 0.06;
+    for (const polygon of atlas.countries) {
+      const path = new Path2D();
+      for (const ring of polygon) outline(path, ring, true);
+      paint.fill(path, 'evenodd');
+      paint.stroke(path);
+    }
+    const coast = new Path2D();
+    for (const line of atlas.coast) outline(coast, line, false);
+    paint.strokeStyle = ink.coast;
+    paint.globalAlpha = 0.18;
+    paint.lineWidth = 0.45;
+    paint.stroke(coast);
+    paint.globalAlpha = 1;
+    paint.lineWidth = 0.12;
+    paint.stroke(coast);
+    paint.restore();
+    return canvas2d;
+  })();
+
+  const globeTexture = keep(new THREE.CanvasTexture(plate));
+  globeTexture.colorSpace = THREE.SRGBColorSpace;
+  globeTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  const moonDir = v3(-0.4, 0.55, 0.75).normalize();
+  const globeMaterial = keep(new THREE.ShaderMaterial({
+    uniforms: {
+      map: { value: globeTexture },
+      moon: { value: moonDir },
+      rim: { value: color(ink.coast) },
+      night: { value: color(ink.night) }
+    },
+    vertexShader: `varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
+      void main() { vUv = uv; vNormal = normalize(mat3(modelMatrix) * normal);
+        vec4 world = modelMatrix * vec4(position, 1.0); vView = normalize(cameraPosition - world.xyz);
+        gl_Position = projectionMatrix * viewMatrix * world; }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 moon; uniform vec3 rim; uniform vec3 night;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vView;
+      void main() { vec3 base = texture2D(map, vUv).rgb;
+        float light = 0.32 + 0.62 * max(dot(vNormal, moon), 0.0);
+        float fresnel = pow(1.0 - max(dot(vNormal, vView), 0.0), 4.0);
+        vec3 c = base * light + rim * fresnel * 0.35;
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`
+  }));
+  const globe = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 160, 112)), globeMaterial);
+  scene.add(globe);
+
+  const atmosphere = new THREE.Mesh(
+    keep(new THREE.SphereGeometry(1.09, 96, 64)),
+    keep(new THREE.ShaderMaterial({
+      uniforms: { glow: { value: color(ink.coast) } },
+      vertexShader: `varying vec3 vNormal; varying vec3 vView;
+        void main() { vNormal = normalize(mat3(modelMatrix) * normal);
+          vec4 world = modelMatrix * vec4(position, 1.0); vView = normalize(cameraPosition - world.xyz);
+          gl_Position = projectionMatrix * viewMatrix * world; }`,
+      fragmentShader: `uniform vec3 glow; varying vec3 vNormal; varying vec3 vView;
+        void main() { float facing = abs(dot(vNormal, vView));
+          float halo = smoothstep(0.0, 0.55, facing) * (1.0 - smoothstep(0.55, 1.0, facing));
+          gl_FragColor = vec4(glow, pow(halo, 1.6) * 0.5); }`,
+      side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }))
+  );
+  scene.add(atmosphere);
+
+  /* --------------------------------------------------------- city lights */
+
+  // Warm lights: every route city glows brighter; thousands of little towns are scattered over land.
+  const landMask = (() => {
+    const w = 720, h = 360;
+    const small = document.createElement('canvas');
+    small.width = w; small.height = h;
+    const p = small.getContext('2d', { willReadFrequently: true });
+    p.drawImage(plate, 0, 0, w, h);
+    const data = p.getImageData(0, 0, w, h).data;
+    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    probe.fillStyle = ink.ocean;
+    probe.fillRect(0, 0, 1, 1);
+    const [or, og, ob] = probe.getImageData(0, 0, 1, 1).data;
+    return (lat, lon) => {
+      const x = Math.min(w - 1, Math.floor((lon + 180) / 360 * w));
+      const y = Math.min(h - 1, Math.floor((90 - lat) / 180 * h));
+      const i = (y * w + x) * 4;
+      return Math.abs(data[i] - or) + Math.abs(data[i + 1] - og) + Math.abs(data[i + 2] - ob) > 30;
+    };
+  })();
+
+  const TOWN_LIGHTS = 3600;
+  const lights = (() => {
+    const total = cities.length + TOWN_LIGHTS;
+    const pos = new Float32Array(total * 3);
+    const size = new Float32Array(total);
+    const seed = new Float32Array(total);
+    const p = v3();
+    cities.forEach((c, i) => {
+      toVector(c.lat, c.lon, 1.002, p).toArray(pos, i * 3);
+      size[i] = 7.5;
+      seed[i] = Math.random();
+    });
+    let n = cities.length, guard = 0;
+    while (n < total && guard++ < 400000) {
+      // Cluster around route cities half the time, so lights read as populated regions.
+      let lat, lon;
+      if (Math.random() < 0.55) {
+        const c = cities[Math.floor(Math.random() * cities.length)];
+        const spread = 2 + Math.random() * 9;
+        lat = c.lat + (Math.random() - 0.5) * spread;
+        lon = c.lon + (Math.random() - 0.5) * spread * 1.4;
+      } else {
+        lat = Math.asin(Math.random() * 1.7 - 0.85) / RAD;
+        lon = Math.random() * 360 - 180;
+      }
+      if (lat > 72 || lat < -56 || !landMask(lat, ((lon + 540) % 360) - 180)) continue;
+      toVector(lat, lon, 1.002, p).toArray(pos, n * 3);
+      size[n] = 1.3 + Math.random() * Math.random() * 3.2;
+      seed[n] = Math.random();
+      n++;
+    }
+    const geometry = keep(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geometry.setAttribute('size', new THREE.BufferAttribute(size, 1));
+    geometry.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    geometry.setDrawRange(0, n);
+    const material = keep(new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, warm: { value: color(ink.gold) }, scale: { value: 1 } },
+      vertexShader: `attribute float size; attribute float seed; uniform float time; uniform float scale;
+        varying float vGlow;
+        void main() { vec4 world = modelMatrix * vec4(position, 1.0);
+          vec3 n = normalize(world.xyz); vec3 toCam = normalize(cameraPosition - world.xyz);
+          float facing = smoothstep(0.0, 0.25, dot(n, toCam));
+          vGlow = facing * (0.75 + 0.25 * sin(time * (1.0 + seed * 2.0) + seed * 30.0));
+          vec4 mv = viewMatrix * world; gl_Position = projectionMatrix * mv;
+          gl_PointSize = size * scale * clamp(3.4 / -mv.z, 0.6, 3.0); }`,
+      fragmentShader: `uniform vec3 warm; varying float vGlow;
+        void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard;
+          float core = smoothstep(0.5, 0.0, d); core = core * core;
+          gl_FragColor = vec4(warm * (0.8 + core), core * vGlow); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    const points = new THREE.Points(geometry, material);
+    points.userData.count = n;
+    scene.add(points);
+    return points;
+  })();
+
+  /* -------------------------------------------------------------- aurora */
+
+  const aurora = (() => {
+    const geometry = keep(new THREE.CylinderGeometry(1, 1, 1, 160, 1, true));
+    const material = keep(new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, a: { value: color(ink.aurora) }, b: { value: color(ink['aurora-high']) } },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float time; uniform vec3 a; uniform vec3 b; varying vec2 vUv;
+        void main() { float x = vUv.x * 6.2831;
+          float curtain = 0.5 + 0.5 * sin(x * 7.0 + time * 0.35 + sin(x * 3.0 - time * 0.2) * 2.0);
+          curtain *= 0.6 + 0.4 * sin(x * 23.0 - time * 0.9);
+          float fadeY = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.35, 1.0, vUv.y));
+          vec3 c = mix(a, b, vUv.y);
+          gl_FragColor = vec4(c, curtain * fadeY * 0.42); }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+    }));
+    const ring = new THREE.Mesh(geometry, material);
+    const lat = 69 * RAD;
+    ring.scale.set(Math.cos(lat) * 1.04, 0.16, Math.cos(lat) * 1.04);
+    ring.position.y = Math.sin(lat) * 1.04 + 0.06;
+    scene.add(ring);
+    return ring;
+  })();
+
+  /* ------------------------------------------------------ option beacons */
+
+  const beaconGeometry = keep(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true));
+  beaconGeometry.translate(0, 0.5, 0);
+  const ringGeometry = keep(new THREE.RingGeometry(0.7, 1, 48));
+  const beaconMaterial = () => keep(new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, tint: { value: color(ink.gold) }, power: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float time; uniform vec3 tint; uniform float power; varying vec2 vUv;
+      void main() { float fade = pow(1.0 - vUv.y, 2.2); float shimmer = 0.75 + 0.25 * sin(vUv.y * 30.0 - time * 4.0);
+        gl_FragColor = vec4(tint, fade * shimmer * power); }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+  }));
+  const ringMaterial = () => keep(new THREE.MeshBasicMaterial({
+    color: color(ink.gold), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+  }));
+  const beacons = Array.from({ length: 3 }, () => {
+    const group = new THREE.Group();
+    const beam = new THREE.Mesh(beaconGeometry, beaconMaterial());
+    const ring = new THREE.Mesh(ringGeometry, ringMaterial());
+    ring.rotation.x = -Math.PI / 2;
+    group.add(beam, ring);
+    group.visible = false;
+    scene.add(group);
+    return { group, beam, ring, city: null, power: 0, target: 0, hot: false };
+  });
+
+  function placeOnSurface(object, lat, lon, radius = 1) {
+    const normal = toVector(lat, lon);
+    object.position.copy(normal).multiplyScalar(radius);
+    object.quaternion.setFromUnitVectors(v3(0, 1, 0), normal);
+  }
+
+  /* -------------------------------------------------------------- sleigh */
+
+  const models = createSantaTrackerModels(ink);
+  const sleigh = new THREE.Group();
+  models.team.position.set(-1.25, -0.45, 0);
+  sleigh.add(models.team);
+  const sleighGlow = new THREE.Sprite(keep(new THREE.SpriteMaterial({
+    map: keep(glowTexture()), color: color(ink.gold), transparent: true, opacity: 0.55,
+    depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+  })));
+  sleighGlow.scale.set(7, 7, 1);
+  sleigh.add(sleighGlow);
+  scene.add(sleigh);
+  scene.add(new THREE.HemisphereLight(color(ink.fur), color(ink.night), 1.5));
+  const key = new THREE.DirectionalLight(color(ink.text), 2.2);
+  key.position.copy(moonDir).multiplyScalar(10);
+  scene.add(key);
+
+  function glowTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const p = c.getContext('2d');
+    const g = p.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, ink.text);
+    g.addColorStop(0.25, ink.gold);
+    g.addColorStop(1, 'transparent');
+    p.fillStyle = g;
+    p.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  const sleighState = { pos: v3(0, 1.08, 0), up: v3(0, 1, 0), forward: v3(1, 0, 0), bob: 1, screen: 0.075 };
+  const basis = new THREE.Matrix4();
+  const side = v3();
+
+  function updateSleigh(t) {
+    const s = sleighState;
+    const bob = Math.sin(t * 1.7) * 0.006 * s.bob;
+    sleigh.position.copy(s.pos).addScaledVector(s.up, bob);
+    side.crossVectors(s.forward, s.up).normalize();
+    const forward = v3().crossVectors(s.up, side).normalize();
+    basis.makeBasis(forward, s.up, side);
+    sleigh.quaternion.setFromRotationMatrix(basis);
+    sleigh.rotateX(Math.sin(t * 1.3) * 0.05 * s.bob);
+    // Constant on-screen size: the sleigh reads at orbit and does not swamp the town up close.
+    const distance = camera.position.distanceTo(sleigh.position);
+    sleigh.scale.setScalar(distance * s.screen / 4.3);
+  }
+
+  /* -------------------------------------------------------------- camera */
+
+  // Orbit framing: a direction from the globe centre, a distance, and an aim point.
+  const view = { dir: v3(0.2, 0.8, 0.55).normalize(), dist: 4.4, aim: v3(0, 0.2, 0), up: v3(0, 1, 0) };
+  const goal = { dir: view.dir.clone(), dist: view.dist, aim: view.aim.clone() };
+  let cameraOverride = null; // set by flight/drop phases: function(dt, t) placing the camera itself
+  let drift = 0;
+
+  function fitDistance(radius) {
+    const vHalf = camera.fov * RAD / 2;
+    const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+    return radius / Math.sin(Math.min(vHalf, hHalf));
+  }
+
+  function frame(points, { tilt = 0.32, padding = 1.22 } = {}) {
+    // Look from above the average of the points, tilted toward the equator, far enough to fit them all.
+    const centre = v3();
+    points.forEach(p => centre.add(toVector(p.lat, p.lon)));
+    if (centre.lengthSq() < 1e-6) centre.set(0, 1, 0);
+    centre.normalize();
+    let spread = 0;
+    points.forEach(p => { spread = Math.max(spread, centre.angleTo(toVector(p.lat, p.lon))); });
+    const toEquator = v3(0, 1, 0).sub(centre.clone().multiplyScalar(centre.y));
+    const dir = centre.clone();
+    if (toEquator.lengthSq() > 1e-6) dir.addScaledVector(toEquator.normalize(), -tilt);
+    else dir.add(v3(0, 0, tilt));
+    goal.dir.copy(dir.normalize());
+    const chord = Math.sin(Math.min(spread, Math.PI / 2)) + 0.25;
+    goal.dist = Math.min(fitDistance(1.12), Math.max(1.9, 1 + fitDistance(chord * padding) * 0.8));
+    goal.aim.copy(centre).multiplyScalar(goal.dist > 3.6 ? 0.15 : 0.55);
+  }
+
+  function updateCamera(dt, t) {
+    if (cameraOverride) { cameraOverride(dt, t); return; }
+    const k = damp(reducedMotion ? 1.4 : 2.2, dt);
+    view.dir.lerp(goal.dir, k).normalize();
+    view.dist += (goal.dist - view.dist) * k;
+    view.aim.lerp(goal.aim, k);
+    drift += dt;
+    const sway = reducedMotion ? 0 : Math.sin(drift * 0.11) * 0.035;
+    const dir = view.dir.clone().applyAxisAngle(v3(0, 1, 0), sway);
+    camera.position.copy(dir).multiplyScalar(view.dist);
+    camera.up.copy(view.up);
+    camera.lookAt(view.aim);
+    camera.near = Math.max(0.005, (view.dist - 1.1) * 0.25);
+    camera.far = 200;
+    camera.updateProjectionMatrix();
+  }
+
+  /* ---------------------------------------------------------- public API */
+
+  const world = {
+    toVector,
+    scene, camera, renderer, sleighState, sleigh, models, keep, damp, ink, reducedMotion,
+    setCameraOverride(fn) { cameraOverride = fn; },
+    syncOrbitFromCamera() {
+      // Hand the camera back to orbit smoothly from wherever an override left it.
+      view.dist = camera.position.length();
+      view.dir.copy(camera.position).normalize();
+    },
+    resize(width, height, pixelRatio) {
+      viewW = width; viewH = height;
+      basePixelRatio = pixelRatio;
+      applyQuality();
+      renderer.setSize(width, height, false);
+      camera.aspect = width / Math.max(1, height);
+      camera.updateProjectionMatrix();
+    },
+    setQuality(level) {
+      if (level === quality) return;
+      quality = level;
+      applyQuality();
+    },
+    get quality() { return quality; },
+    idleAt(city) {
+      toVector(city.lat, city.lon, 1.07, sleighState.pos);
+      sleighState.up.copy(sleighState.pos).normalize();
+      const east = v3(0, 1, 0).cross(sleighState.up);
+      if (east.lengthSq() < 1e-6) east.set(1, 0, 0);
+      sleighState.forward.copy(east.normalize());
+      sleighState.bob = 1;
+      frame([city, { lat: Math.max(-60, city.lat - 22), lon: city.lon - 25 }], { tilt: 0.55 });
+      goal.dist = fitDistance(1.18);
+      goal.aim.copy(toVector(city.lat, city.lon)).multiplyScalar(0.12);
+    },
+    frameCities(list, options) { frame(list, options); },
+    setOptions(list) {
+      beacons.forEach((b, i) => {
+        const city = list[i];
+        b.city = city || null;
+        b.target = city ? 1 : 0;
+        b.hot = false;
+        if (city) {
+          placeOnSurface(b.group, city.lat, city.lon, 1.001);
+          b.group.visible = true;
+        }
+      });
+    },
+    highlight(id) {
+      beacons.forEach(b => { b.hot = Boolean(id && b.city && b.city.id === id); });
+    },
+    clearOptions(keepId) {
+      beacons.forEach(b => { if (!b.city || b.city.id !== keepId) b.target = 0; });
+    },
+    screenPoint(city, altitude = 1.02) {
+      const p = toVector(city.lat, city.lon, altitude);
+      const toCam = camera.position.clone().sub(p).normalize();
+      const facing = p.clone().normalize().dot(toCam);
+      const ndc = p.clone().project(camera);
+      return {
+        x: (ndc.x + 1) / 2 * viewW,
+        y: (1 - ndc.y) / 2 * viewH,
+        visible: facing > 0.08 && Math.abs(ndc.x) < 1.05 && Math.abs(ndc.y) < 1.05 && ndc.z < 1
+      };
+    },
+    render(dt, t) {
+      updateCamera(dt, t);
+      updateSleigh(t);
+      stars.material.uniforms.time.value = t;
+      lights.material.uniforms.time.value = t;
+      aurora.material.uniforms.time.value = reducedMotion ? t * 0.3 : t;
+      beacons.forEach(b => {
+        const goalPower = b.target * (b.hot ? 1.6 : 1);
+        b.power += (goalPower - b.power) * damp(5, dt);
+        if (b.power < 0.01 && b.target === 0) { b.group.visible = false; return; }
+        const pulse = 1 + Math.sin(t * 3) * 0.08;
+        const dist = camera.position.distanceTo(b.group.position);
+        const width = dist * 0.006 * (b.hot ? 1.5 : 1);
+        b.beam.scale.set(width, Math.min(0.5, dist * 0.09) * pulse, width);
+        b.beam.material.uniforms.power.value = b.power;
+        b.beam.material.uniforms.time.value = t;
+        const ringSize = dist * 0.018 * (1 + ((t * 0.8) % 1) * 1.2);
+        b.ring.scale.setScalar(ringSize);
+        b.ring.material.opacity = b.power * 0.7 * (1 - ((t * 0.8) % 1));
+      });
+      for (const hook of world.hooks) hook(dt, t);
+      renderer.render(scene, camera);
+    },
+    hooks: [],
+    dispose() {
+      disposables.forEach(item => item.dispose && item.dispose());
+      scene.traverse(object => {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) [].concat(object.material).forEach(m => m.dispose());
+      });
+      renderer.dispose();
+    }
+  };
+
+  function applyQuality() {
+    const ratio = quality === 2 ? basePixelRatio : quality === 1 ? Math.min(basePixelRatio, 1.25) : 1;
+    renderer.setPixelRatio(ratio);
+    renderer.setSize(viewW, viewH, false);
+    stars.geometry.setDrawRange(0, quality === 0 ? STAR_COUNT / 3 : STAR_COUNT);
+    lights.geometry.setDrawRange(0, quality === 0 ? Math.floor(lights.userData.count * 0.5) : lights.userData.count);
+    atmosphere.visible = quality > 0;
+    const pointScale = ratio;
+    stars.material.uniforms.scale.value = pointScale;
+    lights.material.uniforms.scale.value = pointScale;
+  }
+
+  return world;
+}
