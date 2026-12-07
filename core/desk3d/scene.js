@@ -7,6 +7,10 @@
  * resting FOV instead so the whole desk fits.
  * After an App is put down the head holds the centre until the pointer has moved SEAT.holdPx from where it was
  * (holdUntilMoved), so putting down with the top-left arrow doesn't swing the view toward that corner (checkpoint d).
+ * Phones (phase 6, phone.js) get the map view instead: the camera looks down at SEAT.map.pitch degrees, set back just
+ * far enough that the whole desk top fits the screen whatever its shape (mapView), with a slow idle sway (sway) and no
+ * head-follow (a finger never turns the head). Off under reduced motion, the sway holds still. The view is chosen on
+ * every resize, so turning the phone or a change in phone.is() re-frames it.
  */
 (function () {
   'use strict';
@@ -26,7 +30,18 @@
     rampFrom: 0.7,  // offset where the ramp starts: the middle 70% keeps the centre slope, so Objects near the
                     // screen edges barely move while you aim at them (checkpoint c)
     ease: 6,        // head-follow easing rate: 1 - exp(-ease * dt)
-    holdPx: 40      // after Put down, the pointer moves this far before head-follow resumes (checkpoint d)
+    holdPx: 40,     // after Put down, the pointer moves this far before head-follow resumes (checkpoint d)
+    // Phones: the map view. It fits these points (the desk top, with room for tall things at the back and the front)
+    // inside the screen less `margin` (a share of the half-screen), centred top to bottom; the windowsill is left out
+    // (nothing on it is used), which makes everything on the desk about a third bigger.
+    map: {
+      pitch: 75,     // degrees below the horizon
+      fov: 45,       // vertical, degrees: puts the camera about 2.5 m up, under the 3 m walls
+      margin: 0.05,
+      fit: [[-1.2, 0.75, -0.6], [1.2, 0.75, -0.6], [-1.2, 0.75, 0.6], [1.2, 0.75, 0.6],
+        [-1.2, 1.15, -0.6], [1.2, 1.15, -0.6], [-1.2, 0.95, 0.6], [1.2, 0.95, 0.6]],
+      sway: { yaw: 0.5, pitch: 0.3, period: [13, 17] } // degrees, and seconds per sway
+    }
   };
   var DEG = Math.PI / 180;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -41,6 +56,72 @@
     var x = Math.max(0, (a - SEAT.rampFrom) / (1 - SEAT.rampFrom));
     var ramp = x * x * (3 - 2 * x);
     return (n < 0 ? -1 : 1) * (centre * a + (max - centre) * ramp) * DEG;
+  }
+
+  /*
+   * The map view for a screen `aspect` wide: { position, pitch (radians, negative: looking down), fov (degrees) }.
+   * The camera looks down at SEAT.map.pitch; its distance is found by bisection (the nearest at which every fit point
+   * is inside the margin), then the spot it looks at moves along the desk until the fit is centred top to bottom.
+   */
+  var mapTmp = null;
+  function mapView(aspect, out) {
+    var M = SEAT.map;
+    if (!mapTmp) {
+      mapTmp = {
+        camera: new THREE.PerspectiveCamera(M.fov, 1, 0.05, 20),
+        points: M.fit.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }),
+        v: new THREE.Vector3(), dir: new THREE.Vector3(), centre: new THREE.Vector3(), box: [0, 0, 0, 0]
+      };
+      mapTmp.camera.rotation.order = 'YXZ';
+    }
+    var t = mapTmp, cam = t.camera, pitch = -M.pitch * DEG;
+    out = out || { position: new THREE.Vector3(), pitch: 0, fov: 0 };
+    cam.aspect = aspect;
+    cam.fov = M.fov;
+    cam.updateProjectionMatrix();
+    cam.rotation.set(pitch, 0, 0);
+    t.dir.set(0, Math.sin(pitch), -Math.cos(pitch)); // where it looks
+    t.centre.set(0, 0.75, 0);
+
+    function extents(d) { // [left, right, bottom, top] of the fit points on screen, from distance d
+      cam.position.copy(t.centre).addScaledVector(t.dir, -d);
+      cam.updateMatrixWorld();
+      var b = t.box;
+      b[0] = b[2] = Infinity; b[1] = b[3] = -Infinity;
+      for (var i = 0; i < t.points.length; i++) {
+        t.v.copy(t.points[i]).project(cam);
+        if (t.v.x < b[0]) b[0] = t.v.x;
+        if (t.v.x > b[1]) b[1] = t.v.x;
+        if (t.v.y < b[2]) b[2] = t.v.y;
+        if (t.v.y > b[3]) b[3] = t.v.y;
+      }
+      return b;
+    }
+    var edge = 1 - M.margin, d = 0;
+    for (var pass = 0; pass < 8; pass++) {
+      var lo = 0.3, hi = 20;
+      for (var i = 0; i < 60; i++) {
+        var mid = (lo + hi) / 2, b = extents(mid);
+        if (b[0] >= -edge && b[1] <= edge && b[2] >= -edge && b[3] <= edge) hi = mid; else lo = mid;
+      }
+      d = hi;
+      var e = extents(d);
+      t.centre.z -= (e[2] + e[3]) / 2 * 0.25; // off-centre upward: look further back
+    }
+    extents(d);
+    out.position.copy(cam.position);
+    out.pitch = pitch;
+    out.fov = M.fov;
+    return out;
+  }
+
+  /* The map view's idle sway at `t` seconds: { yaw, pitch } in radians, from rest at t = 0. */
+  function sway(t, out) {
+    var S = SEAT.map.sway;
+    out = out || { yaw: 0, pitch: 0 };
+    out.yaw = S.yaw * DEG * Math.sin(2 * Math.PI * t / S.period[0]);
+    out.pitch = S.pitch * DEG * Math.sin(2 * Math.PI * t / S.period[1]);
+    return out;
   }
 
   function createScene(canvas) {
@@ -60,8 +141,14 @@
 
     // The Seat's resting direction as yaw/pitch angles, so head-follow can add small offsets to them.
     var look = new THREE.Vector3().fromArray(SEAT.target).sub(camera.position);
-    var baseYaw = Math.atan2(-look.x, -look.z);
-    var basePitch = Math.atan2(look.y, Math.hypot(look.x, look.z));
+    var seatYaw = Math.atan2(-look.x, -look.z);
+    var seatPitch = Math.atan2(look.y, Math.hypot(look.x, look.z));
+    var baseYaw = seatYaw;     // the resting view now: the Seat's, or the map view's on a phone
+    var basePitch = seatPitch;
+    var view = 'seat';
+    var map = { position: new THREE.Vector3(), pitch: 0, fov: 0 }; // the map view, refitted on every resize
+    var swayAt = 0;            // seconds of map view so far (the sway's clock)
+    var swayNow = { yaw: 0, pitch: 0 };
     var head = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
     var pointer = { x: 0, y: 0, known: false }; // the mouse's last position, tracked even while an App is open
     var hold = { on: false, x: 0, y: 0, known: false }; // holding the centre, and where the pointer was then
@@ -96,6 +183,12 @@
     });
 
     function followHead(dt) {
+      if (view === 'map') { // no head-follow on a phone: the slow sway only
+        if (reduceMotion.matches) swayNow.yaw = swayNow.pitch = 0;
+        else sway(swayAt += dt, swayNow);
+        camera.rotation.set(basePitch + swayNow.pitch, baseYaw + swayNow.yaw, 0);
+        return;
+      }
       if (reduceMotion.matches) {
         head.yaw = head.pitch = 0;
       } else {
@@ -109,6 +202,23 @@
     function resize() {
       renderer.setSize(innerWidth, innerHeight, false); // CSS sizes the canvas; this sets its buffer
       camera.aspect = innerWidth / innerHeight;
+      if (NOEL.desk3d.phone && NOEL.desk3d.phone.is()) { // the map view, fitted to this screen
+        mapView(camera.aspect, map);
+        view = 'map';
+        camera.position.copy(map.position);
+        baseYaw = 0;
+        basePitch = map.pitch;
+        camera.fov = map.fov;
+        camera.updateProjectionMatrix();
+        followHead(0);
+        return;
+      }
+      if (view === 'map') { // back from the map view to the Seat
+        view = 'seat';
+        camera.position.fromArray(SEAT.eye);
+        baseYaw = seatYaw;
+        basePitch = seatPitch;
+      }
       // Narrower than 16:9: widen the vertical FOV so the framing left to right stays the same.
       var fov = reduceMotion.matches ? SEAT.fovReduced : SEAT.fov;
       var tanHalf = Math.tan(fov / 2 * DEG) * Math.max(1, SEAT.aspect / camera.aspect);
@@ -164,13 +274,21 @@
         c.updateMatrixWorld(true);
         return c;
       },
-      headYaw: function () { return head.yaw / DEG; }, // degrees from the Seat's resting direction
-      /* The most the head can turn from the resting view, in degrees (zero under reduced motion, where it never turns). */
+      headYaw: function () { return view === 'map' ? 0 : head.yaw / DEG; }, // degrees from the Seat's resting direction
+      /* The most the head can turn from the resting view, in degrees (zero under reduced motion and in the map view). */
       headRange: function () {
-        return reduceMotion.matches ? { yaw: 0, pitch: 0 } : { yaw: SEAT.yawMax, pitch: SEAT.pitchMax };
-      }
+        return reduceMotion.matches || view === 'map' ? { yaw: 0, pitch: 0 } : { yaw: SEAT.yawMax, pitch: SEAT.pitchMax };
+      },
+      /* 'seat' (the laptop's view) or 'map' (a phone's, phone.js). */
+      view: function () { return view; },
+      /* How much further down than the Seat the resting view looks, in radians (0 at the Seat; negative on a phone). */
+      viewTilt: function () { return basePitch - seatPitch; },
+      /* Re-frames the view (phone.js changes call it: a phone is told apart by more than its size). */
+      resize: resize
     };
   }
 
   NOEL.desk3d.createScene = createScene;
+  NOEL.desk3d.mapView = mapView;
+  NOEL.desk3d.sway = sway;
 })();

@@ -161,6 +161,10 @@
     create: create,
     makePutdown: makePutdown,
     isOpen: function () { return !!current; },
-    isPhone: function () { return phoneQuery.matches; }
+    /* A narrow window (as on the classic desk), or a phone by the 3D desk's rule (phone.js), which a sideways phone,
+       wider than the narrow rule, also meets: laptop-only Apps show their card there too. */
+    isPhone: function () {
+      return phoneQuery.matches || !!(NOEL.desk3d && NOEL.desk3d.phone && NOEL.desk3d.phone.is());
+    }
   };
 })();
