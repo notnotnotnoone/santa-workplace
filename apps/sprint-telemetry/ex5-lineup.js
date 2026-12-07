@@ -56,6 +56,10 @@
       return '<div class="st-share-seg st-share-seg--t' + b.tier + '" style="flex-basis:' + b.survivingPct + '%;--c: var(--st-p-' + id + ')"><span><b>' + name(id) + '</b> ' + L.fixed(b.survivingPct, 1) + '%</span></div>';
     }).join('');
 
+    /* The audit's two efficiency formulas, run on the live telemetry so a tracker re-run updates them. */
+    function perWord(id) { var st = M.person(id).stats || {}; return st.humanWordsTyped ? L.int((st.tokens || 0) / st.humanWordsTyped) : '—'; }
+    function perLine(id) { var d = dirOf(id), st = M.person(id).stats || {}; return d.lineBase ? L.int((st.tokens || 0) / d.lineBase) : '—'; }
+
     function humanCard(b) {
       var id = M.canonId(b.id), p = M.person(id), st = p.stats || {}, d = dirOf(id);
       var tok = st.tokens || 0;
@@ -79,10 +83,10 @@
             '<div><dt>#1 model</dt><dd>' + L.esc(top) + '</dd></div>' +
           '</dl></section>' +
           '<section><p class="st-kicker">Efficiency and steering</p><dl class="st-kv">' +
-            '<div><dt>Tokens per surviving line</dt><dd>' + L.esc(d.tokPerLine || '—') + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</dd></div>' +
+            '<div><dt>Tokens per surviving line</dt><dd>' + perLine(id) + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</dd></div>' +
             '<div><dt>Tokens per PR merged</dt><dd>' + (b.prsMerged ? L.compact(tok / b.prsMerged, 1) : '—') + '</dd></div>' +
             '<div><dt>Words typed to agents</dt><dd>' + L.int(st.humanWordsTyped || 0) + '</dd></div>' +
-            '<div><dt>Tokens per word typed</dt><dd>' + L.esc(d.tokPerWord || '—') + '</dd></div>' +
+            '<div><dt>Tokens per word typed</dt><dd>' + perWord(id) + '</dd></div>' +
             '<div><dt>Direction words</dt><dd>' + (d.directionWords ? L.int(d.directionWords) : '—') + (d.directionWordsNote ? '<small>' + L.esc(d.directionWordsNote) + '</small>' : '') + '</dd></div>' +
             '<div><dt>Compute handoffs</dt><dd>' + (d.handoffs != null ? L.int(d.handoffs) : '—') + '</dd></div>' +
             '<div><dt>PR reviews</dt><dd>' + L.esc(d.reviews || '—') + '</dd></div>' +
@@ -126,8 +130,8 @@
         '<td>' + L.int(d.handoffs) + (d.handoffNote ? '<small>' + L.esc(d.handoffNote) + '</small>' : '') + '</td>' +
         '<td>' + L.esc(d.docs) + (d.docsNote ? '<small>' + L.esc(d.docsNote) + '</small>' : '') + '</td>' +
         '<td>' + L.esc(d.reviews) + '<small>' + L.int(d.ghWords) + ' GitHub words</small></td>' +
-        '<td>' + L.esc(d.tokPerLine) + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</td>' +
-        '<td>' + L.esc(d.tokPerWord) + (d.tokPerWordNote ? '<small>' + L.esc(d.tokPerWordNote) + '</small>' : '') + '</td>' +
+        '<td>' + perLine(id) + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</td>' +
+        '<td>' + perWord(id) + (d.tokPerWordNote ? '<small>' + L.esc(d.tokPerWordNote) + '</small>' : '') + '</td>' +
         '<td><b>' + L.int(d.directionWords) + '</b>' + (d.directionWordsNote ? '<small>' + L.esc(d.directionWordsNote) + '</small>' : '') + '</td>' +
       '</tr>';
     }).join('');
