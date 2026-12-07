@@ -74,7 +74,11 @@ NOEL.declare({
     },
     'stage:sled-action': {
       payload: '{ grade: "9"|"10"|"11"|"12", action: "boost"|"sabotage"|"shield", targetGrade?: "9"|"10"|"11"|"12", userId: string }',
-      doc: 'Strategic cooldown action in the Grade Sled Grand Prix minigame.'
+      doc: 'A phone\'s vote for its grade\'s next move in Grade Sled Grand Prix (latest vote per person per 5-second window counts).'
+    },
+    'stage:sled-reins': {
+      payload: '{ grade: "9"|"10"|"11"|"12", rhythm: number, userId: string }',
+      doc: 'A phone\'s reins rhythm score (0-1) for its grade in Grade Sled Grand Prix, about once a second in the lobby and while racing.'
     },
     'stage:ornament-place': {
       payload: '{ shape: string, color: string, x: number, y: number, userId: string }',

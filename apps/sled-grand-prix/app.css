@@ -1,416 +1,403 @@
 /*
  * apps/sled-grand-prix/app.css
- * Palette defined once at the top on .app-sled-grand-prix.
- * Top-left 150x64 is kept clear for Core's Put Down control.
+ * Palette once, at the top, on .app-sled-grand-prix. Everything else uses var(--sgp-…).
+ * The look: the inside of a brass trophy at night — dark sky glass, brass rules, big grade colours.
+ * Top-left 150×64 stays clear for Core's Put down control.
  */
 .app-sled-grand-prix {
-  --sgp-bg: #071224;
-  --sgp-panel: rgba(9, 20, 40, 0.72);
-  --sgp-panel-strong: rgba(8, 17, 34, 0.88);
-  --sgp-border: rgba(178, 218, 255, 0.22);
-  --sgp-ink: #f5f9ff;
-  --sgp-muted: #a6bdd9;
-  --sgp-aurora: #5cf2c2;
-  --sgp-gold: #ffd166;
-  --sgp-danger: #ff6b7a;
+  --sgp-sky: #08142a;
+  --sgp-snow: #eef5ff;
+  --sgp-bank: #9fbadb;
+  --sgp-pine: #1b4d3e;
+  --sgp-pine-dark: #123a30;
+  --sgp-trunk: #4b3021;
+  --sgp-aurora: #4ff0c4;
+  --sgp-aurora-2: #7fd7ff;
+  --sgp-gold: #ffcf6b;
+  --sgp-wood: #8a5a36;
+  --sgp-wood-dark: #5b3a24;
+  --sgp-brass: #d4a94e;
+  --sgp-santa: #c8364a;
+  --sgp-skin: #f1c6a8;
+  --sgp-ink: #0b1426;
   --sgp-g9: #4cc9f0;
-  --sgp-g10: #38e59b;
-  --sgp-g11: #ffd166;
-  --sgp-g12: #ff5c77;
-  --sgp-scrim: rgba(5, 11, 22, 0.42);
-  --sgp-shadow-sm: rgba(0, 0, 0, 0.32);
-  --sgp-shadow-lg: rgba(0, 0, 0, 0.55);
+  --sgp-g10: #ffb238;
+  --sgp-g11: #ff6fb5;
+  --sgp-g12: #a6f06a;
+  --sgp-muted: #a9bcd8;
+  --sgp-panel: rgba(8, 20, 42, 0.78);
+  --sgp-panel-strong: rgba(6, 14, 30, 0.92);
+  --sgp-line: rgba(212, 169, 78, 0.55);
+  --sgp-glass: rgba(238, 245, 255, 0.08);
+  --sgp-scrim: rgba(4, 10, 22, 0.55);
+  --sgp-shadow: rgba(0, 0, 0, 0.45);
 
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: var(--sgp-bg);
-  color: var(--sgp-ink);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--sgp-sky);
+  color: var(--sgp-snow);
+  font-family: var(--font-body);
   user-select: none;
   -webkit-user-select: none;
 }
 
-.app-sled-grand-prix .sgp-stage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
+.app-sled-grand-prix [hidden] { display: none !important; }
 
-/* Top HUD: keep left >= 164px clear for Core's Put Down control */
-.app-sled-grand-prix .sgp-hud-top {
+.app-sled-grand-prix .sgp-stage,
+.app-sled-grand-prix .sgp-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---------- Grade colour hooks ---------- */
+.app-sled-grand-prix [data-grade="9"] { --sgp-g: var(--sgp-g9); }
+.app-sled-grand-prix [data-grade="10"] { --sgp-g: var(--sgp-g10); }
+.app-sled-grand-prix [data-grade="11"] { --sgp-g: var(--sgp-g11); }
+.app-sled-grand-prix [data-grade="12"] { --sgp-g: var(--sgp-g12); }
+
+/* ---------- Top HUD: standings strip, vote clock, sound ---------- */
+.app-sled-grand-prix .sgp-hud {
   position: absolute;
   top: 14px;
-  left: 164px;
-  right: 16px;
+  left: 170px;
+  right: 14px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
   pointer-events: none;
-  z-index: 4;
 }
-
-.app-sled-grand-prix .sgp-ranks {
+.app-sled-grand-prix .sgp-standings {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-}
-
-.app-sled-grand-prix .sgp-rank-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
   background: var(--sgp-panel);
-  border: 1px solid var(--sgp-border);
-  backdrop-filter: blur(10px);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  box-shadow: 0 4px 14px var(--sgp-shadow-sm);
+  border: 1px solid var(--sgp-line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px var(--sgp-shadow);
 }
-
-.app-sled-grand-prix .sgp-rank-pill[data-grade="9"] { border-color: var(--sgp-g9); }
-.app-sled-grand-prix .sgp-rank-pill[data-grade="10"] { border-color: var(--sgp-g10); }
-.app-sled-grand-prix .sgp-rank-pill[data-grade="11"] { border-color: var(--sgp-g11); }
-.app-sled-grand-prix .sgp-rank-pill[data-grade="12"] { border-color: var(--sgp-g12); }
-
-.app-sled-grand-prix .sgp-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-  flex-shrink: 0;
-}
-.app-sled-grand-prix .sgp-dot[data-grade="9"] { background: var(--sgp-g9); }
-.app-sled-grand-prix .sgp-dot[data-grade="10"] { background: var(--sgp-g10); }
-.app-sled-grand-prix .sgp-dot[data-grade="11"] { background: var(--sgp-g11); }
-.app-sled-grand-prix .sgp-dot[data-grade="12"] { background: var(--sgp-g12); }
-
-.app-sled-grand-prix .sgp-hud-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  pointer-events: auto;
-}
-
-.app-sled-grand-prix .sgp-timer {
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--sgp-panel-strong);
-  border: 1px solid var(--sgp-border);
-  backdrop-filter: blur(10px);
-  font-size: 19px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: var(--sgp-gold);
-}
-
-.app-sled-grand-prix .sgp-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--sgp-panel-strong);
-  border: 1px solid var(--sgp-border);
-  backdrop-filter: blur(10px);
-  color: var(--sgp-ink);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.app-sled-grand-prix .sgp-icon-btn:hover {
-  border-color: var(--sgp-aurora);
-}
-
-/* Bottom callout ticker & solo controls */
-.app-sled-grand-prix .sgp-hud-bottom {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.app-sled-grand-prix .sgp-ticker {
-  padding: 7px 18px;
-  border-radius: 999px;
-  background: var(--sgp-panel-strong);
-  border: 1px solid var(--sgp-border);
-  backdrop-filter: blur(10px);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--sgp-ink);
-  text-align: center;
-  max-width: 660px;
-  box-shadow: 0 8px 24px var(--sgp-shadow-sm);
-}
-
-.app-sled-grand-prix .sgp-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  pointer-events: auto;
-}
-
-.app-sled-grand-prix .sgp-action-btn {
+.app-sled-grand-prix .sgp-standing {
   position: relative;
-  overflow: hidden;
-  min-width: 122px;
-  height: 46px;
-  padding: 0 14px;
-  border-radius: 13px;
-  border: 1px solid var(--sgp-border);
-  background: var(--sgp-panel-strong);
-  backdrop-filter: blur(10px);
-  color: var(--sgp-ink);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: transform 0.1s ease, border-color 0.15s ease;
+  gap: 2px 10px;
+  min-width: clamp(104px, 11vw, 168px);
+  padding: 6px 12px 10px;
+  border-radius: var(--radius);
+  background: var(--sgp-glass);
+  transition: transform 380ms var(--ease-out);
 }
-
-.app-sled-grand-prix .sgp-action-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: var(--sgp-aurora);
+.app-sled-grand-prix .sgp-standing.is-you { box-shadow: inset 0 0 0 2px var(--sgp-g); }
+.app-sled-grand-prix .sgp-place {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 40px);
+  font-weight: 700;
+  color: var(--sgp-brass);
+  line-height: 1;
 }
-
-.app-sled-grand-prix .sgp-action-btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.app-sled-grand-prix .sgp-action-btn:disabled {
-  opacity: 0.48;
-  cursor: not-allowed;
-}
-
-.app-sled-grand-prix .sgp-action-btn.is-boost { border-color: var(--sgp-gold); }
-.app-sled-grand-prix .sgp-action-btn.is-sabotage { border-color: var(--sgp-danger); }
-.app-sled-grand-prix .sgp-action-btn.is-shield { border-color: var(--sgp-aurora); }
-
-.app-sled-grand-prix .sgp-keycap {
-  font-size: 11px;
+.app-sled-grand-prix .sgp-grade-name {
   font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 6px;
+  font-size: clamp(14px, 1.7vw, 26px);
+  letter-spacing: 0.02em;
+  color: var(--sgp-g);
+  white-space: nowrap;
+}
+.app-sled-grand-prix .sgp-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sgp-glass);
+  overflow: hidden;
+}
+.app-sled-grand-prix .sgp-meter > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--sgp-g);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.app-sled-grand-prix .sgp-clock {
+  position: relative;
+  width: clamp(64px, 6.5vw, 92px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
   background: var(--sgp-panel);
-  border: 1px solid var(--sgp-border);
+  border: 1px solid var(--sgp-line);
+  border-radius: 50%;
+}
+.app-sled-grand-prix .sgp-clock svg { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); transform: rotate(-90deg); }
+.app-sled-grand-prix .sgp-clock circle { fill: none; stroke-width: 5; }
+.app-sled-grand-prix .sgp-clock .sgp-ring-bg { stroke: var(--sgp-glass); }
+.app-sled-grand-prix .sgp-clock .sgp-ring { stroke: var(--sgp-gold); stroke-linecap: round; stroke-dasharray: 100; }
+.app-sled-grand-prix .sgp-clock-num { font-family: var(--font-mono); font-size: clamp(20px, 2.4vw, 34px); font-weight: 700; line-height: 1; }
+.app-sled-grand-prix .sgp-clock-label { position: absolute; bottom: -20px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sgp-muted); white-space: nowrap; }
+
+.app-sled-grand-prix .sgp-sound {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--sgp-snow);
+  background: var(--sgp-panel);
+  border: 1px solid var(--sgp-line);
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 160ms var(--ease-out), background 160ms;
+}
+.app-sled-grand-prix .sgp-sound:hover { background: var(--sgp-panel-strong); }
+.app-sled-grand-prix .sgp-sound:active { transform: scale(0.94); }
+.app-sled-grand-prix .sgp-sound svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.app-sled-grand-prix .sgp-sound .sgp-off { display: none; }
+.app-sled-grand-prix .sgp-sound[aria-pressed="true"] .sgp-on { display: none; }
+.app-sled-grand-prix .sgp-sound[aria-pressed="true"] .sgp-off { display: inline; }
+
+/* ---------- Callouts and countdown ---------- */
+.app-sled-grand-prix .sgp-callout {
+  position: absolute;
+  top: clamp(96px, 15vh, 150px);
+  left: 50%;
+  max-width: min(86vw, 900px);
+  padding: 10px 26px;
+  transform: translate(-50%, -12px);
+  opacity: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3.2vw, 48px);
+  font-weight: 700;
+  text-align: center;
+  color: var(--sgp-snow);
+  text-shadow: 0 3px 18px var(--sgp-shadow);
+  background: var(--sgp-panel);
+  border: 1px solid var(--sgp-line);
+  border-radius: 999px;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out), transform 320ms var(--ease-out);
+}
+.app-sled-grand-prix .sgp-callout.is-on { opacity: 1; transform: translate(-50%, 0); }
+.app-sled-grand-prix .sgp-callout b { color: var(--sgp-g, var(--sgp-gold)); }
+
+.app-sled-grand-prix .sgp-countdown {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(90px, 18vw, 260px);
+  font-weight: 700;
+  color: var(--sgp-gold);
+  text-shadow: 0 8px 40px var(--sgp-shadow);
+  pointer-events: none;
+}
+.app-sled-grand-prix .sgp-countdown span { animation: sgp-pop 900ms var(--ease-out) both; }
+@keyframes sgp-pop {
+  0% { transform: scale(1.5); opacity: 0; }
+  25% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.92); opacity: 0.85; }
+}
+
+/* ---------- Solo panel: vote buttons and reins ---------- */
+.app-sled-grand-prix .sgp-solo {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 10px;
+  background: var(--sgp-panel);
+  border: 1px solid var(--sgp-line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 40px var(--sgp-shadow);
+}
+.app-sled-grand-prix .sgp-votes { display: flex; gap: 8px; }
+.app-sled-grand-prix .sgp-vote {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: clamp(88px, 9vw, 120px);
+  padding: 10px 12px 8px;
+  font: 700 14px/1.1 var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sgp-snow);
+  background: var(--sgp-glass);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background 160ms, border-color 160ms;
+}
+.app-sled-grand-prix .sgp-vote:hover { background: var(--sgp-panel-strong); border-color: var(--sgp-line); }
+.app-sled-grand-prix .sgp-vote:active { transform: scale(0.96); }
+.app-sled-grand-prix .sgp-vote svg { width: 30px; height: 30px; fill: currentColor; }
+.app-sled-grand-prix .sgp-vote[data-act="boost"] { color: var(--sgp-gold); }
+.app-sled-grand-prix .sgp-vote[data-act="sabotage"] { color: var(--sgp-snow); }
+.app-sled-grand-prix .sgp-vote[data-act="shield"] { color: var(--sgp-aurora); }
+.app-sled-grand-prix .sgp-vote.is-picked { border-color: currentColor; background: var(--sgp-panel-strong); box-shadow: 0 0 0 3px var(--sgp-glass); }
+.app-sled-grand-prix .sgp-vote.is-fired { animation: sgp-fire 520ms var(--ease-out); }
+@keyframes sgp-fire { 0% { transform: scale(1); } 35% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+.app-sled-grand-prix .sgp-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font: 700 12px/1 var(--font-mono);
+  color: var(--sgp-snow);
+  background: var(--sgp-panel-strong);
+  border: 1px solid var(--sgp-line);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.app-sled-grand-prix .sgp-reins {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: center;
+  gap: 4px 10px;
+  padding: 4px 10px;
+  border-left: 1px solid var(--sgp-line);
+}
+.app-sled-grand-prix .sgp-rein {
+  width: 54px;
+  height: 54px;
+  font-size: 22px;
+  cursor: pointer;
+  transition: transform 90ms var(--ease-out), background 120ms;
+}
+.app-sled-grand-prix .sgp-rein.is-pulled { transform: translateY(3px); background: var(--sgp-brass); color: var(--sgp-ink); }
+.app-sled-grand-prix .sgp-beat {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sgp-gold);
+  opacity: 0.35;
+  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+}
+.app-sled-grand-prix .sgp-beat.is-on { opacity: 1; transform: scale(1.35); transition-duration: 30ms; }
+.app-sled-grand-prix .sgp-reins-label {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   color: var(--sgp-muted);
 }
+.app-sled-grand-prix .sgp-streak { color: var(--sgp-gold); font-family: var(--font-mono); font-weight: 700; }
 
-.app-sled-grand-prix .sgp-cd-bar {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 3px;
-  background: var(--sgp-aurora);
-  width: 0%;
-  pointer-events: none;
-}
-
-.app-sled-grand-prix .sgp-steer-group {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.app-sled-grand-prix .sgp-steer-btn {
-  width: 48px;
-  height: 46px;
-  border-radius: 13px;
-  border: 1px solid var(--sgp-border);
-  background: var(--sgp-panel-strong);
-  backdrop-filter: blur(10px);
-  color: var(--sgp-ink);
-  font-size: 16px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.app-sled-grand-prix .sgp-steer-btn:active {
-  border-color: var(--sgp-aurora);
-  transform: scale(0.96);
-}
-
-/* Start / Podium overlays */
+/* ---------- Overlays: start (pick a grade) and podium ---------- */
 .app-sled-grand-prix .sgp-overlay {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: var(--sgp-scrim);
-  backdrop-filter: blur(4px);
-  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: 80px 24px 24px;
+  background: linear-gradient(180deg, transparent, var(--sgp-scrim) 55%);
 }
-
-.app-sled-grand-prix .sgp-overlay[hidden] {
-  display: none;
-}
-
 .app-sled-grand-prix .sgp-card {
-  width: min(480px, 92vw);
-  padding: 24px 26px;
-  border-radius: 20px;
-  background: var(--sgp-panel-strong);
-  border: 1px solid var(--sgp-border);
-  box-shadow: 0 24px 60px var(--sgp-shadow-lg);
+  max-width: 760px;
   text-align: center;
+  animation: sgp-rise 520ms var(--ease-out) both;
 }
-
+@keyframes sgp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .app-sled-grand-prix .sgp-title {
   margin: 0 0 8px;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 5vw, 68px);
+  font-weight: 700;
+  color: var(--sgp-gold);
+  text-shadow: 0 4px 30px var(--sgp-shadow);
 }
-
-.app-sled-grand-prix .sgp-subtitle {
-  margin: 0 0 18px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--sgp-muted);
-}
-
-.app-sled-grand-prix .sgp-grade-grid {
+.app-sled-grand-prix .sgp-sub { margin: 0 auto 22px; max-width: 520px; font-size: clamp(15px, 1.5vw, 19px); line-height: 1.45; color: var(--sgp-snow); }
+.app-sled-grand-prix .sgp-gates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.app-sled-grand-prix .sgp-gate {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.app-sled-grand-prix .sgp-grade-btn {
-  padding: 14px 12px;
-  border-radius: 14px;
-  border: 2px solid var(--sgp-border);
-  background: var(--sgp-panel);
+  justify-items: center;
+  gap: 2px;
+  padding: 16px 10px 14px;
+  font-family: var(--font-body);
   color: var(--sgp-ink);
-  font-size: 16px;
-  font-weight: 800;
+  background: var(--sgp-g);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 28px var(--sgp-shadow), inset 0 -4px 0 var(--sgp-shadow);
   cursor: pointer;
+  transition: transform 160ms var(--ease-out), box-shadow 160ms;
+}
+.app-sled-grand-prix .sgp-gate:hover { transform: translateY(-4px); }
+.app-sled-grand-prix .sgp-gate:active { transform: translateY(0) scale(0.97); }
+.app-sled-grand-prix .sgp-gate small { font-weight: 800; font-size: 13px; letter-spacing: 0.14em; }
+.app-sled-grand-prix .sgp-gate strong { font-family: var(--font-display); font-size: clamp(42px, 5vw, 64px); line-height: 1; }
+.app-sled-grand-prix .sgp-gate span { font-size: 13px; font-weight: 600; }
+.app-sled-grand-prix .sgp-hint { margin: 16px 0 0; font-size: 14px; color: var(--sgp-muted); }
+
+.app-sled-grand-prix .sgp-podium-list { display: grid; gap: 8px; margin: 0 auto 22px; padding: 0; max-width: 420px; list-style: none; }
+.app-sled-grand-prix .sgp-podium-list li {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  transition: transform 0.12s ease, border-color 0.15s ease;
+  gap: 14px;
+  padding: 10px 16px;
+  font-size: clamp(16px, 1.8vw, 22px);
+  font-weight: 700;
+  background: var(--sgp-panel);
+  border: 1px solid var(--sgp-line);
+  border-left: 6px solid var(--sgp-g);
+  border-radius: var(--radius);
+  animation: sgp-rise 480ms var(--ease-out) both;
 }
-
-.app-sled-grand-prix .sgp-grade-btn:hover {
-  transform: translateY(-2px);
-}
-
-.app-sled-grand-prix .sgp-grade-btn[data-grade="9"]:hover { border-color: var(--sgp-g9); }
-.app-sled-grand-prix .sgp-grade-btn[data-grade="10"]:hover { border-color: var(--sgp-g10); }
-.app-sled-grand-prix .sgp-grade-btn[data-grade="11"]:hover { border-color: var(--sgp-g11); }
-.app-sled-grand-prix .sgp-grade-btn[data-grade="12"]:hover { border-color: var(--sgp-g12); }
-
-.app-sled-grand-prix .sgp-primary-btn {
+.app-sled-grand-prix .sgp-podium-list li:nth-child(2) { animation-delay: 80ms; }
+.app-sled-grand-prix .sgp-podium-list li:nth-child(3) { animation-delay: 160ms; }
+.app-sled-grand-prix .sgp-podium-list li:nth-child(4) { animation-delay: 240ms; }
+.app-sled-grand-prix .sgp-podium-list em { font-style: normal; font-family: var(--font-display); color: var(--sgp-brass); min-width: 46px; }
+.app-sled-grand-prix .sgp-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.app-sled-grand-prix .sgp-btn {
   padding: 12px 22px;
-  border-radius: 12px;
-  border: 1px solid var(--sgp-aurora);
-  background: var(--sgp-aurora);
-  color: var(--sgp-bg);
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.app-sled-grand-prix .sgp-secondary-btn {
-  padding: 11px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--sgp-border);
-  background: transparent;
-  color: var(--sgp-ink);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.app-sled-grand-prix .sgp-secondary-btn:hover {
-  border-color: var(--sgp-aurora);
-}
-
-.app-sled-grand-prix .sgp-podium-list {
-  list-style: none;
-  margin: 0 0 18px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.app-sled-grand-prix .sgp-podium-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-radius: 12px;
+  font: 700 15px/1 var(--font-body);
+  color: var(--sgp-snow);
   background: var(--sgp-panel);
-  border: 1px solid var(--sgp-border);
-  font-weight: 700;
+  border: 1px solid var(--sgp-line);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background 160ms;
 }
+.app-sled-grand-prix .sgp-btn:hover { background: var(--sgp-panel-strong); }
+.app-sled-grand-prix .sgp-btn:active { transform: scale(0.97); }
+.app-sled-grand-prix .sgp-btn.is-primary { color: var(--sgp-ink); background: var(--sgp-gold); border-color: var(--sgp-gold); }
 
-/* Dev-only ?devcrowd=1 simulator */
-.app-sled-grand-prix .sgp-devcrowd {
+/* ---------- No-WebGL fallback: four plain lanes ---------- */
+.app-sled-grand-prix .sgp-lanes { position: absolute; inset: 130px 40px 150px 40px; display: grid; gap: 12px; align-content: center; }
+.app-sled-grand-prix .sgp-lane { position: relative; height: 46px; background: var(--sgp-glass); border-radius: 23px; }
+.app-sled-grand-prix .sgp-lane b {
   position: absolute;
-  top: 64px;
-  right: 16px;
-  width: 224px;
-  padding: 12px;
-  border-radius: 14px;
-  background: var(--sgp-panel-strong);
-  border: 1px solid var(--sgp-aurora);
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.app-sled-grand-prix .sgp-devcrowd[hidden] {
-  display: none;
-}
-
-.app-sled-grand-prix .sgp-devcrowd h4 {
-  margin: 0;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--sgp-aurora);
-}
-
-.app-sled-grand-prix .sgp-devcrowd button {
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--sgp-border);
-  background: var(--sgp-panel);
+  top: 3px;
+  left: 0;
+  height: 40px;
+  padding: 0 14px;
+  display: grid;
+  place-items: center;
   color: var(--sgp-ink);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
+  background: var(--sgp-g);
+  border-radius: 20px;
+  white-space: nowrap;
 }
 
-.app-sled-grand-prix .sgp-devcrowd button:hover {
-  border-color: var(--sgp-aurora);
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .app-sled-grand-prix .sgp-callout { transform: translate(-50%, 0); }
+  .app-sled-grand-prix .sgp-beat.is-on { transform: none; }
+  .app-sled-grand-prix .sgp-countdown span,
+  .app-sled-grand-prix .sgp-card,
+  .app-sled-grand-prix .sgp-podium-list li,
+  .app-sled-grand-prix .sgp-vote.is-fired { animation: none; }
 }
