@@ -82,7 +82,7 @@
       hits = [];
 
       /* grid */
-      g.font = '12px ' + (ctx.token('--st-mono') || 'monospace');
+      g.font = L.px(12) + 'px ' + (ctx.token('--st-mono') || 'monospace');
       g.textAlign = 'right'; g.textBaseline = 'middle';
       [0, 1000, 2000, 3000].forEach(function (v) {
         if (v > maxAdd) return;
@@ -141,13 +141,13 @@
       g.beginPath(); g.moveTo(pad.l, sy); g.lineTo(pad.l + pw, sy); g.stroke();
       g.setLineDash([]);
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.font = '600 13px ' + (ctx.token('--font-body') || 'sans-serif');
+      g.font = '600 ' + L.px(13) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
       if (e > 0.98) {
         g.fillStyle = col['st-gold-2'];
         g.fillText(L.compact(cumMax, 1), pad.l + pw + 8, cy(cumMax));
         g.fillStyle = col['st-ink-2'];
         g.fillText(L.compact(lines.surviving, 1), pad.l + pw + 8, sy);
-        g.font = '12px ' + (ctx.token('--font-body') || 'sans-serif');
+        g.font = L.px(12) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
         g.fillStyle = col['st-ink-3'];
         g.fillText('written', pad.l + pw + 8, cy(cumMax) + 16);
         g.fillText('on main', pad.l + pw + 8, sy + 16);
@@ -210,11 +210,11 @@
         g.fillStyle = L.rgba(tint, 0.35);
         g.beginPath(); g.moveTo(x + bw, bottom - h); g.lineTo(x + bw + 14, bottom - h - 8); g.lineTo(x + bw + 14, bottom - 8); g.lineTo(x + bw, bottom); g.closePath(); g.fill();
         g.fillStyle = col['st-ink'];
-        g.font = '500 14px ' + (ctx.token('--font-body') || 'sans-serif');
+        g.font = '500 ' + L.px(14) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
         g.textAlign = 'center'; g.textBaseline = 'bottom';
         g.fillText(label, x + bw / 2, bottom - h - 16);
         g.fillStyle = col['st-ink-3'];
-        g.font = '12px ' + (ctx.token('--font-body') || 'sans-serif');
+        g.font = L.px(12) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
         g.textBaseline = 'top';
         g.fillText(sub, x + bw / 2, bottom + 10);
       }
@@ -301,7 +301,7 @@
             g.strokeRect(r.x + 1.5, r.y + 1.5, r.w - 3, r.h - 3);
           }
           if (r.w > 84 && r.h > 34) {
-            g.font = '12px ' + (ctx.token('--st-mono') || 'monospace');
+            g.font = L.px(12) + 'px ' + (ctx.token('--st-mono') || 'monospace');
             g.textAlign = 'left'; g.textBaseline = 'top';
             g.fillStyle = col['st-ink'];
             var name = f.path.split('/').pop();
@@ -314,13 +314,13 @@
         g.strokeStyle = col['st-line-3']; g.lineWidth = 1;
         g.strokeRect(o.x + 0.5, o.y + 0.5, o.w - 1, o.h - 1);
         if (hdr) {
-          g.font = '600 12px ' + (ctx.token('--font-body') || 'sans-serif');
+          g.font = '600 ' + L.px(12) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
           g.fillStyle = col['st-ink'];
           g.textAlign = 'left'; g.textBaseline = 'middle';
           var nm = o.item.name;
           while (nm.length > 3 && g.measureText(nm).width > o.w - 70) nm = nm.slice(0, -2);
           g.fillText(nm, o.x + 8, o.y + 14);
-          g.font = '11px ' + (ctx.token('--st-mono') || 'monospace');
+          g.font = L.px(11) + 'px ' + (ctx.token('--st-mono') || 'monospace');
           g.fillStyle = col['st-ink-3'];
           g.textAlign = 'right';
           g.fillText(L.int(o.item.v), o.x + o.w - 8, o.y + 14);

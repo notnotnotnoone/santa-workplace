@@ -333,7 +333,7 @@
         g.beginPath(); g.arc(dx + ts / 2, dy + th / 2, rr, 0, Math.PI * 2);
         g.strokeStyle = L.rgba(col['st-gold'], 0.75); g.lineWidth = 1.5; g.stroke();
         g.fillStyle = col['st-gold-2'];
-        g.font = '600 13px ' + (ctx.token('--font-body') || 'sans-serif');
+        g.font = '600 ' + L.px(13) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
         g.textAlign = 'left'; g.textBaseline = 'middle';
         g.fillText('the one prompt', dx + ts / 2 + rr + 8, dy + th / 2);
       }
@@ -653,7 +653,7 @@
       gg.clearRect(0, 0, W, H);
 
       /* grid */
-      g.font = '12px ' + (ctx.token('--font-mono') || 'monospace');
+      g.font = L.px(12) + 'px ' + (ctx.token('--font-mono') || 'monospace');
       g.textBaseline = 'middle'; g.textAlign = 'right';
       var step = maxTotal > 150e6 ? 50e6 : (maxTotal > 60e6 ? 25e6 : 10e6);
       for (var v = 0; v <= maxTotal + 1; v += step) {
@@ -721,7 +721,7 @@
       /* x axis: day and hour labels */
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.textAlign = 'center'; g.textBaseline = 'top';
-      g.font = '12px ' + (ctx.token('--font-mono') || 'monospace');
+      g.font = L.px(12) + 'px ' + (ctx.token('--font-mono') || 'monospace');
       cols.forEach(function (c, ci) {
         var hr = L.hourOfDay(c.t);
         var x = pad.l + ci * cw + cw / 2;
@@ -740,7 +740,7 @@
         var pi = cols.indexOf(peakCol);
         var px = pad.l + pi * cw + cw / 2, py = yOf(peakCol.total);
         g.fillStyle = col['st-gold-2'];
-        g.font = '600 13px ' + (ctx.token('--font-body') || 'sans-serif');
+        g.font = '600 ' + L.px(13) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
         g.textAlign = px > W * 0.7 ? 'right' : 'left'; g.textBaseline = 'bottom';
         var lbl = 'Busiest clock hour: ' + L.compact(peakCol.total) + ' tokens';
         g.fillText(lbl, px + (g.textAlign === 'right' ? -10 : 10), py - 4);
