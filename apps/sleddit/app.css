@@ -172,8 +172,8 @@
 .app-sleddit .sd-top__left { display: flex; align-items: center; gap: 4px; }
 .app-sleddit .sd-top__right { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .app-sleddit .sd-brand { display: flex; align-items: center; gap: 8px; border-radius: 20px; }
-.app-sleddit .sd-brand__mark { width: 32px; height: 32px; }
-.app-sleddit .sd-brand__word { width: 82px; height: 23px; color: var(--brand); }
+.app-sleddit .sd-brand__mark { display: none; width: 32px; height: 32px; }
+.app-sleddit .sd-brand__word { width: 86px; height: 25px; color: var(--brand); }
 .app-sleddit .sd-brand .sd-mk-eyes { transform-origin: 16px 19px; animation: sd-blink 4.5s 1.2s infinite; }
 @keyframes sd-blink {
   0%, 7%, 100% { transform: scaleY(1); }
@@ -209,7 +209,25 @@
 }
 .app-sleddit .sd-search__box:hover { background: var(--fill-hover); }
 .app-sleddit .sd-search__box:focus-within { background: var(--bg); border-color: var(--focus); }
-.app-sleddit .sd-search__box > svg { flex: none; width: 18px; height: 18px; color: var(--ink-weak); }
+.app-sleddit .sd-search__lead { display: flex; align-items: center; gap: 12px; flex: none; }
+.app-sleddit .sd-search__lead > svg { width: 18px; height: 18px; color: var(--ink-weak); }
+.app-sleddit .sd-search__mark { width: 24px; height: 24px; margin-left: -6px; }
+.app-sleddit .sd-search__box:not(.is-scoped) input:placeholder-shown:not(:focus) { text-align: center; }
+.app-sleddit .sd-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--rail);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.app-sleddit .sd-chip button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; }
+.app-sleddit .sd-chip button:hover { background: var(--fill); }
+.app-sleddit .sd-chip button svg { width: 14px; height: 14px; }
 .app-sleddit .sd-search__box input { flex: 1; height: 100%; outline: 0; text-overflow: ellipsis; }
 .app-sleddit .sd-search__x { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
 .app-sleddit .sd-search__x:hover { background: var(--fill); }
@@ -300,10 +318,27 @@
   width: 272px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px 16px 24px;
+  padding: 16px 35px 24px 16px;
   background: var(--bg);
   border-right: 1px solid var(--line);
 }
+.app-sleddit .sd-collapse {
+  position: absolute;
+  z-index: 5;
+  top: 20px;
+  left: 255px; /* centred on the navigation's right border */
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.app-sleddit .sd-collapse:hover { background: var(--hover); }
+.app-sleddit .sd-collapse svg { width: 18px; height: 18px; }
+.app-sleddit .sd-app.is-navless .sd-nav { display: none; }
+.app-sleddit .sd-app.is-navless .sd-collapse { left: 12px; }
 .app-sleddit .sd-nav__group + .sd-nav__group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .app-sleddit .sd-nav__item {
   display: flex;
@@ -311,7 +346,7 @@
   gap: 8px;
   width: 100%;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 8px 0 16px;
   border-radius: 8px;
   color: var(--ink-body);
 }
@@ -319,6 +354,9 @@
 .app-sleddit .sd-nav__item[aria-current] { background: var(--fill); color: var(--ink); }
 .app-sleddit .sd-nav__item i { display: grid; place-items: center; width: 32px; height: 32px; }
 .app-sleddit .sd-nav__item i svg { width: 20px; height: 20px; }
+.app-sleddit .sd-on,
+.app-sleddit .sd-nav__item[aria-current] .sd-off { display: none; }
+.app-sleddit .sd-nav__item[aria-current] .sd-on { display: block; }
 .app-sleddit .sd-nav__item > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .app-sleddit .sd-nav__head {
   display: flex;
@@ -326,7 +364,7 @@
   justify-content: space-between;
   width: 100%;
   height: 36px;
-  padding: 0 12px;
+  padding: 0 16px;
   border-radius: 8px;
   color: var(--ink-weak);
   font-size: 12px;
@@ -334,8 +372,8 @@
   text-transform: uppercase;
 }
 .app-sleddit .sd-nav__head:hover { background: var(--hover); }
-.app-sleddit .sd-nav__head svg { width: 18px; height: 18px; transition: transform 0.2s var(--sd-ease); }
-.app-sleddit .sd-nav__head[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.app-sleddit .sd-nav__head svg { width: 18px; height: 18px; transform: rotate(180deg); transition: transform 0.2s var(--sd-ease); }
+.app-sleddit .sd-nav__head[aria-expanded="false"] svg { transform: none; }
 .app-sleddit .sd-nav__head[aria-expanded="false"] + .sd-nav__fold { display: none; }
 .app-sleddit .sd-online { display: flex; gap: 10px; padding: 4px 12px; color: var(--ink-weak); font-size: 12px; line-height: 18px; }
 
@@ -365,7 +403,7 @@
 .app-sleddit .sd-scroll { flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .app-sleddit .sd-page {
   display: grid;
-  grid-template-columns: minmax(0, 756px) 316px;
+  grid-template-columns: minmax(0, 732px) 316px;
   grid-template-rows: auto 1fr;
   justify-content: center;
   align-content: start;
@@ -374,7 +412,11 @@
 }
 .app-sleddit .sd-banner { grid-column: 1 / -1; min-width: 0; }
 .app-sleddit .sd-banner:empty { display: none; }
-.app-sleddit .sd-main { grid-row: 2; min-width: 0; padding: 8px 0 80px; }
+.app-sleddit .sd-main { grid-row: 2; min-width: 0; padding: 24px 0 80px; }
+.app-sleddit .sd-app.is-banner .sd-main,
+.app-sleddit .sd-app.is-thread .sd-main { padding-top: 8px; }
+.app-sleddit .sd-app.is-banner .sd-rail,
+.app-sleddit .sd-app.is-thread .sd-rail { margin-top: 0; padding-top: 8px; }
 .app-sleddit .sd-rail {
   grid-row: 2;
   align-self: start;
@@ -382,6 +424,7 @@
   top: 0;
   max-height: calc(100cqh - var(--sd-top));
   overflow-y: auto;
+  margin-top: 40px;
   padding: 16px 0 24px;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
@@ -389,7 +432,8 @@
 .app-sleddit .sd-rail:hover { scrollbar-color: var(--line-strong) transparent; }
 
 /* ---------------- community banner */
-.app-sleddit .sd-banner__art { height: 84px; margin-top: 12px; overflow: hidden; border-radius: 12px; background: var(--f-slate); }
+.app-sleddit .sd-banner__art { height: 128px; margin-top: 8px; overflow: hidden; border-radius: 8px; background: var(--f-slate); }
+.app-sleddit .sd-banner__art svg { height: 100%; }
 .app-sleddit .sd-banner__art--AITA_NorthPole { background: var(--c-aita); color: var(--c-aita-2); }
 .app-sleddit .sd-banner__art--WorkshopConfessions { background: var(--c-conf); color: var(--c-conf-2); }
 .app-sleddit .sd-banner__art--SantaComplaints { background: var(--c-comp); color: var(--c-comp-2); }
@@ -399,9 +443,10 @@
 .app-sleddit .sd-hill--far { opacity: 0.35; }
 .app-sleddit .sd-hill--near { opacity: 0.8; }
 .app-sleddit .sd-flakes { fill: var(--white); opacity: 0.8; }
-.app-sleddit .sd-banner__row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 12px; padding: 0 16px 8px; }
-.app-sleddit .sd-banner__row > .sd-comm { position: relative; margin-top: -34px; border: 4px solid var(--bg); }
-.app-sleddit .sd-banner__row h1 { flex: 1; min-width: 0; font-size: 28px; font-weight: 700; line-height: 36px; overflow-wrap: anywhere; }
+.app-sleddit .sd-banner__row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 16px 8px 20px; }
+.app-sleddit .sd-banner__row > .sd-comm { position: relative; align-self: flex-start; margin-top: -49px; border: 4px solid var(--bg); }
+.app-sleddit .sd-banner__row h1 { flex: 1; min-width: 0; font-size: 30px; font-weight: 700; line-height: 36px; overflow-wrap: anywhere; }
+.app-sleddit .sd-iconbtn--line { border: 1px solid var(--line-strong); }
 
 /* ================================================================ buttons */
 .app-sleddit .sd-btn {
@@ -424,7 +469,7 @@
 .app-sleddit .sd-btn--primary { background: var(--blue); color: var(--white); }
 .app-sleddit .sd-btn--primary:hover { background: var(--blue-hover); }
 .app-sleddit .sd-btn:disabled { background: var(--fill); color: var(--line-strong); }
-.app-sleddit .sd-btn--line { height: 40px; border-radius: 20px; background: var(--bg); border: 1px solid var(--ink-weak); font-size: 14px; }
+.app-sleddit .sd-btn--line { height: 40px; border-radius: 20px; background: var(--bg); border: 1px solid var(--line-strong); font-size: 14px; }
 .app-sleddit .sd-btn--line:hover { background: var(--hover); }
 .app-sleddit .sd-btn--block { width: 100%; margin-top: 12px; height: 36px; border-radius: 18px; }
 
@@ -440,7 +485,7 @@
   white-space: nowrap;
 }
 .app-sleddit .sd-join:hover { background: var(--blue-hover); }
-.app-sleddit .sd-join[aria-pressed="true"] { background: var(--bg); border-color: var(--ink-weak); color: var(--ink); }
+.app-sleddit .sd-join[aria-pressed="true"] { background: var(--bg); border-color: var(--line-strong); color: var(--ink); }
 .app-sleddit .sd-join--small { height: 24px; padding: 0 10px; border-radius: 12px; line-height: 20px; }
 .app-sleddit .sd-join--big { height: 40px; padding: 0 20px; border-radius: 20px; font-size: 14px; }
 
@@ -460,22 +505,39 @@
 .app-sleddit .sd-heading { display: flex; align-items: center; gap: 16px; padding: 8px 16px 12px; }
 .app-sleddit .sd-heading h1 { font-size: 22px; line-height: 28px; overflow-wrap: anywhere; }
 .app-sleddit .sd-heading p { color: var(--ink-weak); font-size: 12px; }
-.app-sleddit .sd-sortbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 8px; border-bottom: 1px solid var(--line); }
-.app-sleddit .sd-tabs { display: flex; gap: 4px; }
-.app-sleddit .sd-tab {
+.app-sleddit .sd-sortbar { display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.app-sleddit .sd-tabs { display: flex; gap: 32px; height: 100%; }
+.app-sleddit .sd-tab { display: flex; align-items: stretch; color: var(--ink-weak); font-size: 14px; font-weight: 600; }
+.app-sleddit .sd-tab span { display: flex; align-items: center; border-bottom: 2px solid transparent; }
+.app-sleddit .sd-tab:hover { color: var(--ink); }
+.app-sleddit .sd-tab[aria-selected="true"] { color: var(--ink); }
+.app-sleddit .sd-tab[aria-selected="true"] span { border-bottom-color: var(--ink); }
+
+/* community highlights */
+.app-sleddit .sd-hl { padding: 8px 16px 12px; border-bottom: 1px solid var(--line); }
+.app-sleddit .sd-hl__head { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; }
+.app-sleddit .sd-hl__head svg { width: 18px; height: 18px; }
+.app-sleddit .sd-hl__head svg:last-child { margin-left: auto; transform: rotate(180deg); }
+.app-sleddit .sd-hl__head[aria-expanded="false"] svg:last-child { transform: none; }
+.app-sleddit .sd-hl__head[aria-expanded="false"] + .sd-hl__row { display: none; }
+.app-sleddit .sd-hl__row { display: flex; gap: 12px; margin-top: 8px; }
+.app-sleddit .sd-hl__card {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  width: 232px;
+  height: 148px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  color: var(--ink-weak);
-  font-size: 13px;
   font-weight: 600;
 }
-.app-sleddit .sd-tab:hover { background: var(--hover); }
-.app-sleddit .sd-tab[aria-selected="true"] { background: var(--fill); color: var(--ink); }
-.app-sleddit .sd-tab svg { width: 18px; height: 18px; }
+.app-sleddit .sd-hl__card:hover { background: var(--hover); }
+.app-sleddit .sd-hl__card b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-weight: 600; }
+.app-sleddit .sd-hl__card span { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.app-sleddit .sd-hl__card span svg { width: 16px; height: 16px; }
+
 .app-sleddit .sd-viewbtn { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 8px; border-radius: 16px; color: var(--ink-weak); }
 .app-sleddit .sd-viewbtn:hover { background: var(--fill); }
 .app-sleddit .sd-viewbtn svg { width: 18px; height: 18px; }
@@ -554,7 +616,7 @@
 .app-sleddit .sd-pill:hover { background: var(--fill-hover); }
 .app-sleddit .sd-pill:active { background: var(--fill-press); }
 .app-sleddit .sd-pill svg { flex: none; width: 18px; height: 18px; }
-.app-sleddit .sd-pill--award[aria-pressed="true"] { background: var(--gold-wash); color: var(--gold); }
+.app-sleddit .sd-pill--repost[aria-pressed="true"] { color: var(--mod); }
 
 .app-sleddit .sd-vote__up,
 .app-sleddit .sd-vote__down { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
@@ -601,7 +663,7 @@
 .app-sleddit .sd-thread__author { color: var(--ink-weak); font-size: 12px; }
 .app-sleddit .sd-thread__title { margin: 8px 0; color: var(--ink-title); font-size: 24px; font-weight: 600; line-height: 30px; overflow-wrap: anywhere; }
 .app-sleddit .sd-thread > .sd-flair { margin-bottom: 8px; }
-.app-sleddit .sd-thread__body { margin-bottom: 8px; color: var(--ink-body); font-size: 15px; line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-sleddit .sd-thread__body { margin-bottom: 8px; color: var(--ink-body); font-size: 14px; line-height: 21px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .app-sleddit .sd-addcomment { margin-top: 12px; }
 .app-sleddit .sd-composer { margin: 0; border: 1px solid var(--line-strong); border-radius: 20px; }
@@ -612,7 +674,11 @@
 .app-sleddit .sd-composer__bar span { margin-right: auto; padding-left: 8px; color: var(--ink-weak); font-size: 12px; }
 .app-sleddit .sd-composer.is-open .sd-composer__bar { display: flex; }
 
-.app-sleddit .sd-csort { display: flex; align-items: center; gap: 4px; margin: 14px 0 6px; color: var(--ink-weak); font-size: 12px; }
+.app-sleddit .sd-csort { display: flex; align-items: center; gap: 4px; margin: 12px 0 6px; color: var(--ink-weak); font-size: 12px; }
+.app-sleddit .sd-csearch { display: flex; align-items: center; gap: 8px; width: 220px; height: 40px; margin-left: 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 20px; font-size: 14px; cursor: text; }
+.app-sleddit .sd-csearch:focus-within { border-color: var(--focus); }
+.app-sleddit .sd-csearch svg { flex: none; width: 16px; height: 16px; }
+.app-sleddit .sd-csearch input { flex: 1; outline: 0; color: var(--ink); }
 .app-sleddit .sd-textbtn {
   display: inline-flex;
   align-items: center;
@@ -643,8 +709,8 @@
 .app-sleddit .sd-c__line::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; border-left: 1px solid var(--thread); }
 .app-sleddit .sd-comment:not(.has-replies) > .sd-c__main > .sd-c__line { bottom: 14px; }
 .app-sleddit .sd-c__line:hover::before { border-color: var(--ink-weak); }
-.app-sleddit .sd-c__text { color: var(--ink-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-.app-sleddit .sd-c__actions { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 32px; margin-left: -6px; }
+.app-sleddit .sd-c__text { padding-top: 6px; color: var(--ink-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-sleddit .sd-c__actions { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-height: 32px; margin: 2px 0 0 -6px; }
 .app-sleddit .sd-c__toggle {
   position: absolute;
   left: -26px; /* centred on the thread line (the row starts 6px left of the text) */
@@ -658,14 +724,14 @@
 .app-sleddit .sd-c__toggle:hover { color: var(--ink); }
 .app-sleddit .sd-c__toggle svg { width: 17px; height: 17px; }
 .app-sleddit .sd-c__replybox form { margin: 4px 0 8px; }
-.app-sleddit .sd-c__replies > .sd-comment { padding-left: 40px; border-radius: 0; }
+.app-sleddit .sd-c__replies > .sd-comment { padding: 2px 0 0 32px; border-radius: 0; }
 .app-sleddit .sd-c__replies > .sd-comment::before {
   content: '';
   position: absolute;
   left: 16px;
   top: 0;
-  width: 22px;
-  height: 24px;
+  width: 15px;
+  height: 18px; /* down to the reply's avatar centre */
   border-left: 1px solid var(--thread);
   border-bottom: 1px solid var(--thread);
   border-bottom-left-radius: 12px;
@@ -697,8 +763,20 @@
 .app-sleddit .sd-widget__about { margin-top: 4px; color: var(--ink-weak); }
 .app-sleddit .sd-widget__meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--ink-weak); font-size: 12px; }
 .app-sleddit .sd-widget__meta svg { width: 14px; height: 14px; }
-.app-sleddit .sd-widget__stat { display: flex; gap: 10px; margin-top: 12px; padding-left: 3px; font-weight: 600; }
+.app-sleddit .sd-widget__stat { margin-top: 14px; }
+.app-sleddit .sd-widget__stat b { display: flex; gap: 8px; font-weight: 700; }
+.app-sleddit .sd-widget__stat > span { color: var(--ink-weak); font-size: 12px; }
 .app-sleddit .sd-widget__stat .sd-dot { margin-top: 6px; }
+.app-sleddit .sd-widget__bar { display: flex; align-items: baseline; justify-content: space-between; }
+.app-sleddit .sd-widget__bar button { color: var(--focus); }
+.app-sleddit .sd-mini { padding: 10px 0; }
+.app-sleddit .sd-mini + .sd-mini { border-top: 1px solid var(--line); }
+.app-sleddit .sd-mini__by { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.app-sleddit .sd-mini__by b { font-weight: 600; }
+.app-sleddit .sd-mini__by > span:last-child,
+.app-sleddit .sd-mini__stats { color: var(--ink-weak); font-size: 12px; }
+.app-sleddit .sd-mini__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 8px 0 6px; color: var(--ink-body); font-weight: 600; }
+.app-sleddit .sd-mini__title:hover { text-decoration: underline; }
 .app-sleddit .sd-rules li { display: flex; gap: 12px; padding: 10px 0; font-size: 13px; line-height: 18px; }
 .app-sleddit .sd-rules li + li { border-top: 1px solid var(--line); }
 .app-sleddit .sd-rules b { flex: none; width: 12px; color: var(--ink-weak); font-weight: 600; }
@@ -718,7 +796,8 @@
   animation: sd-menu 0.14s var(--sd-ease);
 }
 @keyframes sd-menu { from { opacity: 0; transform: translateY(-6px); } }
-.app-sleddit .sd-menu--narrow { min-width: 120px; }
+.app-sleddit .sd-menu--narrow { min-width: 140px; }
+.app-sleddit .sd-menu__empty { padding: 20px 16px 24px; color: var(--ink-weak); text-align: center; }
 .app-sleddit .sd-menu__item,
 .app-sleddit .sd-menu__who,
 .app-sleddit .sd-menu__karma { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 4px 16px; }
@@ -813,6 +892,8 @@
 /* ================================================================ narrower than a laptop (follows the site's own width) */
 @container (max-width: 1180px) {
   .app-sleddit .sd-burger { display: grid; }
+  .app-sleddit .sd-collapse { display: none; }
+  .app-sleddit .sd-app.is-navless .sd-nav { display: block; }
   .app-sleddit .sd-nav {
     position: absolute;
     z-index: 15;
@@ -828,9 +909,12 @@
 }
 @container (max-width: 900px) {
   .app-sleddit .sd-top { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+  .app-sleddit .sd-brand__mark { display: block; }
   .app-sleddit .sd-brand__word,
+  .app-sleddit .sd-chat,
+  .app-sleddit .sd-chip,
   .app-sleddit .sd-create span { display: none; }
-  .app-sleddit .sd-page { grid-template-columns: minmax(0, 756px); padding: 0 8px; }
+  .app-sleddit .sd-page { grid-template-columns: minmax(0, 732px); padding: 0 8px; }
   .app-sleddit .sd-rail { display: none; }
 }
 
