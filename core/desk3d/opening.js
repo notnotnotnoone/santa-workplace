@@ -11,6 +11,12 @@
  * Any press or key skips straight to the end (and never swallows it: a click still picks), and so does skip(), which
  * boot calls for a deep link. The veil never takes the pointer.
  * Reduced motion: the lights stay at their base and the veil is one plain fade; no lamp click and no roll call.
+ * It can never leave the desk dark: an error anywhere in it ends it, logged, and a wall-clock failsafe ends it if the desk
+ * is not ready OPENING.failsafe.wait seconds after mount (a boot that never finishes), or if, once playing, no frame has
+ * moved it for OPENING.failsafe.stall seconds (the scene stopped). It is a failsafe, not a timer: a slow machine's
+ * stretched opening (see maxStep) still plays out.
+ * Only canvases that are live when it plays (in practice the Sky) are faded by it; one that goes live later (the Outside,
+ * once its world loads) fades in by its own CSS.
  */
 (function () {
   'use strict';
@@ -27,13 +33,15 @@
     soft: 0.45,           // the spill's soft edge: the clear centre is this share of its radius
     outside: [0.6, 1.5],  // the Sky and the Outside fade in
     plainFade: 0.4,       // reduced motion: the whole opening is this one plain fade
-    maxStep: 1 / 20       // the most the timeline moves in one frame (seconds)
+    maxStep: 1 / 20,      // the most the timeline moves in one frame (seconds)
+    failsafe: { wait: 20, stall: 10 } // seconds (see the header): generous, as a loaded old laptop can boot slowly
   };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   var phase = 'done'; // 'lamp' | 'roll' | 'done'; nothing plays before start()
   var tl = null;      // the timeline while it plays
   var plain = 0;      // reduced motion: the fade's timeout
+  var failsafe = 0;   // the wall-clock timeout that ends it regardless
   var veil = null;
   var faded = [];     // the Sky and Outside canvases the timeline fades in (their own CSS takes over at the end)
   var sceneApi = null;
@@ -91,7 +99,8 @@
     phase = 'lamp';
     window.addEventListener('pointerdown', skip, true);
     window.addEventListener('keydown', skip, true);
-    Promise.all([NOEL.ready, NOEL.desk3d.fontReady]).then(play);
+    arm(OPENING.failsafe.wait);
+    Promise.all([NOEL.ready, NOEL.desk3d.fontReady]).then(play).catch(fail);
     if (reduceMotion.matches) return; // the lights stay at base; the veil waits opaque
 
     // Dark until the desk is ready: the lamp off, the other lights low, the Sky and the Outside hidden.
@@ -108,28 +117,56 @@
 
   /* A scene frame: moves the timeline on by the frame's time, capped (see the header). */
   function advance(dt) {
-    if (!tl || frozen) return;
-    tl.time(Math.min(tl.duration(), tl.time() + Math.min(dt, OPENING.maxStep)));
-    if (tl && tl.time() >= tl.duration()) finish();
+    if (!tl) return;
+    if (frozen) { arm(OPENING.failsafe.stall); return; } // held still on purpose: not a stall
+    try {
+      tl.time(Math.min(tl.duration(), tl.time() + Math.min(dt, OPENING.maxStep)));
+      if (tl && tl.time() >= tl.duration()) finish();
+      else arm(OPENING.failsafe.stall);
+    } catch (e) { fail(e); }
+  }
+
+  /* (Re)starts the failsafe: the opening ends in `seconds` unless something re-arms or ends it first. */
+  function arm(seconds) {
+    clearTimeout(failsafe);
+    failsafe = setTimeout(function () { fail(new Error('failsafe: no progress for ' + seconds + ' s')); }, seconds * 1000);
+  }
+
+  /* Something went wrong (or the failsafe fired): log it and end, so the desk is never left dark. */
+  function fail(e) {
+    if (phase === 'done') return;
+    if (e) console.error('[NOEL] the opening failed; showing the desk', e);
+    tl = null; // a broken timeline is not touched again
+    finish();
   }
 
   /* The desk is ready: the opening plays (unless it was skipped while the room waited dark). */
   function play() {
     if (phase === 'done') return;
+    // Only live canvases fade with the timeline; the rest go back to their own CSS now (they are hidden there anyway).
+    faded = faded.filter(function (c) {
+      if (c.classList.contains('is-live')) return true;
+      c.style.opacity = '';
+      c.style.transition = '';
+      return false;
+    });
     if (reduceMotion.matches) {
+      veil.style.transitionDuration = OPENING.plainFade + 's';
       veil.classList.add('is-plain'); // the veil has been opaque since mount, so this fades from there
       plain = setTimeout(finish, OPENING.plainFade * 1000);
       return;
     }
     tl = build(NOEL.desk3d.lights);
+    arm(OPENING.failsafe.stall);
   }
 
   /* The end, reached or skipped to: lights at base, the veil gone, the canvases back to their own CSS. */
   function finish() {
     if (phase === 'done') return;
     phase = 'done';
-    if (tl) { var t = tl; tl = null; t.progress(1).kill(); }
+    if (tl) { var t = tl; tl = null; try { t.progress(1).kill(); } catch (e) { console.error('[NOEL]', e); } }
     clearTimeout(plain);
+    clearTimeout(failsafe);
     window.removeEventListener('pointerdown', skip, true);
     window.removeEventListener('keydown', skip, true);
     var L = NOEL.desk3d.lights;

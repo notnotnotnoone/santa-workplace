@@ -9,6 +9,7 @@
  *   Opening: a fresh desk starts dark and the lamp clicks on; the light spills out from it and the window fades in,
  *   then the veil is gone and the lights stand at their base. A click or key skips straight to the end (the click
  *   still picks), a deep link skips it, and under reduced motion it is one plain short fade with the lamp never dimmed.
+ *   If the opening breaks, it ends anyway: the desk is never left dark.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -171,6 +172,38 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
       }
     }
     errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+
+  /*
+   * A failing opening never leaves the desk dark: with GSAP's timeline broken (check-only sabotage, injected before the
+   * page's scripts run), the opening logs the error and ends, the veil gone and every light at its base.
+   */
+  {
+    const where = 'Opening failure';
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    await page.addInitScript(() => {
+      addEventListener('DOMContentLoaded', () => { gsap.timeline = () => { throw new Error('check: timeline broken on purpose'); }; });
+    });
+    await page.goto(INDEX_URL + '?desk=3d');
+    if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+    else {
+      try {
+        const done = await until(page, () => NOEL.desk3d._debug.opening() === 'done');
+        const s = await page.evaluate(openingState);
+        if (!done) fail(where, `with its timeline broken the opening never ended (${JSON.stringify(s)})`);
+        else {
+          if (s.veil !== 0) fail(where, `with its timeline broken the veil stayed (opacity ${s.veil}): the desk is dark`);
+          if (!s.atBase) fail(where, 'with its timeline broken the lights were left below their base');
+        }
+      } catch (err) {
+        fail(where, `${String(err && err.message).split('\n')[0]}`);
+      }
+    }
+    // The opening's own report of the sabotage is expected; anything else is not.
+    errors.filter((e) => !e.startsWith('[NOEL] the opening failed')).forEach((e) => fail(where, e));
     await context.close();
   }
 
