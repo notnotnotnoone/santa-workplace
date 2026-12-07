@@ -165,8 +165,8 @@
           return [
             { title: 'Explore All ' + n.label, big: true, links: models.map(function (m) { return { label: m[0], go: 'product', id: m[1] }; })
               .concat([{ label: 'Compare ' + n.label, go: 'product', id: n.product }]) },
-            { title: 'Shop ' + n.label, links: [{ label: 'Shop ' + n.label, go: 'buy', id: n.product }, { label: n.label + ' Accessories', go: 'buy', id: 'veniam' }, { label: 'Lorem Ipsum Dolor' }, { label: 'Financing' }] },
-            { title: 'More from ' + n.label, links: [{ label: n.label + ' Support' }, { label: 'Lorem Care' }, { label: 'Ipsum Dolor Sit' }] }
+            { title: 'Shop ' + n.label, links: [{ label: 'Shop ' + n.label, go: 'buy', id: n.product }, { label: n.label + ' Accessories', go: 'buy', id: 'carrot-pro' }, { label: 'Claus Trade-In' }, { label: 'Financing' }] },
+            { title: 'More from ' + n.label, links: [{ label: n.label + ' Support' }, { label: 'ClausCare+' }, { label: 'Claus Intelligence' }] }
           ];
         }
         function flyColumns(key) {
@@ -486,31 +486,85 @@
           var p = P[id];
           var vars = { name: p.name, brand: C.brand };
           var pg = C.page;
-          var hl = pg.highlights.map(function (h) {
+          var highlights = p.highlights || pg.highlights;
+          var bigTitle = p.bigTitle || pg.bigTitle;
+          var bigBody = p.bigBody || pg.bigBody;
+          var bigParas = Array.isArray(bigBody) ? bigBody : [bigBody];
+          var stats = p.stats || pg.stats;
+          var bigImg = p.bigImg != null ? p.bigImg : (p.heroImg || pg.bigImg);
+          var hl = highlights.map(function (h) {
             var dark = h.tint === 'night' || h.tint === 'ember' || h.tint === 'pine';
             return '<div class="sf-hl__card' + (dark ? ' is-dark' : '') + '" style="' + (dark ? '' : 'color:var(--sf-ink)') + '">' +
-              ph(h.img, '980 × 588', 'sf-ph--tint', ' data-fin="' + h.tint + '"') + '<h3>' + esc(fill(h.title, vars)) + '</h3></div>';
+              ph(h.img, '980 × 588', 'sf-ph--tint', ' data-fin="' + h.tint + '"') +
+              '<div class="sf-hl__copy"><h3>' + esc(fill(h.title, vars)) + '</h3>' +
+              (h.body ? '<p>' + esc(fill(h.body, vars)) + '</p>' : '') + '</div></div>';
           }).join('');
           return localNav(id, 'overview') +
             '<section class="sf-pp-hero">' + (p.eyebrow ? '<p class="sf-pp-eyebrow">' + esc(p.eyebrow) + '</p>' : '') +
               '<h1 class="sf-pp-title">' + esc(p.name) + '</h1><p class="sf-pp-sub">' + esc(p.tagline) + '</p>' +
+              (p.lead ? '<p class="sf-pp-lead">' + esc(p.lead) + '</p>' : '') +
               '<p class="sf-pp-price">From ' + money(p.from) + '</p>' +
               '<div class="sf-btns"><a class="sf-btn" data-go="buy" data-id="' + id + '">Buy</a></div>' +
               '<div class="sf-pp-hero__media">' + ph(p.heroImg, '1260 × 573') + '</div></section>' +
             '<section class="sf-section"><h2 class="sf-section__head">' + esc(pg.highlightsTitle) + '</h2>' +
               '<div class="sf-hl">' + hl + '</div>' +
               '<div class="sf-hl__nav"><button class="sf-round" data-hl="-1" aria-label="Previous">' + I.chevL + '</button><button class="sf-round" data-hl="1" aria-label="Next">' + I.chevR + '</button></div></section>' +
-            '<section class="sf-section sf-section--dark is-dark"><div class="sf-big"><h2>' + esc(pg.bigTitle) + '</h2>' +
-              '<p><b>' + esc(p.name) + '.</b> ' + esc(pg.bigBody) + '</p>' +
-              '<div class="sf-stats">' + pg.stats.map(function (s) { return '<div><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }).join('') + '</div>' +
-              ph(pg.bigImg, '980 × 490') + '</div></section>' +
+            '<section class="sf-section sf-section--dark is-dark"><div class="sf-big"><h2>' + esc(fill(bigTitle, vars)) + '</h2>' +
+              bigParas.map(function (para, idx) {
+                return '<p>' + (idx === 0 ? '<b>' + esc(p.name) + '.</b> ' : '') + esc(fill(para, vars)) + '</p>';
+              }).join('') +
+              '<div class="sf-stats">' + stats.map(function (s) { return '<div><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></div>'; }).join('') + '</div>' +
+              ph(bigImg, '980 × 490') + '</div></section>' +
             '<section class="sf-section sf-section--grey"><h2 class="sf-section__head">' + esc(fill(pg.whyTitle, vars)) + '</h2>' +
               '<div class="sf-why">' + pg.why.map(function (w, i) {
                 return '<div class="sf-why__card">' + I.why[i % 4] + '<h3>' + esc(w[0]) + '</h3><p>' + esc(fill(w[1], vars)) + '</p></div>';
               }).join('') + '</div>' +
               '<div class="sf-btns" style="margin-top:56px"><a class="sf-btn" data-go="buy" data-id="' + id + '">Buy ' + esc(p.name) + '</a></div></section>';
         }
+        var activeTweens = [];
+        var activeObserver = null;
+        function clearViewEffects() {
+          activeTweens.length = 0;
+          if (activeObserver) { activeObserver.disconnect(); activeObserver = null; }
+        }
+        ctx.cleanup(clearViewEffects);
+        ctx.frame(function (dt) {
+          if (!activeTweens.length) return;
+          for (var i = activeTweens.length - 1; i >= 0; i--) {
+            var tw = activeTweens[i];
+            tw.t += dt;
+            var p = Math.min(1, tw.t / tw.dur);
+            var ease = 1 - Math.pow(1 - p, 3);
+            tw.step(ease);
+            if (p >= 1) activeTweens.splice(i, 1);
+          }
+        });
+        function animateStat(el) {
+          var raw = el.textContent.trim();
+          var m = raw.match(/^([^0-9.-]*)(-?[0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/);
+          if (!m) return;
+          var pre = m[1], numStr = m[2], suf = m[3];
+          var target = parseFloat(numStr.replace(/,/g, ''));
+          if (!isFinite(target) || target === 0) return;
+          var decimals = (numStr.indexOf('.') >= 0) ? numStr.split('.')[1].length : 0;
+          var commas = numStr.indexOf(',') >= 0;
+          el.textContent = pre + (0).toFixed(decimals) + suf;
+          activeTweens.push({
+            t: 0, dur: 0.95,
+            step: function (e) {
+              var val = target * e;
+              var out = decimals ? val.toFixed(decimals) : String(Math.round(val));
+              if (commas) {
+                var parts = out.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+                out = parts.join('.');
+              }
+              el.textContent = pre + out + suf;
+            }
+          });
+        }
         function wireProduct() {
+          clearViewEffects();
           var row = main.querySelector('.sf-hl');
           var btns = main.querySelectorAll('[data-hl]');
           function sync() {
@@ -525,6 +579,25 @@
           });
           row.addEventListener('scroll', sync, { passive: true });
           sync();
+
+          var reveals = main.querySelectorAll('.sf-big, .sf-why__card');
+          if (!motion || !window.IntersectionObserver) {
+            reveals.forEach(function (el) { el.classList.add('is-revealed'); });
+            return;
+          }
+          reveals.forEach(function (el) { el.classList.add('sf-reveal'); });
+          activeObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (!entry.isIntersecting) return;
+              var el = entry.target;
+              el.classList.add('is-revealed');
+              if (el.classList.contains('sf-big')) {
+                el.querySelectorAll('.sf-stats b').forEach(animateStat);
+              }
+              activeObserver.unobserve(el);
+            });
+          }, { root: root, threshold: 0.18 });
+          reveals.forEach(function (el) { activeObserver.observe(el); });
         }
 
         /* ---------------------------------------------------------- buy page */
@@ -551,12 +624,12 @@
               '<div class="sf-buy__thumbs"><i></i><i></i><i></i><i></i></div></div>' +
             '<div class="sf-buy__steps">' +
               '<div class="sf-step" data-step="model"><h2 class="sf-step__head">' + esc(B.modelHeading) + ' <span>' + esc(B.modelHint) + '</span></h2><div class="sf-opts">' + models + '</div></div>' +
-              '<div class="sf-step" data-step="fin"><h2 class="sf-step__head">' + esc(B.finishHeading) + ' <span>' + esc(B.finishHint) + '</span></h2>' +
+              '<div class="sf-step" data-step="fin"' + (p.finishes.length <= 1 ? ' hidden' : '') + '><h2 class="sf-step__head">' + esc(B.finishHeading) + ' <span>' + esc(B.finishHint) + '</span></h2>' +
                 '<p class="sf-swatch-name">&nbsp;</p><div class="sf-swatches">' + fins + '</div></div>' +
               '<div class="sf-step" data-step="size"><h2 class="sf-step__head">' + esc(B.sizeHeading) + ' <span>' + esc(B.sizeHint) + '</span></h2><div class="sf-opts">' + sizes + '</div></div>' +
             '</div></div></div>' +
             '<div class="sf-summary is-hidden"><div class="sf-summary__inner">' +
-              '<div class="sf-summary__price"><span class="sf-total"></span><small>or lorem ipsum per month</small></div>' +
+              '<div class="sf-summary__price"><span class="sf-total"></span><small>or 0% APR in cookies for 12 mo.</small></div>' +
               '<div class="sf-summary__ship"><div>' + I.truck + '<b>' + esc(B.deliver) + '</b>' + esc(B.deliverNote) + '</div>' +
                 '<div>' + I.store + '<b>' + esc(B.pickup) + '</b>' + esc(B.pickupNote) + '</div></div>' +
               '<a class="sf-btn sf-add" role="button" tabindex="0">' + esc(B.add) + '</a></div></div>';
