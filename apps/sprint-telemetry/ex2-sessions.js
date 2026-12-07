@@ -342,6 +342,7 @@
       var showLabels = true;
       var labelSpans = {}; /* row -> [[x0,x1]] already used by a label */
       var labels = []; /* drawn last, over every bar, with a dark outline so they stay readable */
+      var swarmDots = [];
 
       /* connectors first, under the bars */
       M.sessions.forEach(function (s) {
@@ -422,15 +423,13 @@
           g.fillRect(tx0, cy - bh / 2, tw, bh);
           lastX = tx0 + tw;
         }
-        /* at the swarm instant, one gold dot per agent working */
+        /* at the swarm instant, one gold dot per agent working (drawn last, over everything) */
         if (spot && spot.line && !dim) {
           for (i = 0; i < s.turns.length; i++) {
             var sw = s.turns[i];
             if (sw[0] <= spot.line && sw[1] >= spot.line) {
               var dk = fan ? s.track[i] : 0;
-              var dy = dk > 0 ? cy + bh / 2 + dk * strandGap - strandGap * 0.3 : cy;
-              g.fillStyle = col['st-gold-2'];
-              g.beginPath(); g.arc(xOf(spot.line), dy, dk > 0 ? 2.6 : 4, 0, Math.PI * 2); g.fill();
+              swarmDots.push({ y: dk > 0 ? cy + bh / 2 + dk * strandGap - strandGap * 0.3 : cy, r: dk > 0 ? L.clamp(strandGap * 0.5, 1.8, 2.6) : 4, ring: dk > 0 ? 0.8 : 1.5, a: alphaOf(s) });
             }
           }
         }
@@ -493,13 +492,34 @@
       });
       g.lineWidth = 1;
 
-      /* spotlight instant */
+      /* spotlight instant: the dashed line, then one ringed bead per agent, then a tag that counts them */
       if (spot && spot.line) {
         var lx = Math.round(xOf(spot.line)) + 0.5;
         g.strokeStyle = col['st-gold']; g.lineWidth = 1.5;
         g.setLineDash([4, 4]);
         g.beginPath(); g.moveTo(lx, axisH - 6); g.lineTo(lx, H); g.stroke();
         g.setLineDash([]);
+        swarmDots.forEach(function (d) {
+          g.globalAlpha = d.a; g.lineWidth = d.ring;
+          g.beginPath(); g.arc(lx, d.y, d.r, 0, Math.PI * 2);
+          g.strokeStyle = col['st-night']; g.stroke();
+          g.fillStyle = col['st-gold-2']; g.fill();
+        });
+        g.globalAlpha = 1;
+        if (peak && spot.line === peak.at && swarmDots.length) {
+          var tag = L.int(peak.agents) + ' agents · ' + L.timeLabel(peak.at);
+          var tfs = L.px(12);
+          g.font = '600 ' + tfs + 'px ' + (ctx.token('--st-mono') || 'monospace');
+          var tw3 = g.measureText(tag).width + 16, th3 = tfs + 12;
+          var tx3 = lx + 10 + tw3 > W - 4 ? lx - 10 - tw3 : lx + 10, ty3 = axisH + 6;
+          g.fillStyle = L.rgba(col['st-night'], 0.9);
+          g.fillRect(tx3, ty3, tw3, th3);
+          g.strokeStyle = L.rgba(col['st-gold'], 0.7); g.lineWidth = 1;
+          g.strokeRect(Math.round(tx3) + 0.5, Math.round(ty3) + 0.5, Math.round(tw3) - 1, Math.round(th3) - 1);
+          g.fillStyle = col['st-gold-2'];
+          g.textAlign = 'left'; g.textBaseline = 'middle';
+          g.fillText(tag, tx3 + 8, ty3 + th3 / 2 + 0.5);
+        }
       }
       g.restore();
 
