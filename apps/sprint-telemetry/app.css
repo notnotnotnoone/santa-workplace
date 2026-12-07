@@ -110,7 +110,7 @@
   position: absolute; inset: 0; width: 100%; height: 100%;
   z-index: 0; pointer-events: none;
   image-rendering: auto;
-  filter: blur(18px) saturate(1.05);
+  filter: blur(12px) saturate(1.05);
   transform: scale(1.08);
 }
 .app-sprint-telemetry .st-ascii {

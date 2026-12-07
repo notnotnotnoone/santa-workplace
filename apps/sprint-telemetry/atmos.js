@@ -13,7 +13,8 @@
   ST.atmos = function (canvas, asciiCanvas, ctx, app) {
     var lib = ST.lib;
     var col = lib.tokens(ctx, ['st-night', 'st-aurora', 'st-aurora-2', 'st-aurora-3', 'st-ice', 'st-gold']);
-    var cA = lib.rgb(col['st-aurora']), cB = lib.rgb(col['st-aurora-2']), cC = lib.rgb(col['st-aurora-3']), cG = lib.rgb(col['st-gold']), cN = lib.rgb(col['st-night']);
+    var cA = lib.rgb(col['st-aurora']), cB = lib.rgb(col['st-aurora-2']), cC = lib.rgb(col['st-aurora-3']), cG = lib.rgb(col['st-gold']), cN = lib.rgb(col['st-night']), cI = lib.rgb(col['st-ice']);
+    var stars = [];
     var g = canvas.getContext('2d');
     var ag = asciiCanvas.getContext('2d');
     var W = 0, H = 0, w = 0, h = 0, img = null;
@@ -32,20 +33,33 @@
       cell = Math.max(14, Math.round(Math.min(W, 1920) / 110));
       aw = Math.ceil(W / cell); ah = Math.ceil(H / (cell * 1.35));
       asciiClock = 1;
+      /* a thin scatter of stars, mostly high in the sky, a few of them slowly breathing */
+      var rnd = lib.rng(2026);
+      var n = Math.round(W * H / 9000);
+      stars = [];
+      for (var s = 0; s < n; s++) {
+        var sy = Math.pow(rnd(), 1.6);
+        stars.push({ x: rnd() * W, y: sy * H, r: rnd() < 0.12 ? 1.6 : 1, a: 0.12 + rnd() * 0.38 * (1 - sy * 0.7), p: rnd() * 6.28, f: rnd() < 0.3 ? 0.6 + rnd() * 1.4 : 0 });
+      }
     }
 
-    /* Aurora intensity at normalised (x, y). Three drifting curtains, brighter near the top. */
+    /* Aurora intensity at normalised (x, y). Three drifting curtains shaped like the real thing:
+       a sharp, bright lower hem that ripples across the sky, thin vertical rays, and a long fade
+       upward. Each curtain covers a wide stretch of sky rather than a single pillar. */
     function field(x, y, t, shift) {
       var v = 0;
       for (var k = 0; k < 3; k++) {
         var phase = t * (0.05 + k * 0.017) + k * 2.1 + shift * 1.7;
-        var cx = 0.18 + k * 0.32 + 0.12 * Math.sin(phase + y * 2.4) + 0.05 * Math.sin(phase * 2.3 + y * 6.0);
-        var width = 0.06 + 0.035 * Math.sin(phase * 1.3 + k);
+        var cx = 0.16 + k * 0.34 + 0.1 * Math.sin(phase + y * 1.6);
+        var width = 0.17 + 0.05 * Math.sin(phase * 1.3 + k);
         var d = (x - cx) / width;
         var curtain = Math.exp(-d * d);
-        var fold = 0.6 + 0.4 * Math.sin(x * 38 + phase * 3.0 + y * 4.0);
-        var vertical = Math.pow(Math.max(0, 1 - Math.abs(y - (0.26 + k * 0.05)) / (0.55 - k * 0.06)), 1.6);
-        v += curtain * fold * vertical * (k === 1 ? 1 : 0.75);
+        var rays = 0.5 + 0.5 * Math.sin(x * 70 + phase * 3.2 + 2.2 * Math.sin(x * 9 + phase));
+        rays = 0.45 + 0.55 * rays * rays;
+        var hem = 0.36 + k * 0.07 + 0.06 * Math.sin(x * 6 + phase * 1.4) + 0.025 * Math.sin(x * 17 - phase * 2.1);
+        var dy = y - hem;
+        var vertical = dy > 0 ? Math.exp(-(dy * dy) / 0.0022) : Math.exp(dy / (0.24 - k * 0.04));
+        v += curtain * rays * vertical * (k === 1 ? 1 : 0.8);
       }
       return Math.min(1, v);
     }
@@ -60,11 +74,14 @@
         for (var x = 0; x < w; x++) {
           var nx = x / w;
           var v = field(nx, ny, time, shift);
-          var hi = Math.max(0, 1 - ny * 1.15);
-          var t1 = Math.min(1, ny * 1.4 + shift * 0.35);
+          var hi = Math.max(0, 1 - ny * 0.9);
+          /* green at the hem, cooling to teal as the curtain fades upward; the brightest folds go icy */
+          var t1 = Math.min(1, Math.max(0, 1 - ny * 2.1) + shift * 0.2);
           var r = cA[0] * (1 - t1) + cB[0] * t1, gg = cA[1] * (1 - t1) + cB[1] * t1, b = cA[2] * (1 - t1) + cB[2] * t1;
+          var ice = Math.max(0, v - 0.72) * 1.6;
+          r += (cI[0] - r) * ice; gg += (cI[1] - gg) * ice; b += (cI[2] - b) * ice;
           r = r * (1 - warm) + cG[0] * warm; gg = gg * (1 - warm) + cG[1] * warm; b = b * (1 - warm) + cG[2] * warm;
-          var a = v * 0.42 * (0.35 + 0.65 * hi);
+          var a = v * 0.46 * (0.35 + 0.65 * hi);
           var top = Math.max(0, 0.22 - ny) * 0.5;
           var i = (y * w + x) * 4;
           d[i] = cN[0] + (r - cN[0]) * a + cC[0] * top;
@@ -79,6 +96,13 @@
     function drawAscii() {
       ag.setTransform(dpr, 0, 0, dpr, 0, 0);
       ag.clearRect(0, 0, W, H);
+      ag.fillStyle = col['st-ice'];
+      for (var si = 0; si < stars.length; si++) {
+        var st = stars[si];
+        ag.globalAlpha = st.f ? st.a * (0.55 + 0.45 * Math.sin(time * st.f + st.p)) : st.a;
+        ag.fillRect(st.x, st.y, st.r, st.r);
+      }
+      ag.globalAlpha = 1;
       ag.font = Math.round(cell * 0.78) + 'px ' + (ctx.token('--font-mono') || 'monospace');
       ag.textBaseline = 'top';
       var shift = progressShown;
