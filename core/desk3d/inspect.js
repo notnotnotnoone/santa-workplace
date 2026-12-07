@@ -12,6 +12,9 @@
  * The Object itself is lifted off its Spot (not a copy) and set back on it when put down, so whatever you did to it
  * (a needle moved, a knob turned) is still there.
  * Sound (sound.js): a soft lift as it opens, and a thump once it is lowered back onto its Spot.
+ * Santa's mittens (arm.js, phase 7), once the arm has loaded: as it lifts, both of his arms reach in from below and hold
+ * it from either side (Blender's reach and grip, the left arm a mirror of the right); the Object turns between them as
+ * you drag it. Lowered, they let go and withdraw with it. Reduced motion: no mittens.
  * enableInspect(sceneApi, objectsApi) wires it up once the Objects exist (desk3d.js); picking.js calls inspect.open.
  * openPiece(id, group, def, title) holds a Decoration the same way (the snow globe, globe.js): `def` is an Object
  * definition of its own ({ parts, best, frame, settle, tap }). A tap on the held thing (a press and release on it,
@@ -33,7 +36,13 @@
     friction: 3,           // 1/s: how quickly a flick coasts to a stop (higher stops sooner)
     turnRate: 0.011,       // radians turned per pixel dragged
     maxSpin: 12,           // rad/s: the fastest a flick can leave it spinning
-    tap: { ms: 350, px: 6 } // a press and release on the held thing within this long and this far is a tap (def.tap)
+    tap: { ms: 350, px: 6 }, // a press and release on the held thing within this long and this far is a tap (def.tap)
+    mitts: {
+      side: 0.168,         // metres from the middle of the held Object to each palm (it is INSPECT.size wide at most)
+      low: 0.05,           // the palms sit this far below its middle, so they cradle it more than cover it
+      tilt: 0.62,          // radians: the arms tipped up from the desk's reach, so they come from below the view
+      reach: 0.62          // seconds: the reach and grip as it lifts (the withdraw takes INSPECT.lower)
+    }
   };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -164,11 +173,54 @@
     if (Math.abs(a.spin.x) + Math.abs(a.spin.y) < 0.02) a.spin.x = a.spin.y = 0;
   }
 
+  /* Santa's two arms reach in for the lift (if the arm has loaded, and motion is welcome). */
+  function mittsIn(a) {
+    var arm = NOEL.desk3d.arm;
+    var right = arm && arm.get('right');
+    var left = arm && arm.get('left');
+    if (!right || !left || reduceMotion.matches) return;
+    var M = INSPECT.mitts;
+    a.mitts = [right, left].map(function (rig, i) {
+      var holder = new THREE.Group(); // stands at the palm, tipped up; the left one is mirrored by its rig
+      holder.position.set(i ? -M.side : M.side, heldPos.y - M.low, heldPos.z);
+      holder.rotation.x = M.tilt;
+      holder.add(rig.root);
+      overlay.scene.add(holder);
+      rig.at(0);
+      return { rig: rig, holder: holder };
+    });
+    a.mittClock = 0;
+    a.mittEnd = NOEL.desk3d.arm.TIME.HELD;
+    a.mittRate = a.mittEnd / M.reach;
+  }
+
+  /* They let go and pull back out as it is lowered. */
+  function mittsOut(a) {
+    if (!a.mitts) return;
+    var T = NOEL.desk3d.arm.TIME;
+    a.mittClock = Math.max(a.mittClock, T.HELD);
+    a.mittEnd = T.END;
+    a.mittRate = (T.END - T.HELD) / INSPECT.lower;
+  }
+
+  function stepMitts(a, dt) {
+    if (!a.mitts) return;
+    a.mittClock = Math.min(a.mittEnd, a.mittClock + Math.min(dt, 0.1) * a.mittRate);
+    for (var i = 0; i < a.mitts.length; i++) a.mitts[i].rig.at(a.mittClock);
+  }
+
+  function mittsAway(a) {
+    if (!a.mitts) return;
+    a.mitts.forEach(function (m) { m.holder.remove(m.rig.root); overlay.scene.remove(m.holder); });
+    a.mitts = null;
+  }
+
   var target = pose();
   function frame(dt) {
     var a = active;
     if (!a) return;
     stepCoast(a, dt);
+    stepMitts(a, dt);
     if (a.mode === 'held') heldPose(a, target); else deskPose(a, target);
     var t = a.p.t;
     if (!a.moving) { // the move is over: exactly on the target, and it tracks it from now on (a drag turns `orient`)
@@ -312,8 +364,10 @@
       best: bestAngle(inst.def), orient: bestAngle(inst.def), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
       from: pose(), p: { t: 0 }, mode: 'held', tween: null, moving: false, arrived: false, closing: false,
       drag: null, dragPart: null, time: 0, putdown: null,
-      blur: -1, blurFrom: 0 // the backdrop blur's share now (-1: not yet written) and where the current move began
+      blur: -1, blurFrom: 0, // the backdrop blur's share now (-1: not yet written) and where the current move began
+      mitts: null, mittClock: 0, mittEnd: 0, mittRate: 0 // Santa's two arms (or null), their clip time, where it stops and how fast it gets there
     };
+    mittsIn(a);
     setBlur(a, 0); // the blur starts at nothing and grows with the lift (frame)
     var start = pose();
     deskPose(a, start);
@@ -347,6 +401,7 @@
       history.back();
     }
     overlay.el.classList.remove('is-open');
+    mittsOut(a);
     moveTo(a, 'desk', INSPECT.lower, function () { teardown(a); });
   }
 
@@ -358,6 +413,7 @@
     // Set it back on its Spot exactly as it was, with whatever you did to it (a needle, a knob, a lever) kept.
     if (a.inst.def.settle) a.inst.def.settle(a.inst);
     overlay.scene.remove(a.pivot);
+    mittsAway(a);
     a.home.parent.add(a.inst.group);
     a.inst.group.position.copy(a.home.position);
     a.inst.group.quaternion.copy(a.home.quaternion);

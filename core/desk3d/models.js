@@ -37,10 +37,10 @@
   }
 
   /*
-   * Resolves to the model's scene (a THREE.Group) with the shared materials; rejects with an Error saying why not.
-   * Anything thrown in here (an unknown name, bad base64, bytes that are not a .glb) rejects the promise too.
+   * Resolves to the parsed glTF ({ scene, animations, ... }) with the shared materials; rejects with an Error saying why
+   * not. Anything thrown in here (an unknown name, bad base64, bytes that are not a .glb) rejects the promise too.
    */
-  function load(name) {
+  function parse(name) {
     return new Promise(function (resolve, reject) {
       if (!has(name)) throw new Error('no model "' + name + '" is registered');
       new THREE.GLTFLoader().parse(decode(registered[name].glb), '', function (gltf) {
@@ -50,12 +50,22 @@
           o.material = style.material(own.name, { vertexColors: !!o.geometry.attributes.color });
           own.dispose();
         });
-        resolve(gltf.scene);
+        resolve(gltf);
       }, function (err) {
         reject(err instanceof Error ? err : new Error(String(err)));
       });
     });
   }
 
-  NOEL.desk3d.models = { register: register, has: has, names: names, meta: meta, load: load };
+  /* Resolves to the model's scene (a THREE.Group) with the shared materials (see parse). */
+  function load(name) {
+    return parse(name).then(function (gltf) { return gltf.scene; });
+  }
+
+  /* The same, with the clips Blender made: resolves to { scene, animations } (an animated model: arm.js). */
+  function loadAnimated(name) {
+    return parse(name).then(function (gltf) { return { scene: gltf.scene, animations: gltf.animations || [] }; });
+  }
+
+  NOEL.desk3d.models = { register: register, has: has, names: names, meta: meta, load: load, loadAnimated: loadAnimated };
 })();

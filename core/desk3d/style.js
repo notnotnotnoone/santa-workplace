@@ -62,7 +62,9 @@
     letter: '#f1e6cc',
     ink: '#232a3a',
     quill: '#f4f1ea',
-    crumb: '#b07a45' // cookie crumbs (treats.js): each one shaded, some dark as chocolate
+    crumb: '#b07a45', // cookie crumbs (treats.js): each one shaded, some dark as chocolate
+    fur: '#f3efe8',   // Santa's cuff (arm.js): warm white, never blue-white like the snow
+    leather: '#6a3f26' // his mittens: worn brown leather
   };
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
@@ -71,6 +73,8 @@
   var PRESET = {
     glass: { transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false },
     coffee: { roughness: 0.25 },
+    fur: { roughness: 1 },
+    leather: { roughness: 0.5 },
     brass: { roughness: 0.45, metalness: 0.12 },
     gold: { roughness: 0.45, metalness: 0.12 }
   };
