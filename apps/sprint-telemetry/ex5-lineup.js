@@ -1,7 +1,8 @@
 /*
  * apps/sprint-telemetry/ex5-lineup.js
- * Exhibit 05, The Lineup: the AI models ranked by real share, the four humans sized by what they
- * actually shipped, the forensic build ledger, and the direction ledger with its compute chains.
+ * Exhibit 05, The Lineup: the AI models ranked by real share, the four humans by features outlined and
+ * executed, the Blueprint vs Bricks feature wall, the Steering vs Compute map, and the receipts behind them
+ * (whose code is in each project, the build ledger, the direction ledger).
  * Token, cost, hour and word figures read live from telemetry; git/GitHub audit receipts come from ledger.js.
  */
 (function () {
@@ -10,7 +11,7 @@
 
   ST.ex.lineup = function (section, ctx, M, app) {
     var L = ST.lib;
-    var LG = M.ledger || { builders: [], direction: [], chains: [], corrections: [], repo: {} };
+    var LG = M.ledger || { builders: [], direction: [], features: [], corrections: [], repo: {} };
     var models = M.models.slice();
     var mvp = models[0];
     var maxTok = mvp ? mvp.tokens : 1;
@@ -92,7 +93,6 @@
     function perMText(p) { return p == null ? '—' : L.int(Math.round(p)); }
 
     /* The audit's two efficiency formulas, run on the live telemetry so a tracker re-run updates them. */
-    function perWord(id) { var st = M.person(id).stats || {}; return st.humanWordsTyped ? L.int((st.tokens || 0) / st.humanWordsTyped) : '—'; }
     function perLine(id) { var d = dirOf(id), st = M.person(id).stats || {}; return d.lineBase ? L.int((st.tokens || 0) / d.lineBase) : '—'; }
     /* Commits and PRs merged read live from the tracker when it has them; the ledger value (and its note) is the fallback. */
     function liveOf(b, key) { var st = M.person(M.canonId(b.id)).stats || {}; return st[key] != null ? { n: st[key], live: true } : { n: b[key], live: false }; }
@@ -169,30 +169,18 @@
         '<td>' + L.int(d.issues) + '</td>' +
         '<td>' + L.int(d.handoffs) + (d.handoffNote ? '<small>' + L.esc(d.handoffNote) + '</small>' : '') + '</td>' +
         '<td>' + L.esc(d.docs) + (d.docsNote ? '<small>' + L.esc(d.docsNote) + '</small>' : '') + '</td>' +
-        '<td>' + L.esc(d.reviews) + '<small>' + L.int(d.ghWords) + ' GitHub words</small></td>' +
+        '<td>' + L.esc(d.reviews) + '<small>' + L.int((M.person(id).stats || {}).githubWords || 0) + ' GitHub words</small></td>' +
         '<td>' + perLine(id) + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</td>' +
-        '<td>' + perWord(id) + (d.tokPerWordNote ? '<small>' + L.esc(d.tokPerWordNote) + '</small>' : '') + '</td>' +
-        '<td><b>' + L.int(d.directionWords) + '</b>' + (d.directionWordsNote ? '<small>' + L.esc(d.directionWordsNote) + '</small>' : '') + '</td>' +
+        '<td>' + perMText(steerOf(id).perM) + '</td>' +
+        '<td><b>' + L.int(steerOf(id).words) + '</b><small>prompts + GitHub + docs</small></td>' +
       '</tr>';
     }).join('');
-    var chains = (LG.chains || []).map(function (c) {
-      return '<li class="st-chain">' +
-        '<p class="st-chain-name">' + L.esc(c.name) + '</p>' +
-        '<div class="st-chain-flow">' +
-          '<span class="st-chain-step st-chain-step--dir">' + L.esc(c.from) + '</span>' +
-          '<svg class="st-chain-arrow" viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>' +
-          '<span class="st-chain-step st-chain-step--build">' + L.esc(c.to) + '</span>' +
-          (c.after ? '<svg class="st-chain-arrow" viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="st-chain-step st-chain-step--dir">' + L.esc(c.after) + '</span>' : '') +
-        '</div>' +
-      '</li>';
-    }).join('');
-
     var dTotal = (LG.direction || []).filter(function (d) { return M.canonId(d.id) === 'daniel'; })[0];
 
-    /* ---------- who led each project ---------- */
-    /* Each project counts once. Its split is the share of its code lines each person wrote; whoever wrote the most
-       led it. The projects-led percentage is projects led / projects listed, the same part-of-a-whole sum as every
-       share. Open pull requests are listed (striped) and counted, and a second tally counts merged work only. */
+    /* ---------- whose code is in each project ---------- */
+    /* Each project counts once. Its split is the share of its code lines each person wrote; the big number is
+       projects where that person wrote the most / projects listed. Open pull requests are listed (striped) and
+       counted, and a second tally counts merged work only. Credit for outlining and directing lives on the wall. */
     var AP = LG.apps || null, appsBlock = '';
     if (AP && AP.list && AP.list.length) {
       var splitOf = function (lines) {
@@ -222,12 +210,12 @@
       var ledCards = led.ids.map(function (id) {
         return '<div class="st-led" style="--c: var(--st-p-' + id + ')">' +
           '<b>' + L.fixed(led.t[id] / apps.length * 100, 0) + '%</b>' +
-          '<span><strong>' + name(id) + '</strong> led ' + led.t[id] + ' of ' + apps.length + ' projects</span>' +
+          '<span><strong>' + name(id) + '</strong> wrote most of the code in ' + led.t[id] + ' of ' + apps.length + '</span>' +
         '</div>';
       }).join('');
       var mergedLine = mergedOnly.length < apps.length ?
         '<p class="st-led-merged">Merged work only (' + mergedOnly.length + ' projects): ' + ledMerged.ids.map(function (id) {
-          return name(id) + ' led ' + ledMerged.t[id] + ' (' + L.fixed(ledMerged.t[id] / mergedOnly.length * 100, 0) + '%)';
+          return name(id) + ' wrote most of ' + ledMerged.t[id] + ' (' + L.fixed(ledMerged.t[id] / mergedOnly.length * 100, 0) + '%)';
         }).join(', ') + '.</p>' : '';
       var tiles = led.ids.map(function (id) {
         /* merged work first, then the striped open-PR tiles, so each person's run reads solid then striped */
@@ -258,7 +246,7 @@
       }).join('');
       appsBlock =
         '<div class="st-block st-apps" data-stop>' +
-          '<div class="st-block-head"><div><h3 class="st-sub">Who led each project</h3><p class="st-lede">Every project counts once. Each bar is one project\'s code, split by who wrote it; whoever wrote the most of it led it. Striped means an open pull request, not merged yet.</p></div></div>' +
+          '<div class="st-block-head"><div><h3 class="st-sub">Whose code is in each project</h3><p class="st-lede">A receipt for the wall above: every project counts once, and each bar is its code split by who wrote it. The big number is who wrote the most of it. Striped means an open pull request, not merged yet.</p></div></div>' +
           '<div class="st-led-row">' + ledCards + '<div class="st-led-tiles" aria-hidden="true">' + tiles + '</div></div>' +
           mergedLine +
           '<ol class="st-app-list">' + rows + '</ol>' +
@@ -368,11 +356,6 @@
       out.push('<text class="st-steer-title" transform="rotate(-90)" x="' + (-(m.t + ph / 2)).toFixed(1) + '" y="14" text-anchor="middle">Human words directing →</text>');
       if (teamM > 0) {
         out.push('<line class="st-steer-avg" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(ex).toFixed(1) + '" y2="' + Y(ey).toFixed(1) + '"/>');
-        out.push('<text class="st-steer-zlabel" x="' + (m.l + Math.min(pw * 0.46, (X(ex) - m.l) * 0.45)).toFixed(1) + '" y="' + (m.t + 18) + '">High-signal steering</text>');
-        out.push('<text class="st-steer-zlabel st-steer-zlabel--low" x="' + (m.l + pw - 12) + '" y="' + (m.t + ph - 14) + '" text-anchor="end">Heavy-compute execution</text>');
-        /* the line's own label rides along it, just above, so it never crosses the dashes */
-        var ax = X(0) + (X(ex) - X(0)) * 0.7, ay = Y(0) + (Y(ey) - Y(0)) * 0.7, ang = Math.atan2(Y(ey) - Y(0), X(ex) - X(0)) * 180 / Math.PI;
-        out.push('<text class="st-steer-avglabel" x="' + ax.toFixed(1) + '" y="' + (ay - 8).toFixed(1) + '" text-anchor="middle" transform="rotate(' + ang.toFixed(2) + ' ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ')">Team average, ' + L.int(Math.round(teamM)) + ' words per 1M tokens</text>');
       }
       /* labels sit beside their dots; any two that would touch are pushed apart, then kept inside the plot */
       var labs = steerPts.map(function (p, k) {
@@ -397,6 +380,23 @@
         }
         labs.forEach(function (l) { l.ly = Math.min(hi, Math.max(lo, l.ly)); });
         if (!moved) break;
+      }
+      /* zone names and the line's label are drawn only where they touch no teammate's name or dot */
+      function clear(x0, y0, x1, y1) {
+        return labs.every(function (l) {
+          var hitLab = !(x1 < l.x0 || l.x0 + l.w < x0 || y1 < l.ly - 18 || l.ly + 18 < y0);
+          var hitDot = l.x + 16 > x0 && l.x - 16 < x1 && l.y + 16 > y0 && l.y - 16 < y1;
+          return !hitLab && !hitDot;
+        });
+      }
+      if (teamM > 0) {
+        var zx = m.l + Math.min(pw * 0.46, (X(ex) - m.l) * 0.45);
+        if (clear(zx, m.t + 4, zx + 175, m.t + 24)) out.push('<text class="st-steer-zlabel" x="' + zx.toFixed(1) + '" y="' + (m.t + 18) + '">High-signal steering</text>');
+        if (clear(m.l + pw - 215, m.t + ph - 30, m.l + pw - 12, m.t + ph - 8)) out.push('<text class="st-steer-zlabel st-steer-zlabel--low" x="' + (m.l + pw - 12) + '" y="' + (m.t + ph - 14) + '" text-anchor="end">Heavy-compute execution</text>');
+        /* the line's own label rides along it, just above, so it never crosses the dashes */
+        var ax = X(0) + (X(ex) - X(0)) * 0.7, ay = Y(0) + (Y(ey) - Y(0)) * 0.7, ang = Math.atan2(Y(ey) - Y(0), X(ex) - X(0));
+        var hw = 120 * Math.cos(ang), hh = 120 * Math.abs(Math.sin(ang)) + 16;
+        if (clear(ax - hw, ay - 8 - hh, ax + hw, ay - 8 + hh)) out.push('<text class="st-steer-avglabel" x="' + ax.toFixed(1) + '" y="' + (ay - 8).toFixed(1) + '" text-anchor="middle" transform="rotate(' + (ang * 180 / Math.PI).toFixed(2) + ' ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ')">Team average, ' + L.int(Math.round(teamM)) + ' words per 1M tokens</text>');
       }
       labs.forEach(function (l) {
         var tx = l.side === 'right' ? l.x0 : l.x0 + l.w, anchor = l.side === 'right' ? 'start' : 'end';
@@ -446,13 +446,11 @@
         '<ul class="st-corrections">' + (LG.corrections || []).map(function (c) { return '<li>' + L.esc(c) + '</li>'; }).join('') + '</ul>' +
       '</div>' +
       '<div class="st-block st-direction" data-stop>' +
-        '<div class="st-block-head"><div><h3 class="st-sub">Direction, handoffs and steering</h3><p class="st-lede">Code commits are half the build. Specs, Compute Handoffs, reviews and architecture are the other half' + (dTotal ? ': ' + name('daniel') + ' wrote ' + L.int(dTotal.directionWords) + ' words of direction and packaged ' + L.int(dTotal.handoffs) + ' Compute Handoffs' : '') + '. Lower tokens per line means tighter steering and less throwaway work.</p></div></div>' +
+        '<div class="st-block-head"><div><h3 class="st-sub">Direction, handoffs and steering</h3><p class="st-lede">Code commits are half the build. Specs, Compute Handoffs, reviews and architecture are the other half' + (dTotal ? ': ' + name('daniel') + ' wrote ' + L.int(steerOf('daniel').words) + ' words of direction and packaged ' + L.int(dTotal.handoffs) + ' Compute Handoffs' : '') + '. Higher words per 1M tokens means more deliberate steering for each unit of compute.</p></div></div>' +
         '<div class="st-table-wrap"><table class="st-table st-table--dir">' +
-          '<thead><tr><th>Teammate</th><th>Issues opened</th><th>Compute handoffs</th><th>Repo docs</th><th>PRs reviewed</th><th>Tokens per surviving line</th><th>Tokens per word typed</th><th>Direction words</th></tr></thead>' +
+          '<thead><tr><th>Teammate</th><th>Issues opened</th><th>Compute handoffs</th><th>Repo docs</th><th>PRs reviewed</th><th>Tokens per surviving line</th><th>Words per 1M tokens</th><th>Direction words</th></tr></thead>' +
           '<tbody>' + dirRows + '</tbody>' +
         '</table></div>' +
-        '<p class="st-kicker st-chains-head">Directed by ' + name('daniel') + ', built with ' + name('jeremy') + '\'s heavy compute</p>' +
-        '<ol class="st-chains">' + chains + '</ol>' +
         '<p class="st-note st-ledger-src">Audit receipts: ' + L.esc(LG.asOf || '') + '. Tokens, costs, hours and words: live telemetry.</p>' +
       '</div>';
 

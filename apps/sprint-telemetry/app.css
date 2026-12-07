@@ -832,7 +832,7 @@
   .app-sprint-telemetry .st-steer-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* who led each app: one row per app, its code split by author, revealed row by row */
+/* whose code is in each project: one row per project, its code split by author, revealed row by row */
 .app-sprint-telemetry .st-led-row { display: flex; align-items: flex-end; gap: clamp(24px, 3cqw, 56px); flex-wrap: wrap; margin: 4px 0 26px; }
 .app-sprint-telemetry .st-led { display: flex; flex-direction: column; gap: 8px; }
 .app-sprint-telemetry .st-led b { font-family: var(--st-serif); font-weight: 400; font-size: clamp(40px, 3.6cqw, 64px); line-height: 1; color: var(--c); }
@@ -935,13 +935,4 @@
 .app-sprint-telemetry .st-table tbody tr:last-child th, .app-sprint-telemetry .st-table tbody tr:last-child td { border-bottom: 0; }
 .app-sprint-telemetry .st-table b { font-weight: 600; color: var(--st-gold-2); }
 .app-sprint-telemetry .st-corrections { margin: 16px 0 0; padding-left: 18px; font-size: var(--st-t13); line-height: 1.55; color: var(--st-ink-3); }
-.app-sprint-telemetry .st-chains-head { margin: 34px 0 12px; }
-.app-sprint-telemetry .st-chains { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.app-sprint-telemetry .st-chain { padding: 14px 16px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-glass); }
-.app-sprint-telemetry .st-chain-name { margin: 0 0 8px; font-family: var(--st-serif); font-size: 19px; color: var(--st-ink); }
-.app-sprint-telemetry .st-chain-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--st-t13); line-height: 1.4; }
-.app-sprint-telemetry .st-chain-step { flex: 1 1 160px; padding: 6px 10px; border-radius: 8px; }
-.app-sprint-telemetry .st-chain-step--dir { color: var(--st-ink-2); background: var(--st-glass-3); border-left: 2px solid var(--st-p-daniel); }
-.app-sprint-telemetry .st-chain-step--build { color: var(--st-ink); background: var(--st-glass-3); border-left: 2px solid var(--st-p-jeremy); }
-.app-sprint-telemetry .st-chain-arrow { width: 22px; height: 12px; flex: none; color: var(--st-ink-4); }
 .app-sprint-telemetry .st-ledger-src { margin-top: 18px; }
