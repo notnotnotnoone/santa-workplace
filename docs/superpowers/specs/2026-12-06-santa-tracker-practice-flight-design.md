@@ -111,8 +111,10 @@ required. If a natural "practice complete" beat falls out of the build, fine.
 - **Vote rules:** `choice` is the city id from the options the tracker sent. One vote per `userId` per
   round; a new vote replaces the old one. Each boost tap counts, with its speed effect capped (the server
   already limits it to 2 per second per phone).
-- **Phone sync:** the tracker emits `stage:mode-hint` itself on every phase change, and re-emits the current
-  vote hint every few seconds so phones that join mid-round catch up.
+- **Phone sync:** the tracker emits `stage:mode-hint` itself on every phase change. The Stage Live server
+  stores the latest hint payload and sends it to phones that join mid-round, so no periodic re-send is needed.
+- **Closing a vote early:** the countdown always runs, but the presenter can press Enter to close voting
+  now (handy offline after clicking a card) and N to skip to the next phase.
 - **Performance:** cap the pixel ratio and include a simple adaptive-quality governor (fewer particles,
   lower effects when frames run long). Stylised low-poly look with instancing; no external post-processing
   unless added to `vendor/` as a classic build with its license.
