@@ -102,11 +102,16 @@
         var motion = !ctx.env.reducedMotion;
         var stored = ctx.store.get('state', null) || {};
         var S = {
+          tab: 'home', railFilter: 'all',
           q: '', where: '', page: 1, sort: 'relevance',
-          filters: {}, openChip: null, menu: false, dock: false,
+          filters: {}, openChip: null, dock: false,
           selected: null, paneOpen: false,
           saved: arr(stored.saved), applied: arr(stored.applied),
-          hidden: [], pending: [], following: []
+          hidden: [], pending: [], following: [],
+          liked: [], openComments: [],
+          posts: (C.feed && Array.isArray(C.feed.posts)) ? C.feed.posts.map(function (p) {
+            return { id: p.id, author: p.author, headline: p.headline, when: p.when, likes: p.likes, body: p.body, comments: (p.comments || []).slice() };
+          }) : []
         };
         function arr(a) { return Array.isArray(a) ? a.slice() : []; }
         function has(list, id) { return list.indexOf(id) !== -1; }
@@ -121,7 +126,8 @@
             band() +
             '<main class="jb-main">' +
               '<aside class="jb-rail" aria-label="Profile">' + rail() + '</aside>' +
-              '<section class="jb-list" aria-label="Jobs"><div data-list-head></div><ul class="jb-cards" data-cards></ul><nav class="jb-pager" data-pager aria-label="Pages"></nav></section>' +
+              '<section class="jb-feed" data-feed aria-label="Feed"></section>' +
+              '<section class="jb-list" data-jobs-list aria-label="Jobs"><div data-list-head></div><ul class="jb-cards" data-cards></ul><nav class="jb-pager" data-pager aria-label="Pages"></nav></section>' +
               '<section class="jb-pane" data-pane aria-live="polite"></section>' +
             '</main>' +
           '</div>' +
@@ -131,6 +137,9 @@
 
         var $ = function (sel) { return root.querySelector(sel); };
         var scroller = $('[data-scroll]');
+        var feedEl = $('[data-feed]');
+        var bandEl = $('.jb-band');
+        var listSec = $('[data-jobs-list]');
         var cardsEl = $('[data-cards]');
         var headEl = $('[data-list-head]');
         var pagerEl = $('[data-pager]');
@@ -140,21 +149,15 @@
 
         function topBar() {
           var nav = C.nav.map(function (n) {
-            return '<button type="button" class="jb-nav__item' + (n.active ? ' is-active' : '') + '" data-nav="' + n.id + '"' + (n.active ? ' aria-current="page"' : '') + '>' +
+            var active = n.id === S.tab;
+            return '<button type="button" class="jb-nav__item' + (active ? ' is-active' : '') + '" data-nav="' + n.id + '"' + (active ? ' aria-current="page"' : '') + '>' +
               '<span class="jb-nav__icon">' + I[n.icon] + (n.badge ? '<span class="jb-badge">' + n.badge + '</span>' : '') + '</span>' +
               '<span class="jb-nav__label">' + esc(n.label) + '</span></button>';
           }).join('');
           return '<header class="jb-top"><div class="jb-top__in">' +
             '<a class="jb-brand" href="#" data-home aria-label="' + esc(C.brand) + '">' + esc(C.brand) + '</a>' +
             '<label class="jb-top__search">' + I.search + '<input type="search" data-topq placeholder="' + esc(C.topSearch) + '" aria-label="' + esc(C.topSearch) + '"></label>' +
-            '<nav class="jb-nav" aria-label="Primary">' + nav +
-              '<div class="jb-nav__me"><button type="button" class="jb-nav__item" data-me aria-haspopup="menu" aria-expanded="false">' +
-                '<span class="jb-nav__icon">' + avatar(24) + '</span><span class="jb-nav__label">' + esc(C.me) + ' ' + I.caret + '</span></button>' +
-                '<div class="jb-menu" data-menu role="menu" hidden></div></div>' +
-              '<span class="jb-nav__rule"></span>' +
-              '<button type="button" class="jb-nav__item jb-nav__item--biz"><span class="jb-nav__icon">' + I.grid + '</span><span class="jb-nav__label">' + esc(C.business) + ' ' + I.caret + '</span></button>' +
-              '<a class="jb-premium" href="#" data-noop>' + esc(C.premium) + '</a>' +
-            '</nav></div></header>';
+            '<nav class="jb-nav" aria-label="Primary">' + nav + '</nav></div></header>';
         }
 
         function band() {
@@ -175,30 +178,80 @@
           var P = C.profile;
           return '<div class="jb-li-card jb-prof">' +
               '<div class="jb-prof__cover"></div>' +
-              '<a href="#" class="jb-prof__ava" data-noop>' + avatar(72) + '</a>' +
-              '<div class="jb-prof__body"><a href="#" class="jb-prof__name" data-noop>' + esc(P.name) + '</a>' +
+              '<div class="jb-prof__ava">' + avatar(72) + '</div>' +
+              '<div class="jb-prof__body"><div class="jb-prof__name">' + esc(P.name) + '</div>' +
               '<p class="jb-prof__head">' + esc(P.headline) + '</p>' +
               '<p class="jb-prof__place">' + esc(P.place) + '</p>' +
               '<p class="jb-prof__co">' + logo(16) + '<span>' + esc(P.company) + '</span></p></div>' +
             '</div>' +
             '<div class="jb-li-card jb-railnav">' + C.rail.map(function (r) {
-              return '<a href="#" class="jb-railnav__item" data-noop>' + I[r.icon] + '<span>' + esc(r.label) + '</span></a>';
+              return '<button type="button" class="jb-railnav__item" data-rail="' + esc(r.key) + '">' + I[r.icon] + '<span>' + esc(r.label) + '</span></button>';
             }).join('') + '</div>' +
-            '<footer class="jb-railfoot">' + C.railFooter.map(function (f) { return '<a href="#" data-noop>' + esc(f) + '</a>'; }).join('') +
-              '<p><span class="jb-railfoot__brand">' + esc(C.brand) + '</span> ' + esc(C.railCopyright) + '</p></footer>';
+            '<footer class="jb-railfoot"><p><span class="jb-railfoot__brand">' + esc(C.brand) + '</span> ' + esc(C.railCopyright) + '</p></footer>';
         }
 
         function dock() {
-          var conv = C.conversations.map(function (c) {
-            return '<li><button type="button" class="jb-conv">' + avatar(56) + '<span class="jb-conv__txt"><span class="jb-conv__row"><b>' + esc(c.name) + '</b><time>' + esc(c.when) + '</time></span><span class="jb-conv__line">' + esc(c.line) + '</span></span></button></li>';
+          var conv = C.conversations.map(function (c, i) {
+            return '<li data-conv-item="' + i + '" data-conv-text="' + esc((c.name + ' ' + c.line).toLowerCase()) + '"><button type="button" class="jb-conv" data-conv="' + i + '">' + avatar(56) + '<span class="jb-conv__txt"><span class="jb-conv__row"><b>' + esc(c.name) + '</b><time>' + esc(c.when) + '</time></span><span class="jb-conv__line">' + esc(c.line) + '</span></span></button></li>';
           }).join('');
           return '<aside class="jb-dock" data-dock aria-label="' + esc(C.messaging) + '">' +
             '<div class="jb-dock__bar"><button type="button" class="jb-dock__toggle" data-dock-toggle aria-expanded="false">' + avatar(32, 'jb-ava--online') + '<b>' + esc(C.messaging) + '</b></button>' +
-            '<span class="jb-dock__tools"><button type="button" class="jb-icobtn" aria-label="More" data-noop>' + I.more + '</button>' +
-            '<button type="button" class="jb-icobtn" aria-label="Compose" data-noop>' + I.compose + '</button>' +
-            '<button type="button" class="jb-icobtn jb-dock__chev" data-dock-toggle aria-label="Toggle">' + I.chevUp + '</button></span></div>' +
-            '<div class="jb-dock__body"><label class="jb-dock__search">' + I.search + '<input placeholder="' + esc(C.searchMessages) + '" aria-label="' + esc(C.searchMessages) + '"></label><ul class="jb-dock__list">' + conv + '</ul></div>' +
+            '<span class="jb-dock__tools"><button type="button" class="jb-icobtn jb-dock__chev" data-dock-toggle aria-label="Toggle">' + I.chevUp + '</button></span></div>' +
+            '<div class="jb-dock__body"><label class="jb-dock__search">' + I.search + '<input data-msg-search placeholder="' + esc(C.searchMessages) + '" aria-label="' + esc(C.searchMessages) + '"></label><ul class="jb-dock__list" data-conv-list>' + conv + '</ul></div>' +
             '</aside>';
+        }
+
+        /* ------------------------------------------------------------ LinkedIn Home Feed */
+        function renderFeed() {
+          var F = C.feed || { placeholder: 'Start a post...', postButton: 'Post', like: 'Agree?', liked: 'Agreed', comment: 'Comment', commentPlaceholder: 'Add a comment...', commentSend: 'Reply' };
+          var q = S.q.trim().toLowerCase();
+          var whatDefault = String(C.what).toLowerCase();
+          var list = S.posts.filter(function (p) {
+            if (!q || q === whatDefault) return true;
+            return (p.author + ' ' + p.headline + ' ' + p.body).toLowerCase().indexOf(q) !== -1;
+          });
+          var composer = '<form class="jb-li-card jb-composer" data-post-form>' +
+            '<div class="jb-composer__row">' + avatar(48) + '<textarea data-post-input rows="2" placeholder="' + esc(F.placeholder) + '"></textarea></div>' +
+            '<div class="jb-composer__foot"><button type="submit" class="jb-btn-li">' + esc(F.postButton) + '</button></div></form>';
+          var cards = list.map(function (p) {
+            var isLiked = has(S.liked, p.id);
+            var likeCount = p.likes + (isLiked ? 1 : 0);
+            var open = has(S.openComments, p.id);
+            var paras = p.body.split('\n\n').map(function (para) { return '<p>' + esc(para) + '</p>'; }).join('');
+            var commentsHtml = open ? '<div class="jb-comments">' +
+              p.comments.map(function (cm) {
+                return '<div class="jb-comment">' + avatar(32) + '<div class="jb-comment__box"><b>' + esc(cm.author) + '</b><span class="jb-muted">' + esc(cm.headline) + '</span><p>' + esc(cm.text) + '</p></div></div>';
+              }).join('') +
+              '<form class="jb-comment-form" data-comment-form="' + p.id + '">' +
+                '<input type="text" data-comment-in placeholder="' + esc(F.commentPlaceholder) + '" aria-label="' + esc(F.commentPlaceholder) + '">' +
+                '<button type="submit" class="jb-btn-li jb-btn-li--ghost">' + esc(F.commentSend) + '</button></form></div>' : '';
+            return '<article class="jb-li-card jb-post" data-post="' + p.id + '">' +
+              '<header class="jb-post__head">' + avatar(48) + '<div class="jb-post__meta"><b>' + esc(p.author) + '</b><p>' + esc(p.headline) + '</p><time>' + esc(p.when) + '</time></div></header>' +
+              '<div class="jb-post__body">' + paras + '</div>' +
+              '<div class="jb-post__counts"><span>' + likeCount.toLocaleString('en-US') + ' agreements</span><span>' + p.comments.length + ' ' + (p.comments.length === 1 ? 'comment' : 'comments') + '</span></div>' +
+              '<div class="jb-post__acts">' +
+                '<button type="button" class="jb-post__btn' + (isLiked ? ' is-on' : '') + '" data-like="' + p.id + '" aria-pressed="' + isLiked + '">' + esc(isLiked ? F.liked : F.like) + '</button>' +
+                '<button type="button" class="jb-post__btn' + (open ? ' is-on' : '') + '" data-comments="' + p.id + '" aria-expanded="' + open + '">' + esc(F.comment) + '</button>' +
+              '</div>' + commentsHtml + '</article>';
+          }).join('');
+          feedEl.innerHTML = composer + (cards || '<div class="jb-li-card jb-post"><p class="jb-muted">No posts matched that search.</p></div>');
+        }
+
+        function setTab(tab) {
+          S.tab = tab;
+          var isFeed = tab === 'home';
+          root.classList.toggle('is-feed', isFeed);
+          bandEl.hidden = isFeed;
+          feedEl.hidden = !isFeed;
+          listSec.hidden = isFeed;
+          paneEl.hidden = isFeed;
+          root.querySelectorAll('[data-nav]').forEach(function (b) {
+            var on = b.dataset.nav === tab;
+            b.classList.toggle('is-active', on);
+            if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+          });
+          if (isFeed) renderFeed(); else renderList(true);
+          scroller.scrollTo({ top: 0, behavior: motion ? 'smooth' : 'auto' });
         }
 
         /* ------------------------------------------------------------ filtering + the list */
@@ -206,6 +259,8 @@
           var q = S.q.trim().toLowerCase(), w = S.where.trim().toLowerCase();
           var whatDefault = String(C.what).toLowerCase();
           var out = C.jobs.filter(function (j) {
+            if (S.railFilter === 'saved' && !has(S.saved, j.id)) return false;
+            if (S.railFilter === 'applied' && !has(S.applied, j.id)) return false;
             if (q && q !== whatDefault && (j.title + ' ' + j.company).toLowerCase().indexOf(q) === -1) return false;
             if (w && j.location.toLowerCase().indexOf(w) === -1) return false;
             var f = S.filters;
@@ -302,7 +357,7 @@
             '<button type="button" class="jb-pane__back" data-pane-back>' + I.chevLeft + '<span>' + esc(C.listHeading) + '</span></button>' +
             '<div class="jb-pane__head">' +
               '<h2 class="jb-pane__title">' + esc(j.title) + '</h2>' +
-              '<a href="#" class="jb-pane__co" data-noop>' + esc(j.company) + I.ext + '</a>' +
+              '<div class="jb-pane__co">' + esc(j.company) + '</div>' +
               '<div class="jb-pane__rating"><span>' + j.rating.toFixed(1) + '</span><span class="jb-stars" aria-label="' + j.rating + '">' + stars(j.rating) + '</span><span class="jb-muted">' + esc(fill(C.reviews, { n: j.reviews.toLocaleString('en-US') })) + '</span></div>' +
               '<div class="jb-pane__loc">' + esc(j.location + (j.zip && j.location.indexOf(j.zip) === -1 ? ' ' + j.zip : '')) + '</div>' +
               '<div class="jb-pane__pay">' + esc(j.salary) + ' -  ' + esc(j.type) + '</div>' +
@@ -311,14 +366,13 @@
                   : '<button type="button" class="jb-btn-apply" data-apply="' + j.id + '">' + esc(C.apply) + '</button>') +
                 '<button type="button" class="jb-sq' + (saved ? ' is-on' : '') + '" data-save="' + j.id + '" aria-pressed="' + saved + '" aria-label="' + esc(C.saveLabel) + '" title="' + esc(C.saveLabel) + '">' + (saved ? I.bookmarkFill : I.bookmark) + '</button>' +
                 '<button type="button" class="jb-sq" data-hide="' + j.id + '" aria-label="' + esc(C.hideLabel) + '" title="' + esc(C.hideLabel) + '">' + I.thumbDown + '</button>' +
-                '<button type="button" class="jb-sq" data-noop aria-label="' + esc(C.share) + '" title="' + esc(C.share) + '">' + I.share + '</button>' +
               '</div>' +
             '</div>' +
             '<div class="jb-pane__body" data-pane-scroll>' +
               '<section class="jb-sec"><h3 class="jb-sec__h">' + esc(C.jobDetails) + '</h3>' +
                 detailRow(I.money, esc(j.salary), esc(j.benefits.join(', '))) +
                 detailRow(I.clock, esc(j.type), '') +
-                detailRow(I.pinFill, '<a href="#" class="jb-dloc" data-noop>' + esc(j.location + (j.zip && j.location.indexOf(j.zip) === -1 ? ' ' + j.zip : '')) + '</a>', '') +
+                detailRow(I.pinFill, '<span class="jb-dloc">' + esc(j.location + (j.zip && j.location.indexOf(j.zip) === -1 ? ' ' + j.zip : '')) + '</span>', '') +
               '</section>' +
               '<section class="jb-sec jb-desc"><h3 class="jb-sec__h">' + esc(C.fullDescription) + '</h3>' +
                 '<p>' + esc(D.intro) + '</p>' +
@@ -326,23 +380,22 @@
                 '<p>' + esc(D.outro) + '</p>' +
               '</section>' +
               '<section class="jb-sec jb-li"><h3 class="jb-li__h">' + esc(C.hiringTeam) + '</h3>' +
-                '<div class="jb-person">' + avatar(56) + '<div class="jb-person__txt"><a href="#" data-noop class="jb-person__name">' + esc(hm.name) + '</a><span class="jb-deg">· 2nd</span><p>' + esc(hm.title) + '</p></div>' +
+                '<div class="jb-person">' + avatar(56) + '<div class="jb-person__txt"><span class="jb-person__name">' + esc(hm.name) + '</span><span class="jb-deg">· 2nd</span><p>' + esc(hm.title) + '</p></div>' +
                 '<button type="button" class="jb-btn-li jb-btn-li--ghost" data-message>' + esc(C.message) + '</button></div>' +
               '</section>' +
               '<section class="jb-sec jb-li"><h3 class="jb-li__h">' + esc(C.people) + '</h3>' +
                 peopleNames.map(function (p, i) {
                   var pid = j.id + ':' + i, pend = has(S.pending, pid);
-                  return '<div class="jb-person jb-person--sm">' + avatar(48) + '<div class="jb-person__txt"><a href="#" data-noop class="jb-person__name">' + esc(p.name) + '</a><span class="jb-deg">· 2nd</span><p>' + esc(p.line) + '</p></div>' +
+                  return '<div class="jb-person jb-person--sm">' + avatar(48) + '<div class="jb-person__txt"><span class="jb-person__name">' + esc(p.name) + '</span><span class="jb-deg">· 2nd</span><p>' + esc(p.line) + '</p></div>' +
                     '<button type="button" class="jb-btn-li jb-btn-li--ghost' + (pend ? ' is-pending' : '') + '" data-connect="' + pid + '"' + (pend ? ' disabled' : '') + '>' + (pend ? I.clock + esc(C.pending) : I.people + esc(C.connect)) + '</button></div>';
                 }).join('') +
               '</section>' +
               '<section class="jb-sec jb-li"><h3 class="jb-li__h">' + esc(C.aboutCompany) + '</h3>' +
-                '<div class="jb-person">' + logo(56) + '<div class="jb-person__txt"><a href="#" data-noop class="jb-person__name">' + esc(j.company) + '</a><p>' + esc(fill(C.followers, { n: j.followers })) + '</p></div>' +
+                '<div class="jb-person">' + logo(56) + '<div class="jb-person__txt"><span class="jb-person__name">' + esc(j.company) + '</span><p>' + esc(fill(C.followers, { n: j.followers })) + '</p></div>' +
                 (has(S.following, j.company) ? '<button type="button" class="jb-btn-li jb-btn-li--ghost is-pending" data-follow="' + esc(j.company) + '">' + I.check + esc(C.following) + '</button>'
                   : '<button type="button" class="jb-btn-li jb-btn-li--ghost" data-follow="' + esc(j.company) + '">+ ' + esc(C.follow) + '</button>') + '</div>' +
                 '<p class="jb-about">' + esc(C.aboutText) + '</p>' +
               '</section>' +
-              '<div class="jb-report"><button type="button" class="jb-btn-grey" data-noop>' + I.flag + esc(C.report) + '</button></div>' +
             '</div></div>';
           var sc = paneEl.querySelector('[data-pane-scroll]');
           sc.onscroll = function () { paneEl.classList.toggle('is-scrolled', sc.scrollTop > 4); };
@@ -376,14 +429,13 @@
 
         /* ------------------------------------------------------------ chips + menus */
         function closePops() {
-          var had = !!S.openChip || S.menu;
+          var had = !!S.openChip;
           if (S.openChip) {
             var b = root.querySelector('[data-chip="' + S.openChip + '"]'), p = root.querySelector('[data-pop="' + S.openChip + '"]');
             if (b) b.setAttribute('aria-expanded', 'false');
             if (p) p.hidden = true;
             S.openChip = null;
           }
-          if (S.menu) { S.menu = false; $('[data-menu]').hidden = true; $('[data-me]').setAttribute('aria-expanded', 'false'); }
           return had;
         }
         function openChip(key) {
@@ -461,8 +513,7 @@
               field(M.phone, '<input type="tel" inputmode="tel" value="(555) 012-3456">');
           } else if (st === 1) {
             html += '<h3 class="jb-modal__h">' + esc(M.resume) + '</h3><p class="jb-muted jb-modal__note">' + esc(M.resumeNote) + '</p>' +
-              '<label class="jb-file is-on"><span class="jb-file__tag">PDF</span><span class="jb-file__txt"><b>' + esc(M.resumeFile) + '</b><span class="jb-muted">' + esc(M.resumeMeta) + '</span></span><input type="radio" name="jb-cv" checked></label>' +
-              '<button type="button" class="jb-btn-li jb-btn-li--ghost" data-noop>' + esc(M.upload) + '</button>';
+              '<label class="jb-file is-on"><span class="jb-file__tag">PDF</span><span class="jb-file__txt"><b>' + esc(M.resumeFile) + '</b><span class="jb-muted">' + esc(M.resumeMeta) + '</span></span><input type="radio" name="jb-cv" checked></label>';
           } else if (st === 2) {
             var a = modal.answers.q1;
             html += '<h3 class="jb-modal__h">' + esc(M.questions) + '</h3>' +
@@ -537,6 +588,22 @@
           var d = t.dataset;
           if (t.tagName === 'A') e.preventDefault();
 
+          if (d.nav) {
+            closePops();
+            if (d.nav === 'messaging') { setDock(!S.dock); return; }
+            setTab(d.nav); return;
+          }
+          if (d.rail) {
+            closePops();
+            S.railFilter = d.rail;
+            S.page = 1;
+            setTab('jobs');
+            root.querySelectorAll('[data-rail]').forEach(function (b) { b.classList.toggle('is-on', b.dataset.rail === d.rail); });
+            return;
+          }
+          if (d.like) { toggle(S.liked, d.like); renderFeed(); return; }
+          if (d.comments) { toggle(S.openComments, d.comments); renderFeed(); return; }
+          if (d.conv != null) { toast('Opened message from ' + C.conversations[Number(d.conv)].name + '.'); return; }
           if (d.pick) { closePops(); selectCard(d.pick); return; }
           if (d.save) {
             var on = toggle(S.saved, d.save); persist();
@@ -602,7 +669,37 @@
           if (t.hasAttribute('data-modal-done')) { closeModal(true); return; }
           if (t.hasAttribute('data-discard')) { closeModal(true); return; }
           if (t.hasAttribute('data-keep')) { var cf = layer.querySelector('.jb-confirm'); if (cf) cf.parentNode.removeChild(cf); var nx = layer.querySelector('[data-modal-next]'); if (nx) nx.focus({ preventScroll: true }); return; }
-          if (t.hasAttribute('data-home')) { scroller.scrollTo({ top: 0, behavior: motion ? 'smooth' : 'auto' }); return; }
+          if (t.hasAttribute('data-home')) { setTab('home'); return; }
+        });
+
+        ctx.on(root, 'submit', function (e) {
+          if (e.target.hasAttribute('data-post-form')) {
+            e.preventDefault();
+            var inp = e.target.querySelector('[data-post-input]');
+            var txt = inp ? inp.value.trim() : '';
+            if (!txt) return;
+            S.posts.unshift({
+              id: 'p-' + Date.now(), author: C.profile.name, headline: C.profile.headline,
+              when: 'Just now', likes: 1, body: txt, comments: []
+            });
+            renderFeed();
+            toast('Post shared to your workshop feed.');
+            return;
+          }
+          if (e.target.hasAttribute('data-comment-form')) {
+            e.preventDefault();
+            var pid = e.target.getAttribute('data-comment-form');
+            var cin = e.target.querySelector('[data-comment-in]');
+            var ctxt = cin ? cin.value.trim() : '';
+            if (!ctxt) return;
+            for (var i = 0; i < S.posts.length; i++) {
+              if (S.posts[i].id === pid) {
+                S.posts[i].comments.push({ author: C.profile.name, headline: C.profile.headline, text: ctxt });
+                break;
+              }
+            }
+            renderFeed();
+          }
         });
 
         ctx.on(root, 'change', function (e) {
@@ -610,6 +707,12 @@
         });
         ctx.on(root, 'input', function (e) {
           if (e.target.hasAttribute('data-years')) { var f = e.target.closest('.jb-field'); if (f) f.classList.remove('is-bad'); }
+          if (e.target.hasAttribute('data-msg-search')) {
+            var qm = e.target.value.trim().toLowerCase();
+            root.querySelectorAll('[data-conv-item]').forEach(function (li) {
+              li.hidden = !!(qm && li.getAttribute('data-conv-text').indexOf(qm) === -1);
+            });
+          }
         });
         ctx.on(layer, 'pointerdown', function (e) { if (e.target.hasAttribute('data-scrim')) closeModal(false); });
 
@@ -620,7 +723,8 @@
         });
         ctx.on($('[data-topq]'), 'keydown', function (e) {
           if (e.key !== 'Enter') return;
-          $('[data-q]').value = e.target.value; S.q = e.target.value; S.page = 1; renderList(false);
+          $('[data-q]').value = e.target.value; S.q = e.target.value; S.page = 1;
+          if (S.tab === 'home') renderFeed(); else renderList(false);
         });
 
         ctx.on(document, 'pointerdown', function (e) {
@@ -658,7 +762,7 @@
           if (n !== narrow) { narrow = n; if (!narrow) setPane(false); }
         });
 
-        renderList(false);
+        setTab('home');
         C.chips.forEach(function (c) { if (S.filters[c.key]) paintChip(c.key); });
       }
     }

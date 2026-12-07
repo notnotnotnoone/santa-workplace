@@ -984,3 +984,73 @@
   .app-job-board .jb-modal,
   .app-job-board .jb-confirm__box { animation-name: jb-fade; }
 }
+
+
+/* ================================================================ LinkedIn Home Feed */
+.app-job-board.is-feed .jb-main {
+  grid-template-columns: 225px minmax(0, 640px);
+  justify-content: center;
+  padding-top: 24px;
+}
+.app-job-board .jb-feed { display: grid; gap: 12px; align-content: start; padding-bottom: 80px; }
+.app-job-board .jb-railnav__item { width: 100%; text-align: left; }
+.app-job-board .jb-railnav__item.is-on { color: var(--li-blue); font-weight: 600; background: var(--li-blue-wash); }
+
+.app-job-board .jb-composer { padding: 16px; display: grid; gap: 12px; }
+.app-job-board .jb-composer__row { display: flex; gap: 12px; align-items: flex-start; }
+.app-job-board .jb-composer textarea {
+  flex: 1;
+  min-height: 54px;
+  padding: 10px 14px;
+  border: 1px solid var(--in-line-2);
+  border-radius: 16px;
+  background: var(--white);
+  font: inherit;
+  color: var(--li-text);
+  resize: vertical;
+}
+.app-job-board .jb-composer__foot { display: flex; justify-content: flex-end; }
+
+.app-job-board .jb-post { padding: 16px 16px 8px; }
+.app-job-board .jb-post__head { display: flex; gap: 12px; align-items: flex-start; }
+.app-job-board .jb-post__meta b { display: block; font-size: 14px; color: var(--li-text); }
+.app-job-board .jb-post__meta p { font-size: 12px; color: var(--li-text-2); line-height: 1.3; }
+.app-job-board .jb-post__meta time { font-size: 12px; color: var(--li-text-2); }
+.app-job-board .jb-post__body { margin-top: 12px; display: grid; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--li-text); }
+.app-job-board .jb-post__counts {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--li-line);
+  font-size: 12px;
+  color: var(--li-text-2);
+}
+.app-job-board .jb-post__acts { display: flex; gap: 4px; padding-top: 4px; }
+.app-job-board .jb-post__btn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--li-text-2);
+  transition: background-color 140ms var(--jb-ease), color 140ms var(--jb-ease);
+}
+.app-job-board .jb-post__btn:hover { background: var(--li-hover); color: var(--li-text); }
+.app-job-board .jb-post__btn.is-on { color: var(--li-blue); }
+
+.app-job-board .jb-comments { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--li-line); display: grid; gap: 10px; }
+.app-job-board .jb-comment { display: flex; gap: 8px; align-items: flex-start; }
+.app-job-board .jb-comment__box { flex: 1; padding: 8px 12px; border-radius: 8px; background: var(--li-bg); }
+.app-job-board .jb-comment__box b { display: block; font-size: 13px; color: var(--li-text); }
+.app-job-board .jb-comment__box span { display: block; font-size: 11px; margin-bottom: 4px; }
+.app-job-board .jb-comment__box p { font-size: 13px; color: var(--li-text); }
+.app-job-board .jb-comment-form { display: flex; gap: 8px; margin-top: 4px; }
+.app-job-board .jb-comment-form input {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--in-line-2);
+  border-radius: 980px;
+  background: var(--white);
+}
