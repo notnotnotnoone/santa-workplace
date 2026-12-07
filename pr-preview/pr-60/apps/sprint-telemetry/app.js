@@ -142,10 +142,15 @@
         });
       });
 
+      var hintOff = null;
       ctx.on(presentBtn, 'click', function () {
         presenting = !presenting;
         presentBtn.setAttribute('aria-pressed', String(presenting));
         root.classList.toggle('is-presenting', presenting);
+        /* show the keys for a few seconds, then get out of the exhibits' way */
+        if (hintOff) { hintOff(); hintOff = null; }
+        root.classList.toggle('is-hinting', presenting);
+        if (presenting) hintOff = ctx.timeout(function () { hintOff = null; root.classList.remove('is-hinting'); }, 4500);
         scroller.focus({ preventScroll: true });
       });
 
