@@ -247,8 +247,8 @@ const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
   ['Elf Radio', 'app'], ['Reindeer Racer', 'app'], ['Toy Workshop', 'app'], ['Cocoa Lab', 'app'],
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
-  ['Boombox', 'gadget'], ['Music Box', 'gadget'], // stand-ins for the roster to come
-].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
+  ['Boombox', 'gadget', 'toy1'], ['Music Box', 'gadget'], // the real boombox (boombox.js) on its own Spot; the rest stand in
+].map(([title, kind, spot]) => Object.assign({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }, spot ? { spot } : {}));
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;

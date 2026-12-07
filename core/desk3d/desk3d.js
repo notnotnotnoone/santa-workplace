@@ -41,7 +41,9 @@
     present1: '#b58a8f',
     present2: '#7f97a8',
     ribbon: '#e6d8bb',
-    focus: '#f5c76b'         // the keyboard-focus outline on a Spot (keyboard.js)
+    focus: '#f5c76b',        // the keyboard-focus outline on a Spot (keyboard.js)
+    speaker: '#4a4d57',      // the boombox's speaker cones and cassette window (boombox.js)
+    chrome: '#c9ced6'        // its speaker rings, handle, knob and key marks
   };
 
   /* Returns false (after a console.warn) when WebGL is unavailable, so boot can mount the classic desk. */
@@ -152,8 +154,7 @@
    * outline (their convex hull) contains everything the mesh draws.
    */
   function onScreen(mesh, camera) {
-    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-    var box = mesh.geometry.boundingBox;
+    var box = ownBox(mesh);
     var out = { points: [], near: Infinity, far: -Infinity };
     var v = new THREE.Vector3();
     for (var i = 0; i < 8; i++) {
@@ -166,6 +167,24 @@
       out.points.push([(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]);
     }
     return out;
+  }
+
+  /* A mesh's bounding box in its own space; for a built Object (a Group), the box around all its meshes. */
+  function ownBox(obj) {
+    if (obj.geometry) {
+      if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+      return obj.geometry.boundingBox;
+    }
+    var box = new THREE.Box3();
+    var part = new THREE.Box3();
+    var toOwn = new THREE.Matrix4();
+    var inverse = obj.matrixWorld.clone().invert();
+    obj.traverse(function (o) {
+      if (!o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.union(part.copy(o.geometry.boundingBox).applyMatrix4(toOwn.multiplyMatrices(inverse, o.matrixWorld)));
+    });
+    return box;
   }
 
   NOEL.desk3d = {
@@ -229,7 +248,7 @@
             r.spot = mesh.userData.spot;
             out.objects.push(r);
           }
-          mesh.geometry.dispose();
+          mesh.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); // a built Object is a Group of meshes
         });
         return out;
       }
