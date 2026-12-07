@@ -11,12 +11,14 @@
  * picks up an Object and puts it down with Escape and Back, and follows a #app deep link; --app skips these core-only
  * passes and the kernel self-test), and fails on console errors, uncaught exceptions,
  * [NOEL] contract violations, network requests, page overflow and cleanup leaks. A last pass loads ?desk=3d
- * with WebGL switched off and expects a quiet fallback to the classic desk.
+ * with WebGL switched off and expects a quiet fallback to the classic desk. Last, tools/check-carols.mjs checks the boombox carols
+ * (whole-OS runs only) and writes .check/carol-jingle-bells.wav.
  * Screenshots land in .check/.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runCarolsChecks } from './check-carols.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '.check');
@@ -1388,6 +1390,7 @@ if (!ONLY) {
 }
 
 if (!ONLY) await (await import('./check-sound.mjs')).runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep, firstApp: slotIds.find((id) => appIds.includes(id)) });
+if (!ONLY) await runCarolsChecks({ browser, INDEX_URL, OUT, watchPage, booted, fail });
 
 await browser.close();
 
