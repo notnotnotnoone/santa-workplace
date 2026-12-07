@@ -4,6 +4,35 @@
  * ice-white type, lamplight gold for peaks. Palette lives once, here, on .app-sprint-telemetry.
  */
 .app-sprint-telemetry {
+  /* Unfinished stage show (stage/) */
+  /* Paper and ink */
+  --stx-cream: #F7F5F0;
+  --stx-cream-deep: #EFEBE2;
+  --stx-ink: #16151A;
+  --stx-ink-soft: #3A3833;
+  --stx-graphite: #8C877C;
+  --stx-graphite-faint: #CFC9BC;
+  --stx-rule: rgba(22, 21, 26, 0.12);
+  --stx-shadow: rgba(22, 21, 26, 0.16);
+
+  /* Accents: dramatic beats only */
+  --stx-gold: #C8961E;
+  --stx-emerald: #12855A;
+  --stx-coral: #D9463B;
+
+  /* Soft tints of the accents (washes, glows, stamp fills) */
+  --stx-gold-soft: rgba(200, 150, 30, 0.16);
+  --stx-emerald-soft: rgba(18, 133, 90, 0.14);
+  --stx-coral-soft: rgba(217, 70, 59, 0.14);
+
+  /* Type: offline system stacks only */
+  --stx-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --stx-sans: ui-sans-serif, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --stx-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  /* Motion: eased and weighty, never bouncy */
+  --stx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   --st-night: #04070b;
   --st-night-2: #070c12;
   --st-deep: #0b131b;
@@ -936,3 +965,23 @@
 .app-sprint-telemetry .st-table b { font-weight: 600; color: var(--st-gold-2); }
 .app-sprint-telemetry .st-corrections { margin: 16px 0 0; padding-left: 18px; font-size: var(--st-t13); line-height: 1.55; color: var(--st-ink-3); }
 .app-sprint-telemetry .st-ledger-src { margin-top: 18px; }
+
+/* ---------- The unfinished stage show ---------- */
+.app-sprint-telemetry .st-teaser {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 48px auto 0; padding: 28px 24px; max-width: 640px; text-align: center;
+  border: 1px dashed var(--st-line-3); border-radius: 14px; background: var(--st-glass);
+}
+.app-sprint-telemetry .st-teaser p { margin: 0; color: var(--st-ink-2); line-height: 1.5; }
+.app-sprint-telemetry .st-preview {
+  position: absolute; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--st-night);
+}
+.app-sprint-telemetry .st-preview-note {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px;
+  padding: 8px 16px; background: var(--st-gold); color: var(--st-ink-dark); font-size: 14px;
+}
+.app-sprint-telemetry .st-preview-back {
+  padding: 4px 12px; border: 1px solid var(--st-ink-dark); border-radius: 999px; background: transparent; cursor: pointer;
+}
+.app-sprint-telemetry .st-preview-note .st-preview-back { color: var(--st-ink-dark); }
+.app-sprint-telemetry .st-preview .stx-root { flex: 1; height: auto; min-height: 0; }
