@@ -2,10 +2,10 @@
 (function () {
   'use strict';
 
-  // ?desk=3d tries the 3D desk (it makes NOEL.fullscreen the host); without WebGL it returns false and the
-  // classic desk takes over, with its windows.
+  // The 3D desk is the default (it makes NOEL.fullscreen the host); without WebGL it returns false and the classic
+  // desk takes over, with its windows. ?desk=classic asks for the classic desk; ?desk=3d still works as before.
   var el = document.getElementById('desk');
-  var want3d = new URLSearchParams(location.search).get('desk') === '3d';
+  var want3d = new URLSearchParams(location.search).get('desk') !== 'classic';
   var is3d = want3d && NOEL.desk3d.mount(el);
   if (!is3d) {
     NOEL.desk.mount(el);

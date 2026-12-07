@@ -16,7 +16,7 @@ export async function runCarolsChecks({ browser, INDEX_URL, OUT, watchPage, boot
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = await watchPage(page);
-  await page.goto(INDEX_URL);
+  await page.goto(INDEX_URL + '?desk=classic'); // the carols only need the scripts loaded: the light desk
   if (!(await booted(page))) {
     fail(where, 'never finished booting (is-booted not set within 15s)');
     await context.close();
