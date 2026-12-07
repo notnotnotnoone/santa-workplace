@@ -1,5 +1,6 @@
 """
-tools/models/arm.py: Santa's right arm (phase 7). A red sleeve, a white fur cuff and a brown leather mitten with a
+tools/models/arm.py: Santa's right arm (phase 7). A red velvet winter-coat sleeve, a thick, long white fur cuff and a big
+white cloth mitten (stitched) with a
 thumb and no fingers, ever. Built and animated here in Blender; the desk only plays the clips.
 
 The arm is a small rig of rigid pieces (no skinning), so the clips are plain node animation:
@@ -34,8 +35,11 @@ from mathutils import Euler, Vector  # noqa: E402
 FPS = 60
 CLIPS = {'reach': (0, 30), 'grip': (30, 40), 'withdraw': (40, 64)}
 
-PALM_X = 0.028            # the mitten's middle sits this far behind the palm (+X)
-WRIST_Y = -0.062          # the wrist pivot, along the arm
+HAND = 1.3               # the mitten's size: Santa's hands are big
+PALM_X = 0.036 * HAND     # the mitten's middle sits this far behind the palm (+X): about half its puffy thickness
+WRIST_Y = -0.062 * HAND   # the wrist pivot, along the arm
+CUFF = {'ring': 0.057, 'tube': 0.028, 'long': 1.7}  # the fur cuff round the wrist (m)
+SLEEVE = (0.050, 0.070)   # the coat sleeve's radius at the wrist and toward the shoulder (m)
 AIM = (-20, -15, 18)      # the arm's turn at the grip point (degrees, XYZ): reaching away, a little left and down to
                           # the desk from shoulder height, the palm turned slightly down
 START = Vector((0.32, -0.60, 0.12))   # where the reach starts, from the grip point: right, toward the Seat, above the
@@ -113,91 +117,191 @@ def tube_geometry(path, radius, sides, bumps=0.0):
     return verts, faces
 
 
+def wave(x, y, seed, octaves=((1.0, 1.0), (2.3, 0.5), (4.7, 0.25))):
+    """Smooth, seeded noise in about -1..1 from two coordinates (sums of turned sines): folds, creases, grain."""
+    rnd = random.Random(seed)
+    total = norm = 0.0
+    for freq, amp in octaves:
+        ang = rnd.uniform(0, math.pi)
+        ph = rnd.uniform(0, 2 * math.pi)
+        u = x * math.cos(ang) + y * math.sin(ang)
+        total += amp * math.sin(freq * u + ph)
+        norm += amp
+    return total / norm
+
+
+def tufts(name, spots, material, parent, seed, length=(0.003, 0.006), width=0.0042, comb=None):
+    """
+    Fur: a little three-sided spike for each (point, normal) in `spots`, its base sunk just under the surface, leaning
+    a lot: short, fat and combed one way (`comb`, else at random), so they read as soft clumps of fur, not spikes.
+    """
+    rnd = random.Random(seed)
+    verts, faces = [], []
+    for p, n in spots:
+        n = n.normalized()
+        t1 = n.cross(Vector((0, 0, 1)) if abs(n.z) < 0.9 else Vector((1, 0, 0))).normalized()
+        t2 = n.cross(t1)
+        spin = rnd.uniform(0, 2 * math.pi)
+        lean = t1 * rnd.uniform(-0.4, 0.4) + t2 * rnd.uniform(-0.4, 0.4)
+        if comb is not None:
+            lean += (comb - n * comb.dot(n)) * 1.4
+        w = width * rnd.uniform(0.75, 1.25)
+        base = p - n * 0.0015
+        k = len(verts)
+        for j in range(3):
+            c = spin + 2 * math.pi * j / 3
+            verts.append(base + (t1 * math.cos(c) + t2 * math.sin(c)) * w)
+        verts.append(base + (n + lean).normalized() * rnd.uniform(*length))
+        faces += [(k, k + 1, k + 3), (k + 1, k + 2, k + 3), (k + 2, k, k + 3)]
+    return mesh_object(name, verts, faces, material, parent)
+
+
 def build():
     reset()
     for action in list(bpy.data.actions):
         bpy.data.actions.remove(action)
-    red, fur, leather = mat('red'), mat('fur'), mat('leather')
+    coat, fur, glove = mat('coat'), mat('fur'), mat('glove')
 
     arm = empty('Arm', (0, 0, 0))
     hand = empty('Hand', (PALM_X, WRIST_Y, 0), arm)
+    H = HAND
 
-    # The mitten: a flattened capsule, wider at the fingers than the wrist, its tip curled toward the palm (cupping).
-    outline = fillet([(0, -0.058), (0.040, -0.058), (0.051, 0.022), (0.043, 0.080), (0, 0.090)],
-                     [0, 0.03, 0.045, 0.04, 0], steps=7)
-    verts, faces = lathe_geometry(outline, 28)
+    # The mitten: a big, flattened capsule, wider at the fingers than the wrist, its tip curled toward the palm. The
+    # cloth is creased across the back (where the knuckles bend) and has a soft, uneven grain all over.
+    outline = fillet([(0, -0.064 * H), (0.034 * H, -0.060 * H), (0.051 * H, 0.020 * H), (0.040 * H, 0.084 * H),
+                      (0, 0.094 * H)], [0, 0.03 * H, 0.06 * H, 0.06 * H, 0], steps=8)
+    verts, faces = lathe_geometry(outline, 30)
     shaped = []
     for v in verts:
+        r = math.hypot(v.x, v.y)
+        if r > 1e-6:
+            a = math.atan2(v.y, v.x)
+            back = max(0.0, math.cos(a))  # the back of the hand (away from the palm)
+            crease = math.sin(v.z * 230) * max(0.0, 1 - abs(v.z - 0.012 * H) / (0.03 * H)) * back
+            grain = wave(a * 3.0, v.z * 120, 5)
+            r2 = r + 0.0022 * crease + 0.0009 * grain
+            v = Vector((v.x * r2 / r, v.y * r2 / r, v.z))
         p = turn(v)
-        p.x *= 0.56                       # 56 mm thick, 100 mm tall
-        p.z *= 1.0
-        p.x -= 7.0 * max(0.0, p.y - 0.005) ** 2  # the curl
-        p.y += 0.008
+        p.x *= 0.74  # puffy, like a padded winter mitten
+        p.x -= 7.0 / H * max(0.0, p.y - 0.005) ** 2  # the curl
+        p.y += 0.008 * H
         shaped.append(p + Vector((0, -WRIST_Y, 0)))  # relative to the wrist
-    mesh_object('Mitt', shaped, faces, leather, hand)
+    mesh_object('Mitt', shaped, faces, glove, hand)
 
-    # Its seam: a raised, stitched welt round its outline (where the leather's two halves are sewn), from the cuff on one
-    # side, over the tip, back to the cuff on the other. Its ends hide in the cuff.
+    # Its seam: a raised, stitched welt round its outline, from the cuff on one side, over the tip, back to the cuff.
     def mitt_point(r, z, side):
         p = Vector((0.0, z, side * (r - 0.0016)))
-        p.x -= 7.0 * max(0.0, p.y - 0.005) ** 2
-        p.y += 0.008
+        p.x -= 7.0 / H * max(0.0, p.y - 0.005) ** 2
+        p.y += 0.008 * H
         return p + Vector((0, -WRIST_Y, 0))
     rim = [(r, z) for r, z in outline if r > 1e-6]
     path = [mitt_point(r, z, 1) for r, z in rim]
     path.append(mitt_point(0.0, outline[-1][1] - 0.0016, 1))
     path += [mitt_point(r, z, -1) for r, z in reversed(rim)]
-    mesh_object('Seam', *tube_geometry(path, 0.0034, 8, bumps=0.22), material=leather, parent=hand)
+    mesh_object('Seam', *tube_geometry(path, 0.0026, 5, bumps=0.3), material=glove, parent=hand)
 
-    # The thumb: a short fat capsule on its own pivot at the top front of the mitten.
-    thumb_root = empty('ThumbRoot', (-0.004, -WRIST_Y - 0.030, 0.034), hand)
-    outline = fillet([(0, 0.0), (0.017, 0.0), (0.017, 0.064), (0, 0.064)], [0, 0.012, 0.016, 0], steps=6)
-    verts, faces = lathe_geometry(outline, 18)
+    # The thumb: a short fat capsule on its own pivot at the top front of the mitten, the same creased cloth.
+    thumb_root = empty('ThumbRoot', (-0.004 * H, -WRIST_Y - 0.030 * H, 0.034 * H), hand)
+    outline_t = fillet([(0, 0.0), (0.017 * H, 0.0), (0.017 * H, 0.064 * H), (0, 0.064 * H)],
+                       [0, 0.012 * H, 0.016 * H, 0], steps=6)
+    verts, faces = lathe_geometry(outline_t, 16)
     tv = []
     for v in verts:
+        r = math.hypot(v.x, v.y)
+        if r > 1e-6:
+            a = math.atan2(v.y, v.x)
+            r2 = r + 0.0012 * math.sin(v.z * 260) * max(0.0, math.cos(a)) + 0.0006 * wave(a * 3, v.z * 120, 9)
+            v = Vector((v.x * r2 / r, v.y * r2 / r, v.z))
         p = turn(v)
         p.x *= 0.85
         tv.append(p)
-    mesh_object('Thumb', tv, faces, leather, thumb_root)
+    mesh_object('Thumb', tv, faces, glove, thumb_root)
     thumb_root.rotation_euler = Euler([math.radians(a) for a in THUMB_OPEN])
 
-    # The fur cuff: a fat, lumpy ring round the wrist.
+    # The fur cuff: a fat, lumpy roll round the wrist, matted into clumps, then shaggy with tufts all over.
+    ring, tube, seg, sides = CUFF['ring'], CUFF['tube'], 72, 22
+    centre = Vector((PALM_X, WRIST_Y - 0.010, 0))  # it swallows the mitten's opening
+    verts, faces, spots = [], [], []
     rnd = random.Random(11)
-    bumps = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 2 * math.pi), k) for k in (3, 5, 7, 11)]
-    ring, tube, seg, sides = 0.046, 0.022, 56, 18
-    verts, faces = [], []
+
+    def cuff_point(a, b, out=0.0):
+        # Long fur combed from the sleeve over the roll toward the hand: streaks that wave as they go, in thick locks.
+        streak = abs(math.sin(a * 21 + 1.6 * math.sin(b * 1.5 + a * 3) + 0.9 * wave(a * 5, b, 15)))
+        lock = 0.10 * wave(a * 6, b * 1.2, 11) + 0.05 * wave(a * 13, b * 3, 12)
+        lump = 1 + lock + 0.09 * (streak * 2 - 1)
+        tb = tube * lump + out
+        r = ring + tb * math.cos(b)
+        p = turn((r * math.cos(a), r * math.sin(a), tb * math.sin(b) * CUFF['long']))
+        p.x *= 0.92
+        q = turn((math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b) / CUFF['long']))
+        q.x /= 0.92
+        return p + centre, q
     for i in range(seg):
-        a = 2 * math.pi * i / seg
         for j in range(sides):
-            b = 2 * math.pi * j / sides
-            lump = 1 + sum(0.05 * math.sin(k * a + pa) * math.cos((k % 4 + 1) * b + pb) for pa, pb, k in bumps)
-            lump += 0.07 * math.sin(17 * a + 3 * b) * math.sin(5 * b)  # tufts
-            lump += 0.09 * (rnd.random() - 0.5)                          # and fluff
-            r = ring + tube * lump * math.cos(b)
-            p = turn((r * math.cos(a), r * math.sin(a), tube * lump * math.sin(b) * 1.25))
-            p.x *= 0.92
-            verts.append(p + Vector((PALM_X, WRIST_Y - 0.004, 0)))
+            verts.append(cuff_point(2 * math.pi * i / seg, 2 * math.pi * j / sides)[0])
     for i in range(seg):
         i2 = (i + 1) % seg
         for j in range(sides):
             j2 = (j + 1) % sides
             faces.append((i * sides + j, i2 * sides + j, i2 * sides + j2, i * sides + j2))
     mesh_object('Cuff', verts, faces, fur, arm)
+    for k in range(240):
+        spots.append(cuff_point(rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 2 * math.pi), -0.001))
+    tufts('CuffFur', spots, fur, arm, 13, length=(0.005, 0.010), width=0.005, comb=Vector((0, 1, 0)))  # combed toward the hand
 
-    # The sleeve: a red tube widening toward the shoulder, with a few soft folds. Its near end hides in the cuff; its
-    # far end is always off screen, so it stays open.
-    profile = []
-    for k in range(13):
-        t = k / 12
+    # The sleeve: a heavy winter-coat tube widening toward the shoulder, bunched into folds near the cuff and creased
+    # along its length, with a soft woollen lumpiness. Its near end hides in the cuff; its far end is always off screen.
+    rings, segs = 24, 28
+    verts, rows = [], []
+    for k in range(rings):
+        t = k / (rings - 1)
         z = -0.02 - 0.52 * t
-        fold = 0.0035 * math.sin(t * 9.5) * (0.4 + t)
-        profile.append((0.041 + 0.020 * t + fold, z))
-    profile.reverse()  # bottom (shoulder) up to the wrist: the outside on the right
-    verts, faces = lathe_geometry(profile, 24)
-    sv = [turn(v) + Vector((PALM_X, WRIST_Y, 0)) for v in verts]
-    mesh_object('Sleeve', sv, faces, red, arm)
+        row = []
+        for j in range(segs):
+            a = 2 * math.pi * j / segs
+            r = SLEEVE[0] + (SLEEVE[1] - SLEEVE[0]) * t
+            bunch = 0.0055 * math.sin(t * 26 + 1.8 * math.sin(a * 2 + 0.7)) * (1 - t) ** 1.5
+            crease = 0.0025 * wave(a * 5, t * 3, 31)
+            wool = 0.0009 * wave(a * 9, t * 40, 37)
+            r += bunch + crease + wool
+            row.append(len(verts))
+            verts.append(turn((r * math.cos(a), r * math.sin(a), z)) + Vector((PALM_X, WRIST_Y, 0)))
+        rows.append(row)
+    faces = []
+    for low, high in zip(rows, rows[1:]):  # outward faces: the rings go from the wrist toward the shoulder
+        for j in range(segs):
+            j2 = (j + 1) % segs
+            faces.append((low[j], high[j], high[j2], low[j2]))
+    mesh_object('Sleeve', verts, faces, coat, arm)
 
     return arm, hand, thumb_root
+
+
+def grain(objects):
+    """
+    Texture in the baked shading: each vertex's grey is multiplied by a little noise of its material's kind, so the
+    coat looks woollen, the fur speckled and the mitten's cloth brushed (the desk multiplies these greys into the palette colour).
+    """
+    rnd = random.Random(41)
+    for obj in objects:
+        kind = obj.data.materials[0].name
+        colour = obj.data.color_attributes.get('Color')
+        values = [0.0] * (len(obj.data.vertices) * 4)
+        colour.data.foreach_get('color', values)
+        for i, v in enumerate(obj.data.vertices):
+            p = v.co
+            if obj.name == 'CuffFur':  # the tufts: light, a little lighter toward their tips (every fourth vertex)
+                values[i * 4:i * 4 + 3] = [max(0.86, values[i * 4])] * 3
+                f = (1.0 if i % 4 == 3 else 0.94) - 0.06 * rnd.random()
+            elif kind == 'fur':
+                f = 0.84 + 0.16 * rnd.random()
+            elif kind == 'coat':
+                f = 0.88 + 0.06 * wave(p.x * 400 + p.y * 300, p.z * 400, 51) + 0.04 * rnd.random()
+            else:
+                f = 0.84 + 0.08 * wave(p.x * 300, p.y * 300 + p.z * 200, 53) + 0.06 * rnd.random()
+            for c in range(3):
+                values[i * 4 + c] *= f
+        colour.data.foreach_set('color', values)
 
 
 def key(obj, frame, location=None, rotation=None):
@@ -268,6 +372,7 @@ def export(path):
 arm, hand, thumb_root = build()
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
 bake_ao(meshes)
+grain(meshes)
 animate(arm, hand, thumb_root)
 if '--' in sys.argv[:-1]:
     export(output_path())

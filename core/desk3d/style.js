@@ -63,8 +63,9 @@
     ink: '#232a3a',
     quill: '#f4f1ea',
     crumb: '#b07a45', // cookie crumbs (treats.js): each one shaded, some dark as chocolate
-    fur: '#f3efe8',   // Santa's cuff (arm.js): warm white, never blue-white like the snow
-    leather: '#6a3f26' // his mittens: worn brown leather
+    coat: '#7a0e17',  // Santa's sleeve (arm.js): deep red velvet; its soft sheen (PRESET) lights the folds
+    fur: '#efe9de',   // his thick fur cuff: warm white, never blue-white like the snow
+    glove: '#ece7dd'  // his mittens: soft white cloth (mittens always: never fingers)
   };
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
@@ -73,8 +74,9 @@
   var PRESET = {
     glass: { transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false },
     coffee: { roughness: 0.25 },
-    fur: { roughness: 1 },
-    leather: { roughness: 0.5 },
+    coat: { roughness: 0.8, sheen: 1, sheenColor: '#e8424c', sheenRoughness: 0.42 },   // velvet
+    fur: { roughness: 1, sheen: 0.9, sheenColor: '#ffffff', sheenRoughness: 0.75 },     // fluff catches the light at its edges
+    glove: { roughness: 0.95, sheen: 0.5, sheenColor: '#ffffff', sheenRoughness: 0.6 }, // brushed cloth
     brass: { roughness: 0.45, metalness: 0.12 },
     gold: { roughness: 0.45, metalness: 0.12 }
   };
@@ -103,11 +105,13 @@
       warned[name] = true;
       console.warn('[NOEL] style: no colour "' + name + '"');
     }
-    var made = new THREE.MeshStandardMaterial(Object.assign({
+    var extra = own(PRESET, name) ? PRESET[name] : null;
+    var Kind = extra && extra.sheen !== undefined ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial; // sheen: cloth and fur
+    var made = new Kind(Object.assign({
       color: colour,
       roughness: own(DECORATION, name) ? ROUGHNESS.decoration : ROUGHNESS.placeholder,
       metalness: 0
-    }, own(PRESET, name) ? PRESET[name] : null, { vertexColors: vertexColors }));
+    }, extra, { vertexColors: vertexColors }));
     made.name = name;
     return register(key, made);
   }

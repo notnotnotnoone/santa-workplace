@@ -1,6 +1,6 @@
 /*
  * core/desk3d/arm.js: Santa's arm (phase 7). Daniel-owned.
- * A red sleeve, a white fur cuff and a brown leather mitten (a thumb, never fingers), modelled and animated in Blender
+ * A red velvet sleeve, a thick white fur cuff and a white cloth mitten (a thumb, never fingers), modelled and animated in Blender
  * (tools/models/arm.py, generated into core/desk3d/models/arm.js). The desk only plays Blender's clips: this file loads
  * the model and hands out rigs; pickup.js and inspect.js say where a rig stands and what time of the clip to show.
  *
