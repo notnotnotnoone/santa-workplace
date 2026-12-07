@@ -378,6 +378,157 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
     camera.updateProjectionMatrix();
   }
 
+  /* -------------------------------------------------------------- flight */
+
+  const PRESENTS = 48;
+  const SPARKLES = 420;
+  const flight = { active: false, a: v3(), b: v3(), axis: v3(), angle: 0, lift: 0.2, p: 0, boost: 1,
+    camFrom: v3(), lookFrom: v3(), upFrom: v3(), lastDrop: 0, spawnAcc: 0 };
+  const flightQ = new THREE.Quaternion();
+  const look = v3();
+
+  function arcPoint(p, out = v3()) {
+    flightQ.setFromAxisAngle(flight.axis, flight.angle * p);
+    out.copy(flight.a).applyQuaternion(flightQ);
+    return out.multiplyScalar(1.07 + flight.lift * Math.sin(Math.PI * p));
+  }
+
+  // The glowing ribbon of path already flown.
+  const TRAIL_SAMPLES = 220;
+  const trailGeometry = keep(new THREE.BufferGeometry());
+  trailGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_SAMPLES * 3), 3));
+  const trail = new THREE.Line(trailGeometry, keep(new THREE.LineBasicMaterial({
+    color: color(ink.gold), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending
+  })));
+  trail.visible = false;
+  trail.frustumCulled = false;
+  scene.add(trail);
+
+  // Sparkles shed by the sleigh: a pooled particle system.
+  const sparkle = (() => {
+    const pos = new Float32Array(SPARKLES * 3);
+    const life = new Float32Array(SPARKLES);
+    const size = new Float32Array(SPARKLES);
+    const geometry = keep(new THREE.BufferGeometry());
+    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geometry.setAttribute('life', new THREE.BufferAttribute(life, 1));
+    geometry.setAttribute('size', new THREE.BufferAttribute(size, 1));
+    const material = keep(new THREE.ShaderMaterial({
+      uniforms: { warm: { value: color(ink.gold) }, cool: { value: color(ink.text) }, scale: { value: 1 } },
+      vertexShader: `attribute float life; attribute float size; uniform float scale; varying float vLife;
+        void main() { vLife = life; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+          gl_PointSize = life <= 0.0 ? 0.0 : size * scale * (0.4 + life) * clamp(1.2 / -mv.z, 0.4, 6.0); }`,
+      fragmentShader: `uniform vec3 warm; uniform vec3 cool; varying float vLife;
+        void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5 || vLife <= 0.0) discard;
+          float core = pow(smoothstep(0.5, 0.0, d), 2.0);
+          gl_FragColor = vec4(mix(warm, cool, core * vLife), core * min(1.0, vLife * 1.5)); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    const points = new THREE.Points(geometry, material);
+    points.frustumCulled = false;
+    scene.add(points);
+    const vel = Array.from({ length: SPARKLES }, () => v3());
+    let next = 0;
+    return {
+      points,
+      emit(at, spread, strength) {
+        const i = next; next = (next + 1) % SPARKLES;
+        pos[i * 3] = at.x + (Math.random() - 0.5) * spread;
+        pos[i * 3 + 1] = at.y + (Math.random() - 0.5) * spread;
+        pos[i * 3 + 2] = at.z + (Math.random() - 0.5) * spread;
+        vel[i].set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(spread * 0.6);
+        life[i] = 1;
+        size[i] = (3 + Math.random() * 7) * strength;
+      },
+      update(dt) {
+        for (let i = 0; i < SPARKLES; i++) {
+          if (life[i] <= 0) continue;
+          life[i] -= dt / 1.4;
+          pos[i * 3] += vel[i].x * dt; pos[i * 3 + 1] += vel[i].y * dt; pos[i * 3 + 2] += vel[i].z * dt;
+        }
+        geometry.attributes.position.needsUpdate = true;
+        geometry.attributes.life.needsUpdate = true;
+        geometry.attributes.size.needsUpdate = true;
+      }
+    };
+  })();
+
+  // Little presents that tumble off the sleigh and fall to the ground below.
+  const presentColors = [ink.crimson, ink.gold, ink.snow, ink['aurora-high'], ink.aurora].map(color);
+  const presentBox = keep(new THREE.BoxGeometry(1, 1, 1));
+  const presents = new THREE.InstancedMesh(presentBox, keep(new THREE.MeshStandardMaterial({ roughness: 0.55 })), PRESENTS);
+  presents.frustumCulled = false;
+  scene.add(presents);
+  const presentState = Array.from({ length: PRESENTS }, (_, i) => {
+    presents.setColorAt(i, presentColors[i % presentColors.length]);
+    return { alive: false, pos: v3(), vel: v3(), spin: v3(), rot: new THREE.Euler(), size: 0, land: 0 };
+  });
+  presents.instanceColor.needsUpdate = true;
+  const pm = new THREE.Matrix4();
+  const pq = new THREE.Quaternion();
+  const ps = v3();
+  let presentNext = 0;
+
+  function dropPresent(at, forward) {
+    const s = presentState[presentNext];
+    presentNext = (presentNext + 1) % PRESENTS;
+    s.alive = true;
+    s.land = 0;
+    s.pos.copy(at);
+    s.vel.copy(forward).multiplyScalar(0.05).add(v3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.03));
+    s.spin.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(9);
+    s.size = 0.0045 + Math.random() * 0.003;
+  }
+
+  function updatePresents(dt) {
+    presentState.forEach((s, i) => {
+      if (!s.alive) { presents.setMatrixAt(i, pm.makeScale(0, 0, 0)); return; }
+      if (s.land > 0) {
+        s.land += dt;
+        if (s.land > 0.6) s.alive = false;
+        const k = Math.max(0, 1 - s.land / 0.6);
+        presents.setMatrixAt(i, pm.compose(s.pos, pq.setFromEuler(s.rot), ps.setScalar(s.size * k)));
+        return;
+      }
+      const down = s.pos.clone().normalize().multiplyScalar(-0.22);
+      s.vel.addScaledVector(down, dt);
+      s.pos.addScaledVector(s.vel, dt);
+      s.rot.x += s.spin.x * dt; s.rot.y += s.spin.y * dt; s.rot.z += s.spin.z * dt;
+      if (s.pos.length() <= 1.003) {
+        s.pos.setLength(1.003);
+        s.land = 0.0001;
+        for (let k = 0; k < 6; k++) sparkle.emit(s.pos, 0.01, 0.8);
+      }
+      presents.setMatrixAt(i, pm.compose(s.pos, pq.setFromEuler(s.rot), ps.setScalar(s.size)));
+    });
+    presents.instanceMatrix.needsUpdate = true;
+  }
+
+  function chaseCamera(dt) {
+    const p = flight.p;
+    const here = sleighState.pos;
+    const up = here.clone().normalize();
+    const back = sleighState.forward.clone().negate();
+    const height = 0.22 + flight.lift * 0.6;
+    const side = new THREE.Vector3().crossVectors(sleighState.forward, up).normalize();
+    const chasePos = here.clone().addScaledVector(back, 0.34).addScaledVector(side, 0.2).addScaledVector(up, height);
+    const chaseLook = here.clone().addScaledVector(sleighState.forward, 0.3).addScaledVector(up, -0.22 - flight.lift * 0.4);
+    // Ease in from the vote framing and ease out toward the destination for the dive.
+    const w = THREE.MathUtils.smootherstep(p, 0, 0.18);
+    camera.position.lerpVectors(flight.camFrom, chasePos, w);
+    if (camera.position.length() < 1.05) camera.position.setLength(1.05);
+    look.lerpVectors(flight.lookFrom, chaseLook, w);
+    camera.up.lerpVectors(flight.upFrom, up, w).normalize();
+    camera.lookAt(look);
+    camera.near = Math.max(0.002, (camera.position.length() - 1) * 0.2);
+    camera.updateProjectionMatrix();
+  }
+
+  function updateFlightFx(dt) {
+    sparkle.update(dt);
+    updatePresents(dt);
+  }
+
   /* ---------------------------------------------------------- public API */
 
   const world = {
@@ -464,8 +615,59 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
         b.ring.scale.setScalar(dist * 0.006 * (1 + wave * 2.2));
         b.ring.material.opacity = Math.min(1, b.power) * (1 - wave);
       });
+      if (flight.active) {
+        const count = Math.round((quality === 0 ? 2 : 5) * flight.boost * flight.boost);
+        for (let i = 0; i < count; i++) sparkle.emit(sleigh.position, 0.012 + 0.01 * (flight.boost - 1), flight.boost);
+        flight.lastDrop += dt;
+        if (flight.lastDrop > 0.15 / flight.boost) { flight.lastDrop = 0; dropPresent(sleigh.position, sleighState.forward); }
+        sleighGlow.material.opacity = 0.55 + 0.6 * (flight.boost - 1);
+      }
+      updateFlightFx(dt);
       for (const hook of world.hooks) hook(dt, t);
       renderer.render(scene, camera);
+    },
+    startFlight(from, to) {
+      flight.a.copy(toVector(from.lat, from.lon));
+      flight.b.copy(toVector(to.lat, to.lon));
+      flight.angle = flight.a.angleTo(flight.b);
+      flight.axis.crossVectors(flight.a, flight.b);
+      if (flight.axis.lengthSq() < 1e-8) flight.axis.set(0, 0, 1).cross(flight.a);
+      flight.axis.normalize();
+      flight.lift = 0.08 + 0.32 * (flight.angle / Math.PI);
+      flight.p = 0;
+      flight.active = true;
+      flight.lastDrop = 0;
+      sleighState.bob = 0.25;
+      trail.visible = true;
+      trailGeometry.setDrawRange(0, 0);
+      flight.camFrom.copy(camera.position);
+      flight.lookFrom.copy(view.aim);
+      flight.upFrom.copy(camera.up);
+      if (reducedMotion) frame([from, to], { tilt: 0.4 });
+      else cameraOverride = chaseCamera;
+    },
+    updateFlight(p, boost = 1) {
+      if (!flight.active) return;
+      flight.p = p;
+      flight.boost = boost;
+      arcPoint(p, sleighState.pos);
+      const ahead = arcPoint(Math.min(1, p + 0.01));
+      const behind = arcPoint(Math.max(0, p - 0.01));
+      sleighState.up.copy(sleighState.pos).normalize();
+      sleighState.forward.copy(ahead).sub(behind);
+      if (sleighState.forward.lengthSq() < 1e-10) sleighState.forward.set(1, 0, 0);
+      sleighState.forward.normalize();
+      const n = Math.max(2, Math.floor(p * (TRAIL_SAMPLES - 1)) + 1);
+      const arr = trailGeometry.attributes.position.array;
+      const tmp = v3();
+      for (let i = 0; i < n; i++) arcPoint(p * i / (n - 1), tmp).toArray(arr, i * 3);
+      trailGeometry.attributes.position.needsUpdate = true;
+      trailGeometry.setDrawRange(0, n);
+      trail.material.opacity = 0.35 + 0.35 * (boost - 1) / 0.6;
+    },
+    arrive() {
+      flight.active = false;
+      sleighState.bob = 1;
     },
     hooks: [],
     dispose() {
