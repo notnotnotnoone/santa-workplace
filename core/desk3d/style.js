@@ -61,7 +61,8 @@
     giftGreen: '#3e6e4a',
     letter: '#f1e6cc',
     ink: '#232a3a',
-    quill: '#f4f1ea'
+    quill: '#f4f1ea',
+    crumb: '#b07a45' // cookie crumbs (treats.js): each one shaded, some dark as chocolate
   };
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
