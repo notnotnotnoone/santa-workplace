@@ -2,15 +2,14 @@
  *
  * A warm, still globe at twilight. Scroll from 16,000 km down to a kid's 5 m doorstep: city lights, little
  * skylines, glowing clusters of kids that bloom apart, streets, cozy houses, and one wish list per kid.
- * This file owns the camera, input, flights, HUD, wish card and sound. The rest lives next to it:
- *   geo.js (maths + land), places.js (every kid), earth.js (globe, sky, ground), town.js (streets + houses),
- *   bloom.js (the 2D orb overlay). Data: data-world.js, data-places.js, data-wishes.js.
+ * This file owns the camera, input, flights, HUD, wish card and sound; bloom.js next to it is the 2D orb overlay.
+ * The Earth itself (globe, sky, cities, streets, houses, kids and pretend wishes) is the shared world in
+ * core/world/ (window.NoelWorld), which Santa Tracker shows too.
  */
 (function () {
   'use strict';
 
   var BASE = 'apps/wishlist-globe/';
-  var FILES = ['data-world.js', 'geo.js', 'data-places.js', 'data-wishes.js', 'places.js', 'earth.js', 'town.js', 'bloom.js'];
   var D2R = Math.PI / 180;
   var VFOV = 30;
   var SPAN_MIN = 5, SPAN_MAX = 18e6, SPAN_START = 15.5e6;
@@ -32,21 +31,17 @@
   var loading = null;
   function loadScripts() {
     if (loading) return loading;
-    loading = FILES.reduce(function (p, f) {
-      return p.then(function () {
-        return new Promise(function (resolve, reject) {
-          var s = document.createElement('script');
-          s.src = BASE + f;
-          s.onload = function () {
-            // start painting the continents in a worker as soon as the land code is here
-            if (f === 'geo.js') { var g = window.NoelWishlistGlobe && window.NoelWishlistGlobe.geo; if (g && !g.land.ready) g.land.buildAsync(); }
-            resolve();
-          };
-          s.onerror = function () { reject(new Error('Wishlist Globe could not load ' + f)); };
-          document.head.appendChild(s);
-        });
+    loading = window.NoelWorld.load().then(function () {
+      var own = window.NoelWishlistGlobe;
+      if (own && own.Bloom) return null;
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = BASE + 'bloom.js';
+        s.onload = function () { resolve(); };
+        s.onerror = function () { reject(new Error('Wishlist Globe could not load bloom.js')); };
+        document.head.appendChild(s);
       });
-    }, Promise.resolve());
+    });
     loading.catch(function () { loading = null; });
     return loading;
   }
@@ -162,30 +157,14 @@
   /* ------------------------------------------------------------------ the app */
 
   function start(root, ctx) {
-    var NWG = window.NoelWishlistGlobe, geo = NWG.geo, places = NWG.places;
+    var WORLD = window.NoelWorld, geo = WORLD.geo, places = WORLD.places, Bloom = window.NoelWishlistGlobe.Bloom;
     var reduced = !!ctx.env.reducedMotion;
     var $ = function (sel) { return root.querySelector(sel); };
 
     places.init();
 
-    /* palette from app.css */
-    function tok(name, fallback) { return ctx.token('--wg-' + name) || fallback; }
-    var colors = {};
-    ['oceanDeep:ocean-deep', 'ocean:ocean', 'shelf:shelf', 'coast:coast', 'sand:sand', 'sage:sage', 'deepSage:deep-sage',
-      'ochre:ochre', 'terra:terra', 'tundra:tundra', 'ice:ice', 'key:key', 'shade:shade', 'glint:glint', 'rim:rim',
-      'amber:amber', 'gold:gold', 'window:window', 'skyWall:sky-wall', 'skyWall2:sky-wall-2', 'skyRoof:sky-roof',
-      'star:star', 'starCool:star-cool', 'moon:moon', 'moonDark:moon-dark', 'moonGlow:moon-glow', 'field:field',
-      'field2:field-2', 'hedge:hedge', 'asphalt:asphalt', 'yard:yard', 'yard2:yard-2', 'path:path', 'lamp:lamp',
-      'wall1:wall-1', 'wall2:wall-2', 'wall3:wall-3', 'wall4:wall-4', 'wall5:wall-5', 'wall6:wall-6',
-      'roof1:roof-1', 'roof2:roof-2', 'roof3:roof-3', 'roof4:roof-4', 'door1:door-1', 'door2:door-2', 'door3:door-3',
-      'door4:door-4', 'trim:trim', 'leaf:leaf', 'leaf2:leaf-2', 'trunk:trunk', 'snow:snow', 'fog:fog', 'orb:orb',
-      'orbCore:orb-core', 'orbInk:orb-ink', 'filament:filament', 'spark:spark', 'starGold:star-gold', 'label:label',
-      'wreath:wreath', 'bulb1:bulb-1', 'bulb2:bulb-2', 'bulb3:bulb-3', 'night:night', 'nightDeep:night-deep', 'nightWarm:night-warm',
-      'snowDusk:snow-dusk', 'snowLit:snow-lit', 'snowYard:snow-yard', 'labelShadow:label-shadow'
-    ].forEach(function (pair) {
-      var k = pair.split(':');
-      colors[k[0]] = tok(k[1], '#888888');
-    });
+    /* the world's colours come from the shared palette (core/world/palette.js) */
+    var colors = Object.assign({}, WORLD.palette);
 
     /* ------------------------------------------------------------ renderer */
     var glCanvas = $('.wg-gl'), overlayCanvas = $('.wg-overlay'), stageEl = $('.wg-stage');
@@ -196,9 +175,9 @@
     renderer.setPixelRatio(dpr);
 
     var camera = new THREE.PerspectiveCamera(VFOV, 1, 1, 1e8);
-    var earth = NWG.Earth({ colors: colors });
-    var town = NWG.Town ? NWG.Town({ colors: colors, scene: earth.scene, landUniforms: earth.landUniforms, reducedMotion: reduced }) : null;
-    var bloom = NWG.Bloom ? NWG.Bloom({ canvas: overlayCanvas, colors: colors, reducedMotion: reduced }) : null;
+    var earth = WORLD.Earth({ colors: colors });
+    var town = WORLD.Town ? WORLD.Town({ colors: colors, scene: earth.scene, landUniforms: earth.landUniforms, reducedMotion: reduced }) : null;
+    var bloom = Bloom ? Bloom({ canvas: overlayCanvas, colors: colors, reducedMotion: reduced }) : null;
 
     var W = 1, H = 1;
 
@@ -677,14 +656,14 @@
     var placesOpen = false, placesEl = $('.wg-places'), ribbon = $('.wg-ribbon');
     function fmtKids(n) { return n >= 1000 ? Math.round(n / 1000) + 'K' : String(n); }
     var listEl = $('.wg-places-list');
-    (NWG.PLACES.presets || []).forEach(function (p) {
+    (WORLD.PLACES.presets || []).forEach(function (p) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'wg-place';
       b.setAttribute('role', 'menuitem');
       var sub = '';
       // read the raw data here: setting a city up needs the land, which is still being built in the worker
-      if (p.kind === 'city') { var c = NWG.PLACES.cities.filter(function (x) { return x.id === p.ref; })[0]; sub = c ? fmtKids(c.kids) + ' wish lists' : ''; }
+      if (p.kind === 'city') { var c = WORLD.PLACES.cities.filter(function (x) { return x.id === p.ref; })[0]; sub = c ? fmtKids(c.kids) + ' wish lists' : ''; }
       else if (p.kind === 'region') sub = 'Farms and countryside';
       else sub = 'The whole Earth';
       b.innerHTML = '<span class="wg-place-name"></span><span class="wg-place-sub"></span>';
@@ -942,7 +921,7 @@
       set: function (lat, lon, span) { cancelFlight(); introT = 1; cam.lat = lat; cam.lon = lon; cam.span = clampSpan(span); zoomLog = Math.log(cam.span); zoomAnchor = null; root.classList.add('has-moved'); },
       fly: function (lat, lon, span) { introT = 1; flyTo(lat, lon, span); },
       flying: function () { return !!flight; },
-      preset: function (id) { var p = (NWG.PLACES.presets || []).filter(function (x) { return x.id === id; })[0]; if (p) goPreset(p); },
+      preset: function (id) { var p = (WORLD.PLACES.presets || []).filter(function (x) { return x.id === id; })[0]; if (p) goPreset(p); },
       kid: function (id) { var k = places.kidById(id); if (k) selectKid(k, true); return !!k; },
       randomKid: function () { var k = randomKid(); if (k) { introT = 1; selectKid(k, true); } return k && k.id; },
       selected: function () { return selected && selected.id; },

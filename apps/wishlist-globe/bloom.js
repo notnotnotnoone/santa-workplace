@@ -10,7 +10,7 @@
 
   var NWG = window.NoelWishlistGlobe = window.NoelWishlistGlobe || {};
   if (NWG.Bloom) return;
-  var geo = NWG.geo, places = NWG.places;
+  var geo = window.NoelWorld.geo, places = window.NoelWorld.places;
 
   var CLUSTER_SPAN = 150e3;           // cluster orbs live below this view size
   var SPLIT_PX = 150, MERGE_PX = 106; // a cluster splits when its radius on screen passes SPLIT_PX
