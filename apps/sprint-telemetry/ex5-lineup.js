@@ -266,6 +266,52 @@
         '</div>';
     }
 
+    /* ---------- Blueprint vs Bricks: one tile per feature ---------- */
+    /* Left half = who outlined and directed it (blueprint), right half = who executed and built it (solid).
+       A pill lights up every tile a teammate touched; pressing it again goes back to All. */
+    var ARROW = '<svg viewBox="0 0 24 12" aria-hidden="true"><path d="M0 6h20M15 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+    var KIND = { core: 'Core system', app: 'App', upgrade: 'Upgrade' };
+    function sameSet(a, b) { a = a || []; b = b || []; return a.length === b.length && a.every(function (x) { return b.indexOf(x) >= 0; }); }
+    function names(ids) { return (ids || []).map(function (id) { id = M.canonId(id); return '<span style="color:var(--st-p-' + id + ')">' + name(id) + '</span>'; }).join(' + '); }
+    function slices(ids, bp) { return (ids || []).map(function (id) { id = M.canonId(id); return '<i' + (bp ? ' class="st-bp"' : '') + ' data-p="' + id + '" style="--c: var(--st-p-' + id + ')"></i>'; }).join(''); }
+    var openN = FEATS.filter(function (f) { return f.open; }).length;
+    var wallTiles = FEATS.map(function (f, k) {
+      var people = [];
+      (f.outlined || []).concat(f.executed || []).forEach(function (id) { id = M.canonId(id); if (people.indexOf(id) < 0) people.push(id); });
+      var solo = sameSet(f.outlined, f.executed);
+      var who = solo ? names(f.outlined) : names(f.outlined) + '<span class="st-tile-arrow">' + ARROW + '<span class="st-vh"> handed to </span></span>' + names(f.executed);
+      var kind = f.kind === 'polish' ? '<em class="st-tile-badge st-tile-badge--polish">Polish pass</em>' : '<em class="st-tile-kind">' + L.esc(KIND[f.kind] || '') + '</em>';
+      return '<li class="st-tile' + (solo ? ' is-solo' : '') + '" data-who="' + people.join(' ') + '" style="--k:' + k + '">' +
+        '<span class="st-tile-band" aria-hidden="true"><span class="st-tile-half">' + slices(f.outlined, true) + '</span><span class="st-tile-half">' + slices(f.executed, false) + '</span></span>' +
+        '<span class="st-tile-name">' + L.esc(f.name) + '</span>' +
+        '<span class="st-tile-who">' + who + '</span>' +
+        (f.note ? '<span class="st-tile-note">' + L.esc(f.note) + '</span>' : '') +
+        '<span class="st-tile-foot">' + kind +
+          (f.handoff ? '<em class="st-tile-badge st-tile-badge--handoff">Handoff</em>' : '') +
+          (f.open ? '<em class="st-tile-badge st-tile-badge--open">Open PR</em>' : '') +
+          '<span class="st-tile-refs">' + L.esc(f.refs || '') + '</span>' +
+        '</span>' +
+      '</li>';
+    }).join('');
+    var wallSummary = '<b>' + TL.total + '</b> features · <b>' + TL.handoffs + '</b> Compute Handoffs · <b>' + openN + '</b> still in open pull requests';
+    function wallCountFor(id) {
+      var c = credOf(id);
+      return '<b>' + name(id) + '</b>: ' + touchedBy([id]) + ' of ' + TL.total + ' features, ' + c.o + ' outlined and ' + c.x + ' executed';
+    }
+    var wallBlock =
+      '<div class="st-block st-wall" data-stop>' +
+        '<div class="st-block-head"><div><h3 class="st-sub">Blueprint vs Bricks</h3><p class="st-lede">One tile per feature. The left half is who outlined and directed it, the right half is who executed and built it. One colour is a solo ship; two colours is a baton pass. Pick a teammate to light up their footprint.</p></div></div>' +
+        '<div class="st-wall-bar">' +
+          '<div class="st-seg st-wall-pills" role="group" aria-label="Light up one teammate\'s features">' +
+            '<button type="button" class="is-on" data-who="all" aria-pressed="true" style="--c: var(--st-ink)">All</button>' +
+            builders.map(function (b) { var id = M.canonId(b.id); return '<button type="button" data-who="' + id + '" aria-pressed="false" style="--c: var(--st-p-' + id + ')"><i class="st-dot"></i>' + name(id) + '</button>'; }).join('') +
+          '</div>' +
+          '<span class="st-wall-key"><span><i class="st-bp" aria-hidden="true"></i>Outlined</span><span><i aria-hidden="true"></i>Executed</span></span>' +
+        '</div>' +
+        '<p class="st-wall-count" aria-live="polite">' + wallSummary + '</p>' +
+        '<ol class="st-wall-grid">' + wallTiles + '</ol>' +
+      '</div>';
+
     section.innerHTML =
       '<header class="st-ex-head">' +
         '<p class="st-eyebrow">05 · The Lineup</p>' +
@@ -288,6 +334,7 @@
         '<p class="st-tier-label"><span>v0.1 Alpha prototype contributors</span></p>' +
         '<div class="st-tier2">' + tier2 + tierNote + '</div>' +
       '</div>' +
+      wallBlock +
       appsBlock +
       '<div class="st-block st-ledger" data-stop>' +
         '<div class="st-block-head"><div><h3 class="st-sub">The build ledger</h3><p class="st-lede">Un-squashed git and GitHub: <b>' + L.int(hist.commitsCounted || repo.uniqueCommits) + '</b> unique commits across <b>' + L.int(gh.prsTotal || repo.prs) + '</b> pull requests, ' + L.int(gh.prsMerged != null ? gh.prsMerged : repo.mergedMain + repo.mergedStage) + ' merged; ' + L.int(hist.squashCopiesDropped != null ? hist.squashCopiesDropped : repo.squashDuplicatesDropped) + ' squash duplicates dropped' + (repo.localUnpushed ? ', plus ' + L.int(repo.localUnpushed) + ' local commits not yet pushed' : '') + '.</p></div></div>' +
@@ -313,7 +360,35 @@
       en.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-in'); });
     }, { root: app.scroller, threshold: 0.25 });
     section.querySelectorAll('.st-roster, .st-humans, .st-apps').forEach(function (n) { io.observe(n); });
-    ctx.cleanup(function () { io.disconnect(); });
+    /* the wall is tall, so it wakes as soon as its first row shows */
+    var ioWall = new IntersectionObserver(function (en) {
+      en.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-in'); });
+    }, { root: app.scroller, threshold: 0.04 });
+    section.querySelectorAll('.st-wall').forEach(function (n) { ioWall.observe(n); });
+    ctx.cleanup(function () { io.disconnect(); ioWall.disconnect(); });
+
+    /* the wall's teammate filter */
+    var wall = section.querySelector('.st-wall');
+    if (wall) {
+      var tileEls = wall.querySelectorAll('.st-tile'), sliceEls = wall.querySelectorAll('.st-tile-half i');
+      var pillEls = wall.querySelectorAll('.st-wall-pills button'), countEl = wall.querySelector('.st-wall-count');
+      var activeWho = 'all';
+      var setWho = function (who) {
+        activeWho = who;
+        var all = who === 'all';
+        wall.classList.toggle('is-filtered', !all);
+        wall.style.setProperty('--lit', all ? 'var(--st-ink)' : 'var(--st-p-' + who + ')');
+        tileEls.forEach(function (t) { t.classList.toggle('is-lit', !all && (' ' + t.dataset.who + ' ').indexOf(' ' + who + ' ') >= 0); });
+        sliceEls.forEach(function (s) { s.classList.toggle('is-me', !all && s.dataset.p === who); });
+        pillEls.forEach(function (p) { var on = p.dataset.who === who; p.classList.toggle('is-on', on); p.setAttribute('aria-pressed', String(on)); });
+        countEl.innerHTML = all ? wallSummary : wallCountFor(who);
+      };
+      ctx.on(wall.querySelector('.st-wall-pills'), 'click', function (e) {
+        var btn = e.target.closest('button[data-who]');
+        if (!btn) return;
+        setWho(btn.dataset.who === activeWho ? 'all' : btn.dataset.who);
+      });
+    }
     return null;
   };
 })();
