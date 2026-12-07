@@ -4,8 +4,9 @@
  * off its Spot, up and toward the lamp, turning it once about its own up and growing it a little, while the desk dips to
  * black over the last part of the move; then the App opens full screen over the black. The first pick-up of a visit
  * takes PICKUP.full seconds, later ones PICKUP.quick. Putting the App down plays it back, short: the black lifts and the
- * Object settles onto its Spot with a small spring (desk3d.js calls putDown as the desk starts drawing again). It lands
- * on the desk rather than through it: the spring's overshoot never takes it below its Spot.
+ * Object eases down onto its Spot while its size settles with a small spring (desk3d.js calls putDown as the desk starts
+ * drawing again). If an App opens again before it has landed, it lands at once (settleLanding, from desk3d.js), so
+ * nothing hangs in the air behind the App.
  * Any press or key while it floats skips to the end (the App opens at once); a second pick-up meanwhile is ignored, so
  * a double click opens one App. Escape or Back while it floats cancels it: the Object is back on its Spot at once, the
  * black gone, and no App opens. Back can do that because a pick-up takes the App's history entry (#app=<id>) as it
@@ -17,6 +18,7 @@
  * frames, at most PICKUP.maxStep per frame, like the opening, so a slow frame stretches them rather than jumping.
  * Reduced motion: the App opens straight away and goes as it came (today's plain fades); nothing floats or dips.
  * Sound (sound.js): a soft lift as a pick-up starts, and a thump as the landing settles.
+ * It can never strand the desk: an error while it floats or lands is logged and everything settles at once.
  */
 (function () {
   'use strict';
@@ -29,7 +31,8 @@
     height: 1.05,         // metres: the height it floats up to (the desk top is at 0.75)
     grow: 1.15,           // its scale when lifted
     dip: 0.35,            // the desk dips to black over this last share of the pick-up
-    landEase: 'back.out(1.4)',
+    landEase: 'power3.out',          // the landing's position
+    landScaleEase: 'back.out(1.4)',  // and its size, which springs a little
     maxStep: 1 / 20       // the most a timeline moves in one frame (seconds)
   };
   var TURN = Math.PI * 2; // one full turn about its own up
@@ -77,16 +80,26 @@
       return;
     }
     NOEL.desk3d.feel.rest(slotId); // it leaves from its Spot, not from a hover's lift
-    id = slotId;
-    mesh = m;
-    phase = 'lifting';
-    takeEntry();
-
-    // Onto the carrier, which stands where the Object stood.
-    home.pos.copy(m.position);
+    home.pos.copy(m.position); // where it stands, first: settle() puts it back here whatever happens next
     home.rot.copy(m.rotation);
     home.scale.copy(m.scale);
     homeYaw = m.rotation.y;
+    id = slotId;
+    mesh = m;
+    phase = 'lifting';
+    try {
+      takeEntry();
+      float(m);
+    } catch (e) { // nothing floats after all: settle, and open it plainly (the host reuses an entry we took)
+      console.error('[NOEL]', e);
+      settle();
+      NOEL.open(slotId);
+    }
+  }
+
+  /* Puts the Object `m` on the carrier and builds the float's timeline (pickUp). */
+  function float(m) {
+    // Onto the carrier, which stands where the Object stood.
     carrier.position.copy(m.position);
     carrier.rotation.set(0, homeYaw, 0);
     carrier.scale.copy(m.scale);
@@ -115,11 +128,26 @@
   /* A scene frame: moves the playing timeline on by the frame's time, capped. Allocates nothing. */
   function advance(dt) {
     if (!tl || (frozen && phase === 'lifting')) return;
-    tl.time(Math.min(tl.duration(), tl.time() + Math.min(dt, PICKUP.maxStep)));
-    if (phase === 'landing' && carrier.position.y < home.pos.y) carrier.position.y = home.pos.y; // lands on the desk, not in it
-    if (tl.time() >= tl.duration()) {
-      if (phase === 'lifting') lifted();
-      else settle();
+    try {
+      tl.time(Math.min(tl.duration(), tl.time() + Math.min(dt, PICKUP.maxStep)));
+      if (tl.time() >= tl.duration()) {
+        if (phase === 'lifting') lifted();
+        else settle();
+      }
+    } catch (e) { fail(e); }
+  }
+
+  /* Something threw mid-motion: log it and settle, so the desk is never left dipped or an Object in the air. */
+  function fail(e) {
+    console.error('[NOEL]', e);
+    var was = id;
+    var landing = phase === 'landing'; // its App is already down, and its entry gone with it
+    settle();
+    var open = false;
+    try { open = !!was && NOEL.isRunning(was); } catch (err) { /* treat it as not open */ }
+    if (was && !landing && !open) { // no App came of it: give its history entry back, as a cancel does
+      if (pendingPush) pendingPush = false;
+      else if (history.state && history.state.noelApp === was) { ownBack = true; history.back(); }
     }
   }
 
@@ -127,7 +155,7 @@
   function lifted() {
     var t = tl;
     tl = null;
-    t.progress(1).kill();
+    if (t) t.progress(1).kill();
     quick = true;
     phase = 'opening';
     NOEL.open(id);
@@ -139,10 +167,17 @@
     if (reduceMotion.matches) { phase = 'landing'; settle(); return; }
     phase = 'landing';
     carrier.rotation.y = homeYaw; // the same pose a full turn on: it settles without turning back
-    tl = gsap.timeline({ paused: true });
-    tl.to(carrier.position, { x: home.pos.x, y: home.pos.y, z: home.pos.z, duration: PICKUP.land, ease: PICKUP.landEase }, 0)
-      .to(carrier.scale, { x: home.scale.x, y: home.scale.y, z: home.scale.z, duration: PICKUP.land, ease: PICKUP.landEase }, 0)
-      .to(dip, { opacity: 0, duration: PICKUP.land, ease: 'power1.out' }, 0);
+    try {
+      tl = gsap.timeline({ paused: true });
+      tl.to(carrier.position, { x: home.pos.x, y: home.pos.y, z: home.pos.z, duration: PICKUP.land, ease: PICKUP.landEase }, 0)
+        .to(carrier.scale, { x: home.scale.x, y: home.scale.y, z: home.scale.z, duration: PICKUP.land, ease: PICKUP.landScaleEase }, 0)
+        .to(dip, { opacity: 0, duration: PICKUP.land, ease: 'power1.out' }, 0);
+    } catch (e) { console.error('[NOEL]', e); settle(); }
+  }
+
+  /* An App opened again (desk3d.js): a landing still playing behind it lands at once rather than hang there. */
+  function settleLanding() {
+    if (phase === 'landing') settle();
   }
 
   /* Ends any motion at once: the Object stands on its Spot as it did, the black gone. */
@@ -198,20 +233,25 @@
 
   function onKey(e) {
     if (phase !== 'lifting' || e.repeat || e.isComposing) return;
-    if (e.key === 'Escape') cancel(false);
-    else skip();
+    if (e.key === 'Escape') {
+      e.preventDefault(); // ours: keyboard.js's Escape (clear the focus) leaves it alone
+      cancel(false);
+    } else skip();
   }
 
   /* Jumps to the end of whatever is playing: a float opens its App, a landing stands on its Spot. */
   function skip() {
-    if (phase === 'lifting') { tl.progress(1); lifted(); }
-    else if (phase === 'landing') settle();
+    try {
+      if (phase === 'lifting') { if (tl) tl.progress(1); lifted(); }
+      else if (phase === 'landing') settle();
+    } catch (e) { fail(e); }
   }
 
   NOEL.desk3d.enablePickup = enable;
   NOEL.desk3d.pickUp = pickUp;
   NOEL.desk3d.pickup = {
     putDown: putDown,
+    settleLanding: settleLanding,
     skip: skip,
     state: function () { return { phase: phase, id: id, quick: quick, progress: tl ? tl.progress() : 0 }; },
     /* Holds a float still (true) or lets it go on (false), for the check's picture. */

@@ -105,6 +105,7 @@
   /* Nothing is drawn behind a full-screen App: stop the scene and the Sky while any App is open. */
   function pauseWhileOpen(open) {
     if (open) { // the running hook passes how many Apps are open
+      NOEL.desk3d.pickup.settleLanding(); // a landing behind it lands now: the stopped scene would leave it in the air
       scene.stop();
       sky.pause();
       outside.pause();

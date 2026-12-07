@@ -745,6 +745,9 @@ for (const { desk, vp, vi } of RUNS) {
   }
 
   await sleep(2600); // let the sky fade in
+  if (desk.name === '3d') { // a put-down Object has landed (a landing never shows half done in the picture)
+    await page.waitForFunction(() => !NOEL.desk3d._debug.pickup || NOEL.desk3d._debug.pickup().phase === 'idle', null, { timeout: 30000 }).catch(() => {});
+  }
 
   const overflow = await page.evaluate(() => ({
     x: document.documentElement.scrollWidth > innerWidth,

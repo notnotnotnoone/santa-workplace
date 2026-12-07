@@ -2,7 +2,7 @@
  * core/desk3d/feel.js: the desk's liveliness. Daniel-owned.
  * Each Object has two eased values: its lift (0 at rest .. 1 lifted a few millimetres off its Spot, on a spring with a
  * slight overshoot) and its label's ink (0 pencil .. 1 inked). Hover (picking.js), keyboard focus (keyboard.js) and
- * the roll call (pulse) only say who holds an Object; it is lifted and inked while anyone holds it.
+ * the roll call (opening.js) only say who holds an Object; it is lifted and inked while anyone holds it.
  * While an Object is lifted, the first playable part it has (definition order) gives a hair, like a dial being touched.
  * Placeholder boxes have no parts and only lift. Decorations are never here: they never react.
  * A hover that starts an Object inking (nobody held it) makes the pencil-scratch desk sound (sound.js); the roll call

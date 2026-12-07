@@ -120,15 +120,17 @@
     a.blurFrom = a.blur;
     a.p.t = 0;
     a.arrived = false;
+    a.moving = false;
     if (reduceMotion.matches || seconds === 0) {
       a.p.t = 1;
       setBlur(a, mode === 'held' ? 1 : 0); // no growing: the full blur at once
       if (done) done();
       return;
     }
+    a.moving = true; // until the tween ends: the lift's spring takes t past 1 on the way, and frame() follows it there
     a.tween = gsap.to(a.p, {
       t: 1, duration: seconds, ease: mode === 'held' ? INSPECT.liftEase : INSPECT.lowerEase,
-      onComplete: function () { if (done) done(); }
+      onComplete: function () { a.moving = false; if (done) done(); }
     });
   }
 
@@ -165,12 +167,12 @@
     stepCoast(a, dt);
     if (a.mode === 'held') heldPose(a, target); else deskPose(a, target);
     var t = a.p.t;
-    if (t >= 1) {
+    if (!a.moving) { // the move is over: exactly on the target, and it tracks it from now on (a drag turns `orient`)
       a.pivot.position.copy(target.pos);
       a.pivot.quaternion.copy(target.quat);
       a.pivot.scale.setScalar(target.scale);
       a.arrived = true;
-    } else {
+    } else { // unclamped: the lift's overshoot (t above 1) carries it a little past the target and back
       a.pivot.position.lerpVectors(a.from.pos, target.pos, t);
       a.pivot.quaternion.slerpQuaternions(a.from.quat, target.quat, t);
       a.pivot.scale.setScalar(a.from.scale + (target.scale - a.from.scale) * t);
@@ -284,7 +286,7 @@
       id: id, slot: slot, mesh: mesh, inst: inst, pivot: pivot, centre: centre, deskMatrix: deskMatrix, home: home,
       heldScale: INSPECT.size / Math.max(size.x, size.y, size.z),
       best: bestAngle(inst.def), orient: bestAngle(inst.def), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
-      from: pose(), p: { t: 0 }, mode: 'held', tween: null, arrived: false, closing: false,
+      from: pose(), p: { t: 0 }, mode: 'held', tween: null, moving: false, arrived: false, closing: false,
       drag: null, dragPart: null, time: 0, putdown: null,
       blur: -1, blurFrom: 0 // the backdrop blur's share now (-1: not yet written) and where the current move began
     };
