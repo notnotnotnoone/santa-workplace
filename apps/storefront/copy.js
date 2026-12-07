@@ -60,9 +60,9 @@ window.STOREFRONT_COPY = {
     'wrapbox-studio': {
       name: 'WrapBox Studio', eyebrow: 'Built for Claus Intelligence', tagline: '420 bows a minute. Even on a bicycle.',
       lead: 'A desktop wrapping machine built in brushed aluminum for the main workshop floor. Drop in any gift, whether it is a clean square box or a loose six-foot stuffed giraffe, and WrapBox Studio folds crisp 45-degree corners with zero visible tape.',
-      from: 2499, heroImg: '',
+      from: 2499, heroImg: 'img/wrapbox-studio.jpg',
       models: [['WrapBox Studio', 2499], ['WrapBox Ultra (Oversized Bike Bay)', 3499]],
-      finishes: [['Polar Silver', 'silver', '']],
+      finishes: [['Polar Silver', 'silver', 'img/wrapbox-studio.jpg']],
       sizes: [['Standard Ribbon Roll', 0], ['Infinite Spool Module', 400], ['Anti-Glitter Airlock', 700]],
       highlights: [
         { title: 'Hidden-seam tape alignment.', body: 'Hides every strip of tape so cleanly that nobody can find where to start peeling. Good luck opening it quietly at 5:30 AM.', tint: 'night', img: '' },
@@ -82,9 +82,9 @@ window.STOREFRONT_COPY = {
     'orbitcam-4k': {
       name: 'OrbitCam 4K', eyebrow: 'New', tagline: 'Knows when you are awake. Now in 4K HDR.',
       lead: 'A compact matte-white optical dome built for polar orbit and snowy eaves. OrbitCam 4K streams live Nice-List status straight to Claus TV+ so you never land on a roof while someone is still playing handheld games under the blanket.',
-      from: 299, heroImg: '',
+      from: 299, heroImg: 'img/orbitcam-4k.jpg',
       models: [['OrbitCam 4K', 299], ['OrbitCam 4K + Chimney Lens', 449], ['OrbitCam Constellation (All Time Zones)', 999]],
-      finishes: [['Fresh Snow', 'frost', '']],
+      finishes: [['Fresh Snow', 'frost', 'img/orbitcam-4k.jpg']],
       sizes: [['128 GB Archive', 0], ['1 TB Full December DVR', 150]],
       highlights: [
         { title: 'Under-Blanket Glow Detection.', body: 'Spots the exact blue light of a handheld console hidden under a duvet from 400 meters away in pitch darkness.', tint: 'night', img: '' },
@@ -104,9 +104,9 @@ window.STOREFRONT_COPY = {
     'timemaster': {
       name: 'TimeMaster Pro', eyebrow: 'New', tagline: 'Midnight, stretched to 36 hours.',
       lead: 'A solid titanium desktop and pocket time-dilation dial. One smooth turn slows the clock inside a two-mile bubble, turning an impossible single night into a calm 36-hour route with plenty of time for a second cookie.',
-      from: 1299, heroImg: '',
+      from: 1299, heroImg: 'img/timemaster.jpg',
       models: [['TimeMaster', 1299], ['TimeMaster Pro (39-Zone Sync)', 1799]],
-      finishes: [['Brushed Titanium', 'silver', '']],
+      finishes: [['Brushed Titanium', 'silver', 'img/timemaster.jpg']],
       sizes: [['Standard 24 to 36 hr', 0], ['Extended 24 to 48 hr (Relaxed Mode)', 300]],
       highlights: [
         { title: 'Glove-friendly titanium dial.', body: 'Machined with deep grip grooves so you can slow time down to 0.08x speed without taking off thick winter mittens.', tint: 'night', img: '' },
@@ -126,9 +126,9 @@ window.STOREFRONT_COPY = {
     'fluescan-pro': {
       name: 'FlueScan Pro', eyebrow: '', tagline: 'Every chimney, mapped to the millimeter.',
       lead: 'A cylindrical titanium rooftop scanner that measures tight brick flues before you drop in. In a tenth of a second, FlueScan Pro checks damper position, measures ember heat, and maps every sleeping dog on the ground floor.',
-      from: 799, heroImg: '',
+      from: 799, heroImg: 'img/fluescan-pro.jpg',
       models: [['FlueScan Pro', 799], ['FlueScan Ultra (No-Chimney Key Adapter)', 1099]],
-      finishes: [['Titanium', 'silver', '']],
+      finishes: [['Titanium', 'silver', 'img/fluescan-pro.jpg']],
       sizes: [['Standard LiDAR', 0], ['Thermal Cookie Radar', 200]],
       highlights: [
         { title: 'Millimeter flue mapping.', body: 'Tells you instantly whether an old brick chimney is an easy drop or a deep-breath-and-tuck situation.', tint: 'night', img: '' },
@@ -214,9 +214,9 @@ window.STOREFRONT_COPY = {
     'carrot-pro': {
       name: 'Carrot Pro', eyebrow: '', tagline: 'Organic. Precision-grown. Compatible with all 9 models.',
       lead: 'Grown in Hangar 4 hydroponics under calibrated polar-daylight lamps, Carrot Pro gives the entire reindeer fleet peak crunch and steady climb power across 39 time zones. Grocery-store carrots may reduce altitude by up to 14 percent.',
-      from: 49, heroImg: '',
+      from: 49, heroImg: 'img/carrot-pro.jpg',
       models: [['Single', 49], ['Nine-Pack (Full Fleet)', 399]],
-      finishes: [['Harvest', 'ember', '']],
+      finishes: [['Harvest', 'ember', 'img/carrot-pro.jpg']],
       sizes: [['Standard Crunch', 0], ['Aerospace Crisp', 20]],
       highlights: [
         { title: 'Calibrated beta-carotene.', body: 'Grown for clear night vision over dark oceans so nobody drifts three miles off course over Iceland.', tint: 'ember', img: '' },
@@ -237,18 +237,18 @@ window.STOREFRONT_COPY = {
   /* The three full-width tiles at the top. */
   heroes: [
     { product: 'sleigh-pro', tone: 'light', title: 'Sleigh 16 Pro', sub: 'Titanium runners. Nine-reindeer architecture. Built for Claus Intelligence.', img: 'img/sleigh-pro.jpg', imgSize: '1440 × 520', layout: 'stack' },
-    { product: 'wrapbox-studio', tone: 'dark', title: 'WrapBox Studio', sub: '420 bows a minute. Even on an unboxed bicycle.', img: '', imgSize: '1440 × 520', layout: 'stack', buyOnly: true },
-    { product: 'orbitcam-4k', tone: 'light', title: 'OrbitCam 4K', sub: 'Knows when you are awake. Now in 4K HDR with Spatial Audio.', img: '', imgSize: '760 × 600', layout: 'side' }
+    { product: 'wrapbox-studio', tone: 'dark', title: 'WrapBox Studio', sub: '420 bows a minute. Even on an unboxed bicycle.', img: 'img/wrapbox-studio.jpg', imgSize: '1440 × 520', layout: 'stack', buyOnly: true },
+    { product: 'orbitcam-4k', tone: 'light', title: 'OrbitCam 4K', sub: 'Knows when you are awake. Now in 4K HDR with Spatial Audio.', img: 'img/orbitcam-4k.jpg', imgSize: '760 × 600', layout: 'side' }
   ],
 
   /* The two-by-three grid under the heroes. */
   tiles: [
-    { product: 'timemaster', tone: 'dark', title: 'TimeMaster Pro', sub: 'Midnight, stretched to 36 hours.', img: '', imgSize: '700 × 400', textBottom: true },
-    { product: 'fluescan-pro', tone: 'light', title: 'FlueScan Pro', sub: 'Every chimney, mapped to the millimeter.', img: '', imgSize: '700 × 400' },
+    { product: 'timemaster', tone: 'dark', title: 'TimeMaster Pro', sub: 'Midnight, stretched to 36 hours.', img: 'img/timemaster.jpg', imgSize: '700 × 400', textBottom: true },
+    { product: 'fluescan-pro', tone: 'light', title: 'FlueScan Pro', sub: 'Every chimney, mapped to the millimeter.', img: 'img/fluescan-pro.jpg', imgSize: '700 × 400' },
     { product: 'beacon-pro', tone: 'light', title: 'Beacon Pro', sub: '4,000 nits of fog-piercing red.', img: 'img/beacon-pro.jpg', imgSize: '700 × 400' },
     { product: 'sack-air', tone: 'light', title: 'Sack Air', sub: 'Holds 4 billion toys. Weighs 2.7 pounds.', img: 'img/sack-air.jpg', imgSize: '700 × 400' },
     { product: 'carbon-mini', tone: 'dark', title: 'Carbon Mini', sub: 'Responsibly mined. 40% more disappointing.', img: 'img/carbon-mini.jpg', imgSize: '700 × 400' },
-    { product: 'carrot-pro', tone: 'light', title: 'Carrot Pro', sub: 'Precision-grown. Compatible with all 9 models.', img: '', imgSize: '700 × 400' }
+    { product: 'carrot-pro', tone: 'light', title: 'Carrot Pro', sub: 'Precision-grown. Compatible with all 9 models.', img: 'img/carrot-pro.jpg', imgSize: '700 × 400' }
   ],
 
   /* The sliding gallery: Claus TV+ Original Series. */
