@@ -109,6 +109,10 @@
           saved: arr(stored.saved), applied: arr(stored.applied),
           hidden: [], pending: [], following: [],
           liked: [], openComments: [],
+          activeConv: null,
+          threads: C.conversations.map(function (c) {
+            return [{ from: 'them', text: c.line, when: c.when }];
+          }),
           posts: (C.feed && Array.isArray(C.feed.posts)) ? C.feed.posts.map(function (p) {
             return { id: p.id, author: p.author, headline: p.headline, when: p.when, likes: p.likes, body: p.body, comments: (p.comments || []).slice() };
           }) : []
@@ -191,14 +195,39 @@
         }
 
         function dock() {
-          var conv = C.conversations.map(function (c, i) {
-            return '<li data-conv-item="' + i + '" data-conv-text="' + esc((c.name + ' ' + c.line).toLowerCase()) + '"><button type="button" class="jb-conv" data-conv="' + i + '">' + avatar(56) + '<span class="jb-conv__txt"><span class="jb-conv__row"><b>' + esc(c.name) + '</b><time>' + esc(c.when) + '</time></span><span class="jb-conv__line">' + esc(c.line) + '</span></span></button></li>';
-          }).join('');
           return '<aside class="jb-dock" data-dock aria-label="' + esc(C.messaging) + '">' +
             '<div class="jb-dock__bar"><button type="button" class="jb-dock__toggle" data-dock-toggle aria-expanded="false">' + avatar(32, 'jb-ava--online') + '<b>' + esc(C.messaging) + '</b></button>' +
             '<span class="jb-dock__tools"><button type="button" class="jb-icobtn jb-dock__chev" data-dock-toggle aria-label="Toggle">' + I.chevUp + '</button></span></div>' +
-            '<div class="jb-dock__body"><label class="jb-dock__search">' + I.search + '<input data-msg-search placeholder="' + esc(C.searchMessages) + '" aria-label="' + esc(C.searchMessages) + '"></label><ul class="jb-dock__list" data-conv-list>' + conv + '</ul></div>' +
+            '<div class="jb-dock__body" data-dock-body></div>' +
             '</aside>';
+        }
+        function renderDock() {
+          var body = $('[data-dock-body]');
+          if (!body) return;
+          if (S.activeConv != null) {
+            var c = C.conversations[S.activeConv];
+            var msgs = S.threads[S.activeConv] || [];
+            body.innerHTML =
+              '<div class="jb-thread">' +
+                '<div class="jb-thread__head"><button type="button" class="jb-icobtn" data-conv-back aria-label="Back">' + I.chevLeft + '</button>' + avatar(32) + '<b>' + esc(c.name) + '</b></div>' +
+                '<div class="jb-thread__msgs" data-thread-msgs>' + msgs.map(function (m) {
+                  return '<div class="jb-msg jb-msg--' + m.from + '"><p>' + esc(m.text) + '</p><time>' + esc(m.when) + '</time></div>';
+                }).join('') + '</div>' +
+                '<form class="jb-thread__form" data-msg-form>' +
+                  '<input type="text" data-msg-input placeholder="Write a message..." aria-label="Write a message">' +
+                  '<button type="submit" class="jb-btn-li">Send</button>' +
+                '</form>' +
+              '</div>';
+            var list = body.querySelector('[data-thread-msgs]');
+            if (list) list.scrollTop = list.scrollHeight;
+            return;
+          }
+          var conv = C.conversations.map(function (c, i) {
+            var msgs = S.threads[i] || [];
+            var last = msgs.length ? msgs[msgs.length - 1] : { text: c.line, when: c.when };
+            return '<li data-conv-item="' + i + '" data-conv-text="' + esc((c.name + ' ' + last.text).toLowerCase()) + '"><button type="button" class="jb-conv" data-conv="' + i + '">' + avatar(56) + '<span class="jb-conv__txt"><span class="jb-conv__row"><b>' + esc(c.name) + '</b><time>' + esc(last.when) + '</time></span><span class="jb-conv__line">' + esc(last.text) + '</span></span></button></li>';
+          }).join('');
+          body.innerHTML = '<label class="jb-dock__search">' + I.search + '<input data-msg-search placeholder="' + esc(C.searchMessages) + '" aria-label="' + esc(C.searchMessages) + '"></label><ul class="jb-dock__list" data-conv-list>' + conv + '</ul>';
         }
 
         /* ------------------------------------------------------------ LinkedIn Home Feed */
@@ -603,7 +632,8 @@
           }
           if (d.like) { toggle(S.liked, d.like); renderFeed(); return; }
           if (d.comments) { toggle(S.openComments, d.comments); renderFeed(); return; }
-          if (d.conv != null) { toast('Opened message from ' + C.conversations[Number(d.conv)].name + '.'); return; }
+          if (d.conv != null) { S.activeConv = Number(d.conv); renderDock(); return; }
+          if (t.hasAttribute('data-conv-back')) { S.activeConv = null; renderDock(); return; }
           if (d.pick) { closePops(); selectCard(d.pick); return; }
           if (d.save) {
             var on = toggle(S.saved, d.save); persist();
@@ -686,6 +716,25 @@
             toast('Post shared to your workshop feed.');
             return;
           }
+          if (e.target.hasAttribute('data-msg-form')) {
+            e.preventDefault();
+            var idx = S.activeConv;
+            if (idx == null) return;
+            var minp = e.target.querySelector('[data-msg-input]');
+            var mtxt = minp ? minp.value.trim() : '';
+            if (!mtxt) return;
+            S.threads[idx].push({ from: 'me', text: mtxt, when: 'Just now' });
+            renderDock();
+            var c = C.conversations[idx];
+            if (c && c.reply && !c._replied) {
+              c._replied = true;
+              ctx.timeout(function () {
+                S.threads[idx].push({ from: 'them', text: c.reply, when: 'Just now' });
+                renderDock();
+              }, 650);
+            }
+            return;
+          }
           if (e.target.hasAttribute('data-comment-form')) {
             e.preventDefault();
             var pid = e.target.getAttribute('data-comment-form');
@@ -762,6 +811,7 @@
           if (n !== narrow) { narrow = n; if (!narrow) setPane(false); }
         });
 
+        renderDock();
         setTab('home');
         C.chips.forEach(function (c) { if (S.filters[c.key]) paintChip(c.key); });
       }
