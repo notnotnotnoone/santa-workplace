@@ -645,6 +645,68 @@
     return true;
   }
 
+  /* ------------------------------------------------------------------ pretend wishes */
+
+  /* What the crowd would send if phones were connected: short one-line wishes per city, in the same shape as
+   * the 'wishes.live' contract key, so the offline story (Santa Tracker's stamps, gold cities in the Globe)
+   * never looks empty. Same wishes every reload. Bigger cities send a few more. */
+  function pretendWishes(cityId, n) {
+    init();
+    var c = cityById[cityId];
+    if (!c) return [];
+    var W = NWG.WISHES, cur = (W && W.curated) || [];
+    if (!n) n = Math.max(3, Math.min(12, Math.round(3 + 9 * Math.sqrt(c.kids / 300000))));
+    var out = [], used = {};
+    for (var i = 0; i < n; i++) {
+      var seed = geo.hash('pretend:' + cityId + '#' + i), rnd = geo.rng(seed);
+      var name = nameFor(c.names, seed), text = 'A surprise';
+      if (cur.length) {
+        var k = Math.floor(rnd() * cur.length), guard = 0;
+        while (used[k] && guard++ < 8) k = (k + 1) % cur.length;
+        used[k] = true;
+        var raw = fill(cur[k].items[0], { place: c.name, country: c.country, name: name });
+        text = raw.charAt(0).toUpperCase() + raw.slice(1);
+      }
+      var t = rnd();
+      out.push({
+        id: 'pretend/' + cityId + '#' + i,
+        username: name,
+        text: text,
+        city: cityId, cityName: c.name, country: c.country,
+        lat: c.lat + (rnd() - 0.5) * 0.08, lon: c.lon + (rnd() - 0.5) * 0.08,
+        tier: t < 0.18 ? 'gold' : (t < 0.5 ? 'silver' : 'bronze'),
+        at: Date.UTC(2026, 11, 1) + i * 60000 + (seed % 60000),
+        pretend: true
+      });
+    }
+    return out;
+  }
+
+  /* Every city's pretend wishes in one list (perCity optional: a fixed count for each city). */
+  function pretendWishesAll(perCity) {
+    init();
+    var out = [];
+    for (var i = 0; i < cities.length; i++) out = out.concat(pretendWishes(cities[i].id, perCity));
+    return out;
+  }
+
+  /* The shared-world city a lat/lon (or an id or name) belongs to, or null if none is within maxKm (default 60). */
+  function cityFor(ref, lat, lon, maxKm) {
+    init();
+    if (typeof ref === 'string') {
+      if (cityById[ref]) return cityById[ref];
+      var low = ref.toLowerCase();
+      for (var j = 0; j < cities.length; j++) if (cities[j].name.toLowerCase() === low) return cities[j];
+    }
+    if (typeof lat !== 'number' || typeof lon !== 'number') return null;
+    var best = null, bd = maxKm || 60;
+    for (var i = 0; i < cities.length; i++) {
+      var d = geo.greatCircleKm(lat, lon, cities[i].lat, cities[i].lon);
+      if (d < bd) { bd = d; best = cities[i]; }
+    }
+    return best;
+  }
+
   /* ------------------------------------------------------------------ exports */
 
   /* Drop the big per-visit caches (the App calls this on close); everything regenerates the same. */
@@ -677,6 +739,9 @@
     claimCount: claimCount,
     toggleStar: toggleStar,
     trim: trim,
-    nameFor: nameFor
+    nameFor: nameFor,
+    pretendWishes: pretendWishes,
+    pretendWishesAll: pretendWishesAll,
+    cityFor: cityFor
   };
 })();

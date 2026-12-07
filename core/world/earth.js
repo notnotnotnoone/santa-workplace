@@ -341,19 +341,22 @@
       });
       g.setAttribute('aCentre', new THREE.InstancedBufferAttribute(centre, 3));
       g.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 3));
+      var grant = new THREE.InstancedBufferAttribute(new Float32Array(items.length), 1); // 1 = Santa delivered here
+      g.setAttribute('aGrant', grant);
       g.instanceCount = items.length;
       quad.dispose();
       track(g);
       var m = track(new THREE.ShaderMaterial({
-        uniforms: { uScale: { value: 1 }, uAmt: { value: 1 }, uTime: { value: 0 }, uAmber: { value: v3(C.amber) }, uGold: { value: v3(C.gold) }, uTwinkle: { value: 1 } },
+        uniforms: { uScale: { value: 1 }, uAmt: { value: 1 }, uTime: { value: 0 }, uAmber: { value: v3(C.amber) }, uGold: { value: v3(C.gold) }, uGranted: { value: v3(C.starGold) }, uTwinkle: { value: 1 } },
         vertexShader: [
-          'attribute vec3 aCentre; attribute vec3 aInfo;',
+          'attribute vec3 aCentre; attribute vec3 aInfo; attribute float aGrant;',
           'uniform float uScale; uniform float uTime; uniform float uTwinkle;',
-          'varying vec2 vQ; varying float vI;',
+          'varying vec2 vQ; varying float vI; varying float vGrant;',
           'void main() {',
           '  vec3 up = normalize(aCentre);',
           '  vec3 e = normalize(cross(vec3(0.0, 1.0, 0.0), up) + vec3(1e-6, 0.0, 0.0)); vec3 n = cross(up, e);',
-          '  float r = aInfo.x * uScale;',
+          '  vGrant = aGrant;',
+          '  float r = aInfo.x * uScale * (1.0 + aGrant * (0.45 + uTwinkle * 0.12 * sin(uTime * 2.2 + aInfo.z)));',
           '  vec3 p = aCentre + (e * position.x + n * position.y) * r + up * 1800.0;',
           '  vQ = position.xy;',
           '  vI = aInfo.y * (1.0 + uTwinkle * 0.12 * sin(uTime * 1.3 + aInfo.z * 7.0));',
@@ -361,15 +364,19 @@
           '}'
         ].join('\n'),
         fragmentShader: [
-          'uniform float uAmt; uniform vec3 uAmber; uniform vec3 uGold;',
-          'varying vec2 vQ; varying float vI;',
+          'uniform float uAmt; uniform vec3 uAmber; uniform vec3 uGold; uniform vec3 uGranted;',
+          'varying vec2 vQ; varying float vI; varying float vGrant;',
           'void main() {',
           '  float d2 = dot(vQ, vQ);',
           '  if (d2 > 1.0) discard;',
           '  float glow = exp(-d2 * 4.2) - 0.015;',
           '  float core = exp(-d2 * 26.0);',
           '  vec3 col = mix(uAmber, uGold, core) * (glow * 0.85 + core * 0.6);',
-          '  gl_FragColor = vec4(col * vI * uAmt, 1.0);',
+          // a delivered city burns a richer, brighter gold with a soft ring around it
+          '  float ring = exp(-pow((sqrt(d2) - 0.62) * 9.0, 2.0)) * 0.5;',
+          '  vec3 gold = mix(uGranted, uGold, core) * (glow * 1.25 + core * 0.9 + ring);',
+          '  col = mix(col, gold, vGrant);',
+          '  gl_FragColor = vec4(col * mix(vI, max(vI, 0.95), vGrant) * uAmt, 1.0);',
           '}'
         ].join('\n'),
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -379,7 +386,14 @@
       mesh.frustumCulled = false;
       mesh.renderOrder = 3;
       scene.add(mesh);
-      return { mesh: mesh, mat: m };
+      return { mesh: mesh, mat: m, grant: grant, cityCount: cities.length };
+    }
+
+    /* Cities Santa Tracker delivered to glow gold: ids is a list (or Set) of shared-world city ids. */
+    function setGranted(ids) {
+      var set = ids instanceof Set ? ids : new Set(ids || []), cities = NWG.places.cities(), a = pools.grant.array;
+      for (var i = 0; i < pools.cityCount; i++) a[i] = set.has(cities[i].id) ? 1 : 0;
+      pools.grant.needsUpdate = true;
     }
 
     /* --- skylines: compact downtown blocks that rise in the Cities stage --- */
@@ -725,6 +739,7 @@
       skyCam: skyCam,
       update: update,
       setLand: setLand,
+      setGranted: setGranted,
       landUniforms: landUniforms,
       dispose: dispose,
       track: track

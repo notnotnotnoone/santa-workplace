@@ -62,6 +62,8 @@
     var ruralCache = { key: '', list: [] };
     var labelWidths = {};
     var lastT = 0;
+    var grantedCities = null;     // Set of city ids Santa Tracker delivered to (they glow gold: "Granted")
+    function isGranted(it) { return !!(grantedCities && it.city && grantedCities.has(it.city.id)); }
 
     /* cached glow sprites */
     function sprite(inner, outer, size) {
@@ -196,6 +198,7 @@
       hits.length = 0;
 
       var span = view.span;
+      grantedCities = state.granted && state.granted.size ? state.granted : null;
       var showClusters = state.landReady && span < CLUSTER_SPAN;
       var clusterFade = geo.smoothstep(CLUSTER_SPAN, CLUSTER_SPAN * 0.72, span);
 
@@ -348,12 +351,14 @@
 
       g.save();
       g.globalAlpha = a;
+      var granted = isGranted(it);
       var grad = g.createRadialGradient(s.x - r * 0.35, s.y - r * 0.4, r * 0.1, s.x, s.y, r);
       grad.addColorStop(0, rgba(C.orbCore, 1));
-      grad.addColorStop(0.55, rgba(C.orb, 1));
-      grad.addColorStop(1, rgba(C.orb, 0.92));
+      grad.addColorStop(0.55, rgba(granted ? C.starGold : C.orb, 1));
+      grad.addColorStop(1, rgba(granted ? C.gold : C.orb, granted ? 0.95 : 0.92));
       g.fillStyle = grad;
       g.beginPath(); g.arc(s.x, s.y, r, 0, Math.PI * 2); g.fill();
+      if (granted) drawGrantRing(s.x, s.y, r, t);
       if (hov) {
         g.strokeStyle = rgba(C.orbCore, 0.9);
         g.lineWidth = 1.5;
@@ -370,6 +375,7 @@
         g.fillStyle = rgba(C.label, 0.95);
         g.shadowColor = C.labelShadow; g.shadowBlur = 6;
         g.fillText(it.city.name, s.x, s.y + r + 13);
+        if (granted) drawGrantedTag(s.x, s.y + r + 28);
         g.shadowBlur = 0;
       }
       g.restore();
@@ -390,6 +396,7 @@
       g.save();
       g.globalAlpha = a;
       if (starred) drawStarShape(s.x, s.y, r * 3.1, r * 0.9, t, 1);
+      if (isGranted(it)) drawGrantRing(s.x, s.y, r + 1.5, t);
       g.fillStyle = rgba(C.orbCore, 1);
       g.beginPath(); g.arc(s.x, s.y, r * 0.62, 0, Math.PI * 2); g.fill();
       if (!sel && (it.rural || spanNow < 2500)) { // a thin gold ring says "this one is a kid, click me" (not a lamp)
@@ -405,6 +412,38 @@
       }
       g.restore();
       if (a > 0.5 && !s.dying) hits.push({ item: it, x: s.x, y: s.y, r: Math.max(12, r + 9) });
+    }
+
+    /* "Granted": Santa Tracker delivered to this city. A slowly turning ring of gold dashes around the orb. */
+    function drawGrantRing(x, y, r, t) {
+      g.save();
+      g.strokeStyle = rgba(C.starGold, 0.95);
+      g.lineWidth = 1.6;
+      g.setLineDash([3.2, 3.4]);
+      g.lineDashOffset = reduced ? 0 : -t * 6;
+      g.beginPath(); g.arc(x, y, r + 5, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      g.globalCompositeOperation = 'lighter';
+      g.strokeStyle = rgba(C.gold, 0.35);
+      g.lineWidth = 3;
+      g.beginPath(); g.arc(x, y, r + 1.5, 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+
+    function drawGrantedTag(x, y) {
+      g.save();
+      g.shadowBlur = 0;
+      g.font = '700 9.5px ' + SANS;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      var label = 'GRANTED', w = g.measureText(label).width + 14;
+      g.fillStyle = rgba(C.orbInk, 0.78);
+      g.beginPath();
+      if (g.roundRect) g.roundRect(x - w / 2, y - 8, w, 16, 8); else g.rect(x - w / 2, y - 8, w, 16);
+      g.fill();
+      g.strokeStyle = rgba(C.starGold, 0.9); g.lineWidth = 1; g.stroke();
+      g.fillStyle = rgba(C.starGold, 1);
+      g.fillText(label, x, y + 0.5);
+      g.restore();
     }
 
     function drawStarShape(x, y, outer, inner, t, a) {
@@ -490,10 +529,12 @@
         }
         if (clash) continue;
         boxes.push(bx);
-        g.globalAlpha = amt * (big ? 0.95 : 0.75);
+        var gr = !!(grantedCities && grantedCities.has(it.c.id));
+        g.globalAlpha = amt * (big || gr ? 0.95 : 0.75);
         g.shadowColor = C.labelShadow; g.shadowBlur = 5;
-        g.fillStyle = rgba(C.label, 1);
+        g.fillStyle = rgba(gr ? C.starGold : C.label, 1);
         g.fillText(it.c.name, it.x, it.y + 9);
+        if (gr) { drawGrantedTag(it.x, it.y + 34); bx.y1 += 18; }
       }
       g.restore();
     }

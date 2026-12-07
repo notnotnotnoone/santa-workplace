@@ -114,6 +114,7 @@
             '<button type="button" class="wg-card-close" aria-label="Close the letter">' + icon('close') + '</button>' +
           '</div>' +
           '<h2 class="wg-card-name"><span class="wg-card-first"></span><span class="wg-card-age"></span></h2>' +
+          '<p class="wg-granted" aria-hidden="true"><span>Granted</span></p>' +
           '<div class="wg-letter">' +
             '<p class="wg-letter-open"></p>' +
             '<ol class="wg-letter-list"></ol>' +
@@ -508,7 +509,7 @@
     }
 
     function tipText(item) {
-      if (item.leaf) return item.name + (store.stars[item.id] ? ', wish granted' : '') + ' · ' + item.place;
+      if (item.leaf) return item.name + (store.stars[item.id] ? ', wish granted' : '') + (isKidGranted(item) ? ', Granted by Santa' : '') + ' · ' + item.place;
       if (item.depth === 0) return item.city.name + ': ' + item.count.toLocaleString('en-US') + ' wish lists';
       return item.count.toLocaleString('en-US') + ' wish lists in ' + item.city.name;
     }
@@ -568,6 +569,7 @@
       $('.wg-letter-sign').textContent = w.signoff + ' ' + kid.name;
       $('.wg-card-meta').textContent = w.kind === 'curated' ? 'Hand-written letter ' + (w.index + 1) + ' of 150' : 'Letter from the big pile (151 and up)';
       syncGrant(kid);
+      syncGranted(kid);
       var paper = $('.wg-card-paper');
       paper.classList.remove('is-new'); void paper.offsetWidth; paper.classList.add('is-new');
     }
@@ -611,6 +613,36 @@
       var ll = places.localToLatLon(selected.frame, h.doorX, h.doorY - 0.6);
       flyTo(ll.lat, ll.lon, DOOR_SPAN, { duration: 1.6 });
     });
+
+    /* ------------------------------------------------------------ Granted: cities Santa Tracker delivered to */
+    var granted = new Set(), grantedPoints = [];
+    function readDelivered(list) {
+      var next = new Set(), pts = [];
+      (Array.isArray(list) ? list : []).forEach(function (d) {
+        if (!d || typeof d !== 'object') return;
+        var lat = +d.lat, lon = +d.lon;
+        if (isFinite(lat) && isFinite(lon)) pts.push([lat, lon]);
+        var c = places.cityFor(d.city, lat, lon, 80);
+        if (c) next.add(c.id);
+      });
+      granted = next; grantedPoints = pts;
+      earth.setGranted(granted);
+      if (selected) syncGranted(selected);
+    }
+    function isKidGranted(kid) {
+      if (kid.city) return granted.has(kid.city.id);
+      for (var i = 0; i < grantedPoints.length; i++) {
+        if (geo.greatCircleKm(kid.lat, kid.lon, grantedPoints[i][0], grantedPoints[i][1]) < 80) return true;
+      }
+      return false;
+    }
+    function syncGranted(kid) {
+      var on = isKidGranted(kid);
+      cardEl.classList.toggle('is-granted', on);
+      $('.wg-granted').setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
+    readDelivered(ctx.state.get('tracker.delivered'));
+    ctx.state.watch('tracker.delivered', function (now) { readDelivered(now); });
 
     function updateTally() {
       $('.wg-tally-granted').textContent = Object.keys(store.stars).length;
@@ -892,7 +924,7 @@
       renderer.render(earth.scene, camera);
 
       if (bloom) {
-        bloom.update(view, camera, t, dt, { stars: store.stars, landReady: geo.land.ready && landFade > 0.5 });
+        bloom.update(view, camera, t, dt, { stars: store.stars, granted: granted, landReady: geo.land.ready && landFade > 0.5 });
         if (hover) {
           var again = bloom.locate(hover.item.id);
           if (again) { hover.x = again.x; hover.y = again.y; hover.r = again.r; positionTip(); }
@@ -927,7 +959,8 @@
       selected: function () { return selected && selected.id; },
       hits: function () { return bloom ? bloom.debug() : null; },
       town: function () { return town ? town.debug() : null; },
-      landReady: function () { return geo.land.ready; }
+      landReady: function () { return geo.land.ready; },
+      delivered: function (list) { readDelivered(list); return Array.from(granted); } // preview 'tracker.delivered' without the Tracker
     };
     ctx.cleanup(function () { delete root.__wg; });
   }
