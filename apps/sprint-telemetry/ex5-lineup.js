@@ -460,7 +460,6 @@
     }, { root: app.scroller, threshold: 0.25 });
     section.querySelectorAll('.st-roster, .st-humans, .st-steer, .st-apps').forEach(function (n) { io.observe(n); });
     drawSteer();
-    ctx.onResize(drawSteer);
     /* the wall is tall, so it wakes as soon as its first row shows */
     var ioWall = new IntersectionObserver(function (en) {
       en.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-in'); });
@@ -490,6 +489,7 @@
         setWho(btn.dataset.who === activeWho ? 'all' : btn.dataset.who);
       });
     }
-    return null;
+    /* the app calls this on every window resize, so the map redraws to the new width */
+    return { resize: drawSteer };
   };
 })();
