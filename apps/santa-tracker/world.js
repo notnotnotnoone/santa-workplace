@@ -200,13 +200,16 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
     geometry.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
     geometry.setDrawRange(0, n);
     const material = keep(new THREE.ShaderMaterial({
-      uniforms: { time: { value: 0 }, warm: { value: color(ink.gold) }, scale: { value: 1 } },
+      uniforms: { time: { value: 0 }, warm: { value: color(ink.gold) }, scale: { value: 1 },
+        hideDir: { value: v3(0, 1, 0) }, hideCos: { value: 2 } },
       vertexShader: `attribute float size; attribute float seed; uniform float time; uniform float scale;
+        uniform vec3 hideDir; uniform float hideCos;
         varying float vGlow;
         void main() { vec4 world = modelMatrix * vec4(position, 1.0);
           vec3 n = normalize(world.xyz); vec3 toCam = normalize(cameraPosition - world.xyz);
           float facing = smoothstep(0.0, 0.25, dot(n, toCam));
           vGlow = facing * (0.75 + 0.25 * sin(time * (1.0 + seed * 2.0) + seed * 30.0));
+          if (dot(n, hideDir) > hideCos) vGlow = 0.0;
           vec4 mv = viewMatrix * world; gl_Position = projectionMatrix * mv;
           gl_PointSize = size * scale * clamp(3.4 / -mv.z, 0.6, 3.0); }`,
       fragmentShader: `uniform vec3 warm; varying float vGlow;
@@ -334,6 +337,7 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
   // Orbit framing: a direction from the globe centre, a distance, and an aim point.
   const view = { dir: v3(0.2, 0.8, 0.55).normalize(), dist: 4.4, aim: v3(0, 0.2, 0), up: v3(0, 1, 0) };
   const goal = { dir: view.dir.clone(), dist: view.dist, aim: view.aim.clone() };
+  let clock = 0;
   let cameraOverride = null; // set by flight/drop phases: function(dt, t) placing the camera itself
   let drift = 0;
 
@@ -529,6 +533,84 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
     updatePresents(dt);
   }
 
+  /* ---------------------------------------------------------------- drop */
+
+  const TOWN_SCALE = 0.012;
+  const town = typeof createSantaTrackerTown === 'function' ? createSantaTrackerTown(THREE, ink, 1, TOWN_SCALE) : null;
+  if (town) {
+    town.group.visible = false;
+    town.group.scale.setScalar(TOWN_SCALE);
+    scene.add(town.group);
+  }
+  const drop = { active: false, city: null, normal: v3(), camFrom: v3(), lookFrom: v3(), upFrom: v3(),
+    sleighFrom: v3(), spin: 0, orbitPos: v3(), orbitLook: v3() };
+
+  function hashSeed(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+
+  function townPoint(x, y, z, out = v3()) {
+    return town.group.localToWorld(out.set(x, y, z));
+  }
+
+  function holdPose(p) {
+    // A slow circle around the square, low enough to see rooftops, high enough to see the bundle fall in.
+    const angle = drop.spin + (p - 0.3) * 0.9;
+    // Look up at the falling bundle first, then settle on the rooftops as the gifts land.
+    const lookY = 1.0 - 0.6 * THREE.MathUtils.smootherstep(p, 0.32, 0.6);
+    return {
+      pos: townPoint(Math.sin(angle) * 2.7, 1.75, Math.cos(angle) * 2.7),
+      look: townPoint(0, lookY, 0)
+    };
+  }
+
+  function blendPose(fromPos, fromLook, fromUp, toPos, toLook, toUp, e, lookE) {
+    // Interpolate direction and altitude separately (altitude in log space) so the move reads as a dive
+    // down onto the surface rather than a straight cut through the globe.
+    const fromAlt = Math.max(1e-4, fromPos.length() - 1);
+    const toAlt = Math.max(1e-4, toPos.length() - 1);
+    const dir = fromPos.clone().normalize().lerp(toPos.clone().normalize(), e).normalize();
+    const alt = Math.exp(Math.log(fromAlt) + (Math.log(toAlt) - Math.log(fromAlt)) * e);
+    camera.position.copy(dir).multiplyScalar(1 + alt);
+    look.lerpVectors(fromLook, toLook, lookE);
+    camera.up.lerpVectors(fromUp, toUp, e).normalize();
+    camera.lookAt(look);
+    camera.near = Math.max(0.0002, alt * 0.15);
+    camera.far = Math.max(20, alt * 40);
+    camera.updateProjectionMatrix();
+  }
+
+  function dropCamera(p) {
+    const smooth = THREE.MathUtils.smootherstep;
+    const hold = holdPose(Math.min(0.85, Math.max(0.3, p)));
+    const normal = drop.normal;
+    if (p < 0.3) {
+      const e = reducedMotion ? (p < 0.08 ? 0 : 1) : smooth(p, 0, 0.3);
+      const lookE = reducedMotion ? e : smooth(p, 0, 0.2);
+      blendPose(drop.camFrom, drop.lookFrom, drop.upFrom, hold.pos, hold.look, normal, e, lookE);
+    } else if (p < 0.85) {
+      blendPose(hold.pos, hold.look, normal, hold.pos, hold.look, normal, 1, 1);
+    } else {
+      const e = reducedMotion ? (p < 0.9 ? 0 : 1) : smooth(p, 0.85, 1);
+      blendPose(hold.pos, hold.look, normal, drop.orbitPos, drop.orbitLook, v3(0, 1, 0), e, smooth(p, 0.88, 1));
+    }
+  }
+
+  function dropSleigh(p, t) {
+    // Circle above the town while the bundle falls, then climb back to orbit height.
+    const a = t * 0.7;
+    const circle = townPoint(Math.cos(a) * 1.1, 3.1, Math.sin(a) * 1.1);
+    const ahead = townPoint(Math.cos(a + 0.1) * 1.1, 3.1, Math.sin(a + 0.1) * 1.1);
+    const idle = drop.normal.clone().multiplyScalar(1.07);
+    const k = THREE.MathUtils.smootherstep(p, 0, 0.12);
+    const back = THREE.MathUtils.smootherstep(p, 0.85, 1);
+    sleighState.pos.lerpVectors(drop.sleighFrom, circle, k).lerp(idle, back);
+    sleighState.up.copy(sleighState.pos).normalize();
+    sleighState.forward.copy(ahead).sub(circle).normalize();
+  }
+
   /* ---------------------------------------------------------- public API */
 
   const world = {
@@ -596,6 +678,7 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
       };
     },
     render(dt, t) {
+      clock = t;
       updateCamera(dt, t);
       updateSleigh(t);
       stars.material.uniforms.time.value = t;
@@ -669,6 +752,54 @@ function createSantaTrackerWorld(canvas, { atlas, cities, ink, reducedMotion }) 
       flight.active = false;
       sleighState.bob = 1;
     },
+    beginDrop(city) {
+      if (!town) return;
+      drop.active = true;
+      drop.city = city;
+      toVector(city.lat, city.lon, 1, drop.normal);
+      town.reset(hashSeed(city.id));
+      town.group.position.copy(drop.normal).multiplyScalar(1.0004);
+      town.group.quaternion.setFromUnitVectors(v3(0, 1, 0), drop.normal);
+      town.group.rotateY(hashSeed(city.name) % 628 / 100);
+      town.group.updateMatrixWorld(true);
+      town.group.visible = true;
+      town.play(0);
+      drop.spin = (hashSeed(city.id) % 360) * RAD;
+      drop.camFrom.copy(camera.position);
+      drop.upFrom.copy(camera.up);
+      drop.lookFrom.copy(camera.position).add(camera.getWorldDirection(v3()).multiplyScalar(0.3));
+      drop.sleighFrom.copy(sleighState.pos);
+      // Where the camera ends up: orbit framing over the destination, ready for the next vote.
+      frame([city, { lat: Math.max(-60, city.lat - 22), lon: city.lon - 25 }], { tilt: 0.45 });
+      goal.dist = fitDistance(1.18) * 0.85;
+      drop.orbitPos.copy(goal.dir).multiplyScalar(goal.dist);
+      drop.orbitLook.copy(goal.aim);
+      lights.material.uniforms.hideDir.value.copy(drop.normal);
+      lights.material.uniforms.hideCos.value = Math.cos(0.035);
+      cameraOverride = () => dropCamera(drop.p || 0);
+      drop.p = 0;
+      sleighState.bob = 0.6;
+    },
+    updateDrop(p) {
+      if (!drop.active) return;
+      drop.p = p;
+      town.play(p);
+      dropSleigh(p, clock);
+    },
+    endDrop() {
+      if (!drop.active) return;
+      drop.active = false;
+      if (town) town.group.visible = false;
+      lights.material.uniforms.hideCos.value = 2;
+      trail.visible = false;
+      cameraOverride = null;
+      view.dir.copy(camera.position).normalize();
+      view.dist = camera.position.length();
+      view.aim.copy(drop.orbitLook);
+      camera.far = 200;
+      sleighState.bob = 1;
+    },
+    get dropping() { return drop.active; },
     hooks: [],
     dispose() {
       disposables.forEach(item => item.dispose && item.dispose());

@@ -5,8 +5,8 @@
   const assetBase = new URL('.', document.currentScript.src);
   const scripts = new Map();
   const INK = ['ocean', 'land', 'border', 'coast', 'night', 'gold', 'text', 'shade', 'crimson', 'deer', 'house', 'coat',
-    'coat-shadow', 'skin', 'fur', 'leather', 'timber', 'roof', 'stone', 'ice', 'snow', 'aurora', 'aurora-high'];
-  const FILES = ['atlas-data.js', 'route-data.js', 'models.js', 'flight-logic.js', 'copy.js', 'world.js'];
+    'coat-shadow', 'skin', 'fur', 'leather', 'timber', 'roof', 'stone', 'ice', 'snow', 'pine', 'aurora', 'aurora-high'];
+  const FILES = ['atlas-data.js', 'route-data.js', 'models.js', 'flight-logic.js', 'copy.js', 'town.js', 'world.js'];
   const RING = 2 * Math.PI * 26;
 
   function loadScript(file) {
@@ -38,6 +38,7 @@
       </button>`;
     return `
       <canvas class="flight-world" role="img" aria-label="Santa's practice flight over a night-time globe"></canvas>
+      <div class="flight-fade" aria-hidden="true"></div>
       <div class="flight-overlay">
         <header class="flight-banner">
           <p class="flight-kicker">${copy.kicker}</p>
@@ -74,7 +75,7 @@
     root.innerHTML = overlayMarkup(copy);
     const $ = selector => root.querySelector(selector);
     const ui = {
-      canvas: $('canvas'), countdown: $('[data-countdown]'), presents: $('[data-presents]'),
+      canvas: $('canvas'), fade: $('.flight-fade'), countdown: $('[data-countdown]'), presents: $('[data-presents]'),
       vote: $('[data-vote]'), ring: $('[data-ring]'), seconds: $('[data-seconds]'), hint: $('[data-hint]'),
       leaders: [...root.querySelectorAll('.flight-leaders line')],
       status: $('[data-status]'), statusMain: $('[data-status-main]'), statusSub: $('[data-status-sub]'),
@@ -119,6 +120,7 @@
         showStatus('', '');
         emitHint('intro', { round });
       } else if (phase === 'vote') {
+        if (world.endDrop) world.endDrop();
         if (state.destination) {
           state.visited.add(state.destination.id);
           state.current = state.destination;
@@ -164,6 +166,7 @@
       } else if (phase === 'drop') {
         if (world.arrive) world.arrive();
         if (world.beginDrop) world.beginDrop(state.destination);
+        state.burstDone = false;
         showStatus(copy.arrived(state.destination.name), copy.arrivedSub);
         emitHint('drop', { round });
       }
@@ -291,6 +294,16 @@
         ui.statusSub.textContent = copy.togo(km);
       } else if (phase === 'drop' && world.updateDrop) {
         world.updateDrop(progress);
+        if (!state.burstDone && progress >= 0.5) {
+          state.burstDone = true;
+          state.burst = 180000 + Math.round(Math.random() * 120000);
+        }
+      }
+      if (ctx.env.reducedMotion) {
+        // Reduced motion: cross-fade instead of diving.
+        const bump = c => Math.max(0, 1 - Math.abs(progress - c) / 0.05);
+        const fade = phase === 'drop' ? Math.max(bump(0.08), bump(0.9)) : 0;
+        ui.fade.style.opacity = fade.toFixed(3);
       }
       if (state.burst) { state.presents += state.burst; state.burst = 0; }
       state.shownPresents += (state.presents - state.shownPresents) * world.damp(4, dt);

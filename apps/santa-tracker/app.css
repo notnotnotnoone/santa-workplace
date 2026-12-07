@@ -20,6 +20,7 @@
   --atlas-stone: #747477;
   --atlas-ice: #9fb6cc;
   --atlas-snow: #f4f7fb;
+  --atlas-pine: #2c6a50;
   --atlas-aurora: #3ff0a6;
   --atlas-aurora-high: #5fc8ff;
   --atlas-panel: #070c18;
@@ -42,6 +43,22 @@
   height: 100%;
   display: block;
   outline: none;
+}
+
+.app-santa-tracker .flight-fade {
+  position: absolute;
+  inset: 0;
+  background: var(--atlas-night);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-santa-tracker[data-phase='drop'] .flight-overlay::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--atlas-night) 75%, transparent));
 }
 
 .app-santa-tracker .flight-error {
@@ -327,10 +344,6 @@
   color: var(--atlas-muted);
 }
 
-.app-santa-tracker[data-phase='drop'] .flight-status {
-  top: calc(var(--u) * 9);
-  bottom: auto;
-}
 
 @keyframes flight-pop {
   from { opacity: 0; translate: 0 calc(var(--u) * 2); scale: 0.9; }
