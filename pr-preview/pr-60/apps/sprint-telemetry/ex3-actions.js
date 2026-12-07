@@ -178,7 +178,7 @@
       var cutoff = M.start + (M.end - M.start) * reveal;
       var cw = W / nH;
       /* axis */
-      g.font = '12px ' + (ctx.token('--st-mono') || 'monospace');
+      g.font = L.px(12) + 'px ' + (ctx.token('--st-mono') || 'monospace');
       g.textAlign = 'center'; g.textBaseline = 'top';
       g.globalAlpha = mode === 'hours' ? L.easeInOutCubic(morph) : 1 - L.easeInOutCubic(morph);
       g.fillStyle = col['st-line-2'];
@@ -236,7 +236,7 @@
         g.fillStyle = col['st-ink'];
         var cy0 = H * 0.5;
         g.fillText(L.int(shown()), W - 8, cy0);
-        g.font = '13px ' + (ctx.token('--st-mono') || 'monospace');
+        g.font = L.px(13) + 'px ' + (ctx.token('--st-mono') || 'monospace');
         g.fillStyle = col['st-ink-3'];
         g.fillText((focus ? 'sparks' : 'actions') + ' so far · ' + L.timeLabel(cutoff, true), W - 10, cy0 + 26);
         g.globalAlpha = 1;
@@ -386,7 +386,7 @@
       /* minute grid */
       g.fillStyle = col['st-line'];
       for (var m = 0; m <= lr.minutes; m += 10) g.fillRect(Math.round(x(a + m * MIN)), 0, 1, H - 16);
-      g.font = '11px ' + (ctx.token('--st-mono') || 'monospace');
+      g.font = L.px(11) + 'px ' + (ctx.token('--st-mono') || 'monospace');
       g.fillStyle = col['st-ink-3'];
       g.textBaseline = 'bottom';
       for (m = 0; m <= lr.minutes; m += 30) { g.textAlign = m === 0 ? 'left' : 'center'; g.fillText(m + ' min', Math.max(0, x(a + m * MIN)), H); }
@@ -425,7 +425,7 @@
       g.beginPath(); g.arc(1.5, mid, 4, 0, Math.PI * 2); g.fill();
       g.textAlign = 'left'; g.textBaseline = 'top';
       g.fillStyle = col['st-gold-2'];
-      g.font = '12px ' + (ctx.token('--font-body') || 'sans-serif');
+      g.font = L.px(12) + 'px ' + (ctx.token('--font-body') || 'sans-serif');
       g.fillText('1 prompt', 8, mid + 12);
     }
 
@@ -450,7 +450,7 @@
         g.fillRect(i * bw + 1, H - 16 - hh, Math.max(1, bw - 2), hh);
       });
       g.fillStyle = col['st-ink-3'];
-      g.font = '11px ' + (ctx.token('--st-mono') || 'monospace');
+      g.font = L.px(11) + 'px ' + (ctx.token('--st-mono') || 'monospace');
       g.textBaseline = 'bottom'; g.textAlign = 'left';
       g.fillText('every hour of the weekend, linear', 0, H);
     }

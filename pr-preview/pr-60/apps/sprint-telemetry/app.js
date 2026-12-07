@@ -173,6 +173,8 @@
           return;
         }
         var lib = ST.lib;
+        function measureType() { ST.typeScale = lib.clamp(root.clientWidth / 1440, 1, 1.2); }
+        measureType();
         var M = ST.buildModel(T);
         M.ledger = window.__ST_LEDGER || null;
         M.baseline = window.__ST_BASELINE || null;
@@ -241,6 +243,7 @@
         onScroll();
 
         ctx.onResize(function () {
+          measureType();
           mounted.forEach(function (m) { if (m && m.resize) m.resize(); });
           if (atmos) atmos.resize();
         });
