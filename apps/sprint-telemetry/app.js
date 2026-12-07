@@ -231,6 +231,7 @@
     onClose(ctx, function () {
       leaveAct();
       killTracked();
+      if (typeof sfx.stopAll === 'function') sfx.stopAll();
       if (gsap) gsap.killTweensOf(camera);
     });
 
