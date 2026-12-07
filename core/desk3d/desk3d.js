@@ -99,6 +99,7 @@
     // The lamp clicks on (a deep link skips it, boot.js). It waits for the Objects above, so it starts after them.
     NOEL.desk3d.opening.start(el, scene);
     mountPhone(el);
+    NOEL.desk3d.watchdog.watch(scene, scene.renderer.domElement); // falls back to the classic desk if it can't run well
     return true;
   }
 
