@@ -2,10 +2,10 @@
 window.SANTA_TELEMETRY = {
   "meta": {
     "schemaVersion": "1.1.0",
-    "generatedAt": "2026-12-07T16:18:38.579Z",
+    "generatedAt": "2026-12-07T16:55:07.992Z",
     "sprintStart": "2026-12-04T20:15:17.449Z",
-    "sprintEnd": "2026-12-07T16:18:07.000Z",
-    "calendarHours": 68.0470975,
+    "sprintEnd": "2026-12-07T16:54:52.032Z",
+    "calendarHours": 68.65960638888889,
     "contributorCount": 4,
     "exportCount": 4,
     "sourcesIncluded": [
@@ -35,7 +35,7 @@ window.SANTA_TELEMETRY = {
         "name": "Jeremy",
         "hasStats": true,
         "statsFile": "apps/sprint-telemetry/data/jeremy/stats.json",
-        "exportedAt": "2026-12-07T16:00:58.620Z",
+        "exportedAt": "2026-12-07T16:54:54.743Z",
         "needsRerun": false,
         "rerunReasons": []
       },
@@ -61,9 +61,9 @@ window.SANTA_TELEMETRY = {
     "history": {
       "fetched": true,
       "mainOnly": false,
-      "refsWalked": 107,
-      "commitsSeen": 314,
-      "commitsCounted": 293,
+      "refsWalked": 110,
+      "commitsSeen": 321,
+      "commitsCounted": 300,
       "squashCopiesDropped": 21,
       "mainRef": "refs/telemetry/branches/main"
     }
@@ -78,22 +78,22 @@ window.SANTA_TELEMETRY = {
       "textbookThicknessCm": 5
     },
     "harryPotter": {
-      "seriesRead": 1343.421011111111,
-      "seriesWritten": 7.462695138888889,
+      "seriesRead": 1369.3936472222222,
+      "seriesWritten": 7.559060416666667,
       "basis": "All tokens the AI processed ÷ 1,440,000 tokens (all 7 Harry Potter books). \"Written\" uses only AI output + thinking tokens."
     },
     "readingYears": {
-      "value": 11.041816529680366,
+      "value": 11.255290251141552,
       "basis": "Tokens × 0.75 words per token, read nonstop 24/7 at 250 words per minute."
     },
     "textbookStack": {
-      "pages": 3872.7,
-      "textbooks": 3.8727,
-      "heightCm": 19.363500000000002,
+      "pages": 3929.02,
+      "textbooks": 3.92902,
+      "heightCm": 19.6451,
       "basis": "Gross lines written ÷ 50 lines per printed page; 1000 pages and 5 cm per AP-size textbook."
     },
     "equivalentApiValueUSD": {
-      "value": 791.1153679400004,
+      "value": 803.6744437400004,
       "basis": "What the same usage would cost at public API list prices. Claude Code costs are the tool's own logged figures; others are priced from official rate cards (estimates are labelled per model)."
     },
     "longestAutonomousRun": {
@@ -118,27 +118,27 @@ window.SANTA_TELEMETRY = {
       "basis": "Most agent working turns overlapping at one instant (main agents + helper agents, all teammates)."
     },
     "humanToAiLeverage": {
-      "value": 0.9937386314878836,
-      "agentHours": 58.41333805555556,
-      "humanHours": 58.78139,
+      "value": 0.9833072478863094,
+      "agentHours": 58.98806972222223,
+      "humanHours": 59.98945888888888,
       "basis": "Active AI working hours ÷ active human hours (prompts, commits and GitHub activity merged into bursts). Sleep counts for neither."
     },
     "directorLeverage": {
-      "humanWordsTyped": 31307,
-      "aiTokensWrittenPerHumanWord": 343.2548950713898,
-      "linesPerHumanWord": 6.185038489794614,
+      "humanWordsTyped": 31490,
+      "aiTokensWrittenPerHumanWord": 345.66678310574787,
+      "linesPerHumanWord": 6.238520165131788,
       "basis": "Words people actually typed into the agents (no pasted text, no AI-to-AI instructions) vs. AI output tokens and gross lines written."
     },
     "cacheHitRate": {
-      "value": 0.974681486639344,
+      "value": 0.9750100482942025,
       "basis": "Share of all input tokens served from the prompt cache instead of being reprocessed."
     },
     "linesForged": {
-      "gross": 193635,
-      "deleted": 26873,
-      "surviving": 121722,
-      "rewriteRatio": 1.5907970621580323,
-      "commits": 293,
+      "gross": 196451,
+      "deleted": 27346,
+      "surviving": 121882,
+      "rewriteRatio": 1.6118130650957483,
+      "commits": 300,
       "basis": "Every line added across all unique commits (pull-request commits recovered from GitHub, squash copies dropped) vs. lines in main today. Generated data, vendored libraries and the tracker itself are left out."
     },
     "mostBattleTestedFile": {
@@ -152,19 +152,19 @@ window.SANTA_TELEMETRY = {
       "mvp": {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
-        "tokens": 1621644486,
-        "costUSD": 678.9780064000003,
-        "computeHours": 46.13322725911056,
-        "fileEdits": 702
+        "tokens": 1659045082,
+        "costUSD": 691.5370822000002,
+        "computeHours": 46.70806769749062,
+        "fileEdits": 729
       },
       "roster": [
         {
           "model": "claude-opus-5-5",
           "provider": "anthropic",
-          "tokens": 1621644486,
-          "costUSD": 678.9780064000003,
-          "computeHours": 46.13322725911056,
-          "fileEdits": 702
+          "tokens": 1659045082,
+          "costUSD": 691.5370822000002,
+          "computeHours": 46.70806769749062,
+          "fileEdits": 729
         },
         {
           "model": "gemini-4-hydrogen-medium",
@@ -243,7 +243,7 @@ window.SANTA_TELEMETRY = {
           "provider": "anthropic",
           "tokens": 82734,
           "costUSD": 0.6022012,
-          "computeHours": 0.00165291991310002,
+          "computeHours": 0.0015441481997102275,
           "fileEdits": 0
         }
       ],
@@ -251,21 +251,21 @@ window.SANTA_TELEMETRY = {
     }
   },
   "scale": {
-    "totalTokens": 1934526256,
+    "totalTokens": 1971926852,
     "tokenBreakdown": {
-      "input": 18264983,
+      "input": 18265363,
       "cacheWrite": 20416373,
-      "cacheWrite1h": 10025893,
-      "cacheRead": 1875072726,
-      "output": 6257266,
+      "cacheWrite1h": 10324604,
+      "cacheRead": 1912035465,
+      "output": 6396032,
       "thinking": 4489015
     },
-    "equivalentCostUSD": 791.1153679400004,
-    "totalAgentComputeHours": 58.41333805555556,
-    "totalLinesAdded": 193635,
-    "totalLinesDeleted": 26873,
-    "netSurvivingLines": 166762,
-    "survivingLines": 121722,
+    "equivalentCostUSD": 803.6744437400004,
+    "totalAgentComputeHours": 58.98806972222223,
+    "totalLinesAdded": 196451,
+    "totalLinesDeleted": 27346,
+    "netSurvivingLines": 169105,
+    "survivingLines": 121882,
     "peakSimultaneousAgents": 15,
     "peakSimultaneousAt": "2026-12-07T00:48:54.508Z",
     "cadenceHourly": [
@@ -599,34 +599,34 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T16:00:00.000Z",
-        "tokens": 1498507,
-        "costUSD": 0.4943268,
-        "actions": 7,
+        "tokens": 38899103,
+        "costUSD": 13.0534026,
+        "actions": 194,
         "activeAgents": 1,
-        "commits": 15
+        "commits": 22
       }
     ]
   },
   "swarm": {
-    "computeVsCalendarRatio": 0.8584251232105169,
+    "computeVsCalendarRatio": 0.8591378952584297,
     "modelRoster": [
       {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 1621644486,
+        "totalTokens": 1659045082,
         "tokenBreakdown": {
-          "input": 584138,
+          "input": 584518,
           "cacheWrite": 18867889,
-          "cacheWrite1h": 9990651,
-          "cacheRead": 1583107302,
-          "output": 4738390,
+          "cacheWrite1h": 10289362,
+          "cacheRead": 1620070041,
+          "output": 4877156,
           "thinking": 4356116
         },
-        "sharePct": 83.82643972757742,
-        "costUSD": 678.9780064000003,
+        "sharePct": 84.13319593053546,
+        "costUSD": 691.5370822000002,
         "sessionCount": 81,
-        "computeHours": 46.13322725911056
+        "computeHours": 46.70806769749062
       },
       {
         "model": "gpt-6.2-sol",
@@ -641,7 +641,7 @@ window.SANTA_TELEMETRY = {
           "output": 133421,
           "thinking": 86352
         },
-        "sharePct": 5.842790949434392,
+        "sharePct": 5.731973520486347,
         "costUSD": 39.7426254,
         "sessionCount": 2,
         "computeHours": 1.1537913888888889
@@ -659,7 +659,7 @@ window.SANTA_TELEMETRY = {
           "output": 450062,
           "thinking": 0
         },
-        "sharePct": 3.9682690664912847,
+        "sharePct": 3.8930047999569513,
         "costUSD": 32.34317420000001,
         "sessionCount": 4,
         "computeHours": 2.0331549552557986
@@ -677,7 +677,7 @@ window.SANTA_TELEMETRY = {
           "output": 394335,
           "thinking": 0
         },
-        "sharePct": 2.3357511876540795,
+        "sharePct": 2.291450109022604,
         "costUSD": 15.422851750000001,
         "sessionCount": 9,
         "computeHours": 2.2010995833428364
@@ -695,7 +695,7 @@ window.SANTA_TELEMETRY = {
           "output": 308408,
           "thinking": 0
         },
-        "sharePct": 1.6121908866973784,
+        "sharePct": 1.5816132311585358,
         "costUSD": 10.608191624999998,
         "sessionCount": 11,
         "computeHours": 1.9534139157660584
@@ -713,7 +713,7 @@ window.SANTA_TELEMETRY = {
           "output": 127639,
           "thinking": 29146
         },
-        "sharePct": 1.2738446388912699,
+        "sharePct": 1.249684235244645,
         "costUSD": 7.653603800000001,
         "sessionCount": 18,
         "computeHours": 1.4068814295781573
@@ -731,7 +731,7 @@ window.SANTA_TELEMETRY = {
           "output": 10312,
           "thinking": 4489
         },
-        "sharePct": 0.6851756578071484,
+        "sharePct": 0.6721802579317987,
         "costUSD": 3.1336049999999998,
         "sessionCount": 8,
         "computeHours": 2.6587716666666665
@@ -749,7 +749,7 @@ window.SANTA_TELEMETRY = {
           "output": 8139,
           "thinking": 0
         },
-        "sharePct": 0.20376409923484645,
+        "sharePct": 0.19989940275938795,
         "costUSD": 0.999708625,
         "sessionCount": 1,
         "computeHours": 0.12066487896863995
@@ -767,7 +767,7 @@ window.SANTA_TELEMETRY = {
           "output": 23925,
           "thinking": 12912
         },
-        "sharePct": 0.13031428196857722,
+        "sharePct": 0.1278426731419143,
         "costUSD": 0.232234815,
         "sessionCount": 9,
         "computeHours": 0.23040228028706652
@@ -785,7 +785,7 @@ window.SANTA_TELEMETRY = {
           "output": 61911,
           "thinking": 0
         },
-        "sharePct": 0.11718279826748446,
+        "sharePct": 0.11496024802851056,
         "costUSD": 1.399165125,
         "sessionCount": 15,
         "computeHours": 0.5202777777777776
@@ -803,10 +803,10 @@ window.SANTA_TELEMETRY = {
           "output": 724,
           "thinking": 0
         },
-        "sharePct": 0.004276705976121939,
+        "sharePct": 0.004195591733845917,
         "costUSD": 0.6022012,
         "sessionCount": 1,
-        "computeHours": 0.00165291991310002
+        "computeHours": 0.0015441481997102275
       }
     ],
     "sessions": [
@@ -12657,16 +12657,16 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-07T05:36:35.375Z",
-        "end": "2026-12-07T16:00:54.657Z",
-        "computeHours": 1.8738991666666667,
+        "end": "2026-12-07T16:54:52.032Z",
+        "computeHours": 2.4486308333333335,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-fable-5-2",
           "claude-opus-5-5"
         ],
-        "totalTokens": 93794728,
-        "costUSD": 37.68007060000001,
-        "toolCount": 527,
+        "totalTokens": 131195324,
+        "costUSD": 50.2391464,
+        "toolCount": 714,
         "workingTurns": [
           [
             "2026-12-07T05:36:35.375Z",
@@ -12718,7 +12718,91 @@ window.SANTA_TELEMETRY = {
           ],
           [
             "2026-12-07T15:55:58.671Z",
-            "2026-12-07T16:00:54.657Z"
+            "2026-12-07T16:08:45.774Z"
+          ],
+          [
+            "2026-12-07T16:08:57.667Z",
+            "2026-12-07T16:10:04.944Z"
+          ],
+          [
+            "2026-12-07T16:10:13.382Z",
+            "2026-12-07T16:10:42.410Z"
+          ],
+          [
+            "2026-12-07T16:11:36.200Z",
+            "2026-12-07T16:12:25.133Z"
+          ],
+          [
+            "2026-12-07T16:13:43.421Z",
+            "2026-12-07T16:14:14.681Z"
+          ],
+          [
+            "2026-12-07T16:14:41.150Z",
+            "2026-12-07T16:15:21.060Z"
+          ],
+          [
+            "2026-12-07T16:17:04.264Z",
+            "2026-12-07T16:17:19.264Z"
+          ],
+          [
+            "2026-12-07T16:17:48.226Z",
+            "2026-12-07T16:18:03.226Z"
+          ],
+          [
+            "2026-12-07T16:18:19.189Z",
+            "2026-12-07T16:20:06.345Z"
+          ],
+          [
+            "2026-12-07T16:20:08.078Z",
+            "2026-12-07T16:20:24.612Z"
+          ],
+          [
+            "2026-12-07T16:21:02.211Z",
+            "2026-12-07T16:25:08.614Z"
+          ],
+          [
+            "2026-12-07T16:26:22.156Z",
+            "2026-12-07T16:29:58.943Z"
+          ],
+          [
+            "2026-12-07T16:29:58.986Z",
+            "2026-12-07T16:35:28.869Z"
+          ],
+          [
+            "2026-12-07T16:36:57.431Z",
+            "2026-12-07T16:37:12.431Z"
+          ],
+          [
+            "2026-12-07T16:37:05.368Z",
+            "2026-12-07T16:37:20.368Z"
+          ],
+          [
+            "2026-12-07T16:38:42.296Z",
+            "2026-12-07T16:39:20.515Z"
+          ],
+          [
+            "2026-12-07T16:39:25.428Z",
+            "2026-12-07T16:39:40.428Z"
+          ],
+          [
+            "2026-12-07T16:39:36.503Z",
+            "2026-12-07T16:39:51.503Z"
+          ],
+          [
+            "2026-12-07T16:40:34.630Z",
+            "2026-12-07T16:41:07.627Z"
+          ],
+          [
+            "2026-12-07T16:48:37.650Z",
+            "2026-12-07T16:51:37.047Z"
+          ],
+          [
+            "2026-12-07T16:52:03.068Z",
+            "2026-12-07T16:53:44.217Z"
+          ],
+          [
+            "2026-12-07T16:54:29.048Z",
+            "2026-12-07T16:54:52.032Z"
           ]
         ]
       }
@@ -16053,23 +16137,113 @@ window.SANTA_TELEMETRY = {
         "additions": 20,
         "deletions": 6,
         "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:18:45.000Z",
+        "contributorId": "gretsky",
+        "label": "b3ac0be",
+        "hash": "b3ac0be492cac83ddf6aa286bd7b2c1cd8a466ac",
+        "additions": 5,
+        "deletions": 5,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:33:22.000Z",
+        "contributorId": "jeremy",
+        "label": "faef01e",
+        "hash": "faef01ed0e90cd03801f2f3990ed45fed90d775e",
+        "additions": 160,
+        "deletions": 1,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:35:12.000Z",
+        "contributorId": "jeremy",
+        "label": "42ee5ba",
+        "hash": "42ee5ba5f99b5b45641d5371c3eb0d970bdff0fe",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T16:35:12.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #70",
+        "prNumber": 70,
+        "additions": 160,
+        "deletions": 1,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:37:13.000Z",
+        "contributorId": "daniel",
+        "label": "9047b92",
+        "hash": "9047b9289402e2ef76adc512ca9b9e9797dbebe1",
+        "additions": 393,
+        "deletions": 464,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:44:30.000Z",
+        "contributorId": "daniel",
+        "label": "8250402",
+        "hash": "82504023593ca4d4e47e955fb77ccb6e30bf47e7",
+        "additions": 2255,
+        "deletions": 1,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:49:26.000Z",
+        "contributorId": "jeremy",
+        "label": "8b7632d",
+        "hash": "8b7632d54b76fee58bb7fa7d957da5ee9a1a4caf",
+        "additions": 3,
+        "deletions": 2,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:52:12.000Z",
+        "contributorId": "jeremy",
+        "label": "31d58e3",
+        "hash": "31d58e344e9b2a80cd1f785ab8ee1d83f26fa6a1",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T16:52:12.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #72",
+        "prNumber": 72,
+        "additions": 3,
+        "deletions": 2,
+        "filesChanged": 1
       }
     ]
   },
   "engine": {
-    "totalActions": 9373,
+    "totalActions": 9560,
     "categoryTotals": {
-      "reading": 1394,
-      "editing": 1120,
-      "terminal": 4065,
-      "browser": 200,
-      "git": 848,
+      "reading": 1418,
+      "editing": 1149,
+      "terminal": 4127,
+      "browser": 205,
+      "git": 886,
       "subagent": 154,
-      "other": 1592
+      "other": 1621
     },
-    "filesRead": 1394,
-    "filesEdited": 1120,
-    "commandsRun": 4913,
+    "filesRead": 1418,
+    "filesEdited": 1149,
+    "commandsRun": 5013,
     "subagentsSpawned": 100,
     "actionsTimeline": [
       {
@@ -16503,14 +16677,14 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T16:00:00.000Z",
-        "total": 7,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 5,
-        "browser": 0,
-        "git": 1,
+        "total": 194,
+        "reading": 24,
+        "editing": 29,
+        "terminal": 67,
+        "browser": 5,
+        "git": 39,
         "subagent": 0,
-        "other": 1
+        "other": 30
       }
     ],
     "hourlyDistribution24h": [
@@ -16692,14 +16866,14 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 16,
-        "total": 44,
-        "reading": 1,
-        "editing": 3,
-        "terminal": 11,
-        "browser": 0,
-        "git": 20,
+        "total": 231,
+        "reading": 25,
+        "editing": 32,
+        "terminal": 73,
+        "browser": 5,
+        "git": 58,
         "subagent": 0,
-        "other": 9
+        "other": 38
       },
       {
         "hourUtc": 17,
@@ -19711,6 +19885,76 @@ window.SANTA_TELEMETRY = {
         "cumAdded": 193635,
         "cumDeleted": 26873,
         "netLines": 166762
+      },
+      {
+        "timestamp": "2026-12-07T16:18:45.000Z",
+        "shortHash": "b3ac0be",
+        "contributorId": "gretsky",
+        "added": 5,
+        "deleted": 5,
+        "cumAdded": 193640,
+        "cumDeleted": 26878,
+        "netLines": 166762
+      },
+      {
+        "timestamp": "2026-12-07T16:33:22.000Z",
+        "shortHash": "faef01e",
+        "contributorId": "jeremy",
+        "added": 160,
+        "deleted": 1,
+        "cumAdded": 193800,
+        "cumDeleted": 26879,
+        "netLines": 166921
+      },
+      {
+        "timestamp": "2026-12-07T16:35:12.000Z",
+        "shortHash": "42ee5ba",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 193800,
+        "cumDeleted": 26879,
+        "netLines": 166921
+      },
+      {
+        "timestamp": "2026-12-07T16:37:13.000Z",
+        "shortHash": "9047b92",
+        "contributorId": "daniel",
+        "added": 393,
+        "deleted": 464,
+        "cumAdded": 194193,
+        "cumDeleted": 27343,
+        "netLines": 166850
+      },
+      {
+        "timestamp": "2026-12-07T16:44:30.000Z",
+        "shortHash": "8250402",
+        "contributorId": "daniel",
+        "added": 2255,
+        "deleted": 1,
+        "cumAdded": 196448,
+        "cumDeleted": 27344,
+        "netLines": 169104
+      },
+      {
+        "timestamp": "2026-12-07T16:49:26.000Z",
+        "shortHash": "8b7632d",
+        "contributorId": "jeremy",
+        "added": 3,
+        "deleted": 2,
+        "cumAdded": 196451,
+        "cumDeleted": 27346,
+        "netLines": 169105
+      },
+      {
+        "timestamp": "2026-12-07T16:52:12.000Z",
+        "shortHash": "31d58e3",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 196451,
+        "cumDeleted": 27346,
+        "netLines": 169105
       }
     ],
     "files": [
@@ -23850,11 +24094,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/claus-street/app.css",
         "dir": "apps/claus-street",
         "survivingLines": 853,
-        "totalAdded": 946,
-        "totalDeleted": 0,
-        "editCount": 2,
-        "churn": 946,
-        "lastModified": "2026-12-07T16:18:07.000Z",
+        "totalAdded": 1312,
+        "totalDeleted": 434,
+        "editCount": 3,
+        "churn": 1746,
+        "lastModified": "2026-12-07T16:37:13.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -23862,11 +24106,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/claus-street/app.js",
         "dir": "apps/claus-street",
         "survivingLines": 867,
-        "totalAdded": 1037,
-        "totalDeleted": 22,
-        "editCount": 2,
-        "churn": 1059,
-        "lastModified": "2026-12-07T16:18:07.000Z",
+        "totalAdded": 1059,
+        "totalDeleted": 47,
+        "editCount": 3,
+        "churn": 1106,
+        "lastModified": "2026-12-07T16:37:13.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -23910,11 +24154,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/claus-street/data.js",
         "dir": "apps/claus-street",
         "survivingLines": 82,
-        "totalAdded": 82,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 82,
-        "lastModified": "2026-12-07T16:04:36.000Z",
+        "totalAdded": 87,
+        "totalDeleted": 5,
+        "editCount": 2,
+        "churn": 92,
+        "lastModified": "2026-12-07T16:37:13.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -24181,15 +24425,15 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/app.css",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 764,
-        "totalAdded": 3539,
+        "survivingLines": 820,
+        "totalAdded": 3595,
         "totalDeleted": 4006,
-        "editCount": 14,
-        "churn": 7545,
-        "lastModified": "2026-12-07T13:56:37.000Z",
+        "editCount": 15,
+        "churn": 7601,
+        "lastModified": "2026-12-07T16:33:22.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 11
+          "claude-opus-5-5": 14
         }
       },
       {
@@ -24291,29 +24535,29 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/ex5-lineup.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 200,
-        "totalAdded": 207,
-        "totalDeleted": 7,
-        "editCount": 3,
-        "churn": 214,
-        "lastModified": "2026-12-07T16:05:25.000Z",
+        "survivingLines": 278,
+        "totalAdded": 286,
+        "totalDeleted": 8,
+        "editCount": 4,
+        "churn": 294,
+        "lastModified": "2026-12-07T16:33:22.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 3
+          "claude-opus-5-5": 15
         }
       },
       {
         "path": "apps/sprint-telemetry/ledger.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 103,
-        "totalAdded": 116,
-        "totalDeleted": 13,
-        "editCount": 4,
-        "churn": 129,
-        "lastModified": "2026-12-07T16:15:26.000Z",
+        "survivingLines": 129,
+        "totalAdded": 149,
+        "totalDeleted": 20,
+        "editCount": 7,
+        "churn": 169,
+        "lastModified": "2026-12-07T16:49:26.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 4
+          "claude-opus-5-5": 14
         }
       },
       {
@@ -24341,7 +24585,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-07T16:05:25.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 1
+          "claude-opus-5-5": 3
         }
       },
       {
@@ -24972,11 +25216,11 @@ window.SANTA_TELEMETRY = {
         "path": "core/manifest.js",
         "dir": "core",
         "survivingLines": 36,
-        "totalAdded": 61,
-        "totalDeleted": 22,
-        "editCount": 20,
-        "churn": 83,
-        "lastModified": "2026-12-07T16:04:36.000Z",
+        "totalAdded": 63,
+        "totalDeleted": 23,
+        "editCount": 21,
+        "churn": 86,
+        "lastModified": "2026-12-07T16:44:30.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 3,
@@ -25621,15 +25865,15 @@ window.SANTA_TELEMETRY = {
     "mostRewrittenFile": {
       "path": "apps/sprint-telemetry/app.css",
       "dir": "apps/sprint-telemetry",
-      "survivingLines": 764,
-      "totalAdded": 3539,
+      "survivingLines": 820,
+      "totalAdded": 3595,
       "totalDeleted": 4006,
-      "editCount": 14,
-      "churn": 7545,
-      "lastModified": "2026-12-07T13:56:37.000Z",
+      "editCount": 15,
+      "churn": 7601,
+      "lastModified": "2026-12-07T16:33:22.000Z",
       "dominantModel": "claude-opus-5-5",
       "modelEdits": {
-        "claude-opus-5-5": 11
+        "claude-opus-5-5": 14
       }
     }
   },
@@ -25638,25 +25882,25 @@ window.SANTA_TELEMETRY = {
       {
         "id": "jeremy",
         "name": "Jeremy",
-        "commits": 105,
-        "prsMerged": 10,
-        "linesAdded": 124528,
-        "linesDeleted": 14180,
-        "humanWordsTyped": 6173,
-        "promptWords": 6173,
+        "commits": 109,
+        "prsMerged": 12,
+        "linesAdded": 124691,
+        "linesDeleted": 14183,
+        "humanWordsTyped": 6356,
+        "promptWords": 6356,
         "pastedWords": 6473,
-        "githubWords": 13499,
-        "humanActiveHours": 23.14260638888889,
-        "tokens": 1547608218,
-        "costUSD": 644.6712001500001,
-        "agentComputeHours": 41.418275277777774,
+        "githubWords": 14162,
+        "humanActiveHours": 23.896508611111113,
+        "tokens": 1585008814,
+        "costUSD": 657.2302759500001,
+        "agentComputeHours": 41.99300694444444,
         "sessions": 80,
         "subagents": 63,
-        "actions": 6646,
+        "actions": 6833,
         "topModels": [
           {
             "model": "claude-opus-5-5",
-            "tokens": 1497062134
+            "tokens": 1534462730
           },
           {
             "model": "gemini-4-neon-high",
@@ -25671,15 +25915,15 @@ window.SANTA_TELEMETRY = {
       {
         "id": "daniel",
         "name": "Daniel",
-        "commits": 158,
+        "commits": 160,
         "prsMerged": 23,
-        "linesAdded": 61140,
-        "linesDeleted": 11536,
+        "linesAdded": 63788,
+        "linesDeleted": 12001,
         "humanWordsTyped": 20327,
         "promptWords": 20327,
         "pastedWords": 0,
-        "githubWords": 32567,
-        "humanActiveHours": 24.685250555555555,
+        "githubWords": 32883,
+        "humanActiveHours": 25.12858388888889,
         "tokens": 217206766,
         "costUSD": 89.69223439000001,
         "agentComputeHours": 9.644999722222224,
@@ -25733,15 +25977,15 @@ window.SANTA_TELEMETRY = {
       {
         "id": "gretsky",
         "name": "Gretsky",
-        "commits": 14,
+        "commits": 15,
         "prsMerged": 4,
-        "linesAdded": 5479,
-        "linesDeleted": 780,
+        "linesAdded": 5484,
+        "linesDeleted": 785,
         "humanWordsTyped": 4625,
         "promptWords": 4625,
         "pastedWords": 0,
         "githubWords": 3602,
-        "humanActiveHours": 8.587222222222222,
+        "humanActiveHours": 8.598055555555556,
         "tokens": 43426044,
         "costUSD": 13.875703000000001,
         "agentComputeHours": 3.5375,
@@ -25769,17 +26013,17 @@ window.SANTA_TELEMETRY = {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 1621644486,
-        "sharePct": 83.82643972757742,
-        "costUSD": 678.9780064000003,
-        "computeHours": 46.13322725911056
+        "totalTokens": 1659045082,
+        "sharePct": 84.13319593053546,
+        "costUSD": 691.5370822000002,
+        "computeHours": 46.70806769749062
       },
       {
         "model": "gpt-6.2-sol",
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 113030325,
-        "sharePct": 5.842790949434392,
+        "sharePct": 5.731973520486347,
         "costUSD": 39.7426254,
         "computeHours": 1.1537913888888889
       },
@@ -25788,7 +26032,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "exact",
         "totalTokens": 76767207,
-        "sharePct": 3.9682690664912847,
+        "sharePct": 3.8930047999569513,
         "costUSD": 32.34317420000001,
         "computeHours": 2.0331549552557986
       },
@@ -25797,7 +26041,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 45185720,
-        "sharePct": 2.3357511876540795,
+        "sharePct": 2.291450109022604,
         "costUSD": 15.422851750000001,
         "computeHours": 2.2010995833428364
       },
@@ -25806,7 +26050,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "exact",
         "totalTokens": 31188256,
-        "sharePct": 1.6121908866973784,
+        "sharePct": 1.5816132311585358,
         "costUSD": 10.608191624999998,
         "computeHours": 1.9534139157660584
       },
@@ -25815,7 +26059,7 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "mixed",
         "totalTokens": 24642859,
-        "sharePct": 1.2738446388912699,
+        "sharePct": 1.249684235244645,
         "costUSD": 7.653603800000001,
         "computeHours": 1.4068814295781573
       },
@@ -25824,7 +26068,7 @@ window.SANTA_TELEMETRY = {
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 13254903,
-        "sharePct": 0.6851756578071484,
+        "sharePct": 0.6721802579317987,
         "costUSD": 3.1336049999999998,
         "computeHours": 2.6587716666666665
       },
@@ -25833,7 +26077,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 3941870,
-        "sharePct": 0.20376409923484645,
+        "sharePct": 0.19989940275938795,
         "costUSD": 0.999708625,
         "computeHours": 0.12066487896863995
       },
@@ -25842,7 +26086,7 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "logged",
         "totalTokens": 2520964,
-        "sharePct": 0.13031428196857722,
+        "sharePct": 0.1278426731419143,
         "costUSD": 0.232234815,
         "computeHours": 0.23040228028706652
       },
@@ -25851,7 +26095,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 2266932,
-        "sharePct": 0.11718279826748446,
+        "sharePct": 0.11496024802851056,
         "costUSD": 1.399165125,
         "computeHours": 0.5202777777777776
       },
@@ -25860,24 +26104,24 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "exact",
         "totalTokens": 82734,
-        "sharePct": 0.004276705976121939,
+        "sharePct": 0.004195591733845917,
         "costUSD": 0.6022012,
-        "computeHours": 0.00165291991310002
+        "computeHours": 0.0015441481997102275
       }
     ],
     "githubSummary": {
-      "prsTotal": 46,
-      "prsMerged": 40,
+      "prsTotal": 49,
+      "prsMerged": 42,
       "issuesTotal": 20,
-      "commentsTotal": 82,
+      "commentsTotal": 85,
       "checkRunsTotal": 200,
-      "checkRunsPassed": 122,
-      "checkRunsFailed": 47
+      "checkRunsPassed": 119,
+      "checkRunsFailed": 56
     },
     "sprintTimeframe": {
       "start": "2026-12-04T20:15:17.449Z",
-      "end": "2026-12-07T16:18:07.000Z",
-      "calendarHours": 68.0470975
+      "end": "2026-12-07T16:54:52.032Z",
+      "calendarHours": 68.65960638888889
     }
   }
 };
