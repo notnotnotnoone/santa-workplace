@@ -58,7 +58,11 @@
     lg('cbg-aur', 0, 1, 0, 0, [st(0, 'emerald', 0.95), st(0.6, 'teal', 0.5), st(1, 'ice', 0)]),
     rg('cbg-moon', 0.4, 0.35, 0.7, [st(0, 'white'), st(1, 'snow-2')]),
     /* Firewall shield */
-    lg('cbg-shield', 0, 0, 0, 1, [st(0, 'red-1'), st(0.55, 'red-2'), st(1, 'red-3')])
+    lg('cbg-shield', 0, 0, 0, 1, [st(0, 'red-1'), st(0.55, 'red-2'), st(1, 'red-3')]),
+    /* Sleddit */
+    rg('cbg-sled', 0.5, 0.32, 0.7, [st(0, 'orange-1'), st(0.6, 'orange-2'), st(1, 'orange-3')]),
+    /* Elfipedia */
+    rg('cbg-wiki', 0.42, 0.34, 0.7, [st(0, 'white'), st(0.7, 'snow-2'), st(1, 'chrome-3')])
   ].join('');
 
   var GLOSS_DOT = '<ellipse cx="64" cy="40" rx="40" ry="24" fill="url(#cbg-gloss)" opacity=".55"/>';
@@ -107,6 +111,24 @@
       '<rect x="58" y="64" width="12" height="3" rx="1.5" ' + f('elf-3', 0.6) + '/>' +
       '<path d="M24 34h80a12 12 0 0 1 12 12v8c-30-10-74-10-104 0v-8a12 12 0 0 1 12-12Z" fill="url(#cbg-gloss)" opacity=".55"/>' +
       '<g transform="translate(96 92) scale(.9)"><path d="M0-12 10 8H-10Z" ' + f('emerald') + '/><circle cx="0" cy="-13" r="3.4" ' + f('white') + '/><rect x="-11" y="6" width="22" height="5" rx="2.5" ' + f('white') + '/></g>'),
+
+    sym('sleddit',
+      '<ellipse cx="64" cy="120" rx="42" ry="5" fill="url(#cbg-shadow)"/>' +
+      '<circle cx="64" cy="62" r="54" fill="url(#cbg-sled)"/>' +
+      '<circle cx="64" cy="62" r="53.5" ' + s('white', 1, 0.35) + '/>' +
+      '<path d="M30 72H86c8 0 12-6 12-12" ' + s('white', 6) + ' stroke-linecap="round"/>' +
+      '<path d="M38 72V60M58 72V60M78 72V60" ' + s('white', 5) + ' stroke-linecap="round"/>' +
+      '<path d="M34 60H82l-6-18H46Z" ' + f('white') + '/>' +
+      '<circle cx="86" cy="34" r="6" ' + f('white') + '/><path d="M70 42 84 34" ' + s('white', 3) + ' stroke-linecap="round"/>' +
+      '<path d="M16 56a48 44 0 0 1 96 0C98 44 82 38 64 38S30 44 16 56Z" fill="url(#cbg-gloss)" opacity=".6"/>'),
+
+    sym('elfipedia',
+      '<ellipse cx="64" cy="120" rx="40" ry="5" fill="url(#cbg-shadow)"/>' +
+      '<circle cx="64" cy="62" r="54" fill="url(#cbg-wiki)"/>' +
+      '<g ' + s('chrome-4', 1.6, 0.55) + '><path d="M10 62H118M64 8V116"/><path d="M64 8C40 30 40 94 64 116M64 8C88 30 88 94 64 116"/><path d="M18 34C46 44 82 44 110 34M18 90C46 80 82 80 110 90"/></g>' +
+      '<path d="M64 8C93.8 8 118 32.2 118 62 104 54 96 40 96 26 86 30 82 22 78 10Z" ' + f('white') + ' opacity=".9"/>' +
+      '<text x="64" y="80" text-anchor="middle" style="font:bold 50px Georgia,serif;fill:var(--cb-ink)">E</text>' +
+      '<path d="M18 50a48 44 0 0 1 92 0C96 40 80 34 64 34S32 40 18 50Z" fill="url(#cbg-gloss)" opacity=".6"/>'),
 
     sym('notes',
       '<ellipse cx="64" cy="118" rx="44" ry="5" fill="url(#cbg-shadow)"/>' +

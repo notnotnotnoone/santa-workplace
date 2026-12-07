@@ -712,8 +712,7 @@
           'x.com': 'Social networks are where the Naughty List leaks. Blocked for the season.',
           'twitter.com': 'Social networks are where the Naughty List leaks. Blocked for the season.',
           'amazon.com': 'The North Pole makes its own presents. Shopping anywhere else is a trust issue.',
-          'netflix.com': 'Workshop screens show Claus TV+ only, and only on Sundays.',
-          'wikipedia.org': 'The Workshop already knows everything. Mostly about who has been good.'
+          'netflix.com': 'Workshop screens show Claus TV+ only, and only on Sundays.'
         };
         function resolve(input) {
           var raw = String(input || '').trim().toLowerCase();
