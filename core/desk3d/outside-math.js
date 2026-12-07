@@ -2,7 +2,7 @@
  * core/desk3d/outside-math.js: the small pure maths behind the Outside. Daniel-owned.
  * Directions are east-north-up (x east, y north, z up), the observatory's own frame. A basis is
  * { r, u, f }: right, up and forward on screen, with u = r x f. Azimuth runs clockwise from north, altitude up from
- * the horizon, both in degrees.
+ * the horizon, both in degrees. bufferScale sizes the Outside's canvas for the screen's pixel density.
  */
 (function () {
   'use strict';
@@ -29,5 +29,14 @@
     return [cx + S * x / depth, cy - S * y / depth];
   }
 
-  NOEL.desk3d.outsideMath = { basisOf: basisOf, projectDir: projectDir };
+  /*
+   * Buffer pixels per CSS pixel for a canvas bw x bh CSS px: the screen's own pixel density (capped at maxDpr), held to
+   * maxMegapixels million pixels, times the ladder's quality.
+   */
+  function bufferScale(bw, bh, dpr, maxDpr, maxMegapixels, quality) {
+    var density = Math.min(dpr > 0 ? dpr : 1, maxDpr);
+    return Math.min(density, Math.sqrt(maxMegapixels * 1e6 / (bw * bh))) * quality;
+  }
+
+  NOEL.desk3d.outsideMath = { basisOf: basisOf, projectDir: projectDir, bufferScale: bufferScale };
 })();

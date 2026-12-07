@@ -483,7 +483,7 @@ for (const { desk, vp, vi } of RUNS) {
 
     // The Outside's degrade ladder (core-only, pure): after 2 s of slow frames it steps down one level, a frame counts
     // for at most 50 ms (so one pause, like a shader compile, adds little, but a machine under 20 fps still steps down),
-    // it never steps back up, and a start at the frozen level stays there.
+    // it climbs back once frames are fast for 5 s (but not after only 1.5 s), and a start at the frozen level stays there.
     if (!ONLY) {
       const lad = await page.evaluate(() => {
         const mk = NOEL.desk3d.createLadder;
@@ -511,14 +511,20 @@ for (const { desk, vp, vi } of RUNS) {
         pauses.sample(0.1); pauses.sample(0.1);
         for (let i = 0; i < 110; i++) pauses.sample(0.019);
         const frozen = run(mk({ startLevel: 3 }), 300, 0.05);
-        return { slow, fast, reached, back, hitches, pauses: pauses.level(), frozen, spec0: mk({ startLevel: 0 }).spec(), spec3: mk({ startLevel: 3 }).spec() };
+        const frozenFast = run(mk({ startLevel: 3 }), 2000, 0.005);
+        const climb = mk({ startLevel: 0 });
+        for (let i = 0; i < 2000 && climb.level() < 1; i++) climb.sample(0.025);
+        const climbed = run(climb, 360, 1 / 60); // 6 s at 60 fps
+        return { slow, fast, reached, back, hitches, pauses: pauses.level(), frozen, frozenFast, climbed, spec0: mk({ startLevel: 0 }).spec(), spec3: mk({ startLevel: 3 }).spec() };
       });
       if (!lad) fail(where, 'NOEL.desk3d.createLadder does not exist');
       else {
         if (lad.slow.level !== 1) fail(where, `130 frames of 25 ms should step the ladder from 0 to 1 (got ${lad.slow.level})`);
         if (!(lad.slow.at >= 2 - 1e-6)) fail(where, `the ladder stepped down after ${lad.slow.at} s of slow frames; expected 2 s or more`);
         if (lad.fast.level !== 0) fail(where, `200 frames of 10 ms should keep the ladder at 0 (got ${lad.fast.level})`);
-        if (lad.reached !== 2 || lad.back.level !== 2) fail(where, `after dropping to 2 the ladder should stay there on fast frames (reached ${lad.reached}, then ${lad.back.level})`);
+        if (lad.reached !== 2 || lad.back.level !== 2) fail(where, `after dropping to 2 the ladder should stay there for 1.5 s of fast frames (reached ${lad.reached}, then ${lad.back.level})`);
+        if (lad.climbed.level !== 0) fail(where, `after dropping to 1, 6 s of 60 fps frames should climb the ladder back to 0 (got ${lad.climbed.level})`);
+        if (lad.frozenFast.level !== 3) fail(where, `a ladder started at 3 should never climb above it (got ${lad.frozenFast.level})`);
         if (lad.hitches.level !== 1) fail(where, `2 s of 500 ms frames (counted as 50 ms each) should step the ladder to 1 (got ${lad.hitches.level})`);
         if (lad.pauses !== 0) fail(where, `two 100 ms pauses among 19 ms frames should not step the ladder down (got ${lad.pauses})`);
         if (lad.frozen.level !== 3) fail(where, `a ladder started at 3 should stay at 3 (got ${lad.frozen.level})`);
@@ -553,7 +559,7 @@ for (const { desk, vp, vi } of RUNS) {
     else if (drawn.box.left > drawn.win.left + 0.5 || drawn.box.top > drawn.win.top + 0.5 || drawn.box.right < drawn.win.right - 0.5 || drawn.box.bottom < drawn.win.bottom - 0.5) {
       fail(where, `the Outside canvas ${JSON.stringify(drawn.box)} does not cover the window ${JSON.stringify(drawn.win)}`);
     }
-    if (!(drawn.area > 0) || drawn.area > 800000) fail(where, `the Outside buffer is ${drawn.area} px; expected 1..800000`);
+    if (!(drawn.area > 0) || drawn.area > 1600000) fail(where, `the Outside buffer is ${drawn.area} px; expected 1..1600000`);
     if (!(drawn.sd > 3)) fail(where, `the Outside is flat (luminance deviation ${drawn.sd}; expected > 3)`);
     // The Outside's cost at the frozen level: its draw calls and triangles stay inside the measured budget.
     {
