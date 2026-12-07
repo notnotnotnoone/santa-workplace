@@ -892,8 +892,13 @@ for (const { desk, vp, vi } of RUNS) {
           fail('Desk decorations', `presents has no model: both piles should be their Blender model (${JSON.stringify(presents.map((p) => p.model))})`);
         }
         // Santa's busy desk: every piece in PLACES has a builder and is made with this roster (then shown, or making
-        // way), as often as PLACES lists it; all but the paper goods are their Blender model.
+        // way), as often as PLACES lists it; all but the paper goods are their Blender model. The wrapping roll keeps
+        // its place beside the App on app3 (it makes way only for one on app5 or a Toy on toy3).
         if (vi === 0) {
+          const roll = deco.pieces.filter((p) => p.name === 'wrapping-roll');
+          if (!roll.length || roll.some((p) => p.shown !== true)) {
+            fail('Desk decorations', `the wrapping roll is not on the desk with this roster (${JSON.stringify(roll.map((p) => p.shown))})`);
+          }
           const places = decorationPlaces();
           if (!places.length) fail('Desk decorations', 'could not read the piece names in decorations.js PLACES');
           const wanted = {};

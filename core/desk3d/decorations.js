@@ -9,7 +9,8 @@
  * Making way: a raised piece is left out when its top view overlaps a Spot an Object has taken (the Spot turned with
  * it, reaching forward over its name), so an App that lands on a cluttered Spot stays in clear view. Flat paper may lie
  * under Objects, so it always stays: anything under 1.2 cm tall, and the paper lying on the desk whatever its curl or
- * stack (the wrapping sheets, offcuts, tags and kids' letters; the roll and Santa's list are measured like the rest).
+ * stack (the wrapping sheets, offcuts, tags and kids' letters; the roll and Santa's list are measured like the rest,
+ * the roll with a margin of its own: see MAKE_WAY).
  * So do the pieces on the side Spots (the presents): those Spots are reserved for Decorations, so no Object ever lands
  * there, and a neighbour's generous zone must not empty them. The check's occlusion rays (from the Seat, with this
  * roster and with every Spot filled) make sure no piece that stays hides an Object or a name. Making way needs each
@@ -86,8 +87,8 @@
    * rest is left over); `tint` is the palette colour of the model's recolourable part, which opts.colour swaps for
    * another shared one; `build(opts)` makes it in code, or stands in when the model can't load (with neither, or when
    * it returns null, the piece is left out); `around(model, opts)` makes the piece around its model (null when the
-   * model can't load); `effect(group)` adds what moves; `flat: true` says it lies on the desk (paper: see MAKE_WAY). A
-   * PLACES name missing here is skipped until its builder arrives.
+   * model can't load); `effect(group)` adds what moves; `flat: true` says it lies on the desk and `margin` replaces
+   * MAKE_WAY.margin for it (see MAKE_WAY). A PLACES name missing here is skipped until its builder arrives.
    */
   var BUILDERS = {
     mug: { model: 'mug', effect: mugSteam },
@@ -102,7 +103,7 @@
     'crumpled-paper': { model: 'crumpled-paper', tint: 'snow', around: crumpled },
     pencil: { model: 'pencil', tint: 'bulbGold' },
     // wrapping
-    'wrapping-roll': paperGood('wrapping-roll'),
+    'wrapping-roll': Object.assign(paperGood('wrapping-roll'), { margin: -0.05 }),
     'wrapping-sheet': paperGood('wrapping-sheet', true),
     offcut: paperGood('offcut', true),
     scissors: { model: 'scissors' },
@@ -132,7 +133,10 @@
     flat: 0.012,  // a piece whose top is less than this above its surface is flat (paper): it may lie under Objects;
                   // so is a piece whose builder says flat (paper lying on the desk: a cut sheet with a lifting corner,
                   // offcuts, tags, the stack of kids' letters), however high it rises
-    margin: 0.03, // a raised piece's top view grows by this all round before it is tested against the taken Spots
+    margin: 0.03, // a raised piece's top view grows by this all round before it is tested against the taken Spots,
+                  // unless its builder gives its own `margin`: the wrapping roll's box is mostly the flat sheet it has
+                  // unrolled, out to the sheet's corners, so it counts 5 cm inside that box (it then keeps its place
+                  // beside an App on app3, as approved, and still makes way for one on app5 or a Toy on toy3)
     label: 0.14   // a taken Spot's zone reaches this far beyond its footprint toward the Seat, over its name
   };
 
@@ -534,9 +538,8 @@
     });
   }
 
-  /* A piece's top view, as [x, z] corners: its world bounding box, grown by MAKE_WAY.margin all round. */
-  function topView(box) {
-    var m = MAKE_WAY.margin;
+  /* A piece's top view, as [x, z] corners: its world bounding box, grown by `m` all round (shrunk, if negative). */
+  function topView(box, m) {
     return [[box.min.x - m, box.min.z - m], [box.max.x + m, box.min.z - m], [box.max.x + m, box.max.z + m],
       [box.min.x - m, box.max.z + m]];
   }
@@ -688,7 +691,7 @@
       group.rotation.y = place.spot ? SPOTS[place.spot].rotY : place.rotY || 0;
       var box = measure(group, info);
       var flat = !!how.flat || box.max.y - info.at[1] < MAKE_WAY.flat;
-      var outline = topView(box);
+      var outline = topView(box, how.margin === undefined ? MAKE_WAY.margin : how.margin);
       info.shown = flat || !!place.spot || !zones.some(function (zone) { return overlaps(zone, outline); });
       if (!info.shown) return dispose(group, models.shared);
       if (how.effect) {
