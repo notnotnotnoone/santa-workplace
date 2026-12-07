@@ -49,12 +49,47 @@
       '</div>';
     }).join('');
 
-    /* ---------- the humans ---------- */
-    var builders = (LG.builders || []).slice().sort(function (a, b) { return b.survivingPct - a.survivingPct; });
-    var shareBar = builders.map(function (b) {
-      var id = M.canonId(b.id);
-      return '<div class="st-share-seg st-share-seg--t' + b.tier + '" style="flex-basis:' + b.survivingPct + '%;--c: var(--st-p-' + id + ')"><span><b>' + name(id) + '</b> ' + L.fixed(b.survivingPct, 1) + '%</span></div>';
-    }).join('');
+    /* ---------- the humans: features outlined vs executed (issue #77) ---------- */
+    /* Every app, core system, upgrade and polish pass is one feature. Each person counts once per feature on each
+       track: outlined (idea, brief, spec, handoff) and executed (built, rescued, polished). Blueprint = outlined,
+       solid = executed, everywhere in this exhibit. */
+    var CR = ST.credits;
+    var FEATS = LG.features || [];
+    var TL = CR.tally(FEATS);
+    function credOf(id) { return { o: TL.outlined[id] || 0, x: TL.executed[id] || 0 }; }
+    function touchedBy(ids) { return FEATS.filter(function (f) { return ids.some(function (id) { return CR.touches(f, id); }); }).length; }
+    var builders = (LG.builders || []).slice().sort(function (a, b) {
+      var ca = credOf(M.canonId(a.id)), cb = credOf(M.canonId(b.id));
+      return (cb.o + cb.x) - (ca.o + ca.x) || b.survivingPct - a.survivingPct;
+    });
+    function track(key) {
+      var sum = builders.reduce(function (s, b) { return s + (TL[key][M.canonId(b.id)] || 0); }, 0) || 1;
+      return builders.map(function (b) {
+        var id = M.canonId(b.id), n = TL[key][id] || 0, pct = n / sum * 100;
+        if (!n) return '';
+        var label = pct >= 14 ? '<b>' + name(id) + '</b>' + n : (pct >= 2.5 ? '<b>' + n + '</b>' : '');
+        return '<span class="st-track-seg' + (key === 'outlined' ? ' st-bp' : '') + (pct < 14 ? ' is-narrow' : '') + '" style="flex-grow:' + n + ';--c: var(--st-p-' + id + ')" title="' + name(id) + ': ' + n + ' ' + key + '">' + label + '</span>';
+      }).join('');
+    }
+    var tracks =
+      '<div class="st-tracks">' +
+        '<span class="st-track-k"><i class="st-bp" aria-hidden="true"></i>Features outlined &amp; directed</span>' +
+        '<div class="st-track st-track--out">' + track('outlined') + '</div>' +
+        '<span class="st-track-k"><i aria-hidden="true"></i>Features executed &amp; shipped</span>' +
+        '<div class="st-track st-track--exe">' + track('executed') + '</div>' +
+      '</div>' +
+      '<p class="st-track-legend">' + builders.map(function (b) {
+        var id = M.canonId(b.id), c = credOf(id);
+        return '<span><i class="st-dot" style="background:var(--st-p-' + id + ')"></i><b>' + name(id) + '</b>' + c.o + ' outlined · ' + c.x + ' executed</span>';
+      }).join('') + '</p>';
+
+    /* Steering: human words (typed to agents + GitHub + docs) per 1M AI tokens. Higher = more deliberate direction. */
+    var steer = CR.steering(builders.map(function (b) {
+      var id = M.canonId(b.id), st = M.person(id).stats || {};
+      return { id: id, tokens: st.tokens || 0, promptWords: st.humanWordsTyped || 0, githubWords: st.githubWords || 0, docsWords: dirOf(id).docsWords || 0 };
+    }));
+    function steerOf(id) { return steer.filter(function (s) { return s.id === id; })[0] || { id: id, tokens: 0, words: 0, perM: null }; }
+    function perMText(p) { return p == null ? '—' : L.int(Math.round(p)); }
 
     /* The audit's two efficiency formulas, run on the live telemetry so a tracker re-run updates them. */
     function perWord(id) { var st = M.person(id).stats || {}; return st.humanWordsTyped ? L.int((st.tokens || 0) / st.humanWordsTyped) : '—'; }
@@ -63,21 +98,23 @@
     function liveOf(b, key) { var st = M.person(M.canonId(b.id)).stats || {}; return st[key] != null ? { n: st[key], live: true } : { n: b[key], live: false }; }
 
     function humanCard(b) {
-      var id = M.canonId(b.id), p = M.person(id), st = p.stats || {}, d = dirOf(id);
-      var tok = st.tokens || 0;
+      var id = M.canonId(b.id), p = M.person(id), st = p.stats || {}, d = dirOf(id), c = credOf(id), s = steerOf(id);
+      var tok = st.tokens || 0, total = TL.total || 1;
       var top = p.topModel ? M.model(p.topModel).name : '—';
       var cm = liveOf(b, 'commits'), pm = liveOf(b, 'prsMerged');
-      var tier1 = b.tier === 1;
       var own = (b.ownership || []).map(function (o) { return '<li>' + L.esc(o) + '</li>'; }).join('');
       return '<article class="st-human st-human--t' + b.tier + '" style="--c: var(--st-p-' + id + ')">' +
         '<header class="st-human-head">' +
           '<div><h3 class="st-human-name">' + name(id) + '</h3><p class="st-human-handle">@' + L.esc(b.handle) + '</p></div>' +
-          '<div class="st-human-share"><b>' + L.fixed(b.survivingPct, 1) + '%</b><span>of surviving code on main</span></div>' +
         '</header>' +
-        '<div class="st-bar st-bar--human"><i style="width:' + b.survivingPct + '%"></i></div>' +
+        '<p class="st-oe"><span><b>' + c.o + '</b>Outlined</span><i aria-hidden="true">·</i><span><b>' + c.x + '</b>Executed</span></p>' +
+        '<div class="st-oe-pills">' +
+          '<span class="st-oe-k">Outlined</span><span class="st-bar st-bar--out"><i class="st-bp" style="width:' + (c.o / total * 100).toFixed(2) + '%"></i></span><span class="st-oe-n">' + c.o + ' of ' + TL.total + '</span>' +
+          '<span class="st-oe-k">Executed</span><span class="st-bar st-bar--exe"><i style="width:' + (c.x / total * 100).toFixed(2) + '%"></i></span><span class="st-oe-n">' + c.x + ' of ' + TL.total + '</span>' +
+        '</div>' +
         '<div class="st-human-cols">' +
-          '<section><p class="st-kicker">Output and scale</p><dl class="st-kv">' +
-            '<div><dt>Surviving lines</dt><dd>' + L.int(b.surviving) + '</dd></div>' +
+          '<section><p class="st-kicker">Receipts</p><dl class="st-kv">' +
+            '<div><dt>Surviving lines on main</dt><dd>' + L.int(b.surviving) + '<small>' + L.fixed(b.survivingPct, 1) + '% of main</small></dd></div>' +
             '<div><dt>Commits, un-squashed</dt><dd>' + L.int(cm.n) + (!cm.live && b.commitsNote ? '<small>' + L.esc(b.commitsNote) + '</small>' : '') + '</dd></div>' +
             '<div><dt>PRs merged</dt><dd>' + L.int(pm.n) + (b.prsOpen ? '<small>' + b.prsOpen + ' open</small>' : '') + '</dd></div>' +
             '<div><dt>Tokens directed</dt><dd>' + L.compact(tok, 1) + '</dd></div>' +
@@ -85,14 +122,14 @@
             '<div><dt>Active human hours</dt><dd>' + L.fixed(st.humanActiveHours || 0, 1) + '</dd></div>' +
             '<div><dt>#1 model</dt><dd>' + L.esc(top) + '</dd></div>' +
           '</dl></section>' +
-          '<section><p class="st-kicker">Efficiency and steering</p><dl class="st-kv">' +
-            '<div><dt>Tokens per surviving line</dt><dd>' + perLine(id) + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</dd></div>' +
-            '<div><dt>Tokens per PR merged</dt><dd>' + (pm.n ? L.compact(tok / pm.n, 1) : '—') + '</dd></div>' +
+          '<section><p class="st-kicker">Steering</p><dl class="st-kv">' +
+            '<div><dt>Words per 1M tokens</dt><dd>' + perMText(s.perM) + '<small>higher means more steering</small></dd></div>' +
             '<div><dt>Words typed to agents</dt><dd>' + L.int(st.humanWordsTyped || 0) + '</dd></div>' +
-            '<div><dt>Tokens per word typed</dt><dd>' + perWord(id) + '</dd></div>' +
-            '<div><dt>Direction words</dt><dd>' + (d.directionWords ? L.int(d.directionWords) : '—') + (d.directionWordsNote ? '<small>' + L.esc(d.directionWordsNote) + '</small>' : '') + '</dd></div>' +
-            '<div><dt>Compute handoffs</dt><dd>' + (d.handoffs != null ? L.int(d.handoffs) : '—') + '</dd></div>' +
+            '<div><dt>Docs and specs</dt><dd>' + L.int(d.docsWords || 0) + ' words</dd></div>' +
+            '<div><dt>GitHub words</dt><dd>' + L.int(st.githubWords || 0) + '</dd></div>' +
+            '<div><dt>Compute handoffs</dt><dd>' + (d.handoffs != null ? L.int(d.handoffs) : '—') + (!d.handoffs && d.handoffNote ? '<small>' + L.esc(d.handoffNote) + '</small>' : '') + '</dd></div>' +
             '<div><dt>PR reviews</dt><dd>' + L.esc(d.reviews || '—') + '</dd></div>' +
+            '<div><dt>Tokens per surviving line</dt><dd>' + perLine(id) + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</dd></div>' +
           '</dl></section>' +
         '</div>' +
         (own ? '<div class="st-human-own"><p class="st-kicker">What shipped</p><ul>' + own + '</ul></div>' : '') +
@@ -100,15 +137,15 @@
     }
 
     var t1 = builders.filter(function (b) { return b.tier === 1; }), t2 = builders.filter(function (b) { return b.tier !== 1; });
+    var t1ids = t1.map(function (b) { return M.canonId(b.id); }), t2ids = t2.map(function (b) { return M.canonId(b.id); });
     var tier1 = t1.map(humanCard).join('');
     var tier2 = t2.map(humanCard).join('');
     function andList(arr) { return arr.length > 1 ? arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1] : arr.join(''); }
-    var repo0 = LG.repo || {};
     var tierNote = '<aside class="st-tier-note">' +
       '<p class="st-kicker">How the tiers are set</p>' +
-      '<p>By code still on main, un-squashed.</p>' +
-      '<p><b>Tier 1</b>, ' + andList(t1.map(function (b) { return name(M.canonId(b.id)); })) + ': ' + L.fixed(repo0.coreShareMain || 0, 1) + '% of main between them' + (repo0.coreShareStage ? ', and ' + L.esc(repo0.coreShareStage) + ' of stage-live and open PRs' : '') + '.</p>' +
-      '<p><b>Tier 2</b>, ' + andList(t2.map(function (b) { return name(M.canonId(b.id)); })) + ': the v0.1 alpha prototypes, ' + andList(t2.map(function (b) { return L.fixed(b.survivingPct, 1) + '%'; })) + '.</p>' +
+      '<p>By features outlined and executed: every app, core system, upgrade and polish pass.</p>' +
+      '<p><b>Tier 1</b>, ' + andList(t1ids.map(name)) + ': ' + touchedBy(t1ids) + ' of ' + TL.total + ' features between them.</p>' +
+      '<p><b>Tier 2</b>, ' + andList(t2ids.map(name)) + ': the v0.1 alpha prototypes, polish passes and co-builds, ' + andList(t2ids.map(function (id) { return touchedBy([id]); })) + ' features.</p>' +
     '</aside>';
 
     /* ---------- ledgers ---------- */
@@ -243,9 +280,10 @@
         '</div>' +
       '</div>' +
       '<div class="st-block st-humans" data-stop>' +
-        '<div class="st-block-head"><div><h3 class="st-sub">What shipped, and who built it</h3><p class="st-lede">Each name gets the room its work takes up. Share of code still on main, from the un-squashed git history.</p></div></div>' +
-        '<div class="st-share">' + shareBar + '</div>' +
-        '<p class="st-tier-label"><span>Core architects and builders</span><em>' + L.fixed(repo.coreShareMain || 0, 1) + '% of surviving main · ' + L.esc(repo.coreShareStage || '') + ' of stage-live and open PRs</em></p>' +
+        '<div class="st-block-head"><div><h3 class="st-sub">Who outlined it, and who shipped it</h3><p class="st-lede">Every app, core system, upgrade and polish pass counts as one feature: ' + TL.total + ' in all. The top track is who brainstormed, specced or handed each one off; the bottom track is who built, rescued or polished it. ' + TL.handoffs + ' of them were Compute Handoffs, one teammate\'s blueprint built by another.</p></div></div>' +
+        tracks +
+        '<p class="st-note st-track-note">Each track splits its own credits. A feature outlined by two people gives each of them one, so a track can hold more credits than features.</p>' +
+        '<p class="st-tier-label"><span>Core architects and builders</span><em>' + touchedBy(t1ids) + ' of ' + TL.total + ' features outlined or executed between them</em></p>' +
         '<div class="st-tier1">' + tier1 + '</div>' +
         '<p class="st-tier-label"><span>v0.1 Alpha prototype contributors</span></p>' +
         '<div class="st-tier2">' + tier2 + tierNote + '</div>' +
