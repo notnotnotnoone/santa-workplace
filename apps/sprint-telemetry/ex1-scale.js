@@ -377,6 +377,13 @@
     var names = ['Philosopher\'s Stone', 'Chamber of Secrets', 'Prisoner of Azkaban', 'Goblet of Fire', 'Order of the Phoenix', 'Half-Blood Prince', 'Deathly Hallows'];
     var colors = [1, 2, 3, 4, 5, 6, 7].map(function (i) { return ctx.token('--st-hp-' + i); });
     var pageCol = ctx.token('--st-hp-page');
+    var night = ctx.token('--st-night');
+    var gilt = ctx.token('--st-gold');
+    var bands = colors.map(function (c) { return L.mix(c, pageCol, 0.32); });
+    var shade = L.rgba(night, 0.5), shine = L.rgba(pageCol, 0.16);
+    /* Each volume's thickness follows its real page count, so Order of the Phoenix is the fat one. */
+    var PAGES = [223, 251, 317, 636, 766, 607, 607];
+    var thick = PAGES.map(function (p) { return 0.55 + 0.75 * p / 766; });
     legend.innerHTML = names.map(function (n, i) { return '<span><i class="st-dot" style="background:var(--st-hp-' + (i + 1) + ')"></i>' + n + '</span>'; }).join('');
 
     var g = canvas.getContext('2d');
@@ -386,6 +393,7 @@
     var pile = [];
     var t = 0, landed = 0, started = false, done = false, isVisible = false;
     var DURATION = 5.2;
+    var SLOPE = 0.62; /* how steep the heap can stand (rise over run) */
 
     function layout() {
       var r = stage.getBoundingClientRect();
@@ -394,62 +402,101 @@
       canvas.width = bake.width = Math.round(W * dpr);
       canvas.height = bake.height = Math.round(H * dpr);
 
-      /* Book size from the space available: a dune about 0.9 W wide and 0.82 H tall. */
-      var area = W * 0.9 * H * 0.82 * 0.55;
-      var unit = Math.sqrt(area / count / 2.6) * 1.32;
-      var bw = unit * 2.6, bh = unit; /* lying book: width x thickness */
-      var cell = Math.max(1, bh * 0.5);
-      var nCols = Math.ceil(W / cell);
-      var height = new Float32Array(nCols);
-      var rnd = L.rng(5107);
-      pile = new Array(count);
-      for (var i = 0; i < count; i++) {
-        /* two overlapping heaps, centred a little left, like a spilled delivery */
-        var u = rnd() + rnd() + rnd() - 1.5;
-        var heap = rnd() < 0.68 ? 0.44 : 0.66;
-        var cx = W * (heap + u * 0.26);
-        cx = L.clamp(cx, bw, W - bw);
-        var ang = (rnd() - 0.5) * 0.5;
-        if (rnd() < 0.12) ang = (rnd() - 0.5) * 2.4; /* a few land on their spines */
-        var hw = Math.abs(Math.cos(ang)) * bw / 2 + Math.abs(Math.sin(ang)) * bh / 2;
-        var hh = Math.abs(Math.sin(ang)) * bw / 2 + Math.abs(Math.cos(ang)) * bh / 2;
-        var c0 = Math.max(0, Math.floor((cx - hw) / cell)), c1 = Math.min(nCols - 1, Math.ceil((cx + hw) / cell));
-        var top = 0;
-        for (var c = c0; c <= c1; c++) if (height[c] > top) top = height[c];
-        /* let it slide a little down the slope (angle of repose) */
-        var rest = top + hh * 2 * 0.86;
-        for (c = c0; c <= c1; c++) {
-          var d = Math.abs(c * cell - cx) / hw;
-          var add = rest - d * hh * 0.5;
-          if (add > height[c]) height[c] = add;
-        }
-        for (var s = 0; s < 3; s++) {
-          for (c = 1; c < nCols - 1; c++) {
-            var lim = bh * 1.1;
-            if (height[c] - height[c - 1] > lim) { var dd = (height[c] - height[c - 1] - lim) * 0.5; height[c] -= dd; height[c - 1] += dd; }
-            if (height[c] - height[c + 1] > lim) { var de = (height[c] - height[c + 1] - lim) * 0.5; height[c] -= de; height[c + 1] += de; }
-          }
-        }
-        pile[i] = { x: cx, y: H - (top + hh), a: ang, w: bw, h: bh, v: i % 7, drop: Math.pow(i / count, 0.85) * DURATION, from: -bh * 4 - rnd() * H * 0.4, spin: (rnd() - 0.5) * 3 };
+      /* Book size from the space available. Every book lands on the heap where it falls and slides
+         downhill until the slope holds it (an angle of repose), so the pile packs like real books.
+         The book size is tuned in a few passes until the heap stands about 0.8 of the stage tall. */
+      var goal = Math.min(H * 0.8, SLOPE * W * 0.4);
+      var unit = Math.sqrt(W * 0.9 * goal * 0.55 / (count * 2.6 * 1.03));
+      var best = null;
+      for (var pass = 0; pass < 4; pass++) {
+        var run = deposit(unit);
+        if (run.maxH <= H * 0.94 && (!best || Math.abs(run.maxH - goal) < Math.abs(best.maxH - goal))) best = run;
+        if (Math.abs(run.maxH - goal) < H * 0.04) break;
+        unit *= Math.pow(goal / Math.max(1, run.maxH), 0.6);
       }
-      /* if the heap got too tall, scale everything down to fit */
-      var maxH = 0;
-      for (var q = 0; q < nCols; q++) if (height[q] > maxH) maxH = height[q];
-      if (maxH > H * 0.94) {
-        var k = (H * 0.94) / maxH;
-        pile.forEach(function (b) { b.y = H - (H - b.y) * k; b.w *= Math.sqrt(k); b.h *= Math.sqrt(k); });
+      if (!best) { /* still too tall: shrink whatever came closest */
+        best = deposit(unit * 0.8);
       }
+      pile = best.pile;
     }
 
+    function deposit(unit) {
+      var bw = unit * 2.6, bh = unit; /* a lying book: its length by its thickness */
+      var cell = Math.max(0.5, bw / 10);
+      var nCols = Math.ceil(W / cell) + 1;
+      var height = new Float32Array(nCols);
+      var rnd = L.rng(5107);
+      var out = new Array(count);
+      function topAt(x, hw) {
+        var c0 = Math.max(0, Math.floor((x - hw) / cell)), c1 = Math.min(nCols - 1, Math.ceil((x + hw) / cell));
+        var t = 0;
+        for (var c = c0; c <= c1; c++) if (height[c] > t) t = height[c];
+        return t;
+      }
+      function avgAt(x, hw) {
+        var c0 = Math.max(0, Math.floor((x - hw) / cell)), c1 = Math.min(nCols - 1, Math.ceil((x + hw) / cell));
+        var t = 0;
+        for (var c = c0; c <= c1; c++) t += height[c];
+        return t / (c1 - c0 + 1);
+      }
+      var step = bw * 0.3, rep = step * SLOPE;
+      for (var i = 0; i < count; i++) {
+        var v = i % 7;
+        var th = bh * thick[v];
+        /* two overlapping heaps, a little left of centre, like a spilled delivery */
+        var u = rnd() + rnd() + rnd() - 1.5;
+        var heap = rnd() < 0.62 ? 0.38 : 0.66;
+        var ang = (rnd() - 0.5) * 0.2;
+        if (rnd() < 0.03) ang = (rnd() < 0.5 ? -1 : 1) * (Math.PI / 2 - 0.2 - rnd() * 0.4); /* a few stuck upright */
+        var ca = Math.abs(Math.cos(ang)), sa = Math.abs(Math.sin(ang));
+        var hw = ca * bw / 2 + sa * th / 2, hh = sa * bw / 2 + ca * th / 2;
+        var cx = L.clamp(W * (heap + u * 0.16), hw, W - hw);
+        /* slide downhill while the slope under the book is steeper than the pile can hold */
+        for (var k = 0; k < 200; k++) {
+          var t0 = avgAt(cx, hw);
+          var tl = cx - step >= hw ? avgAt(cx - step, hw) : Infinity;
+          var tr = cx + step <= W - hw ? avgAt(cx + step, hw) : Infinity;
+          if (Math.min(tl, tr) >= t0 - rep) break;
+          cx += (tl < tr || (tl === tr && rnd() < 0.5)) ? -step : step;
+        }
+        var top = topAt(cx, hw * 0.6);
+        var raise = top + hh * 2 * 0.9;
+        var c0 = Math.max(0, Math.floor((cx - hw) / cell)), c1 = Math.min(nCols - 1, Math.ceil((cx + hw) / cell));
+        for (var c = c0; c <= c1; c++) if (raise > height[c]) height[c] = raise;
+        out[i] = {
+          x: cx, y: H - (top + hh), a: ang, w: bw, h: th, v: v, edge: rnd() < 0.45,
+          drop: Math.pow(i / count, 0.85) * DURATION, from: -bw - rnd() * H * 0.35, spin: (rnd() - 0.5) * 2.2
+        };
+      }
+      var maxH = 0;
+      for (var q = 0; q < nCols; q++) if (height[q] > maxH) maxH = height[q];
+      return { pile: out, maxH: maxH };
+    }
+
+    /* A lying book seen side-on: either its spine (cover colour, a paler title band, two gilt rules)
+       or its fore-edge (cream pages between two thin boards). A dark lip underneath keeps neighbours apart. */
     function drawBook(gg, b, x, y, a, alpha) {
+      var w = b.w, h = b.h, x0 = -w / 2, y0 = -h / 2;
       gg.save();
       gg.translate(x, y); gg.rotate(a);
       gg.globalAlpha = alpha;
       gg.fillStyle = colors[b.v];
-      gg.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
-      if (b.h >= 2.6) {
-        gg.fillStyle = pageCol;
-        gg.fillRect(-b.w / 2 + b.w * 0.06, -b.h / 2 + b.h * 0.18, b.w * 0.86, Math.max(0.6, b.h * 0.22));
+      gg.fillRect(x0, y0, w, h);
+      if (h >= 2.4) {
+        if (b.edge) {
+          gg.fillStyle = pageCol;
+          gg.fillRect(x0 + w * 0.025, y0 + h * 0.2, w * 0.95, h * 0.6);
+        } else {
+          gg.fillStyle = bands[b.v];
+          gg.fillRect(x0 + w * 0.3, y0 + h * 0.28, w * 0.42, h * 0.44);
+          if (w >= 10) {
+            gg.fillStyle = gilt;
+            gg.fillRect(x0 + w * 0.1, y0, Math.max(0.7, w * 0.025), h);
+            gg.fillRect(x0 + w * 0.87, y0, Math.max(0.7, w * 0.025), h);
+          }
+        }
+        gg.fillStyle = shine; gg.fillRect(x0, y0, w, Math.max(0.6, h * 0.12));
+        gg.fillStyle = shade; gg.fillRect(x0, y0 + h * 0.84, w, h * 0.16);
       }
       gg.restore();
     }
