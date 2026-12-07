@@ -544,11 +544,23 @@
       return { pts: pts, mat: m };
     }
 
+    /* The moon's direction in the world: where it hangs beside the globe on the opening view (upper right).
+     * It stays there, so it drifts as the globe turns and hides when the Earth is in front of it. */
+    var MOON_DIR = (function () {
+      var c = new THREE.PerspectiveCamera(30, 1, 1, 1e8), f = geo.enu(24, 18), p = geo.ecef(24, 18), k = 1 + 2.9e7 / R;
+      c.position.set(p.x * k, p.y * k, p.z * k);
+      c.up.set(f.n.x, f.n.y, f.n.z);
+      c.lookAt(0, 0, 0);
+      c.updateMatrixWorld(true);
+      return new THREE.Vector3(0.21, 0.135, -1).normalize().transformDirection(c.matrixWorld);
+    })();
+
     var moon = buildMoon();
     function buildMoon() {
       var g = track(new THREE.SphereGeometry(1, 64, 40));
       var m = track(new THREE.ShaderMaterial({
-        uniforms: { uMoon: { value: v3(C.moon) }, uMoonDark: { value: v3(C.moonDark) }, uLight: { value: new THREE.Vector3(-0.35, 0.45, 0.82).normalize() }, uAmt: { value: 1 }, uRim: { value: v3(C.rim) } },
+        // lit by the same key light as the globe (view space), so its bright side matches the Earth's
+        uniforms: { uMoon: { value: v3(C.moon) }, uMoonDark: { value: v3(C.moonDark) }, uLight: landUniforms.uLightView, uAmt: { value: 1 }, uRim: { value: v3(C.rim) } },
         vertexShader: [
           'varying vec3 vN; varying vec3 vObj; varying vec3 vViewPos;',
           'void main() { vN = normalize(normalMatrix * normal); vObj = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vViewPos = mv.xyz; gl_Position = projectionMatrix * mv; }'
@@ -683,17 +695,17 @@
       stars.mat.uniforms.uDpr.value = view.dpr;
       stars.mat.uniforms.uAmt.value = skyAmt;
       stars.mat.uniforms.uTwinkle.value = view.reducedMotion ? 0 : 1;
-      // stars drift a touch with the globe so the sky is not a painted backdrop
-      stars.pts.rotation.y = -view.lon * geo.D2R * 0.08;
-      stars.pts.rotation.x = view.lat * geo.D2R * 0.05;
+      // the sky turns with the camera: stars and moon sit at fixed directions in the world, so spinning the
+      // globe sweeps them across the view and the Earth can pass in front of the moon
+      skyCam.quaternion.copy(camera.quaternion);
+      skyCam.updateMatrixWorld(true);
       var aspect = camera.aspect, tanV = Math.tan(camera.fov * geo.D2R / 2);
-      var mz = -60, mx = tanV * Math.max(aspect, 0.75) * 60 * 0.62, my = tanV * 60 * 0.5;
       var moonR = tanV * 60 * 0.07 / Math.max(1, 1 / aspect);
       bgMat.uniforms.uAspect.value = aspect;
-      moon.mesh.position.set(mx, my, mz);
+      moon.mesh.position.copy(MOON_DIR).multiplyScalar(60);
       moon.mesh.scale.setScalar(moonR);
-      moon.mesh.rotation.y = 0.4;
-      moon.halo.position.set(mx, my, mz - moonR * 1.2);
+      moon.halo.position.copy(MOON_DIR).multiplyScalar(60 + moonR * 1.2);
+      moon.halo.quaternion.copy(skyCam.quaternion);
       moon.halo.scale.setScalar(moonR * 3.4);
       moon.mat.uniforms.uAmt.value = skyAmt;
       moon.haloMat.uniforms.uAmt.value = skyAmt;
