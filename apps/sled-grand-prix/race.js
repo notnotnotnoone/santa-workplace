@@ -15,6 +15,15 @@
   var HEARTBEAT = 3;      // a phone counts while heard from in the last 3 s
   var LIVE_PRIOR = 2;     // live average includes 2 phantom idle phones
   var SMOOTH = 0.6;       // seconds for a grade's rhythm to follow its target
+  var BASE_RATE = 1 / 40; // progress per second with no rhythm
+  var FULL_RATE = 1 / 24; // progress per second at perfect rhythm
+  var BOOST = { mult: 1.4, time: 1.5 };
+  var HIT = { mult: 0.5, time: 1.5 };
+  var SHIELD_TIME = 3;
+  var FLIGHT = 0.6;       // snowball flight, seconds
+  var END_AFTER_FIRST = 8;
+  var MAX_RACE = 45;
+  var MAX_DT = 0.1;
 
   function isGrade(g) { return GRADES.indexOf(g) !== -1; }
   function isAction(a) { return ACTIONS.indexOf(a) !== -1; }
@@ -42,6 +51,21 @@
       phones[g] = {};
       race.sleds[g] = { rhythm: 0 };
     });
+    var snowballs = [];  // { from, to, landAt }
+    var firstFinishAt = null;
+    var finishedCount = 0;
+
+    function resetSleds() {
+      GRADES.forEach(function (g) {
+        var s = race.sleds[g];
+        s.progress = 0; s.boostT = 0; s.slowT = 0; s.shieldT = 0;
+        s.finished = false; s.finishTime = 0; s.place = 0;
+      });
+      snowballs = [];
+      firstFinishAt = null;
+      finishedCount = 0;
+    }
+    resetSleds();
 
     function clearVotes() {
       GRADES.forEach(function (g) {
@@ -68,12 +92,111 @@
     }
 
     function lockVotes(out) {
+      var picked = {};
       GRADES.forEach(function (g) {
         var split = { boost: counts[g].boost, sabotage: counts[g].sabotage, shield: counts[g].shield };
-        out.push({ type: 'lock', grade: g, action: winnerOf(g), split: split });
+        picked[g] = winnerOf(g);
+        out.push({ type: 'lock', grade: g, action: picked[g], split: split });
       });
       clearVotes();
+      var live = GRADES.filter(function (g) { return picked[g] && !race.sleds[g].finished; });
+      // Shields go up first, so a shield voted this round meets this round's snowballs.
+      live.forEach(function (g) {
+        if (picked[g] !== 'shield') return;
+        race.sleds[g].shieldT = SHIELD_TIME;
+        out.push({ type: 'shield', grade: g });
+      });
+      live.forEach(function (g) {
+        if (picked[g] !== 'boost') return;
+        race.sleds[g].boostT = BOOST.time;
+        out.push({ type: 'boost', grade: g });
+      });
+      var order = race.standings();
+      live.forEach(function (g) {
+        if (picked[g] !== 'sabotage') return;
+        // The leader, or 2nd when the thrower leads.
+        var to = order.filter(function (x) { return x !== g && !race.sleds[x].finished; })[0];
+        if (!to) return;
+        snowballs.push({ from: g, to: to, landAt: race.time + FLIGHT });
+        out.push({ type: 'snowball', from: g, to: to });
+      });
     }
+
+    function land(out) {
+      snowballs = snowballs.filter(function (b) {
+        if (race.time < b.landAt - EPS) return true;
+        var t = race.sleds[b.to];
+        if (t.finished) return false;
+        if (t.shieldT > 0) {
+          out.push({ type: 'blocked', grade: b.to, from: b.from });
+        } else {
+          t.slowT = Math.max(t.slowT, HIT.time);
+          out.push({ type: 'hit', grade: b.to, from: b.from });
+        }
+        return false;
+      });
+    }
+
+    function move(dt, out) {
+      GRADES.forEach(function (g) {
+        var s = race.sleds[g];
+        s.boostT = Math.max(0, s.boostT - dt);
+        s.slowT = Math.max(0, s.slowT - dt);
+        s.shieldT = Math.max(0, s.shieldT - dt);
+        if (s.finished) return;
+        var rate = BASE_RATE + (FULL_RATE - BASE_RATE) * s.rhythm;
+        if (s.boostT > 0) rate *= BOOST.mult;
+        if (s.slowT > 0) rate *= HIT.mult;
+        s.progress += rate * dt;
+        if (s.progress >= 1) {
+          s.progress = 1;
+          s.finished = true;
+          s.finishTime = race.raceTime;
+          s.place = ++finishedCount;
+          if (firstFinishAt === null) firstFinishAt = race.raceTime;
+          out.push({ type: 'finish', grade: g, place: s.place });
+        }
+      });
+    }
+
+    function maybeEnd(out) {
+      var done = finishedCount === GRADES.length ||
+        (firstFinishAt !== null && race.raceTime - firstFinishAt >= END_AFTER_FIRST - EPS) ||
+        race.raceTime >= MAX_RACE;
+      if (!done) return;
+      race.standings().forEach(function (g, i) { race.sleds[g].place = i + 1; });
+      setPhase('finished', out);
+    }
+
+    race.standings = function () {
+      return GRADES.slice().sort(function (a, b) {
+        var sa = race.sleds[a], sb = race.sleds[b];
+        if (sa.finished && sb.finished) return sa.place - sb.place;
+        if (sa.finished !== sb.finished) return sa.finished ? -1 : 1;
+        return sb.progress - sa.progress;
+      });
+    };
+
+    race.winner = function () {
+      for (var i = 0; i < GRADES.length; i++) if (race.sleds[GRADES[i]].place === 1 && race.sleds[GRADES[i]].finished) return GRADES[i];
+      return race.phase === 'finished' ? race.standings()[0] : null;
+    };
+
+    race.reset = function () {
+      race.phase = 'lobby';
+      race.raceTime = 0;
+      countdownLeft = 0;
+      nextLock = VOTE_EVERY;
+      clearVotes();
+      resetSleds();
+    };
+
+    race.hintPayload = function () {
+      var places = {}, tallies = {};
+      race.standings().forEach(function (g, i) { places[g] = i + 1; });
+      GRADES.forEach(function (g) { tallies[g] = race.tally(g); });
+      return { places: places, tallies: tallies, nextLockIn: race.nextLockIn(), bpm: BPM, counts: race.phoneCounts(), winner: race.winner() };
+    };
 
     race.start = function () {
       if (race.phase !== 'lobby') return;
@@ -139,6 +262,7 @@
 
     race.step = function (dt) {
       var out = [];
+      dt = Math.max(0, Math.min(MAX_DT, dt || 0));
       race.time += dt;
       GRADES.forEach(function (g) {
         var s = race.sleds[g];
@@ -153,10 +277,13 @@
         }
       } else if (race.phase === 'racing') {
         race.raceTime += dt;
+        land(out);
+        move(dt, out);
         if (race.raceTime >= nextLock - EPS) {
           nextLock += VOTE_EVERY;
           lockVotes(out);
         }
+        maybeEnd(out);
       }
       return out;
     };
