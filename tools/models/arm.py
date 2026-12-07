@@ -139,13 +139,13 @@ def build():
     # Its seam: a raised, stitched welt round its outline (where the leather's two halves are sewn), from the cuff on one
     # side, over the tip, back to the cuff on the other. Its ends hide in the cuff.
     def mitt_point(r, z, side):
-        p = Vector((0.0, z, side * (r + 0.0012)))
+        p = Vector((0.0, z, side * (r - 0.0016)))
         p.x -= 7.0 * max(0.0, p.y - 0.005) ** 2
         p.y += 0.008
         return p + Vector((0, -WRIST_Y, 0))
     rim = [(r, z) for r, z in outline if r > 1e-6]
     path = [mitt_point(r, z, 1) for r, z in rim]
-    path.append(mitt_point(0.0, outline[-1][1] + 0.0012, 1))
+    path.append(mitt_point(0.0, outline[-1][1] - 0.0016, 1))
     path += [mitt_point(r, z, -1) for r, z in reversed(rim)]
     mesh_object('Seam', *tube_geometry(path, 0.0034, 8, bumps=0.22), material=leather, parent=hand)
 
