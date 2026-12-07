@@ -717,9 +717,11 @@
       }
       el.dot.style.left = (Math.min(1, now / AT.end) * 100).toFixed(2) + '%';
       // The eye is alive: a slow drift, still when paused or under reduced motion.
+      // ctx.frame hands t in milliseconds; the rates below are per second.
       if (!reduced && !paused) {
-        el.eye.style.transform = 'translate(' + (Math.sin(t * 0.53) * 0.25).toFixed(3) + '%,' +
-          (Math.cos(t * 0.41) * 0.3).toFixed(3) + '%) rotate(' + (Math.sin(t * 0.29) * 0.22).toFixed(3) + 'deg)';
+        var sec = t / 1000;
+        el.eye.style.transform = 'translate(' + (Math.sin(sec * 0.53) * 0.25).toFixed(3) + '%,' +
+          (Math.cos(sec * 0.41) * 0.3).toFixed(3) + '%) rotate(' + (Math.sin(sec * 0.29) * 0.22).toFixed(3) + 'deg)';
       }
     }
 
