@@ -39,7 +39,7 @@ HAND = 1.3               # the mitten's size: Santa's hands are big
 PALM_X = 0.036 * HAND     # the mitten's middle sits this far behind the palm (+X): about half its puffy thickness
 WRIST_Y = -0.062 * HAND   # the wrist pivot, along the arm
 CUFF = {'ring': 0.057, 'tube': 0.028, 'long': 1.7}  # the fur cuff round the wrist (m)
-SLEEVE = (0.056, 0.084)   # the coat sleeve's radius at the wrist and toward the shoulder (m): baggy
+SLEEVE = (0.062, 0.096)   # the coat sleeve's radius at the wrist and toward the shoulder (m): baggy
 AIM = (-20, -15, 18)      # the arm's turn at the grip point (degrees, XYZ): reaching away, a little left and down to
                           # the desk from shoulder height, the palm turned slightly down
 START = Vector((0.32, -0.60, 0.12))   # where the reach starts, from the grip point: right, toward the Seat, above the
@@ -229,7 +229,7 @@ def build():
     thumb_root.rotation_euler = Euler([math.radians(a) for a in THUMB_OPEN])
 
     # The fur cuff: a fat, lumpy roll round the wrist, matted into clumps, then shaggy with tufts all over.
-    ring, tube, seg, sides = CUFF['ring'], CUFF['tube'], 66, 22
+    ring, tube, seg, sides = CUFF['ring'], CUFF['tube'], 60, 22
     centre = Vector((PALM_X, WRIST_Y - 0.010, 0))  # it swallows the mitten's opening
     verts, faces, spots = [], [], []
     rnd = random.Random(11)
@@ -257,41 +257,56 @@ def build():
     mesh_object('Cuff', verts, faces, fur, arm)
     for k in range(240):
         spots.append(cuff_point(rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 2 * math.pi), -0.001))
-    tufts('CuffFur', spots[:150], fur, arm, 13, length=(0.005, 0.010), width=0.005, comb=Vector((0, 1, 0)))  # combed toward the hand
+    tufts('CuffFur', spots[:120], fur, arm, 13, length=(0.005, 0.010), width=0.005, comb=Vector((0, 1, 0)))  # combed toward the hand
     # Wispy hairs straying off both edges of the cuff, over the sleeve on one side and the mitten on the other.
     # They lie down along the arm (combed hard toward their side), so they drape rather than bristle.
     for edge, name in ((1, 'CuffWisps'), (-1, 'CuffWispsBack')):
         wisps = [cuff_point(rnd.uniform(0, 2 * math.pi), edge * (math.pi / 2 + rnd.uniform(-0.5, 0.7)), -0.001)
-                 for k in range(75)]
+                 for k in range(60)]
         tufts(name, wisps, fur, arm, 17 + edge, length=(0.008, 0.015), width=0.0028, comb=Vector((0, 2.2 * edge, 0)))
 
-    # The sleeve: a heavy winter-coat tube widening toward the shoulder, bunched into folds near the cuff and creased
-    # along its length, with a soft woollen lumpiness. Its near end hides in the cuff; its far end is always off screen.
-    rings, segs = 24, 28
-    verts, rows = [], []
+    # The sleeve: a big, baggy winter-coat sleeve. It hangs loose round the arm: sagging, its belly fuller underneath,
+    # gathered into deep folds where it meets the cuff, with long drapes twisting round it and creases where it hangs.
+    # Its near end hides in the cuff; its far end is always off screen. Two shapes let it move like cloth (animate):
+    # Swing (it trails back and down, as when the arm moves forward) and Billow (it puffs out).
+    rings, segs = 30, 32
+    base, swing, billow, rows = [], [], [], []
     for k in range(rings):
         t = k / (rings - 1)
         z = -0.02 - 0.52 * t
+        belly = math.sin(math.pi * min(1.0, t * 1.4))  # 0 at the cuff, full along the forearm
         row = []
         for j in range(segs):
             a = 2 * math.pi * j / segs
+            under = max(0.0, math.sin(a))  # the hanging side (turn() sends +y to arm-down)
             r = SLEEVE[0] + (SLEEVE[1] - SLEEVE[0]) * t
-            gather = 1 - 0.22 * math.exp(-t / 0.05)  # gathered in where it meets the cuff
-            bunch = 0.007 * math.sin(t * 26 + 1.8 * math.sin(a * 2 + 0.7)) * (1 - t) ** 1.5
-            under = max(0.0, -math.sin(a))  # soft creases along the underside, where a baggy sleeve hangs
-            crease = 0.0025 * wave(a * 5, t * 3, 31) + 0.004 * under * math.sin(a * 9 + t * 4)
-            r *= gather
-            wool = 0.0009 * wave(a * 9, t * 40, 37)
-            r += bunch + crease + wool
-            row.append(len(verts))
-            verts.append(turn((r * math.cos(a), r * math.sin(a), z)) + Vector((PALM_X, WRIST_Y, 0)))
+            r *= 1 - 0.25 * math.exp(-t / 0.05)  # gathered in where it meets the cuff
+            r *= 1 + 0.22 * under * belly        # a fuller belly underneath
+            r += 0.012 * math.sin(t * 24 + 2.2 * math.sin(a * 2 + 0.7) + 1.2 * wave(a, t * 4, 33)) * (1 - t) ** 1.2
+            r += 0.006 * math.sin(a * 3 + t * 9)             # long drapes twisting round it
+            r += 0.007 * under * math.sin(a * 7 + t * 5)     # creases where it hangs
+            r += 0.0025 * wave(a * 5, t * 3, 31) + 0.0009 * wave(a * 9, t * 40, 37)  # and woollen lumps
+            p = turn((r * math.cos(a), r * math.sin(a), z)) + Vector((PALM_X, WRIST_Y, 0))
+            p.z -= 0.024 * belly                             # the whole sleeve sags
+            out = (p - Vector((PALM_X, p.y, -0.024 * belly))).normalized()
+            row.append(len(base))
+            base.append(p)
+            trail = math.sin(math.pi * t) * (0.7 + 0.6 * under)
+            swing.append(p + Vector((0.004, -0.012, -0.022)) * trail)
+            billow.append(p + out * 0.011 * math.sin(math.pi * t) * (1 + under))
         rows.append(row)
     faces = []
     for low, high in zip(rows, rows[1:]):  # outward faces: the rings go from the wrist toward the shoulder
         for j in range(segs):
             j2 = (j + 1) % segs
             faces.append((low[j], high[j], high[j2], low[j2]))
-    mesh_object('Sleeve', verts, faces, coat, arm)
+    sleeve = mesh_object('Sleeve', base, faces, coat, arm)
+    sleeve.shape_key_add(name='Basis', from_mix=False)
+    for name, shape in (('Swing', swing), ('Billow', billow)):
+        block = sleeve.shape_key_add(name=name, from_mix=False)
+        block.slider_min = -1.0
+        for i, v in enumerate(shape):
+            block.data[i].co = v
 
     return arm, hand, thumb_root
 
@@ -353,7 +368,8 @@ def animate(arm, hand, thumb_root):
     key(arm, 40, (0, 0, 0), AIM)
     key(thumb_root, 37, None, THUMB_GRIP)
     key(thumb_root, 40, None, THUMB_GRIP)
-    key(hand, 35, wrist, (-3, 0, 2))
+    key(hand, 32, wrist, (2, 0, -4))   # follow-through: the wrist carries on a little past the stop
+    key(hand, 36, wrist, (-3, 0, 2))   # and squeezes back
     key(hand, 40, wrist, (0, 0, 0))
 
     # withdraw: let go, then pull back out the way it came, speeding up.
@@ -363,6 +379,18 @@ def animate(arm, hand, thumb_root):
     key(arm, 64, START, aim_start)
     key(thumb_root, 64, None, THUMB_OPEN)
     key(hand, 64, wrist, (0, 0, -16))
+
+    # The sleeve moves like cloth: it trails behind as the arm reaches, swings on past when the hand stops, wobbles and
+    # settles by the time the grip is done (the held pose is still); pulling back, it trails the other way.
+    sleeve = bpy.data.objects['Sleeve']
+    blocks = sleeve.data.shape_keys.key_blocks
+    for name, keys in (
+            ('Swing', [(0, 0), (10, 0.9), (24, 0.7), (30, -0.5), (34, 0.32), (37, -0.12), (40, 0),
+                       (46, -0.35), (56, -0.9), (64, -0.7)]),
+            ('Billow', [(0, 0), (12, 0.7), (28, 0.3), (32, 0.6), (36, 0.15), (40, 0), (54, 0.8), (64, 0.5)])):
+        for frame, value in keys:
+            blocks[name].value = value
+            blocks[name].keyframe_insert('value', frame=frame)
 
     # Ease into the grip point (out of reach) and out of it (into withdraw): Blender's auto-clamped beziers do that;
     # the clip edges are held flat so each clip starts and ends at rest.
@@ -381,16 +409,16 @@ def export(path):
         obj.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=path, check_existing=False, use_selection=True, export_format='GLB', export_yup=True,
-        export_apply=True, export_normals=True, export_materials='EXPORT', export_vertex_color='ACTIVE',
+        export_apply=False, export_normals=True, export_materials='EXPORT', export_vertex_color='ACTIVE',
         export_all_vertex_colors=False, export_texcoords=False, export_cameras=False, export_lights=False,
         export_animations=True, export_animation_mode='SCENE', export_frame_range=True, export_force_sampling=True,
         export_optimize_animation_size=True, export_anim_single_armature=False, export_skins=False,
-        export_morph=False)
+        export_morph=True, export_morph_normal=True, export_morph_animation=True)
 
 
 arm, hand, thumb_root = build()
 meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
-bake_ao(meshes)
+bake_ao(meshes, floor=0.82)  # light, soft shading: no heavy dark patches
 grain(meshes)
 animate(arm, hand, thumb_root)
 if '--' in sys.argv[:-1]:
