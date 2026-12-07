@@ -58,20 +58,26 @@
    * nobody lives in the sea. warpPt: layout -> display; unwarpPt: display -> layout. */
   function makeWarp(c, cx, cy, half) {
     var r = geo.rng(geo.hash('bend:' + c.id)), lam = geo.clamp(half * 0.55, 320, 1500);
-    return {
+    var W = {
       cx: cx, cy: cy, h: half,
       a2: 0.09 + 0.05 * r(), p2: r() * 6.283, a3: 0.045 + 0.035 * r(), p3: r() * 6.283,
       k: 6.2832 / lam, A: 0.13 * lam / 6.2832, q1: r() * 6.283, q2: r() * 6.283
     };
+    // sin(nθ + p) = sin(nθ)cos(p) + cos(nθ)sin(p), precomputed so warpPt needs no atan2/pow (it runs a lot)
+    W.c2 = W.a2 * Math.cos(W.p2); W.s2 = W.a2 * Math.sin(W.p2); W.c3 = W.a3 * Math.cos(W.p3); W.s3 = W.a3 * Math.sin(W.p3);
+    W.r0 = half * 0.08; W.r1 = half * 0.5;
+    return W;
   }
 
   function warpPt(W, x, y, out) {
-    var dx = x - W.cx, dy = y - W.cy, r = Math.sqrt(dx * dx + dy * dy), f = 1;
-    if (r > 1e-6) {
-      var ux = dx / r, uy = dy / r, th = Math.atan2(uy, ux);
-      var g = Math.pow(ux * ux * ux * ux + uy * uy * uy * uy, 0.25);         // square corners -> round
-      var bend = (1 + 0.9 * (g * 1.128 - 1)) * (1 + W.a2 * Math.sin(2 * th + W.p2) + W.a3 * Math.sin(3 * th + W.p3));
-      f = 1 + (bend - 1) * geo.smoothstep(W.h * 0.08, W.h * 0.5, r);                // the downtown stays a grid
+    var dx = x - W.cx, dy = y - W.cy, r2 = dx * dx + dy * dy, f = 1;
+    if (r2 > W.r0 * W.r0) {
+      var r = Math.sqrt(r2), ux = dx / r, uy = dy / r, ux2 = ux * ux, uy2 = uy * uy;
+      var g = Math.sqrt(Math.sqrt(ux2 * ux2 + uy2 * uy2));                        // square corners -> round
+      var lobes = 1 + 2 * ux * uy * W.c2 + (ux2 - uy2) * W.s2 + uy * (3 - 4 * uy2) * W.c3 + ux * (4 * ux2 - 3) * W.s3;
+      var s = r >= W.r1 ? 1 : (r - W.r0) / (W.r1 - W.r0);
+      s = s * s * (3 - 2 * s);                                                       // the downtown stays a grid
+      f = 1 + ((1 + 0.9 * (g * 1.128 - 1)) * lobes - 1) * s;
     }
     var ox = W.A * Math.sin((x * 0.8 + y * 0.6) * W.k + W.q1);
     var oy = W.A * Math.sin((y * 0.8 - x * 0.6) * W.k * 1.13 + W.q2);
