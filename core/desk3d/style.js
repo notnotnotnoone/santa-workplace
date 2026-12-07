@@ -63,9 +63,9 @@
     ink: '#232a3a',
     quill: '#f4f1ea',
     crumb: '#b07a45', // cookie crumbs (treats.js): each one shaded, some dark as chocolate
-    coat: '#7a0e17',  // Santa's sleeve (arm.js): deep red velvet; its soft sheen (PRESET) lights the folds
-    fur: '#efe9de',   // his thick fur cuff: warm white, never blue-white like the snow
-    glove: '#ece7dd'  // his mittens: soft white cloth (mittens always: never fingers)
+    coat: '#b4000f',  // Santa's sleeve (arm.js): crimson velvet, its folds baked deeper; a soft sheen (PRESET) lights them
+    fur: '#f2f3f5',   // his shaggy fur cuff: a clean, cool white (grey between the tufts comes from the baked shading)
+    glove: '#e9eaec'  // his mittens: matte white knit (mittens always: never fingers)
   };
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
@@ -74,9 +74,9 @@
   var PRESET = {
     glass: { transparent: true, opacity: 0.22, roughness: 0.05, depthWrite: false },
     coffee: { roughness: 0.25 },
-    coat: { roughness: 0.8, sheen: 1, sheenColor: '#e8424c', sheenRoughness: 0.42 },   // velvet
+    coat: { roughness: 0.85, sheen: 1, sheenColor: '#ff3a46', sheenRoughness: 0.45 },  // velvet
     fur: { roughness: 1, sheen: 0.9, sheenColor: '#ffffff', sheenRoughness: 0.75 },     // fluff catches the light at its edges
-    glove: { roughness: 0.95, sheen: 0.5, sheenColor: '#ffffff', sheenRoughness: 0.6 }, // brushed cloth
+    glove: { roughness: 1, sheen: 0.25, sheenColor: '#ffffff', sheenRoughness: 0.8 },  // matte knit
     brass: { roughness: 0.45, metalness: 0.12 },
     gold: { roughness: 0.45, metalness: 0.12 }
   };

@@ -39,7 +39,7 @@ HAND = 1.3               # the mitten's size: Santa's hands are big
 PALM_X = 0.036 * HAND     # the mitten's middle sits this far behind the palm (+X): about half its puffy thickness
 WRIST_Y = -0.062 * HAND   # the wrist pivot, along the arm
 CUFF = {'ring': 0.057, 'tube': 0.028, 'long': 1.7}  # the fur cuff round the wrist (m)
-SLEEVE = (0.050, 0.070)   # the coat sleeve's radius at the wrist and toward the shoulder (m)
+SLEEVE = (0.056, 0.084)   # the coat sleeve's radius at the wrist and toward the shoulder (m): baggy
 AIM = (-20, -15, 18)      # the arm's turn at the grip point (degrees, XYZ): reaching away, a little left and down to
                           # the desk from shoulder height, the palm turned slightly down
 START = Vector((0.32, -0.60, 0.12))   # where the reach starts, from the grip point: right, toward the Seat, above the
@@ -168,8 +168,14 @@ def build():
 
     # The mitten: a big, flattened capsule, wider at the fingers than the wrist, its tip curled toward the palm. The
     # cloth is creased across the back (where the knuckles bend) and has a soft, uneven grain all over.
-    outline = fillet([(0, -0.064 * H), (0.034 * H, -0.060 * H), (0.051 * H, 0.020 * H), (0.040 * H, 0.084 * H),
-                      (0, 0.094 * H)], [0, 0.03 * H, 0.06 * H, 0.06 * H, 0], steps=8)
+    # Its outline is one smooth egg (no corners to read as a box): fuller toward the fingers, round at both ends (the
+    # wrist end is inside the cuff).
+    outline = []
+    for k in range(27):
+        t = math.pi * k / 26
+        z = 0.015 * H - 0.079 * H * math.cos(t)
+        r = 0.050 * H * math.sin(t) ** 0.7 * (1 + 0.12 * (z - 0.015 * H) / (0.079 * H))
+        outline.append((r if 0 < k < 26 else 0.0, z))
     verts, faces = lathe_geometry(outline, 30)
     shaped = []
     for v in verts:
@@ -178,6 +184,10 @@ def build():
             a = math.atan2(v.y, v.x)
             back = max(0.0, math.cos(a))  # the back of the hand (away from the palm)
             crease = math.sin(v.z * 230) * max(0.0, 1 - abs(v.z - 0.012 * H) / (0.03 * H)) * back
+            palm = max(0.0, -math.cos(a))  # the palm side: one soft crease across it
+            crease -= 1.3 * palm * math.exp(-((v.z + 0.004 * H) / (0.006 * H)) ** 2)
+            wrist = max(0.0, 1 - (v.z + 0.058 * H) / (0.022 * H))  # a few loose wrinkles where it goes into the cuff
+            crease += 0.8 * wrist * math.sin(a * 7 + v.z * 300)
             grain = wave(a * 3.0, v.z * 120, 5)
             r2 = r + 0.0022 * crease + 0.0009 * grain
             v = Vector((v.x * r2 / r, v.y * r2 / r, v.z))
@@ -219,7 +229,7 @@ def build():
     thumb_root.rotation_euler = Euler([math.radians(a) for a in THUMB_OPEN])
 
     # The fur cuff: a fat, lumpy roll round the wrist, matted into clumps, then shaggy with tufts all over.
-    ring, tube, seg, sides = CUFF['ring'], CUFF['tube'], 72, 22
+    ring, tube, seg, sides = CUFF['ring'], CUFF['tube'], 66, 22
     centre = Vector((PALM_X, WRIST_Y - 0.010, 0))  # it swallows the mitten's opening
     verts, faces, spots = [], [], []
     rnd = random.Random(11)
@@ -247,7 +257,13 @@ def build():
     mesh_object('Cuff', verts, faces, fur, arm)
     for k in range(240):
         spots.append(cuff_point(rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 2 * math.pi), -0.001))
-    tufts('CuffFur', spots, fur, arm, 13, length=(0.005, 0.010), width=0.005, comb=Vector((0, 1, 0)))  # combed toward the hand
+    tufts('CuffFur', spots[:150], fur, arm, 13, length=(0.005, 0.010), width=0.005, comb=Vector((0, 1, 0)))  # combed toward the hand
+    # Wispy hairs straying off both edges of the cuff, over the sleeve on one side and the mitten on the other.
+    # They lie down along the arm (combed hard toward their side), so they drape rather than bristle.
+    for edge, name in ((1, 'CuffWisps'), (-1, 'CuffWispsBack')):
+        wisps = [cuff_point(rnd.uniform(0, 2 * math.pi), edge * (math.pi / 2 + rnd.uniform(-0.5, 0.7)), -0.001)
+                 for k in range(75)]
+        tufts(name, wisps, fur, arm, 17 + edge, length=(0.008, 0.015), width=0.0028, comb=Vector((0, 2.2 * edge, 0)))
 
     # The sleeve: a heavy winter-coat tube widening toward the shoulder, bunched into folds near the cuff and creased
     # along its length, with a soft woollen lumpiness. Its near end hides in the cuff; its far end is always off screen.
@@ -260,8 +276,11 @@ def build():
         for j in range(segs):
             a = 2 * math.pi * j / segs
             r = SLEEVE[0] + (SLEEVE[1] - SLEEVE[0]) * t
-            bunch = 0.0055 * math.sin(t * 26 + 1.8 * math.sin(a * 2 + 0.7)) * (1 - t) ** 1.5
-            crease = 0.0025 * wave(a * 5, t * 3, 31)
+            gather = 1 - 0.22 * math.exp(-t / 0.05)  # gathered in where it meets the cuff
+            bunch = 0.007 * math.sin(t * 26 + 1.8 * math.sin(a * 2 + 0.7)) * (1 - t) ** 1.5
+            under = max(0.0, -math.sin(a))  # soft creases along the underside, where a baggy sleeve hangs
+            crease = 0.0025 * wave(a * 5, t * 3, 31) + 0.004 * under * math.sin(a * 9 + t * 4)
+            r *= gather
             wool = 0.0009 * wave(a * 9, t * 40, 37)
             r += bunch + crease + wool
             row.append(len(verts))
@@ -290,7 +309,7 @@ def grain(objects):
         colour.data.foreach_get('color', values)
         for i, v in enumerate(obj.data.vertices):
             p = v.co
-            if obj.name == 'CuffFur':  # the tufts: light, a little lighter toward their tips (every fourth vertex)
+            if obj.name in ('CuffFur', 'CuffWisps', 'CuffWispsBack'):  # the tufts: light, a little lighter toward their tips (every fourth vertex)
                 values[i * 4:i * 4 + 3] = [max(0.86, values[i * 4])] * 3
                 f = (1.0 if i % 4 == 3 else 0.94) - 0.06 * rnd.random()
             elif kind == 'fur':
