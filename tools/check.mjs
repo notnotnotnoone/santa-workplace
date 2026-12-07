@@ -258,7 +258,7 @@ const VIEWPORTS = [
   { name: 'laptop', width: 1366, height: 768 },
   { name: 'projector', width: 1920, height: 1080 },
 ];
-const DESKS = [{ name: 'classic', query: '' }, { name: '3d', query: '?desk=3d' }];
+const DESKS = [{ name: 'classic', query: '?desk=classic' }, { name: '3d', query: '?desk=3d' }]; // the 3D desk is the default (boot.js)
 /*
  * The Outside's budget at the frozen ladder level (software WebGL): measured 2026-12-06 after the Polar Observatory
  * wildlife expansion (#27) at 134 draw calls and 211 834 triangles, times 1.25 and rounded up.
@@ -1307,7 +1307,7 @@ if (!ONLY) {
   const page = await browser.newPage({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
   const errors = await watchPage(page);
   try {
-    await page.goto(INDEX_URL);
+    await page.goto(INDEX_URL + '?desk=classic');
     if (!(await booted(page))) fail(where, 'the classic desk never finished booting (is-booted not set within 15s)');
     else {
       await page.addScriptTag({ path: path.join(ROOT, 'apps/polar-observatory/arctic-assets.js') });
