@@ -88,13 +88,13 @@ window.__ST_LEDGER = {
   /* Who wrote each project: every code line traced to its author with git blame -w. A project is its own folder
      plus its own tests, tracker and build scripts (apps/<id>/, core/desk3d/ + tools/models/, stage-server/ +
      core/stage*). Images, generated data and model files, and vendor files are left out. Merged work is read on
-     main b3ac0be and stage-live c72d9ba; open PRs #44 (e453512), #52 (557ba4f) and #54 (b65b70a) are
+     main b3ac0be and stage-live c72d9ba; open PRs #44 (e453512), #52 (557ba4f), #54 (b65b70a) and #71 (8250402) are
      test-merged onto their target branch as they stand. PR #26 was the only squash merge holding two people's
      commits; its lines are credited from the PR's original head (d98dbf8).
      where: 'main' or 'stage' = merged; 'open' = an open pull request. openPr marks a merged project that an open
      PR adds to; mergedLines is then its split counting merged work only. */
   apps: {
-    asOf: 'main b3ac0be, stage-live c72d9ba and open PRs #44, #52, #54 on Dec 7',
+    asOf: 'main b3ac0be, stage-live c72d9ba and open PRs #44, #52, #54, #71 on Dec 7',
     list: [
       { id: 'stage-live', name: 'Stage Live', where: 'stage', lines: { daniel: 18964 }, note: 'The phone link for the gym show: relay server, moderation and QR join, merged to the stage-live branch (PR #47).' },
       { id: 'sprint-telemetry', name: 'Workshop Telemetry', where: 'main', lines: { jeremy: 7526, daniel: 2606, gretsky: 11 }, note: 'Includes the stats tracker and the live-crowd screens merged to stage-live (PR #38).' },
@@ -105,6 +105,7 @@ window.__ST_LEDGER = {
       { id: 'claus-street', name: 'Claus Street', where: 'main', lines: { daniel: 3027 } },
       { id: 'santa-tracker', name: 'Santa Tracker', where: 'main', lines: { daniel: 2544, kherion: 217 } },
       { id: 'candy-grams', name: 'Candy Grams', where: 'open', pr: 44, lines: { jeremy: 2561 } },
+      { id: 'sleddit', name: 'Sleddit', where: 'open', pr: 71, lines: { daniel: 2253 } },
       { id: 'job-board', name: 'Elfdeed', where: 'main', lines: { daniel: 2413 } },
       { id: 'storefront', name: 'Storefront', where: 'main', lines: { daniel: 2126, gretsky: 20, jeremy: 19 }, note: 'Photos are not lines: Jeremy made 5 product photos and 4 Claus TV+ stills, Daniel 4 studio photos.' }
     ],
