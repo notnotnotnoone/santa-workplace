@@ -605,7 +605,8 @@
 .app-sprint-telemetry .st-pill:hover { border-color: var(--k); }
 .app-sprint-telemetry .st-pill.is-on { border-color: var(--k); background: var(--st-glass-3); }
 .app-sprint-telemetry .st-pill.is-off { opacity: 0.45; }
-.app-sprint-telemetry .st-wall { position: relative; height: clamp(320px, 52cqh, 620px); }
+/* the canvas wall only: the Blueprint vs Bricks block shares the .st-wall name and must grow with its tiles */
+.app-sprint-telemetry .st-wall:not(.st-block) { position: relative; height: clamp(320px, 52cqh, 620px); }
 .app-sprint-telemetry .st-wall-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .app-sprint-telemetry .st-wall-scrub { display: flex; align-items: center; gap: 20px; margin-top: 14px; }
 .app-sprint-telemetry .st-wall-play { flex: none; }
