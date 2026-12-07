@@ -122,11 +122,11 @@
               '<a class="sf-gn__link sf-gn__logo" data-go="home" aria-label="' + esc(C.brand) + ' home" role="button" tabindex="0">' + I.logo + '</a>' +
               '<ul class="sf-gn__menu">' + navItems + '</ul>' +
               '<a class="sf-gn__link sf-gn__icon" data-fly="search" aria-label="Search" role="button" tabindex="0">' + I.search + '</a>' +
-              '<a class="sf-gn__link sf-gn__icon sf-gn__bag" data-fly="bag" aria-label="Bag" role="button" tabindex="0">' + I.bag + '<span class="sf-gn__count" hidden></span></a>' +
-              '<a class="sf-gn__link sf-gn__burger" aria-label="Menu" role="button" tabindex="0">' + I.burger + '</a>' +
+              '<a class="sf-gn__link sf-gn__icon sf-gn__bag" data-fly="bag" aria-label="Bag" role="button" aria-expanded="false" tabindex="0">' + I.bag + '<span class="sf-gn__count" aria-live="polite" aria-atomic="true" hidden></span></a>' +
+              '<a class="sf-gn__link sf-gn__burger" aria-label="Menu" role="button" aria-expanded="false" tabindex="0">' + I.burger + '</a>' +
             '</div>' +
-            '<div class="sf-fly" aria-hidden="true"><div class="sf-fly__inner"></div></div>' +
-            '<div class="sf-menu"><div class="sf-menu__inner"></div></div>' +
+            '<div class="sf-fly" aria-hidden="true" inert><div class="sf-fly__inner"></div></div>' +
+            '<div class="sf-menu" aria-hidden="true" inert><div class="sf-menu__inner"></div></div>' +
           '</nav>' +
           '<div class="sf-scrim"></div>' +
           '<main class="sf-main"></main>';
@@ -140,6 +140,13 @@
         var burger = root.querySelector('.sf-gn__burger');
         var menuInner = root.querySelector('.sf-menu__inner');
 
+        function prepareActions(container) {
+          container.querySelectorAll('a[data-go]').forEach(function (a) {
+            a.setAttribute('role', 'button');
+            a.tabIndex = 0;
+          });
+        }
+
         /* Keep the logo clear of core's Put down control when the page is narrow. */
         function placeNav() {
           var pad = Math.min(64, Math.max(22, 64 - (width - 1024) / 2));
@@ -150,6 +157,7 @@
           var n = bagCount();
           countEl.hidden = n === 0;
           countEl.textContent = n;
+          root.querySelector('.sf-gn__bag').setAttribute('aria-label', n ? 'Bag, ' + n + (n === 1 ? ' item' : ' items') : 'Bag');
           if (pop && motion) { countEl.classList.remove('is-pop'); void countEl.offsetWidth; countEl.classList.add('is-pop'); }
         }
 
@@ -212,13 +220,19 @@
           openKey = String(key);
           closeMenu();
           flyInner.innerHTML = flyColumns(key);
+          prepareActions(flyInner);
           stagger();
           fly.classList.remove('is-in');
           void fly.offsetWidth;
           fly.style.height = flyInner.offsetHeight + 'px';
           fly.setAttribute('aria-hidden', 'false');
+          fly.inert = false;
           root.classList.add('is-flyout');
-          gn.querySelectorAll('[data-fly]').forEach(function (a) { a.classList.toggle('is-open', a.dataset.fly === openKey); });
+          gn.querySelectorAll('[data-fly]').forEach(function (a) {
+            var isOpen = a.dataset.fly === openKey;
+            a.classList.toggle('is-open', isOpen);
+            a.setAttribute('aria-expanded', String(isOpen));
+          });
           ctx.timeout(function () { if (openKey === String(key)) fly.classList.add('is-in'); }, wasOpen ? 0 : 40);
           if (key === 'search') {
             var input = flyInner.querySelector('input');
@@ -236,8 +250,12 @@
           fly.classList.remove('is-in');
           fly.style.height = '0px';
           fly.setAttribute('aria-hidden', 'true');
+          fly.inert = true;
           root.classList.remove('is-flyout');
-          gn.querySelectorAll('.is-open').forEach(function (a) { a.classList.remove('is-open'); });
+          gn.querySelectorAll('[data-fly]').forEach(function (a) {
+            a.classList.remove('is-open');
+            a.setAttribute('aria-expanded', 'false');
+          });
         }
         function searchResults(q) {
           var box = flyInner.querySelector('.sf-fly__results');
@@ -288,15 +306,22 @@
         menuInner.innerHTML = C.nav.map(function (n) {
           return '<a' + (n.product ? ' data-go="product" data-id="' + n.product + '"' : '') + '>' + esc(n.label) + '</a>';
         }).join('');
+        prepareActions(menuInner);
         menuInner.querySelectorAll('a').forEach(function (a, i) { a.style.transitionDelay = (motion ? i * 24 : 0) + 'ms'; });
         function closeMenu() {
           if (!root.classList.contains('is-menu')) return;
           root.classList.remove('is-menu');
+          root.querySelector('.sf-menu').setAttribute('aria-hidden', 'true');
+          root.querySelector('.sf-menu').inert = true;
+          burger.setAttribute('aria-expanded', 'false');
           burger.innerHTML = I.burger;
         }
         ctx.on(burger, 'click', function () {
           closeFly();
           var on = root.classList.toggle('is-menu');
+          root.querySelector('.sf-menu').setAttribute('aria-hidden', String(!on));
+          root.querySelector('.sf-menu').inert = !on;
+          burger.setAttribute('aria-expanded', String(on));
           burger.innerHTML = on ? I.close : I.burger;
         });
 
@@ -306,6 +331,14 @@
           if (!t || !root.contains(t)) return;
           e.preventDefault();
           go(t.dataset.go, t.dataset.id || null);
+        });
+
+        ctx.on(root, 'keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          var action = e.target.closest('a[data-go], .sf-checkout, .sf-remove, .sf-gn__burger');
+          if (!action || !root.contains(action)) return;
+          e.preventDefault();
+          action.click();
         });
 
         ctx.on(window, 'keydown', function (e) {
@@ -335,6 +368,7 @@
             : view.name === 'done' ? doneView()
             : homeView();
           main.innerHTML = '<div class="sf-view' + (view.name === 'home' && firstHome ? '' : ' is-entering') + '">' + html + footer() + '</div>';
+          prepareActions(main);
           root.scrollTop = 0;
           var label = view.name === 'product' || view.name === 'buy' ? P[view.id].name : view.name === 'bag' ? 'Bag' : '';
           ctx.window.setTitle(label ? label + ' - ' + C.brand : C.brand);
@@ -698,7 +732,7 @@
             go('bag');
           }
           add.addEventListener('click', addToBag);
-          add.addEventListener('keydown', function (e) { if (e.key === 'Enter') addToBag(); });
+          add.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addToBag(); } });
           sync();
         }
 
@@ -717,8 +751,8 @@
               return '<div class="sf-line" data-line="' + i + '">' + ph(l.img || '', '200 × 200', 'sf-ph--tint', ' data-fin="' + esc(l.fin) + '"') +
                 '<div><h3>' + esc(l.name) + '</h3><p class="sf-line__meta">' + esc(l.model) + ' · ' + esc(l.finName) + ' · ' + esc(l.size) + '</p></div>' +
                 '<div class="sf-line__right"><div class="sf-line__price">' + money(l.price * l.qty) + '</div>' +
-                '<div class="sf-qty"><button data-q="-1" aria-label="Fewer">−</button><span>' + l.qty + '</span><button data-q="1" aria-label="More">+</button></div>' +
-                '<a class="sf-link sf-remove">' + esc(B.remove) + '</a></div></div>';
+                '<div class="sf-qty"><button data-q="-1" aria-label="Decrease ' + esc(l.name) + ' quantity">−</button><span aria-live="polite" aria-atomic="true">' + l.qty + '</span><button data-q="1" aria-label="Increase ' + esc(l.name) + ' quantity">+</button></div>' +
+                '<a class="sf-link sf-remove" role="button" tabindex="0" aria-label="Remove ' + esc(l.name) + ' from bag">' + esc(B.remove) + '</a></div></div>';
             }).join('') +
             '<div class="sf-totals"><div><span>' + esc(B.subtotal) + '</span><span>' + money(sub) + '</span></div>' +
               '<div><span>' + esc(B.shipping) + '</span><span>' + esc(B.free) + '</span></div>' +
@@ -731,8 +765,14 @@
             row.addEventListener('click', function (e) {
               var q = e.target.closest('[data-q]');
               if (q) {
+                var direction = q.dataset.q;
                 bag[i].qty = Math.max(1, Math.min(9, bag[i].qty + Number(q.dataset.q)));
-                saveBag(); updateCount(false); keepScroll(render);
+                saveBag(); updateCount(false);
+                keepScroll(function () {
+                  render();
+                  var next = main.querySelector('.sf-line[data-line="' + i + '"] [data-q="' + direction + '"]');
+                  if (next) next.focus({ preventScroll: true });
+                });
               }
               if (e.target.closest('.sf-remove')) {
                 row.classList.add('is-leaving');
