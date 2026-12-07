@@ -14,9 +14,10 @@
 
 - All rules from the first plan still hold: `file://`, classic scripts, `ctx.*` only, palette at the top of `app.css`, `ctx.token` for WebGL colours, no emoji, full screen at any size, Escape uses `preventDefault`.
 - **Never edit `apps/wishlist-globe/`.** Use only the shared world and `core/contract.js`.
-- Contract changes are add-only. Two new state keys (names to finalise with the Globe chat; whoever lands first adds them):
-  - `tracker.delivered`: owner `santa-tracker`, default `[]`, value `Array<{ cityId, name, lat, lon, round, at }>`.
-  - `stage.wishes`: owner `core`, default `[]`, value the approved `stage:wish` payloads (newest last).
+- Contract changes are add-only. Two new state keys, agreed with the Globe chat, which adds them on `app/wishlist-globe-redesign` (reuse exactly):
+  - `tracker.delivered`: owner `santa-tracker`, default `[]`, items `{ city /* shared-world city id */, lat, lon, at, round? }`. Always set a new array (state compares with Object.is). No duplicate cities.
+  - `wishes.live`: owner `core`, default `[]`, items `{ id, username, avatar?, text, city, lat, lon, tier, at? }`. Offline it stays `[]`, so use the pretend wishes.
+- Shared world: `core/world/`, classic scripts, global `window.NoelWorld` (details at handoff).
 - Round timing (3 rounds ≈ 1:45): vote **15 s** · lock **1.5 s** · journey **10–20 s** (flight scales with distance, drop ≈ 8 s) · stamps ≈ **4.5 s** (first card 2.5 s, then four at 0.5 s).
 - Head start: a city's vote score is `votes + 0.5 × min(wishCount, 3)`. That is at most +1.5, so it nudges but never decides once real votes arrive.
 - Best five: wishes for the city ranked gold > silver > bronze, newest first. If fewer than five, fill from the nearest cities by distance, then from the pretend wishes. Always exactly five.
@@ -54,7 +55,7 @@ Write the real names here before Task 9:
 **Files:** Modify `core/contract.js` (only if the Globe chat hasn't already added the keys; then reuse theirs exactly), `apps/santa-tracker/app.js`.
 
 - After each drop, `ctx.state.set('tracker.delivered', [...prev, entry])` (no duplicate city ids).
-- Read `stage.wishes` with a watch. When it is empty, use the pretend wishes.
+- Read `wishes.live` with a watch. When it is empty, use the pretend wishes.
 - Verify: full `npm run check` (core changed). The only allowed failure is the pre-existing job-board one. Commit.
 
 ### Task 9: Move onto the shared Earth (after handoff)
@@ -104,7 +105,7 @@ Write the real names here before Task 9:
 
 ## Review Focus
 
-1. Tracker opened with the Globe never opened this session → wishes still come from `stage.wishes` or the pretend wishes. It never looks empty.
+1. Tracker opened with the Globe never opened this session → wishes still come from `wishes.live` or the pretend wishes. It never looks empty.
 2. The same city wins twice across rounds → `tracker.delivered` has no duplicates, and the Globe stays gold.
 3. A city with zero wishes in an empty room → five stamps still appear (nearest-city and pretend fill).
 4. Hundreds of votes spread over dozens of cities in one second → the board stays smooth with no reorder jitter.
