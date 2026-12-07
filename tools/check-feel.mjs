@@ -10,6 +10,8 @@
  *   then the veil is gone and the lights stand at their base. A click or key skips straight to the end (the click
  *   still picks), a deep link skips it, and under reduced motion it is one plain short fade with the lamp never dimmed.
  *   If the opening breaks, it ends anyway: the desk is never left dark.
+ *   Roll call: after the lamp, the Objects lift and ink one after another, left to right, in about a second, then all
+ *   settle; none under reduced motion.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,14 +77,16 @@ function firstBuiltApp(INDEX_URL) {
   return hit ? hit[1] : null;
 }
 
-export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep }) {
+/* `only` (optional): run just the passes with these names (for working on one; the main check runs them all). */
+export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep, only }) {
   const vp = { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height };
+  const want = (where) => !only || only.includes(where);
 
   /*
    * Opening (step 4.2): just after boot the lamp is clicking on (below its base) behind a mostly dark veil; then the
    * opening finishes with the veil gone and every light at its base.
    */
-  {
+  if (want('Opening')) {
     const where = 'Opening';
     const context = await browser.newContext({ viewport: vp });
     const page = await context.newPage();
@@ -121,7 +125,7 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
   }
 
   /* Click skips and picks: a click on the test Toy during the opening ends the opening at once and Inspects the Toy. */
-  {
+  if (want('Opening click skips and picks')) {
     const where = 'Opening click skips and picks';
     const context = await browser.newContext({ viewport: vp });
     const page = await context.newPage();
@@ -151,7 +155,7 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
   }
 
   /* Deep link skips: #app=<first built App> opens the App with the opening already over. */
-  {
+  if (want('Opening deep link skips')) {
     const where = 'Opening deep link skips';
     const id = firstBuiltApp(INDEX_URL);
     const context = await browser.newContext({ viewport: vp });
@@ -179,7 +183,7 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
    * A failing opening never leaves the desk dark: with GSAP's timeline broken (check-only sabotage, injected before the
    * page's scripts run), the opening logs the error and ends, the veil gone and every light at its base.
    */
-  {
+  if (want('Opening failure')) {
     const where = 'Opening failure';
     const context = await browser.newContext({ viewport: vp });
     const page = await context.newPage();
@@ -208,7 +212,7 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
   }
 
   /* Reduced motion: the opening is one plain fade, done within 0.6 s of boot, and the lamp is never below its base. */
-  {
+  if (want('Opening reduced motion')) {
     const where = 'Opening reduced motion';
     const context = await browser.newContext({ viewport: vp, reducedMotion: 'reduce' });
     const page = await context.newPage();
@@ -221,6 +225,11 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
         if (L) {
           const r = L.lamp.intensity / L.base.lamp;
           if (window.__lampLow === null || r < window.__lampLow) window.__lampLow = r;
+          // And whether any Object ever took part in a roll call (there is none under reduced motion).
+          NOEL.desk3d._debug.objects().forEach((o) => {
+            const f = NOEL.desk3d._debug.feel(o.id);
+            if (f && f.holders.includes('roll')) window.__rolled = o.id;
+          });
         }
         requestAnimationFrame(watch);
       };
@@ -236,6 +245,64 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
         else if (s.veil !== 0) fail(where, `under reduced motion the veil is still showing (opacity ${s.veil}) after the opening`);
         const low = await page.evaluate(() => window.__lampLow);
         if (low === null || low < 1 - 1e-6) fail(where, `under reduced motion the lamp went down to ${low === null ? 'nothing (never seen)' : `${Math.round(low * 100)}%`} of its base; it should never dim`);
+        const f = await page.evaluate(() => NOEL.desk3d._debug.frames());
+        await until(page, (n) => NOEL.desk3d._debug.frames() > n + 20, f);
+        const rolled = await page.evaluate(() => window.__rolled || null);
+        if (rolled) fail(where, `under reduced motion ${rolled} took part in a roll call; there should be none`);
+      } catch (err) {
+        fail(where, `${String(err && err.message).split('\n')[0]}`);
+      }
+    }
+    errors.splice(0).forEach((e) => fail(where, e));
+    await context.close();
+  }
+
+  /*
+   * Roll call (step 4.3): after the lamp, every Object lifts and inks in turn, left to right as the Seat sees them at
+   * rest, the whole roll taking about a second (on the opening's own clock, which a slow headless frame can't rush),
+   * and then they all settle back to rest. Watched every frame from inside the page, from before the desk boots.
+   */
+  if (want('Roll call')) {
+    const where = 'Roll call';
+    const context = await browser.newContext({ viewport: vp });
+    const page = await context.newPage();
+    const errors = await watchPage(page);
+    await page.addInitScript(() => {
+      const r = window.__roll = { order: [], joined: {}, last: null, sawRoll: false, done: false };
+      const tick = () => {
+        const D = window.NOEL && NOEL.desk3d;
+        if (D && D.feel && D.opening && D._debug) {
+          const phase = D._debug.opening();
+          const t = D.opening.time();
+          if (phase === 'roll') { r.sawRoll = true; if (t !== null) r.last = t; }
+          D._debug.objects().forEach((o) => {
+            const f = D._debug.feel(o.id);
+            if (f && f.holders.includes('roll') && !(o.id in r.joined)) { r.joined[o.id] = t; r.order.push(o.id); }
+          });
+          if (r.sawRoll && phase === 'done') { r.done = true; return; }
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.goto(INDEX_URL + '?desk=3d&test=1');
+    if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
+    else {
+      try {
+        await ready(page);
+        const r = await page.evaluate(() => window.__roll);
+        if (!r.sawRoll) fail(where, 'the opening never had a roll call (its phase was never "roll")');
+        else {
+          const expected = await page.evaluate(() => NOEL.desk3d._debug.objects()
+            .map((o) => ({ id: o.id, x: NOEL.desk3d._debug.screenPoint(o.id, true).x }))
+            .sort((a, b) => a.x - b.x).map((o) => o.id));
+          if (JSON.stringify(r.order) !== JSON.stringify(expected)) fail(where, `the Objects joined the roll as ${r.order.join(', ')}; left to right they are ${expected.join(', ')}`);
+          const first = Math.min(...Object.values(r.joined));
+          const lasted = r.last - first;
+          if (!(lasted >= 0.8 && lasted <= 1.4)) fail(where, `the roll call lasted ${lasted.toFixed(2)} s; expected 0.8-1.4 s`);
+          const settled = await until(page, () => NOEL.desk3d._debug.objects().every((o) => NOEL.desk3d._debug.feel(o.id).lift < 0.05));
+          if (!settled) fail(where, `after the roll call some Objects stayed lifted (${JSON.stringify(await page.evaluate(() => NOEL.desk3d._debug.objects().map((o) => [o.id, NOEL.desk3d._debug.feel(o.id).lift])))})`);
+        }
       } catch (err) {
         fail(where, `${String(err && err.message).split('\n')[0]}`);
       }
@@ -248,7 +315,7 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
    * Hover (step 4.1): the test Toy lifts 5-8 mm and its label inks while hovered, and lets go when the mouse leaves.
    * The bare desk and the clock hold nothing. Hover and keyboard focus share the Object.
    */
-  {
+  if (want('Hover')) {
     const where = 'Hover';
     const context = await browser.newContext({ viewport: vp });
     const page = await context.newPage();
@@ -331,7 +398,7 @@ export async function runFeelChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchP
   }
 
   /* Hover under reduced motion: the label inks, nothing lifts. */
-  {
+  if (want('Hover reduced motion')) {
     const where = 'Hover reduced motion';
     const context = await browser.newContext({ viewport: vp, reducedMotion: 'reduce' });
     const page = await context.newPage();

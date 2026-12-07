@@ -1,7 +1,8 @@
 /*
  * core/desk3d/desk3d.js: the 3D desk behind ?desk=3d (namespace, placeholder colours, mount). Daniel-owned.
  * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking, feel,
- * opening) attach to NOEL.desk3d. mount() runs from boot only, and starts the opening (opening.js): the lamp clicks on.
+ * opening) attach to NOEL.desk3d. mount() runs from boot only, and starts the opening (opening.js): the lamp clicks on,
+ * then the Objects call the roll.
  * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
  * stops drawing (scene, Sky and Outside), and picks up again when it is put down.
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
@@ -87,6 +88,7 @@
       NOEL.desk3d.enableInspect(scene, objects);
       NOEL.desk3d.enableKeyboard(scene, objects);
       NOEL.desk3d.feel.enable(scene, objects);
+      NOEL.desk3d.opening.objectsReady(objects); // the roll call can follow the lamp
     }).catch(function (e) { console.error('[NOEL]', e); });
     // The lamp clicks on (a deep link skips it, boot.js). It waits for the Objects above, so it starts after them.
     NOEL.desk3d.opening.start(el, scene);
