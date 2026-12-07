@@ -254,7 +254,8 @@
       var shown = z > 0.999 ? N : Math.round(c);
       xEl.textContent = L.int(shown);
       labelEl.textContent = shown <= 1 ? 'one ChatGPT website' : 'ChatGPT websites in the same box';
-      tokEl.textContent = L.int(shown * B.tokens) + ' tokens';
+      /* at the very end, the true weekend total (it is not a whole number of websites) */
+      tokEl.textContent = L.int(z > 0.999 ? M.totalTokens : shown * B.tokens) + ' tokens';
       finalEl.classList.toggle('is-on', z > 0.985);
       playBtn.querySelector('span').textContent = z > 0.5 ? 'Zoom back in' : 'Pull back';
     }
@@ -316,6 +317,28 @@
           g.fillStyle = L.rgba(col['st-gold-2'], (0.85 * Math.sin(ph * Math.PI)) * tw);
           g.fillRect(px, py, Math.max(1.2, ts), Math.max(1.2, th));
         }
+      }
+
+      /* The box: the frame the one website filled at 1x. It never moves or resizes, so the count
+         always means "this many websites in the same box"; at the end the whole weekend fills it. */
+      var bw = ts0, bh = ts0 * TILE_ASPECT, bx = (W - bw) / 2, by = (H - bh) / 2;
+      var boxOn = L.clamp((z - 0.04) / 0.2, 0, 1);
+      if (boxOn > 0.01) {
+        g.fillStyle = L.rgba(col['st-night'], 0.5 * boxOn);
+        g.beginPath(); g.rect(0, 0, W, H); g.rect(bx + bw, by, -bw, bh); g.fill('evenodd');
+        g.strokeStyle = L.rgba(col['st-gold-2'], 0.55 * boxOn);
+        g.lineWidth = 1;
+        g.strokeRect(Math.round(bx) - 0.5, Math.round(by) - 0.5, Math.round(bw) + 1, Math.round(bh) + 1);
+        var boxLabel = 'the box one website filled', fs = L.px(12);
+        g.font = fs + 'px ' + (ctx.token('--st-mono') || 'monospace');
+        var lw = g.measureText(boxLabel).width;
+        /* the tag sits on the box's top edge, or just inside it when the stage has no room above */
+        var ly = Math.round(by) - fs - 10 >= 2 ? Math.round(by) - fs - 10 : Math.round(by) + 1;
+        g.fillStyle = L.rgba(col['st-night'], 0.82 * boxOn);
+        g.fillRect(Math.round(bx) - 1, ly, Math.ceil(lw) + 14, fs + 10);
+        g.fillStyle = L.rgba(col['st-gold-2'], 0.9 * boxOn);
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText(boxLabel, Math.round(bx) + 6, ly + (fs + 10) / 2);
       }
 
       /* Daniel's tile: a gold frame, and a beacon when it is too small to see */
