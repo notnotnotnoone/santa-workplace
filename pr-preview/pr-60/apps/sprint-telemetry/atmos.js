@@ -17,6 +17,9 @@
     var stars = [];
     var g = canvas.getContext('2d');
     var ag = asciiCanvas.getContext('2d');
+    /* The aurora is computed into a tiny canvas and softened there (a blur on ~240x135 pixels costs
+       almost nothing); the visible canvas is that soft image scaled up, with no full-screen filter. */
+    var raw = document.createElement('canvas'), rg = raw.getContext('2d');
     var W = 0, H = 0, w = 0, h = 0, img = null;
     var aw = 0, ah = 0, cell = 16, dpr = 1;
     var progress = 0, progressShown = 0;
@@ -27,7 +30,8 @@
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       w = Math.max(32, Math.round(W / 8)); h = Math.max(20, Math.round(H / 8));
       canvas.width = w; canvas.height = h;
-      img = g.createImageData(w, h);
+      raw.width = w; raw.height = h;
+      img = rg.createImageData(w, h);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       asciiCanvas.width = Math.round(W * dpr); asciiCanvas.height = Math.round(H * dpr);
       cell = Math.max(14, Math.round(Math.min(W, 1920) / 110));
@@ -90,7 +94,11 @@
           d[i + 3] = 255;
         }
       }
-      g.putImageData(img, 0, 0);
+      rg.putImageData(img, 0, 0);
+      g.clearRect(0, 0, w, h);
+      g.filter = 'blur(1.4px)';
+      g.drawImage(raw, 0, 0);
+      g.filter = 'none';
     }
 
     function drawAscii() {
