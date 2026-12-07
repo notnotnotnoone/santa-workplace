@@ -34,9 +34,15 @@
 
     function setHover(id) {
       if (id === hovering) return;
-      if (hovering) NOEL.desk3d.feel.hold(hovering, 'hover', false);
+      if (hovering) {
+        NOEL.desk3d.feel.hold(hovering, 'hover', false);
+        NOEL.desk3d.glow.hover(hovering, false);
+      }
       hovering = id;
-      if (id) NOEL.desk3d.feel.hold(id, 'hover', true);
+      if (id) {
+        NOEL.desk3d.feel.hold(id, 'hover', true);
+        NOEL.desk3d.glow.hover(id, true); // brighter while the pointer is on it (glow.js)
+      }
       canvas.style.cursor = id ? 'pointer' : '';
     }
 

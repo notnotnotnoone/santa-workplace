@@ -120,6 +120,7 @@
     resize();
 
     var frameFns = [followHead];
+    var afterFns = []; // run after the desk is drawn each frame (the glow, glow.js)
     var raf = 0;
     var last = 0;
     var frameCount = 0;
@@ -130,6 +131,7 @@
       last = now;
       for (var i = 0; i < frameFns.length; i++) frameFns[i](dt);
       renderer.render(scene, camera);
+      for (var j = 0; j < afterFns.length; j++) afterFns[j](dt);
       frameCount++;
     }
 
@@ -140,6 +142,8 @@
       scene: scene,
       camera: camera,
       onFrame: function (fn) { frameFns.push(fn); },
+      /* fn(dt) runs every frame just after the desk is drawn, to draw over it. */
+      onAfterRender: function (fn) { afterFns.push(fn); },
       start: function () {
         if (raf) return;
         last = 0;

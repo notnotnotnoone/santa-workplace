@@ -59,12 +59,18 @@
     NOEL.onHook('running', pauseWhileOpen);
     NOEL.desk3d.sound.enable(scene); // silent until the first key or click (sound.js)
     NOEL.desk3d.mute.mount(el);      // the mute button, bottom right (mute.js)
+    try {
+      NOEL.desk3d.glow.enable(scene); // the yellow glow round what you can pick up (glow.js)
+    } catch (e) {
+      console.warn('[NOEL] the desk glow is unavailable', e && e.message);
+    }
     scene.start();
     // The Blotter, Objects and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
     var world = scene.scene;
     NOEL.desk3d.fontReady.then(function () {
       NOEL.desk3d.buildBlotter(world);
       objects = NOEL.desk3d.buildObjects(world, NOEL.desk3d.assignSpots(NOEL.slots()));
+      objects.meshes.forEach(function (m) { NOEL.desk3d.glow.add(m.userData.slotId, m); });
       NOEL.desk3d.enablePicking(scene, objects);
       NOEL.desk3d.enableInspect(scene, objects);
       NOEL.desk3d.enableKeyboard(scene, objects);

@@ -34,6 +34,7 @@
     present2: '#7f97a8',
     ribbon: '#e6d8bb',
     focus: '#f5c76b',        // the keyboard-focus outline on a Spot (keyboard.js)
+    glow: '#ffd23f',         // the soft yellow glow round everything you can pick up (glow.js)
     speaker: '#4a4d57',      // the boombox's speaker cones and cassette window (boombox.js)
     chrome: '#c9ced6'        // its speaker rings, handle, knob and key marks
   };
