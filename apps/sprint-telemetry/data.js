@@ -10,6 +10,7 @@
  * Infinity, undefined or 0. Times are milliseconds since the epoch. Receipts rows are
  * { group, label, value, basis } with value and basis as ready-to-print strings ('—' when unknown).
  * Receipts groups: 'Scale', 'Swarm', 'Code', 'Models', 'People', 'Method'.
+ * If STX.ACT3 (act3-session.js, loaded before this file) is present, its run gets a Swarm row too.
  */
 window.STX = window.STX || {};
 
@@ -257,7 +258,8 @@ window.STX = window.STX || {};
     var dl = obj(H.directorLeverage);
     var directorLeverage = {
       wordsTyped: num(dl.humanWordsTyped),
-      aiTokensPerWord: num(dl.aiTokensWrittenPerHumanWord),
+      // Output tokens only (the spec's words-written basis); the tracker's own figure also counts thinking tokens.
+      aiTokensPerWord: div(output, num(dl.humanWordsTyped)),
       linesPerWord: num(dl.linesPerHumanWord)
     };
 
@@ -363,6 +365,19 @@ window.STX = window.STX || {};
       fNum(num(run.minutes), 0) + ' min · ' + fInt(num(run.toolCalls)) + ' tool calls · ' + fInt(num(run.filesEdited)) +
       ' files edited · ' + (str(run.contributorId) ? personName(run.contributorId) : DASH) + ' · ' +
       (str(run.model) ? modelName(run.model) : DASH), hb('longestAutonomousRun'));
+    var A3 = obj(STX.ACT3);
+    if (STX.ACT3) {
+      row('Swarm', 'One prompt, hands off (Act III)',
+        '1 prompt · ' + fInt(num(A3.minutes)) + ' min · ' + fInt(num(A3.steps)) + ' steps · ' +
+        fInt(num(A3.humanTouches)) + ' human touches · ' + fTime(ms(A3.startedAt)) + ' → ' + fTime(ms(A3.endedAt)),
+        'Jeremy\'s real Claude Code session rebuilding the Wishlist Globe (act3-session.js). The stopwatch starts at ' +
+        'the agent\'s first step after the human answered its one setup question, and stops when ' +
+        '`npm run check -- --app wishlist-globe` printed PASS; no human message arrives in between. Steps are tool ' +
+        'calls in that window, the agent\'s and its helper agents\'. It is shorter than the longest hands-off run ' +
+        'above (' + fNum(num(run.minutes), 0) + ' min · ' + fInt(num(run.toolCalls)) + ' tool calls), which starts ' +
+        'at the human\'s first prompt, counts the setup question the human answered and the checks after PASS, ' +
+        'and ends at the next human message.');
+    }
     var subCount = sessions.filter(function (s) { return s.isSubagent; }).length;
     row('Swarm', 'Agent sessions', sessions.length + ' (' + subCount + ' helper agents)',
       'Every agent session the tracker found, main and helper agents, all teammates.');
@@ -425,8 +440,14 @@ window.STX = window.STX || {};
     });
     row('People', 'Director leverage',
       fInt(directorLeverage.wordsTyped) + ' words typed · ' + fNum(directorLeverage.aiTokensPerWord, 0) +
-      ' AI tokens written per word · ' + fNum(directorLeverage.linesPerWord, 2) + ' lines per word',
+      ' AI output tokens per word · ' + fNum(directorLeverage.linesPerWord, 2) + ' lines per word',
       hb('directorLeverage'));
+    var aiWordsPerWord = directorLeverage.aiTokensPerWord !== null
+      ? Math.round(directorLeverage.aiTokensPerWord * WORDS_PER_TOKEN) : null;
+    row('People', 'Words of AI work per human word (Act IV)', fInt(aiWordsPerWord),
+      'Output tokens (' + fInt(output) + ') × 0.75 words per token ÷ ' + fInt(directorLeverage.wordsTyped) +
+      ' words typed, rounded. Thinking tokens are left out, like the printed-words stack; the tracker\'s own ' +
+      'figure (' + fNum(num(dl.aiTokensWrittenPerHumanWord), 0) + ' tokens per word) counts them too.');
 
     // Any highlight basis not covered above still gets a row (new tracker highlights show up automatically).
     Object.keys(H).forEach(function (k) {

@@ -92,7 +92,7 @@ test('headline highlights pass through', () => {
   assert.equal(show.sprint.end, Date.parse(T.meta.sprintEnd));
   assert.deepEqual(plain(show.directorLeverage), {
     wordsTyped: 27969,
-    aiTokensPerWord: T.highlights.directorLeverage.aiTokensWrittenPerHumanWord,
+    aiTokensPerWord: 4022686 / 27969, // output tokens only, not the tracker's figure (which counts thinking)
     linesPerWord: T.highlights.directorLeverage.linesPerHumanWord
   });
 });
@@ -296,4 +296,35 @@ test('scaled data (teammates re-run, numbers grow): books and websites still san
   assert.ok(Number.isFinite(show.websites));
   assert.equal(show.galaxy.websitesPerDot, Math.max(1, Math.ceil(show.websites / 60000)));
   assert.deepEqual(badValues(show), []);
+});
+
+test('director leverage: the stage figure is output tokens x 0.75 / words typed, with a Receipts row', () => {
+  const { show, T, STX, extras } = load();
+  const row = show.receipts.find((r) => r.label === 'Words of AI work per human word (Act IV)');
+  assert.ok(row, 'Receipts explains the Act IV figure');
+  assert.equal(row.group, 'People');
+  assert.equal(row.value, '108');
+  assert.match(row.basis, /4,022,686/);
+  assert.match(row.basis, /27,969/);
+  const t = clone(T);
+  delete t.highlights.directorLeverage.humanWordsTyped;
+  assert.equal(STX.buildShow(t, extras).directorLeverage.aiTokensPerWord, null);
+  const t2 = clone(T);
+  delete t2.scale.tokenBreakdown.output;
+  const s2 = STX.buildShow(t2, extras);
+  assert.equal(s2.directorLeverage.aiTokensPerWord, null);
+  assert.equal(s2.receipts.find((r) => r.label === 'Words of AI work per human word (Act IV)').value, '—');
+});
+
+test('Act III gets a Swarm Receipts row when its session script is loaded', () => {
+  assert.equal(load().show.receipts.some((r) => /Act III/.test(r.label)), false);
+  const win = loadClassic(['telemetry-data.js', 'names.js', 'model-scores.js', 'act3-session.js', 'data.js']);
+  const show = win.STX.buildShow(win.SANTA_TELEMETRY, { names: win.STX.NAMES, scores: win.STX.MODEL_SCORES });
+  const row = show.receipts.find((r) => r.label === 'One prompt, hands off (Act III)');
+  assert.ok(row);
+  assert.equal(row.group, 'Swarm');
+  assert.equal(row.value,
+    '1 prompt · 105 min · 353 steps · 0 human touches · 2026-12-06 17:06 UTC → 2026-12-06 18:51 UTC');
+  assert.match(row.basis, /116 min · 391 tool calls/);
+  assert.match(row.basis, /setup question/);
 });

@@ -56,6 +56,7 @@ test('tally marks: one per edit today, a shared scale when edits grow', () => {
 
 test('words of AI work per human word use output tokens x 0.75', () => {
   assert.equal(H.aiWordsPerWord(show.directorLeverage), Math.round(show.directorLeverage.aiTokensPerWord * 0.75));
+  assert.equal(H.aiWordsPerWord(show.directorLeverage), 108); // 4,022,686 output tokens x 0.75 / 27,969 words
   assert.equal(H.aiWordsPerWord({ aiTokensPerWord: null }), null);
   assert.equal(H.aiWordsPerWord(null), null);
 });
