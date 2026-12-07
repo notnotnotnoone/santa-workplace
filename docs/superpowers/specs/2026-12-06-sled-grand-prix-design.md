@@ -16,7 +16,7 @@ The same app must also be good alone (a judge or a website visitor with no phone
 runs their whole grade against three computer grades.
 
 Why the rework: the first pass is a Mario Kart game for one driver (arrow-key steering, a camera behind "your"
-sled, every phone tap firing its own move). Daniel's second PR comment and Jeramy both want the grade to drive
+sled, every phone tap firing its own move). Daniel's second PR comment and Jeremy both want the grade to drive
 as a group.
 
 ## Goals
@@ -62,7 +62,7 @@ From `constitution.md`, `AGENTS.md`, `docs/desk-concept.md` and the stage-live p
 
 ## Approaches considered
 
-1. **Rework Gretsky's 3D race (picked by Jeramy).** Keep the 3D mountain, pines, lanterns, falling snow and the
+1. **Rework Gretsky's 3D race (picked by Jeremy).** Keep the 3D mountain, pines, lanterns, falling snow and the
    snowball and shield effects. Rewrite the race rules, camera, HUD and screens around voting and reins.
    Rebuild the sleds properly. Biggest wow at the assembly and reuses what works; the 3D readability problem
    (far sleds look small) is solved with a wide camera, side-by-side lanes and big grade labels.
@@ -105,7 +105,7 @@ From `constitution.md`, `AGENTS.md`, `docs/desk-concept.md` and the stage-live p
   pulling (or chanting) along with the gym's bells scores well because the tempo matches, so the reins need
   no shared clock from Core.
 - A grade's speed comes from the **average** rhythm of **all** its phones, never the total (decided by
-  Jeramy). Every phone in the grade with the sled screen open counts, and a phone that isn't pulling counts as
+  Jeremy). Every phone in the grade with the sled screen open counts, and a phone that isn't pulling counts as
   zero. So speed is the grade's *share* of good pulling: grade size gives no advantage, but getting the whole
   grade pulling does ("Grade 10, everyone pull!"). A grade with no phones slides at a basic speed. *Builder's call:* with only a handful of phones the average is smoothed toward basic
   speed so a tiny grade doesn't jump around.
@@ -242,7 +242,7 @@ is replaced by a new plan.
 
 ## Handpicked elements
 
-Pending Jeramy's picks from `resources/README.md`. The app is mostly a 3D scene, so a few picks for the phone
+Pending Jeremy's picks from `resources/README.md`. The app is mostly a 3D scene, so a few picks for the phone
 buttons, the vote bars and the podium are enough.
 
 ## Done means
