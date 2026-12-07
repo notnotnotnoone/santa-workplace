@@ -59,11 +59,14 @@
     /* The audit's two efficiency formulas, run on the live telemetry so a tracker re-run updates them. */
     function perWord(id) { var st = M.person(id).stats || {}; return st.humanWordsTyped ? L.int((st.tokens || 0) / st.humanWordsTyped) : '—'; }
     function perLine(id) { var d = dirOf(id), st = M.person(id).stats || {}; return d.lineBase ? L.int((st.tokens || 0) / d.lineBase) : '—'; }
+    /* Commits and PRs merged read live from the tracker when it has them; the ledger value (and its note) is the fallback. */
+    function liveOf(b, key) { var st = M.person(M.canonId(b.id)).stats || {}; return st[key] != null ? { n: st[key], live: true } : { n: b[key], live: false }; }
 
     function humanCard(b) {
       var id = M.canonId(b.id), p = M.person(id), st = p.stats || {}, d = dirOf(id);
       var tok = st.tokens || 0;
       var top = p.topModel ? M.model(p.topModel).name : '—';
+      var cm = liveOf(b, 'commits'), pm = liveOf(b, 'prsMerged');
       var tier1 = b.tier === 1;
       var own = (b.ownership || []).map(function (o) { return '<li>' + L.esc(o) + '</li>'; }).join('');
       return '<article class="st-human st-human--t' + b.tier + '" style="--c: var(--st-p-' + id + ')">' +
@@ -75,8 +78,8 @@
         '<div class="st-human-cols">' +
           '<section><p class="st-kicker">Output and scale</p><dl class="st-kv">' +
             '<div><dt>Surviving lines</dt><dd>' + L.int(b.surviving) + '</dd></div>' +
-            '<div><dt>Commits, un-squashed</dt><dd>' + L.int(b.commits) + (b.commitsNote ? '<small>' + L.esc(b.commitsNote) + '</small>' : '') + '</dd></div>' +
-            '<div><dt>PRs merged</dt><dd>' + L.int(b.prsMerged) + (b.prsOpen ? '<small>' + b.prsOpen + ' open</small>' : '') + '</dd></div>' +
+            '<div><dt>Commits, un-squashed</dt><dd>' + L.int(cm.n) + (!cm.live && b.commitsNote ? '<small>' + L.esc(b.commitsNote) + '</small>' : '') + '</dd></div>' +
+            '<div><dt>PRs merged</dt><dd>' + L.int(pm.n) + (b.prsOpen ? '<small>' + b.prsOpen + ' open</small>' : '') + '</dd></div>' +
             '<div><dt>Tokens directed</dt><dd>' + L.compact(tok, 1) + '</dd></div>' +
             '<div><dt>API value</dt><dd>' + L.usd(st.costUSD || 0, 0) + '</dd></div>' +
             '<div><dt>Active human hours</dt><dd>' + L.fixed(st.humanActiveHours || 0, 1) + '</dd></div>' +
@@ -84,7 +87,7 @@
           '</dl></section>' +
           '<section><p class="st-kicker">Efficiency and steering</p><dl class="st-kv">' +
             '<div><dt>Tokens per surviving line</dt><dd>' + perLine(id) + (d.tokPerLineNote ? '<small>' + L.esc(d.tokPerLineNote) + '</small>' : '') + '</dd></div>' +
-            '<div><dt>Tokens per PR merged</dt><dd>' + (b.prsMerged ? L.compact(tok / b.prsMerged, 1) : '—') + '</dd></div>' +
+            '<div><dt>Tokens per PR merged</dt><dd>' + (pm.n ? L.compact(tok / pm.n, 1) : '—') + '</dd></div>' +
             '<div><dt>Words typed to agents</dt><dd>' + L.int(st.humanWordsTyped || 0) + '</dd></div>' +
             '<div><dt>Tokens per word typed</dt><dd>' + perWord(id) + '</dd></div>' +
             '<div><dt>Direction words</dt><dd>' + (d.directionWords ? L.int(d.directionWords) : '—') + (d.directionWordsNote ? '<small>' + L.esc(d.directionWordsNote) + '</small>' : '') + '</dd></div>' +
@@ -103,19 +106,19 @@
     var repo0 = LG.repo || {};
     var tierNote = '<aside class="st-tier-note">' +
       '<p class="st-kicker">How the tiers are set</p>' +
-      '<p>By surviving code on main, from the un-squashed audit.</p>' +
+      '<p>By code still on main, un-squashed.</p>' +
       '<p><b>Tier 1</b>, ' + andList(t1.map(function (b) { return name(M.canonId(b.id)); })) + ': ' + L.fixed(repo0.coreShareMain || 0, 1) + '% of main between them' + (repo0.coreShareStage ? ', and ' + L.esc(repo0.coreShareStage) + ' of stage-live and open PRs' : '') + '.</p>' +
       '<p><b>Tier 2</b>, ' + andList(t2.map(function (b) { return name(M.canonId(b.id)); })) + ': the v0.1 alpha prototypes, ' + andList(t2.map(function (b) { return L.fixed(b.survivingPct, 1) + '%'; })) + '.</p>' +
     '</aside>';
 
     /* ---------- ledgers ---------- */
-    var repo = LG.repo || {};
+    var repo = LG.repo || {}, hist = M.history || {}, gh = M.github || {};
     var ledgerRows = builders.map(function (b) {
-      var id = M.canonId(b.id), st = M.person(id).stats || {};
+      var id = M.canonId(b.id), st = M.person(id).stats || {}, cm = liveOf(b, 'commits'), pm = liveOf(b, 'prsMerged');
       return '<tr>' +
         '<th scope="row"><i class="st-dot" style="background:var(--st-p-' + id + ')"></i>' + name(id) + '<small>@' + L.esc(b.handle) + '</small></th>' +
-        '<td>' + L.int(b.commits) + (b.commitsNote ? '<small>' + L.esc(b.commitsNote) + '</small>' : '') + '</td>' +
-        '<td>' + L.int(b.prsMerged) + '<small>' + L.esc(b.prsSplit) + (b.prsOpen ? ' · ' + b.prsOpen + ' open' : '') + '</small></td>' +
+        '<td>' + L.int(cm.n) + (!cm.live && b.commitsNote ? '<small>' + L.esc(b.commitsNote) + '</small>' : '') + '</td>' +
+        '<td>' + L.int(pm.n) + '<small>' + (pm.live ? '' : L.esc(b.prsSplit)) + (b.prsOpen ? (pm.live ? '' : ' · ') + b.prsOpen + ' open' : '') + '</small></td>' +
         '<td>+' + L.int(b.grossAdd) + ' / -' + L.int(b.grossDel) + (b.grossNote ? '<small>' + L.esc(b.grossNote) + '</small>' : '') + '</td>' +
         '<td><b>' + L.int(b.surviving) + '</b><small>' + L.fixed(b.survivingPct, 1) + '% of main</small></td>' +
         '<td>' + L.esc(b.offMain) + (b.offMainNote ? '<small>' + L.esc(b.offMainNote) + '</small>' : '') + '</td>' +
@@ -240,7 +243,7 @@
         '</div>' +
       '</div>' +
       '<div class="st-block st-humans" data-stop>' +
-        '<div class="st-block-head"><div><h3 class="st-sub">What shipped, and who built it</h3><p class="st-lede">Each name gets the room its work takes up. Share of surviving code on main, from the un-squashed git audit.</p></div></div>' +
+        '<div class="st-block-head"><div><h3 class="st-sub">What shipped, and who built it</h3><p class="st-lede">Each name gets the room its work takes up. Share of code still on main, from the un-squashed git history.</p></div></div>' +
         '<div class="st-share">' + shareBar + '</div>' +
         '<p class="st-tier-label"><span>Core architects and builders</span><em>' + L.fixed(repo.coreShareMain || 0, 1) + '% of surviving main · ' + L.esc(repo.coreShareStage || '') + ' of stage-live and open PRs</em></p>' +
         '<div class="st-tier1">' + tier1 + '</div>' +
@@ -249,7 +252,7 @@
       '</div>' +
       appsBlock +
       '<div class="st-block st-ledger" data-stop>' +
-        '<div class="st-block-head"><div><h3 class="st-sub">The build ledger</h3><p class="st-lede">Un-squashed git and GitHub audit: <b>' + L.int(repo.uniqueCommits) + '</b> unique commits across <b>' + L.int(repo.prs) + '</b> pull requests (' + repo.mergedMain + ' merged to main, ' + repo.mergedStage + ' to stage-live, ' + repo.open + ' open, ' + repo.closed + ' closed), ' + L.int(repo.squashDuplicatesDropped) + ' squash duplicates dropped, plus ' + L.int(repo.localUnpushed) + ' local commits not yet pushed.</p></div></div>' +
+        '<div class="st-block-head"><div><h3 class="st-sub">The build ledger</h3><p class="st-lede">Un-squashed git and GitHub: <b>' + L.int(hist.commitsCounted || repo.uniqueCommits) + '</b> unique commits across <b>' + L.int(gh.prsTotal || repo.prs) + '</b> pull requests, ' + L.int(gh.prsMerged != null ? gh.prsMerged : repo.mergedMain + repo.mergedStage) + ' merged; ' + L.int(hist.squashCopiesDropped != null ? hist.squashCopiesDropped : repo.squashDuplicatesDropped) + ' squash duplicates dropped' + (repo.localUnpushed ? ', plus ' + L.int(repo.localUnpushed) + ' local commits not yet pushed' : '') + '.</p></div></div>' +
         '<div class="st-table-wrap"><table class="st-table">' +
           '<thead><tr><th>Builder</th><th>Pushed commits</th><th>PRs merged</th><th>Gross lines</th><th>Surviving on main</th><th>stage-live and open PRs</th><th>Telemetry snapshot</th></tr></thead>' +
           '<tbody>' + ledgerRows + '</tbody>' +
