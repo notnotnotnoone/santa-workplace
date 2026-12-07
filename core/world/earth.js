@@ -1,4 +1,4 @@
-/* apps/wishlist-globe/earth.js: the warm globe, its sky, city light pools, skylines and the ground patch.
+/* core/world/earth.js: the warm globe, its sky, city light pools, skylines and the ground patch.
  *
  * Everything is in ECEF metres. Objects near the camera carry their own float64 frame (a Group matrix) and
  * small local coordinates, so Three.js' float64 modelView maths keeps them steady down to a 5 m view.
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var NWG = window.NoelWishlistGlobe = window.NoelWishlistGlobe || {};
+  var NWG = window.NoelWorld = window.NoelWorld || {};
   if (NWG.Earth) return;
   var geo = NWG.geo;
 

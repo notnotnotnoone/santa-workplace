@@ -1,4 +1,4 @@
-/* apps/wishlist-globe/places.js: every kid on the Wishlist Globe, generated on demand (classic script).
+/* core/world/places.js: every kid on the Wishlist Globe, generated on demand (classic script).
  *
  * A city is a treemap: the root rectangle (city-local metres, x east, y north, tangent plane at the city
  * centre) holds all its kids and splits into 2-7 children per tier (300K, 100K, 50K, 20K, 5K, 2K, 350, 50),
@@ -11,7 +11,7 @@
   'use strict';
 
   var root = typeof window !== 'undefined' ? window : globalThis;
-  var NWG = root.NoelWishlistGlobe = root.NoelWishlistGlobe || {};
+  var NWG = root.NoelWorld = root.NoelWorld || {};
   if (NWG.places) return;
   var geo = NWG.geo;
 

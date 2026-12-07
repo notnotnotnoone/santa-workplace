@@ -1,4 +1,4 @@
-/* apps/wishlist-globe/town.js: cities up close. The golden street-lamp web, blocks and yards, cozy houses with
+/* core/world/town.js: cities up close. The golden street-lamp web, blocks and yards, cozy houses with
  * lit windows, trees, farms, and one hand-built house for the kid you are visiting (the doorstep close-up).
  *
  * Each city draws in its own tangent-plane frame (a Group with a float64 matrix, local metres: x east, y north,
@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var NWG = window.NoelWishlistGlobe = window.NoelWishlistGlobe || {};
+  var NWG = window.NoelWorld = window.NoelWorld || {};
   if (NWG.Town) return;
   var geo = NWG.geo, places = NWG.places;
 

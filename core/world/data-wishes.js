@@ -1,6 +1,6 @@
-/* apps/wishlist-globe/data-wishes.js: wish list content for the Wishlist Globe (classic script, offline). */
-window.NoelWishlistGlobe = window.NoelWishlistGlobe || {};
-window.NoelWishlistGlobe.WISHES = {
+/* core/world/data-wishes.js: wish list content for the Wishlist Globe (classic script, offline). */
+window.NoelWorld = window.NoelWorld || {};
+window.NoelWorld.WISHES = {
   curated: [
     { age: 7, items: ['a telescope that can see the rings of Saturn', 'a book about octopuses with real photos', 'a night light shaped like the moon', 'a moon calendar that shows every phase'], note: 'I drew you a map of {city} with our house circled twice so you cannot miss it.' },
     { age: 5, items: ['a dinosaur that roars when you press its tummy', 'sparkly boots with lights in the heels', 'a birthday cake for my cat'], note: 'I have been good almost every day. The other days were an accident.' },
