@@ -695,22 +695,144 @@
 }
 
 /* the humans */
-.app-sprint-telemetry .st-share { position: relative; display: flex; height: 54px; margin-bottom: 64px; border-radius: 10px; overflow: visible; }
-.app-sprint-telemetry .st-share-seg { position: relative; flex: 0 0 auto; height: 100%; background: var(--c); border-right: 2px solid var(--st-night); transform-origin: left; }
-.app-sprint-telemetry .st-share-seg:first-child { border-radius: 10px 0 0 10px; }
-.app-sprint-telemetry .st-share-seg:last-child { border-radius: 0 10px 10px 0; border-right: 0; }
-.app-sprint-telemetry .st-share-seg span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); white-space: nowrap; font-size: var(--st-t15); color: var(--st-ink-dark); }
-.app-sprint-telemetry .st-share-seg span b { font-weight: 700; }
-.app-sprint-telemetry .st-share-seg--t2 span { left: auto; right: 0; top: calc(100% + 10px); transform: none; font-size: var(--st-t13); color: var(--st-ink-2); }
-.app-sprint-telemetry .st-share-seg--t2 span b { color: var(--st-ink); font-weight: 600; }
-.app-sprint-telemetry .st-share-seg--t2:last-child span { top: calc(100% + 32px); }
+/* Blueprint = outlined and directed; solid = executed and shipped. One look for both, everywhere in Exhibit 05. */
+.app-sprint-telemetry .st-bp,
+.app-sprint-telemetry .st-bar i.st-bp {
+  background-color: color-mix(in oklab, var(--c) 16%, var(--st-night));
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--c) 26%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--c) 26%, transparent) 1px, transparent 1px);
+  background-size: 9px 9px;
+  box-shadow: inset 0 0 0 1.5px var(--c);
+}
+.app-sprint-telemetry .st-tracks { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 10px clamp(14px, 1.6cqw, 24px); margin: 8px 0 16px; }
+.app-sprint-telemetry .st-track-k { display: flex; align-items: center; gap: 10px; font-family: var(--st-mono); font-size: var(--st-t12); letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-ink-2); }
+.app-sprint-telemetry .st-track-k i { --c: var(--st-ink-2); width: 14px; height: 14px; border-radius: 4px; background: var(--c); }
+.app-sprint-telemetry .st-track {
+  display: flex; gap: 2px; height: clamp(38px, 3.4cqw, 50px); border-radius: 10px; overflow: hidden;
+  clip-path: inset(0 100% 0 0 round 10px); transition: clip-path 1.2s var(--st-ease);
+}
+.app-sprint-telemetry .st-track--exe { transition-delay: 140ms; }
+.app-sprint-telemetry .is-in .st-track { clip-path: inset(0 0 0 0 round 10px); }
+.app-sprint-telemetry .st-track-seg { flex: 0 1 0; min-width: 4px; display: flex; align-items: center; padding: 0 14px; overflow: hidden; white-space: nowrap; font-size: var(--st-t15); color: var(--st-ink); }
+.app-sprint-telemetry .st-track-seg b { font-weight: 700; margin-right: 8px; }
+.app-sprint-telemetry .st-track-seg.is-narrow { justify-content: center; padding: 0; }
+.app-sprint-telemetry .st-track-seg.is-narrow b { margin: 0; }
+.app-sprint-telemetry .st-track--exe .st-track-seg { background: var(--c); color: var(--st-ink-dark); }
+.app-sprint-telemetry .st-track-legend { display: flex; flex-wrap: wrap; gap: 8px clamp(18px, 2cqw, 34px); margin: 0 0 8px; font-size: var(--st-t14); color: var(--st-ink-2); }
+.app-sprint-telemetry .st-track-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.app-sprint-telemetry .st-track-legend b { font-weight: 600; color: var(--st-ink); }
+.app-sprint-telemetry .st-track-note { margin: 0 0 48px; max-width: 86ch; }
+@media (prefers-reduced-motion: reduce) {
+  .app-sprint-telemetry .st-track { transition: none; }
+}
+@container (max-width: 760px) {
+  .app-sprint-telemetry .st-tracks { grid-template-columns: minmax(0, 1fr); }
+}
 .app-sprint-telemetry .st-tier-label { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 0 0 14px; }
 .app-sprint-telemetry .st-tier-label span { font-family: var(--st-mono); font-size: var(--st-t12); letter-spacing: 0.14em; text-transform: uppercase; color: var(--st-ink-2); }
 .app-sprint-telemetry .st-tier-label em { font-style: normal; font-size: var(--st-t13); color: var(--st-ink-3); }
 .app-sprint-telemetry .st-tier1 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; margin-bottom: 40px; }
 .app-sprint-telemetry .st-tier2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
 
-/* who led each app: one row per app, its code split by author, revealed row by row */
+/* Blueprint vs Bricks: one tile per feature, outlined half left, executed half right */
+.app-sprint-telemetry .st-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-sprint-telemetry .st-wall-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 0 12px; }
+.app-sprint-telemetry .st-wall-pills button { display: inline-flex; align-items: center; gap: 8px; }
+.app-sprint-telemetry .st-wall-pills .st-dot { background: var(--c); transition: background-color var(--dur) var(--st-ease); }
+.app-sprint-telemetry .st-wall-pills button.is-on { background: var(--c); color: var(--st-ink-dark); }
+.app-sprint-telemetry .st-wall-pills button.is-on .st-dot { background: var(--st-ink-dark); }
+.app-sprint-telemetry .st-wall-key { display: inline-flex; gap: 18px; font-family: var(--st-mono); font-size: var(--st-t12); letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-ink-3); }
+.app-sprint-telemetry .st-wall-key span { display: inline-flex; align-items: center; gap: 8px; }
+.app-sprint-telemetry .st-wall-key i { --c: var(--st-ink-2); width: 22px; height: 12px; border-radius: 3px; background: var(--c); }
+.app-sprint-telemetry .st-wall-count { margin: 0 0 18px; min-height: 1.5em; font-size: var(--st-t14); color: var(--st-ink-2); }
+.app-sprint-telemetry .st-wall-count b { font-weight: 600; color: var(--st-ink); }
+.app-sprint-telemetry .st-wall-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.app-sprint-telemetry .st-tile {
+  display: flex; flex-direction: column; gap: 6px; padding: 0 0 12px; overflow: hidden;
+  border: 1px solid var(--st-line-2); border-radius: 12px; background: var(--st-glass);
+  transition: opacity 260ms ease, border-color 260ms ease;
+}
+.app-sprint-telemetry .st-wall:not(.is-in) .st-tile { opacity: 0; }
+.app-sprint-telemetry .is-in .st-tile { animation: st-tile-in 520ms var(--st-ease) calc(var(--k, 0) * 22ms) backwards; }
+@keyframes st-tile-in { from { opacity: 0; transform: translateY(10px); } }
+.app-sprint-telemetry .st-tile > :not(.st-tile-band) { padding: 0 14px; }
+.app-sprint-telemetry .st-tile-band { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; height: 28px; margin-bottom: 6px; }
+.app-sprint-telemetry .st-tile.is-solo .st-tile-band { gap: 0; }
+.app-sprint-telemetry .st-tile-half { display: flex; gap: 2px; }
+.app-sprint-telemetry .st-tile-half i { flex: 1 1 0; transition: opacity 260ms ease; }
+.app-sprint-telemetry .st-tile-half:last-child i { background: var(--c); }
+.app-sprint-telemetry .st-tile-name { font-family: var(--st-serif); font-size: clamp(16px, 1.15cqw, 19px); line-height: 1.25; color: var(--st-ink); }
+.app-sprint-telemetry .st-tile-who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--st-t13); font-weight: 600; }
+.app-sprint-telemetry .st-tile-arrow { display: inline-flex; color: var(--st-ink-4); }
+.app-sprint-telemetry .st-tile-arrow svg { width: 18px; height: 10px; }
+.app-sprint-telemetry .st-tile-note { font-size: var(--st-t12); line-height: 1.45; color: var(--st-ink-3); }
+.app-sprint-telemetry .st-tile-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; }
+.app-sprint-telemetry .st-tile-kind { font-family: var(--st-mono); font-style: normal; font-size: var(--st-t11); letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-ink-3); }
+.app-sprint-telemetry .st-tile-badge {
+  padding: 1px 8px; border: 1px solid var(--st-line-2); border-radius: 999px; white-space: nowrap;
+  font-family: var(--st-mono); font-style: normal; font-size: var(--st-t11); color: var(--st-ink-2);
+}
+.app-sprint-telemetry .st-tile-badge--handoff { border-color: color-mix(in oklab, var(--st-gold) 60%, transparent); color: var(--st-gold-2); }
+.app-sprint-telemetry .st-tile-badge--polish { border-color: color-mix(in oklab, var(--st-aurora) 55%, transparent); color: var(--st-aurora); }
+.app-sprint-telemetry .st-tile-badge--open { border-style: dashed; }
+.app-sprint-telemetry .st-tile-refs { margin-left: auto; font-family: var(--st-mono); font-size: var(--st-t11); color: var(--st-ink-3); white-space: nowrap; }
+.app-sprint-telemetry .st-wall.is-filtered .st-tile:not(.is-lit) { opacity: 0.24; }
+.app-sprint-telemetry .st-wall.is-filtered .st-tile.is-lit { border-color: var(--lit); }
+.app-sprint-telemetry .st-wall.is-filtered .st-tile.is-lit .st-tile-half i:not(.is-me) { opacity: 0.3; }
+@media (hover: hover) and (pointer: fine) {
+  .app-sprint-telemetry .st-wall:not(.is-filtered) .st-tile:hover { border-color: var(--st-line-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sprint-telemetry .is-in .st-tile { animation: none; }
+  .app-sprint-telemetry .st-wall:not(.is-in) .st-tile { opacity: 1; }
+  .app-sprint-telemetry .st-tile, .app-sprint-telemetry .st-tile-half i { transition: none; }
+}
+@container (max-width: 520px) {
+  .app-sprint-telemetry .st-wall-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-sprint-telemetry .st-tile > :not(.st-tile-band) { padding: 0 10px; }
+}
+
+/* Steering vs Compute: words per 1M tokens, both axes linear */
+.app-sprint-telemetry .st-steer-plot { width: 100%; min-height: 300px; }
+.app-sprint-telemetry .st-steer-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.app-sprint-telemetry .st-steer-svg text { font-family: var(--st-sans); }
+.app-sprint-telemetry .st-steer-zone { fill: color-mix(in oklab, var(--st-aurora) 8%, transparent); }
+.app-sprint-telemetry .st-steer-grid { stroke: var(--st-line); stroke-width: 1; }
+.app-sprint-telemetry .st-steer-axis { fill: none; stroke: var(--st-line-3); stroke-width: 1; }
+.app-sprint-telemetry .st-steer-tick { font-size: 12px; fill: var(--st-ink-3); }
+.app-sprint-telemetry .st-steer-svg .st-steer-tick { font-family: var(--st-mono); }
+.app-sprint-telemetry .st-steer-title { font-size: 12.5px; fill: var(--st-ink-2); }
+.app-sprint-telemetry .st-steer-avg { stroke: var(--st-aurora); stroke-width: 1.5; stroke-dasharray: 6 6; opacity: 0.75; }
+.app-sprint-telemetry .st-steer-avglabel { font-size: 12px; fill: var(--st-aurora); }
+.app-sprint-telemetry .st-steer-zlabel { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; fill: var(--st-aurora); }
+.app-sprint-telemetry .st-steer-svg .st-steer-zlabel { font-family: var(--st-mono); }
+.app-sprint-telemetry .st-steer-zlabel--low { fill: var(--st-ink-3); }
+.app-sprint-telemetry .st-steer-lead { stroke: var(--c); stroke-width: 1; opacity: 0.55; }
+.app-sprint-telemetry .st-steer-halo { fill: color-mix(in oklab, var(--c) 18%, transparent); }
+.app-sprint-telemetry .st-steer-dot { fill: var(--c); stroke: var(--st-night); stroke-width: 2; }
+.app-sprint-telemetry .st-steer-name { font-size: 15px; font-weight: 600; fill: var(--st-ink); }
+.app-sprint-telemetry .st-steer-sub { font-size: 12.5px; fill: var(--c); }
+.app-sprint-telemetry .st-steer-pt { opacity: 0; transition: opacity 700ms var(--st-ease) calc(var(--k, 0) * 160ms); }
+.app-sprint-telemetry .st-steer-pt circle { transform-box: fill-box; transform-origin: center; transform: scale(0.2); transition: transform 700ms var(--st-ease) calc(var(--k, 0) * 160ms); }
+.app-sprint-telemetry .is-in .st-steer-pt { opacity: 1; }
+.app-sprint-telemetry .is-in .st-steer-pt circle { transform: none; }
+.app-sprint-telemetry .st-steer-list { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.app-sprint-telemetry .st-steer-list li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0 0; border-top: 2px solid var(--c); }
+.app-sprint-telemetry .st-steer-who { display: inline-flex; align-items: center; gap: 8px; font-size: var(--st-t14); font-weight: 600; color: var(--st-ink); }
+.app-sprint-telemetry .st-steer-who .st-dot { background: var(--c); }
+.app-sprint-telemetry .st-steer-big { font-family: var(--st-serif); font-size: clamp(30px, 2.6cqw, 46px); line-height: 1.05; color: var(--c); }
+.app-sprint-telemetry .st-steer-unit { font-size: var(--st-t13); color: var(--st-ink-2); }
+.app-sprint-telemetry .st-steer-list small { font-family: var(--st-mono); font-size: var(--st-t11); color: var(--st-ink-3); }
+.app-sprint-telemetry .st-steer-note { margin-top: 16px; max-width: 86ch; }
+@media (prefers-reduced-motion: reduce) {
+  .app-sprint-telemetry .st-steer-pt, .app-sprint-telemetry .st-steer-pt circle { opacity: 1; transform: none; transition: none; }
+}
+@container (max-width: 760px) {
+  .app-sprint-telemetry .st-steer-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* whose code is in each project: one row per project, its code split by author, revealed row by row */
 .app-sprint-telemetry .st-led-row { display: flex; align-items: flex-end; gap: clamp(24px, 3cqw, 56px); flex-wrap: wrap; margin: 4px 0 26px; }
 .app-sprint-telemetry .st-led { display: flex; flex-direction: column; gap: 8px; }
 .app-sprint-telemetry .st-led b { font-family: var(--st-serif); font-weight: 400; font-size: clamp(40px, 3.6cqw, 64px); line-height: 1; color: var(--c); }
@@ -777,11 +899,15 @@
 .app-sprint-telemetry .st-human-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .app-sprint-telemetry .st-human-name { margin: 0; font-family: var(--st-serif); font-weight: 400; font-size: clamp(34px, 3.2cqw, 58px); line-height: 1; color: var(--st-ink); }
 .app-sprint-telemetry .st-human-handle { margin: 6px 0 0; font-family: var(--st-mono); font-size: var(--st-t13); color: var(--st-ink-3); }
-.app-sprint-telemetry .st-human-share { text-align: right; }
-.app-sprint-telemetry .st-human-share b { display: block; font-family: var(--st-serif); font-weight: 400; font-size: clamp(34px, 3.2cqw, 58px); line-height: 1; color: var(--c); }
-.app-sprint-telemetry .st-human-share span { font-size: var(--st-t12); color: var(--st-ink-3); }
-.app-sprint-telemetry .st-bar--human { margin: 18px 0 6px; }
-.app-sprint-telemetry .st-bar--human i { background: var(--c); }
+.app-sprint-telemetry .st-oe { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 18px 0 14px; font-size: var(--st-t15); color: var(--st-ink-2); }
+.app-sprint-telemetry .st-oe b { margin-right: 8px; font-family: var(--st-serif); font-weight: 400; font-size: clamp(34px, 3.2cqw, 58px); line-height: 1; color: var(--c); }
+.app-sprint-telemetry .st-oe > i { font-style: normal; color: var(--st-ink-4); }
+.app-sprint-telemetry .st-oe-pills { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 8px 12px; }
+.app-sprint-telemetry .st-oe-k { font-family: var(--st-mono); font-size: var(--st-t11); letter-spacing: 0.12em; text-transform: uppercase; color: var(--st-ink-3); }
+.app-sprint-telemetry .st-oe-n { text-align: right; font-family: var(--st-mono); font-size: var(--st-t12); color: var(--st-ink-3); }
+.app-sprint-telemetry .st-oe-pills .st-bar { height: 8px; border-radius: 4px; }
+.app-sprint-telemetry .st-oe-pills .st-bar i { border-radius: 4px; }
+.app-sprint-telemetry .st-bar--exe i { background: var(--c); }
 .app-sprint-telemetry .st-human-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
 .app-sprint-telemetry .st-human-cols .st-kicker { margin: 18px 0 10px; }
 .app-sprint-telemetry .st-kv { margin: 0; display: flex; flex-direction: column; }
@@ -792,7 +918,8 @@
 .app-sprint-telemetry .st-human-own li { break-inside: avoid; margin-bottom: 4px; }
 .app-sprint-telemetry .st-human-own .st-kicker { margin: 18px 0 10px; }
 .app-sprint-telemetry .st-human--t2 { padding: 18px 20px; }
-.app-sprint-telemetry .st-human--t2 .st-human-name, .app-sprint-telemetry .st-human--t2 .st-human-share b { font-size: clamp(24px, 2cqw, 34px); }
+.app-sprint-telemetry .st-human--t2 .st-human-name { font-size: clamp(24px, 2cqw, 34px); }
+.app-sprint-telemetry .st-human--t2 .st-oe b { font-size: clamp(26px, 2.2cqw, 40px); }
 .app-sprint-telemetry .st-human--t2 .st-human-cols { grid-template-columns: 1fr; gap: 0; }
 .app-sprint-telemetry .st-human--t2 .st-human-cols section:last-child { display: none; }
 .app-sprint-telemetry .st-human--t2 .st-human-own ul { columns: 1; }
@@ -808,13 +935,4 @@
 .app-sprint-telemetry .st-table tbody tr:last-child th, .app-sprint-telemetry .st-table tbody tr:last-child td { border-bottom: 0; }
 .app-sprint-telemetry .st-table b { font-weight: 600; color: var(--st-gold-2); }
 .app-sprint-telemetry .st-corrections { margin: 16px 0 0; padding-left: 18px; font-size: var(--st-t13); line-height: 1.55; color: var(--st-ink-3); }
-.app-sprint-telemetry .st-chains-head { margin: 34px 0 12px; }
-.app-sprint-telemetry .st-chains { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.app-sprint-telemetry .st-chain { padding: 14px 16px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-glass); }
-.app-sprint-telemetry .st-chain-name { margin: 0 0 8px; font-family: var(--st-serif); font-size: 19px; color: var(--st-ink); }
-.app-sprint-telemetry .st-chain-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--st-t13); line-height: 1.4; }
-.app-sprint-telemetry .st-chain-step { flex: 1 1 160px; padding: 6px 10px; border-radius: 8px; }
-.app-sprint-telemetry .st-chain-step--dir { color: var(--st-ink-2); background: var(--st-glass-3); border-left: 2px solid var(--st-p-daniel); }
-.app-sprint-telemetry .st-chain-step--build { color: var(--st-ink); background: var(--st-glass-3); border-left: 2px solid var(--st-p-jeremy); }
-.app-sprint-telemetry .st-chain-arrow { width: 22px; height: 12px; flex: none; color: var(--st-ink-4); }
 .app-sprint-telemetry .st-ledger-src { margin-top: 18px; }
