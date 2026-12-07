@@ -11,7 +11,7 @@
   'use strict';
 
   var BASE = 'apps/sprint-telemetry/';
-  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js'];
+  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'credits.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js'];
 
   var loaded = {};
   function loadScript(src) {
