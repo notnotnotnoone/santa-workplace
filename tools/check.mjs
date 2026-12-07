@@ -672,7 +672,8 @@ for (const { desk, vp, vi } of RUNS) {
       const id = await page.evaluate(() => NOEL.slots()[0].id);
       const pt = await page.evaluate((i) => NOEL.desk3d._debug.screenPoint(i), id);
       await page.mouse.click(pt.x, pt.y);
-      await sleep(400);
+      // The click picks it up: the Object floats into the lamplight first (pickup.js), timed by frames, so poll.
+      await page.waitForFunction((i) => NOEL.isRunning(i), id, { timeout: 120000 }).catch(() => {});
       const opened = await page.evaluate((i) => ({
         running: NOEL.isRunning(i),
         stage: !!document.querySelector('.stage .putdown'),

@@ -3,8 +3,9 @@
  * Loads first of the desk3d files; the others (scene, room, outside, blotter, labels, layout, objects, picking, feel,
  * opening) attach to NOEL.desk3d. mount() runs from boot only, and starts the opening (opening.js): the lamp clicks on,
  * then the Objects call the roll.
- * Apps open full screen (core/fullscreen.js) when their Object is clicked (picking.js). While one is open the desk
- * stops drawing (scene, Sky and Outside), and picks up again when it is put down.
+ * Apps open full screen (core/fullscreen.js) when their Object is picked up (picking.js, pickup.js: it floats into the
+ * lamplight first). While one is open the desk stops drawing (scene, Sky and Outside), and picks up again when it is put
+ * down, as the Object lands back on its Spot.
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
  * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
  * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
@@ -88,6 +89,7 @@
       NOEL.desk3d.enableInspect(scene, objects);
       NOEL.desk3d.enableKeyboard(scene, objects);
       NOEL.desk3d.feel.enable(scene, objects);
+      NOEL.desk3d.enablePickup(scene, objects);
       NOEL.desk3d.opening.objectsReady(objects); // the roll call can follow the lamp
     }).catch(function (e) { console.error('[NOEL]', e); });
     // The lamp clicks on (a deep link skips it, boot.js). It waits for the Objects above, so it starts after them.
@@ -103,6 +105,7 @@
       outside.pause();
     } else {
       scene.holdUntilMoved(); // put down: keep the centre view until the pointer moves (no swing to the arrow)
+      NOEL.desk3d.pickup.putDown(); // the Object lands back on its Spot (nothing to land if it was opened another way)
       scene.start();
       sky.resume();
       outside.resume();
@@ -199,6 +202,7 @@
       feel: function (id) { return NOEL.desk3d.feel.state(id); }, // { lift, ink, holders }
       opening: function () { return NOEL.desk3d.opening.phase(); }, // 'lamp' | 'roll' | 'done'
       openingTime: function () { return NOEL.desk3d.opening.time(); }, // seconds into the opening (null when none plays)
+      pickup: function () { return NOEL.desk3d.pickup.state(); }, // { phase, id, quick, progress }
       /* A live tuning knob for the Outside's framing: merges `patch` into its OUTSIDE table and redraws. */
       tuneOutside: function (patch) { return outside ? outside.tune(patch) : null; },
       /* Frees the Outside (its world and canvas); the Sky takes the window back. Safe to call twice. */

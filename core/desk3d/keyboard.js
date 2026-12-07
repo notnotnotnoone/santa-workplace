@@ -20,11 +20,11 @@
     return NOEL.fullscreen.isOpen() || !!NOEL.desk3d.inspect.current() || NOEL.desk3d.search.isOpen();
   }
 
-  /* Pick up an App, or Inspect a Toy or Gadget: the same as clicking it. */
+  /* Pick up an App (with the float, pickup.js), or Inspect a Toy or Gadget: the same as clicking it. Search uses it too. */
   function activate(id) {
     var slot = NOEL.slots().filter(function (s) { return s.id === id; })[0];
     if (!slot) return;
-    if (slot.kind === 'app') NOEL.open(id);
+    if (slot.kind === 'app') NOEL.desk3d.pickUp(id);
     else NOEL.desk3d.inspect.open(id);
   }
 
