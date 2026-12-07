@@ -450,11 +450,14 @@
     function quiet(name, on) { if (NOEL.desk3d.glow) NOEL.desk3d.glow.quiet('piece:' + name, on); }
     function play(name, rate) { NOEL.desk3d.sound.play(name, rate ? { rate: rate } : undefined); }
 
-    /* Where the snack sits at the mouth now (world), facing Santa, tipped `tilt`, bobbed `bob` metres up. */
+    /*
+     * Where the snack sits at the mouth now (world), facing Santa, tipped `tilt`, bobbed `bob` metres up. On a phone the
+     * view looks further down (the map view); the snack tips by that much more, so it meets the view as at the Seat.
+     */
     function mouth(cfg, tilt, bob, pos, quat) {
       camera.updateMatrixWorld();
       camera.localToWorld(pos.set(cfg.at[0], cfg.at[1] + bob, -cfg.at[2]));
-      tmp.e.set(tilt, camera.rotation.y, 0, 'YXZ');
+      tmp.e.set(tilt + (sceneApi.viewTilt ? sceneApi.viewTilt() : 0), camera.rotation.y, 0, 'YXZ');
       quat.setFromEuler(tmp.e);
     }
 

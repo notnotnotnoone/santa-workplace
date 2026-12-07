@@ -11,6 +11,8 @@
  * where it stands changes. The part's give is applied as a change, so a knob turned in Inspect stays turned.
  * Only Objects whose values are still moving are touched each frame, and the frame allocates nothing.
  * Reduced motion: no lift and no give; the ink still changes.
+ * Phones (phase 6) have no hover, so inkAlways(true) inks every label and keeps it inked (desk3d.js sets it from
+ * phone.js); lifts still come and go (the roll call, a touch).
  */
 (function () {
   'use strict';
@@ -27,6 +29,7 @@
     inkOpacity: 1                              // and inked
   };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var alwaysInked = false; // phones: every label stays inked (inkAlways)
 
   var sceneApi = null;
   var entries = {};  // slot id -> entry
@@ -91,7 +94,7 @@
     var busy = e.pulse > 0;
 
     // Ink: eased exponentially toward its target, quicker going in than coming out.
-    var inkGoal = goal;
+    var inkGoal = alwaysInked ? 1 : goal;
     if (e.ink !== inkGoal) {
       var tau = inkGoal > e.ink ? FEEL.inkIn : FEEL.inkOut;
       e.ink += (inkGoal - e.ink) * (1 - Math.exp(-dt / tau));
@@ -174,7 +177,7 @@
     if (!e) return;
     e.lift = 0;
     e.speed = 0;
-    e.ink = 0;
+    e.ink = alwaysInked ? 1 : 0;
     applyInk(e);
     if (!applyLift(e)) { // off the desk (Inspected): put the part back now, the height when it returns
       if (e.part) { e.part.rotation.y -= e.give; e.give = 0; }
@@ -189,6 +192,14 @@
     return { lift: e.lift, ink: e.ink, holders: e.holders.slice() };
   }
 
+  /* Phones: on, every label is inked and stays so; off, they go back to pencil unless someone holds them. */
+  function inkAlways(on) {
+    on = !!on;
+    if (on === alwaysInked) return;
+    alwaysInked = on;
+    for (var id in entries) wake(entries[id]);
+  }
+
   function enable(scene, objectsApi) {
     sceneApi = scene;
     var P = NOEL.desk3d.PLACEHOLDER;
@@ -201,5 +212,5 @@
     scene.onFrame(frame);
   }
 
-  NOEL.desk3d.feel = { enable: enable, hold: hold, pulse: pulse, rest: rest, state: state };
+  NOEL.desk3d.feel = { enable: enable, hold: hold, pulse: pulse, rest: rest, state: state, inkAlways: inkAlways };
 })();
