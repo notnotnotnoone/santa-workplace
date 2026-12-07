@@ -217,7 +217,11 @@
     var pFreeze = freeze ? progressAt(freeze.t, sprint) : null;
     var frozenIds = {};
     if (freeze) freeze.sessions.forEach(function (s) { frozenIds[s.id] = true; });
-    var sparkCount = isNum(show.chaosSparks) && show.chaosSparks > 0 ? clamp(Math.round(show.chaosSparks), 3, 40) : 9;
+    // The real peak, one spark each; no number means no sparks (never an invented count). Past the draw cap the
+    // cap is drawn and Receipts says so (data.js, show.chaosSparkCap).
+    var sparkCap = isNum(show.chaosSparkCap) && show.chaosSparkCap > 0 ? show.chaosSparkCap : 40;
+    var sparkCount = isNum(show.chaosSparks) && show.chaosSparks > 0
+      ? Math.min(Math.max(1, Math.round(show.chaosSparks)), sparkCap) : 0;
 
     var slots = assignSlots(sessions, stationOf, MIN_VISIBLE_S * msPerSec);
     var byId = {};
@@ -447,12 +451,15 @@
       L.brick = Math.min(6 * u, (L.benchY - 6 * u - H * 0.48) / Math.max(1, maxPile));
     }
 
-    function slotPos(station, slot) {
+    function slotPos(station, slot, out) {
       var s = slot < 0 ? 0 : slot;
       var col = SLOT_ORDER[s % SLOT_COLS];
       var row = Math.floor(s / SLOT_COLS) % SLOT_ROWS;
       var x = L.stX[station] + (col - (SLOT_COLS - 1) / 2) * L.gap + (row % 2 ? L.gap * 0.5 : 0);
-      return { x: x, y: L.orbBase - row * L.gap * 0.95 };
+      out = out || {};
+      out.x = x;
+      out.y = L.orbBase - row * L.gap * 0.95;
+      return out;
     }
 
     function place(e, x, y) { e.style.left = Math.round(x) + 'px'; e.style.top = Math.round(y) + 'px'; }
@@ -933,17 +940,22 @@
 
     /* ---------- cues 2-4: the speedrun ---------- */
 
+    /* One reusable lamp per session (and its parent's spot), so playback allocates nothing per frame. */
+    var lampPool = [];
+    var lampOwn = { x: 0, y: 0 };
+    var lamps = [];
     function lampAt(i, T) {
       var s = sessions[i], sl = slots[i];
       if (sl.station < 0 || T < s.start || T > sl.visEnd) return null;
-      var own = slotPos(sl.station, sl.slot);
+      var lp = lampPool[i] || (lampPool[i] = { x: 0, y: 0, age: 0, scale: 0, parent: null, at: { x: 0, y: 0 } });
+      var own = slotPos(sl.station, sl.slot, lampOwn);
       var age = (T - s.start) / msPerSec;           // playback seconds since it started
       var left = (sl.visEnd - T) / msPerSec;
       var x = own.x, y = own.y;
       var parent = null;
       if (s.isSubagent && s.parentId && byId.hasOwnProperty(s.parentId)) {
         var pi = byId[s.parentId], ps = slots[pi];
-        if (ps.station === sl.station && sessions[pi].start <= T && T <= ps.visEnd) parent = slotPos(ps.station, ps.slot);
+        if (ps.station === sl.station && sessions[pi].start <= T && T <= ps.visEnd) parent = slotPos(ps.station, ps.slot, lp.at);
       }
       if (parent && age < 0.35) {
         var k = easeOut3(age / 0.35);
@@ -951,7 +963,52 @@
         y = lerp(parent.y, own.y, k);
       }
       var scale = Math.min(1, easeOut3(age / 0.18), left / 0.12);
-      return { x: x, y: y, age: age, scale: clamp(scale, 0, 1), parent: parent, helper: s.isSubagent, id: s.id };
+      lp.x = x;
+      lp.y = y;
+      lp.age = age;
+      lp.scale = clamp(scale, 0, 1);
+      lp.parent = parent;
+      lp.helper = s.isSubagent;
+      lp.id = s.id;
+      return lp;
+    }
+
+    function drawLamp(lp, alpha, frozenView) {
+      var frozen = frozenView && frozenIds[lp.id];
+      var a = alpha * (frozenView && !frozen ? 1 - 0.8 * dimOthers : 1);
+      var r = L.orbR * (lp.helper ? 0.72 : 1) * lp.scale;
+      if (lp.age < 0.5) {
+        var kk = lp.age / 0.5;
+        g.globalAlpha = a * (1 - kk) * 0.7;
+        g.strokeStyle = C.ink;
+        g.lineWidth = 1.5 * u;
+        g.beginPath();
+        g.arc(lp.x, lp.y, r + 16 * u * easeOut3(kk), 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.globalAlpha = a;
+      if (lp.helper) {
+        g.fillStyle = C.cream;
+        g.strokeStyle = C.ink;
+        g.lineWidth = 2.2 * u;
+        g.beginPath();
+        g.arc(lp.x, lp.y, Math.max(0.1, r), 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      } else {
+        g.fillStyle = C.ink;
+        g.beginPath();
+        g.arc(lp.x, lp.y, Math.max(0.1, r), 0, Math.PI * 2);
+        g.fill();
+      }
+      if (frozen && dimOthers > 0) {
+        g.globalAlpha = alpha * dimOthers;
+        g.strokeStyle = C.gold;
+        g.lineWidth = 3 * u;
+        g.beginPath();
+        g.arc(lp.x, lp.y, r + 6 * u, 0, Math.PI * 2);
+        g.stroke();
+      }
     }
 
     function drawRun(T, alpha, frozenView) {
@@ -1007,7 +1064,7 @@
       }
 
       // session lamps
-      var lamps = [];
+      lamps.length = 0;
       for (i = 0; i < sessions.length; i++) {
         var lp = lampAt(i, T);
         if (lp) lamps.push(lp);
@@ -1016,47 +1073,12 @@
       g.strokeStyle = C.graphite;
       g.globalAlpha = alpha * 0.8;
       g.beginPath();
-      lamps.forEach(function (lp) {
+      for (i = 0; i < lamps.length; i++) {
+        lp = lamps[i];
         if (lp.parent) { g.moveTo(lp.parent.x, lp.parent.y); g.lineTo(lp.x, lp.y); }
-      });
+      }
       g.stroke();
-      lamps.forEach(function (lp) {
-        var frozen = frozenView && frozenIds[lp.id];
-        var a = alpha * (frozenView && !frozen ? 1 - 0.8 * dimOthers : 1);
-        var r = L.orbR * (lp.helper ? 0.72 : 1) * lp.scale;
-        if (lp.age < 0.5) {
-          var kk = lp.age / 0.5;
-          g.globalAlpha = a * (1 - kk) * 0.7;
-          g.strokeStyle = C.ink;
-          g.lineWidth = 1.5 * u;
-          g.beginPath();
-          g.arc(lp.x, lp.y, r + 16 * u * easeOut3(kk), 0, Math.PI * 2);
-          g.stroke();
-        }
-        g.globalAlpha = a;
-        if (lp.helper) {
-          g.fillStyle = C.cream;
-          g.strokeStyle = C.ink;
-          g.lineWidth = 2.2 * u;
-          g.beginPath();
-          g.arc(lp.x, lp.y, Math.max(0.1, r), 0, Math.PI * 2);
-          g.fill();
-          g.stroke();
-        } else {
-          g.fillStyle = C.ink;
-          g.beginPath();
-          g.arc(lp.x, lp.y, Math.max(0.1, r), 0, Math.PI * 2);
-          g.fill();
-        }
-        if (frozen && dimOthers > 0) {
-          g.globalAlpha = alpha * dimOthers;
-          g.strokeStyle = C.gold;
-          g.lineWidth = 3 * u;
-          g.beginPath();
-          g.arc(lp.x, lp.y, r + 6 * u, 0, Math.PI * 2);
-          g.stroke();
-        }
-      });
+      for (i = 0; i < lamps.length; i++) drawLamp(lamps[i], alpha, frozenView);
       g.globalAlpha = 1;
     }
 
@@ -1110,12 +1132,13 @@
 
     /* ---------- controls ---------- */
 
-    /* Listeners on this act's own controls, released when the act leaves the stage (ctx.on would only drop them
-       when the whole app closes, and the act can be mounted many times in one show). */
+    /* Listeners on this act's own controls (never window/document: those go through ctx). They live and die with
+       the act's own elements, so they are kept here and removed in destroy(), not added to ctx's close list (the act
+       can be mounted many times in one show). */
     var offs = [];
     function on(target, type, fn) {
-      var off = ctx.on(target, type, fn);
-      if (typeof off === 'function') offs.push(off);
+      target.addEventListener(type, fn);
+      offs.push(function () { target.removeEventListener(type, fn); });
     }
 
     function setP(v) { p = clamp(v, 0, 1); }
@@ -1228,11 +1251,21 @@
 
     /* ---------- cues ---------- */
 
+    var instantOn = false; // .is-instant is on
+    var instantLeft = 0;   // seconds left on it
+    var instantFrames = 0; // frames drawn since it went on
     function setScene(instant) {
       root.setAttribute('data-cue', String(cue));
+      // Skip transitions for a moment: frame() lifts this after 60 ms and at least two frames (so the new styles
+      // have been drawn once without transitions). No timer per cue.
       if (instant) {
         root.classList.add('is-instant');
-        ctx.timeout(function () { root.classList.remove('is-instant'); }, 60);
+        instantOn = true;
+        instantLeft = 0.06;
+        instantFrames = 0;
+      } else if (instantOn) {
+        instantOn = false;
+        root.classList.remove('is-instant');
       }
     }
 
@@ -1327,6 +1360,14 @@
       if (!W || !H) return;
       dt = Math.min(dt || 0, 0.1);
       cueClock += dt;
+      if (instantOn) {
+        instantLeft -= dt;
+        instantFrames++;
+        if (instantLeft <= 0 && instantFrames >= 2) {
+          instantOn = false;
+          root.classList.remove('is-instant');
+        }
+      }
       g.save();
       g.translate(-W / 2, -H / 2); // draw in screen pixels (the camera stays at rest in this act)
 

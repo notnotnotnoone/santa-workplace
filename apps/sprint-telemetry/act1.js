@@ -303,9 +303,31 @@
       shadow: tok('--stx-shadow', 'transparent')
     };
     C.goldClear = withAlpha(C.gold, 0);
-        C.shadowClear = withAlpha(C.shadow, 0);
+    C.shadowClear = withAlpha(C.shadow, 0);
     C.inkClear = withAlpha(C.ink, 0);
+    C.ink45 = withAlpha(C.ink, 0.45);
     C.goldGlow = withAlpha(C.gold, 0.34);
+    var STEP_ALPHA = [1, 0.5, 0.14, 0.02]; // the galaxy's fade-out steps, inner to outer
+
+    /* The square's gold glow, in stage pixels: 46 px out from the square's edge circle. The edge circle is the
+       square's on-screen half (zoom / 2: HANDOFF_PX / 2 at the hand-off, smaller as the galaxy opens), so one
+       gradient is made per half-pixel of it, once, and reused every frame after (about 15 in all). A square bigger
+       than that (only with tiny data) gets a fresh gradient past GLOW_CACHE_MAX instead of growing the cache. */
+    var GLOW_PX = 46;
+    var GLOW_CACHE_MAX = 4 * GLOW_PX; // half-pixel steps kept
+    var glowCache = {};
+    function glowGradient(innerPx) {
+      var k = Math.max(0, Math.round(innerPx * 2));
+      var grad = k <= GLOW_CACHE_MAX ? glowCache[k] : null;
+      if (!grad) {
+        grad = g.createRadialGradient(0, 0, k / 2, 0, 0, GLOW_PX);
+        if (k <= GLOW_CACHE_MAX) glowCache[k] = grad;
+        grad.addColorStop(0, C.goldGlow);
+        grad.addColorStop(0.3, C.goldSoft);
+        grad.addColorStop(1, C.goldClear);
+      }
+      return grad;
+    }
 
     /* ---- data */
     var gp = galaxyPlan(show.websites, show.galaxy);
@@ -429,7 +451,7 @@
     var F = {};             // framings for this size
     var bakes = null;       // galaxy images
     var bakeKey = '';
-    var bakeGen = 0;
+    var rebakeIn = 0;       // seconds until a settled resize re-bakes the galaxy (counted down in frame)
     var sprites = [];       // box-set sprites, largest first
     var blockSprites = [];
     var mine = [];          // this act's own tweens, so a resize can settle mid-cue
@@ -557,7 +579,7 @@
       F.square = sq;
       if (gal) {
         F.galaxyZ = (0.43 * Math.min(H, W * 0.72)) / gal.radius;
-        F.galaxyZ0 = Math.max(F.galaxyZ, sq / SQUARE);
+        F.galaxyZ0 = sq / SQUARE; // exactly Act 0's square at the hand-off, even when the galaxy is tiny
       }
       var monW = (pyr.maxO - pyr.minO + 1) * BOX_W || BOX_W;
       var monH = (pyr.rows || 1) * BOX_H;
@@ -858,7 +880,7 @@
               any = true;
             }
             if (!any) continue;
-            g.globalAlpha = S.galAlpha * alphas[tone] * [1, 0.5, 0.14, 0.02][step];
+            g.globalAlpha = S.galAlpha * alphas[tone] * STEP_ALPHA[step];
             g.fill();
           }
         }
@@ -880,15 +902,13 @@
       var z = cam.zoom;
       var size = SQUARE;
       var px = 1 / z; // one stage pixel in world units
-      var glowR = 46 * px;
       g.save();
       g.globalAlpha = Math.min(1, S.galAlpha * (S.cue === 1 ? 3.5 : 1));
-      var grad = g.createRadialGradient(0, 0, size * 0.5, 0, 0, glowR);
-      grad.addColorStop(0, C.goldGlow);
-      grad.addColorStop(0.3, C.goldSoft);
-      grad.addColorStop(1, C.goldClear);
-      g.fillStyle = grad;
-      g.fillRect(-glowR, -glowR, glowR * 2, glowR * 2);
+      g.save();
+      g.scale(px, px); // the glow is drawn in stage pixels
+      g.fillStyle = glowGradient(size * 0.5 * z);
+      g.fillRect(-GLOW_PX, -GLOW_PX, GLOW_PX * 2, GLOW_PX * 2);
+      g.restore();
       var half = size / 2;
       g.fillStyle = C.ink;
       roundRect(g, -half, -half, size, size, size * 3 / 14);
@@ -930,7 +950,7 @@
       mg.globalCompositeOperation = 'destination-in';
       var grad = mg.createRadialGradient(0, 0, inner, 0, 0, outer);
       grad.addColorStop(0, C.ink);
-      grad.addColorStop(0.45, withAlpha(C.ink, 0.45));
+      grad.addColorStop(0.45, C.ink45);
       grad.addColorStop(1, C.inkClear);
       mg.fillStyle = grad;
       mg.fillRect(-outer, -outer, outer * 2, outer * 2);
@@ -1090,6 +1110,10 @@
       },
       frame: function (dt) {
         if (!W || !H) return;
+        if (rebakeIn > 0) {
+          rebakeIn -= Math.min(dt || 0, 0.1);
+          if (rebakeIn <= 0 && bakes) rebake();
+        }
         if (!S.galMode) {
           applyView(S.view);
         } else if (gal) {
@@ -1114,10 +1138,8 @@
         layoutScene();
         var key = W + 'x' + H + '@' + dpr;
         if (!bakes) rebake();
-        else if (key !== bakeKey) {
-          var gen = ++bakeGen;
-          ctx.timeout(function () { if (gen === bakeGen && bakes) rebake(); }, 140);
-        }
+        else if (key !== bakeKey) rebakeIn = 0.14; // wait for the resize to settle, then bake once
+        else rebakeIn = 0;
         if (changed && S.cue >= 0) settle(S.cue);
       },
       destroy: function () {

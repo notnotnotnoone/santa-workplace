@@ -215,7 +215,7 @@
     var fresh = true;  // repaint everything on the next pass (resize, reduced-motion change)
     var pending = false; // the last pass hit its budget; cells are still catching up
     var frame = 0;
-    var lastSig = '';
+    var lastSig = new Array(11); // what fed the field last frame (empty slots: the first frame always counts as a change)
     var settle = 0;
 
     var modeName = 'breathe';
@@ -511,11 +511,21 @@
 
       // Nothing that feeds the field changed (frost, once it has locked): skip the whole pass, after a few more
       // frames so every phase of cells has caught up with the last change.
-      var sig = [clockZ, clockFlow, clockPull, clockBreath, p[0], p[2], p[3], p[4], p[5], ripples.length, moving].join();
-      if (sig !== lastSig) settle = PHASES;
+      var changed = sigPut(0, clockZ) | sigPut(1, clockFlow) | sigPut(2, clockPull) | sigPut(3, clockBreath) |
+        sigPut(4, p[0]) | sigPut(5, p[2]) | sigPut(6, p[3]) | sigPut(7, p[4]) | sigPut(8, p[5]) |
+        sigPut(9, ripples.length) | sigPut(10, moving ? 1 : 0);
+      if (changed) settle = PHASES;
       else if (settle > 0) settle--;
-      lastSig = sig;
       return settle === 0 && !pending;
+    }
+
+    // Stores one input of the field and says whether it changed since last frame (numbers only, no allocation).
+    // NaN counts as equal to NaN, as the old string signature did.
+    function sigPut(i, v) {
+      var was = lastSig[i];
+      if (was === v || (v !== v && was !== was)) return 0;
+      lastSig[i] = v;
+      return 1;
     }
 
     var stillDirty = true;
