@@ -9,7 +9,8 @@
  * its glow brightens (glow.js).
  * Pieces: a few Decorations can be used too (the snow globe, the cookies, the milk, the mug). They carry no slotId; a
  * hit on one whose name is registered in NOEL.desk3d.pieces (globe.js and treats.js add theirs) shows the hand and
- * brightens its glow ('piece:<name>'), and a click calls its use().
+ * brightens its glow ('piece:<name>'), and a click calls its use(). While a snack is at Santa's mouth (treats.js),
+ * a click does nothing at all.
  */
 (function () {
   'use strict';
@@ -83,6 +84,7 @@
     });
 
     canvas.addEventListener('click', function (e) {
+      if (NOEL.desk3d.treats && NOEL.desk3d.treats.busy()) return; // Santa is eating or drinking: one thing at a time
       var thing = thingAt(e.clientX, e.clientY);
       if (!thing) return;
       if (thing.piece) { // a Decoration you can use: the globe lifts, a snack comes to Santa's mouth

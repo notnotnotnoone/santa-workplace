@@ -9,7 +9,7 @@
  *   - Milk and coffee: the glass or mug comes up, tips toward Santa and is drunk in three gulps, a third of it per
  *     click, then goes back down exactly where it stood. Empty, it can't be drunk; after TREATS.refill seconds on the
  *     desk it fills itself again. The mug's steam hides while it is drunk, and while it is empty.
- * One snack at a time: a click while one is at the mouth does nothing. Everything runs on the scene's frames (at most
+ * One snack at a time: while one is at the mouth (busy()), a click on the desk does nothing (picking.js). Everything runs on the scene's frames (at most
  * TREATS.maxStep per frame), so it waits while an App is open and carries on when it is put down. A snack at the mouth
  * has no glow (glow.js), nor does an empty plate, glass or mug.
  * The plate's cookies are one mesh in the model (tools/models/cookies.py); splitCookies() cuts it into one mesh per
@@ -221,6 +221,7 @@
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.raycast = function () {}; // crumbs never get in the way of a click
     mesh.frustumCulled = false;     // they spread far from the geometry's own little bounds
+    mesh.setColorAt(0, tmp.c.setRGB(1, 1, 1)); // its colours exist from the start, so the first bite draws it no differently
     mesh.count = 0;                 // slots in use (a crumb that fell off the desk leaves a zero-size gap)
     scene.add(mesh);
     var n = C.max;
@@ -616,6 +617,7 @@
     Object.keys(cups).forEach(function (name) { NOEL.desk3d.pieces.add(name, function () { return use(name); }); });
 
     api.use = use;
+    api.busy = function () { return !!busy; };
     api.state = function () {
       return {
         busy: busy ? busy.name : null,
@@ -643,6 +645,7 @@
   var api = {
     enable: enable,
     use: function () { return false; },
+    busy: function () { return false; },
     state: function () { return { busy: null, cookies: 0, milk: 0, coffee: 0, crumbs: { flying: 0, resting: 0 } }; },
     _split: splitCookies,
     _crumbs: function () { return []; }
