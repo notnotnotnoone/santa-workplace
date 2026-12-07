@@ -19,15 +19,6 @@
 
   /* ------------------------------------------------------------- cities */
 
-  function cityId(name) {
-    return String(name).normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  }
-
-  function toCities(route) {
-    return route.map(([name, lat, lon]) => ({ id: cityId(name), name, lat, lon }));
-  }
-
   function distanceKm(a, b) {
     const dLat = (b.lat - a.lat) * RAD;
     const dLon = (b.lon - a.lon) * RAD;
@@ -36,67 +27,14 @@
   }
 
 
-  function pickOptions(cities, from, visited, rand) {
-    const here = cities.filter(c => distanceKm(from, c) >= 1);
-    let pool = here.filter(c => !visited.has(c.id));
-    if (pool.length < 3) pool = here;
-    const ranked = pool.map(c => ({ c, d: distanceKm(from, c) })).sort((a, b) => a.d - b.d);
-    const chosen = [];
-    const take = list => {
-      const pick = list[Math.floor(rand() * list.length) % list.length];
-      chosen.push(pick);
-      return pick;
-    };
-    const free = () => ranked.filter(r => !chosen.includes(r));
-
-    const near = take(free().slice(0, 6));
-    // Bands sit relative to the nearest hop, so a start far from everything (the Pole) still spreads out.
-    const bands = [[near.d + 2000, near.d + 6000], [Math.max(7000, near.d + 6500), Infinity]];
-    bands.forEach(([lo, hi]) => {
-      const spaced = free().filter(r => chosen.every(c => distanceKm(c.c, r.c) > 1500));
-      const left = spaced.length ? spaced : free();
-      const inBand = left.filter(r => r.d >= lo && r.d < hi);
-      if (inBand.length) take(inBand);
-      else {
-        const gap = r => (r.d < lo ? lo - r.d : r.d >= hi ? r.d - hi : 0);
-        take([left.reduce((best, r) => (gap(r) < gap(best) ? r : best))]);
-      }
-    });
-    return chosen.sort((a, b) => a.d - b.d).map(r => r.c);
-  }
-
-  /* -------------------------------------------------------------- tally */
-
-  function createTally(optionIds) {
-    const ids = optionIds.slice();
-    const votes = new Map();
-    const counts = () => {
-      const out = {};
-      ids.forEach(id => { out[id] = 0; });
-      votes.forEach(id => { out[id] += 1; });
-      return out;
-    };
-    return {
-      vote(userId, choice) {
-        if (!userId || !ids.includes(choice)) return false;
-        votes.set(String(userId), choice);
-        return true;
-      },
-      counts,
-      total: () => votes.size,
-      winner(rand, presenterPick) {
-        const c = counts();
-        const top = Math.max(...ids.map(id => c[id]));
-        const leaders = ids.filter(id => c[id] === top);
-        if (presenterPick && leaders.includes(presenterPick)) return presenterPick;
-        return leaders[Math.floor(rand() * leaders.length) % leaders.length];
-      }
-    };
+  /* Seconds of flight for a hop: quick hops stay quick, the longest hauls cap at 10 s (before boost). */
+  function flightSecondsFor(km) {
+    return 4 + 6 * Math.pow(Math.min(1, Math.max(0, km) / 12000), 0.6);
   }
 
   /* ----------------------------------------------------------- director */
 
-  const TIMINGS = Object.freeze({ intro: 3, vote: 15, lock: 1.5, fly: 10, drop: 10, stamps: 4.5 });
+  const TIMINGS = Object.freeze({ intro: 3, vote: 15, lock: 1.5, fly: 10, drop: 8, stamps: 4.5 });
   const NEXT = { intro: 'vote', vote: 'lock', lock: 'fly', fly: 'drop', drop: 'stamps', stamps: 'vote' };
 
   function createDirector({ timings = TIMINGS, onPhase }) {
@@ -247,7 +185,7 @@
 
   root.santaTrackerLogic = {
     createOpenTally, bestFive,
-    NORTH_POLE, TIMINGS, countdown, cityId, toCities, distanceKm, pickOptions, createTally,
+    NORTH_POLE, TIMINGS, countdown, distanceKm, flightSecondsFor,
     createDirector, boostMultiplier, createGovernor
   };
 })(typeof window !== 'undefined' ? window : globalThis);
