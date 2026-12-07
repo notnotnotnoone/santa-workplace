@@ -4,7 +4,8 @@
  * other lights rise with it, and a dark veil over the scene lifts outward from the lamp's spot on screen, so the warm
  * light seems to spill across the desk from the front left. The Sky and the Outside fade in through the window last.
  * One GSAP timeline holds the lamp (OPENING below). Then the roll call: each Object lifts and inks in turn, left to right as
- * the Seat sees them at rest, ROLL.hold seconds each, the whole roll ROLL.total seconds (feel.js pulses them; Decorations
+ * the Seat sees them at rest, ROLL.hold seconds each, the whole roll ROLL.total seconds (it holds each in feel.js and lets
+ * go on its own clock, so a slow frame can't break the wave into blips; Decorations
  * are not Objects and never take part). It starts once the lamp is done and the Objects exist (objectsReady, from
  * desk3d.js), whichever is later, and runs on the same capped frame clock as the lamp. The room is dark
  * from mount, but the timeline's clock starts once the desk is ready (the OS has booted and the Objects stand, which
@@ -161,20 +162,28 @@
       return { id: mesh.userData.slotId, x: v.x };
     });
     placed.sort(function (a, b) { return a.x - b.x; });
-    roll = { ids: placed.map(function (p) { return p.id; }), next: 0, t: 0 };
+    roll = { ids: placed.map(function (p) { return p.id; }), next: 0, done: 0, t: 0 };
     stepRoll(0); // the first Object goes at once
   }
 
-  /* Moves the roll call on by `step` seconds: pulses every Object whose turn has come, and ends after the last lets go. */
+  /*
+   * Moves the roll call on by `step` seconds: holds every Object whose turn has come and lets go of every one whose
+   * ROLL.hold is up, both on this (capped) clock, and ends once the last has let go.
+   */
   function stepRoll(step) {
     var n = roll.ids.length;
     var gap = (ROLL.total - ROLL.hold) / Math.max(1, n - 1);
+    var feel = NOEL.desk3d.feel;
     roll.t += step;
     while (roll.next < n && roll.next * gap <= roll.t + 1e-9) {
-      NOEL.desk3d.feel.pulse(roll.ids[roll.next], ROLL.hold);
+      feel.hold(roll.ids[roll.next], 'roll', true);
       roll.next++;
     }
-    if (roll.next >= n && roll.t >= (n ? (n - 1) * gap + ROLL.hold : 0)) finish(); // the last one has let go
+    while (roll.done < roll.next && roll.done * gap + ROLL.hold <= roll.t + 1e-9) {
+      feel.hold(roll.ids[roll.done], 'roll', false);
+      roll.done++;
+    }
+    if (roll.done >= n) finish(); // the last one has let go
   }
 
   /* (Re)starts the failsafe: the opening ends in `seconds` unless something re-arms or ends it first. */
