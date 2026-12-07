@@ -144,8 +144,20 @@
 
   function createScene(canvas) {
     // Create the context ourselves: THREE.WebGLRenderer logs a console error before throwing when it can't.
-    var gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
-    if (!gl) throw new Error('WebGL 2 is unavailable');
+    // As the default desk (watchdog.js), it refuses a software-only WebGL (no graphics chip, or acceleration turned
+    // off: far too slow, often a blank screen), so the classic desk takes over. ?desk=3d tries anyway.
+    var strict = NOEL.desk3d.watchdog ? NOEL.desk3d.watchdog.strict() : false;
+    var gl = canvas.getContext('webgl2', { antialias: true, alpha: true, failIfMajorPerformanceCaveat: strict });
+    if (!gl) throw new Error(strict ? 'no fast WebGL 2 here (software rendering or none)' : 'WebGL 2 is unavailable');
+    if (strict) {
+      var info = gl.getExtension('WEBGL_debug_renderer_info');
+      var gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+      if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) {
+        var lose = gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext(); // give the context back
+        throw new Error('software rendering (' + gpu + ')');
+      }
+    }
 
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, context: gl, antialias: true, alpha: true });
     renderer.setClearAlpha(0);
