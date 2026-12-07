@@ -14,11 +14,12 @@
  * click that opens one), the room tone waits until it is put down.
  * The room tone is made in code: looped brown noise under a lowpass with a slow gust, plus sparse clicks through a
  * bandpass for the crackle. No audio files.
- * Desk sounds: play('lift' | 'ink' | 'thump') plays one short sound on `sfx`, built once at the first gesture from a
+ * Desk sounds: play('lift' | 'ink' | 'thump' | 'shake') plays one short sound on `sfx`, built once at the first gesture from a
  * ZzFX parameter list (vendor/zzfx: only its sample builder, never its own AudioContext). One voice: a new sound
  * fades the one before it out over 10 ms first, so a fast sweep across the desk never stacks. Silent before the first
  * gesture, while an App is open, on phones and under mute. The hooks: feel.js (ink, when a hover starts inking),
- * pickup.js (lift as a pick-up starts, thump as the landing settles), inspect.js (lift on open, thump once lowered).
+ * pickup.js (lift as a pick-up starts, thump as the landing settles), inspect.js (lift on open, thump once lowered),
+ * globe.js (shake, when the held snow globe is tapped).
  * Music: the boombox (boombox.js) is the one music source. Switching it on makes one carol player (once) on the music
  * bus; on/off play and stop it, next skips, the knob sets the level. While it plays the room tone ducks to half over
  * 0.8 s. On the desk it plays at volume x 0.6, panned toward where the boombox stands in the resting view (its screen x,
@@ -55,9 +56,10 @@
     fade: 0.01,  // s: a new sound fades the one before it out this fast
     lift: [0.25, 0, 220, 0.01, 0.06, 0.12, 0, 0.6, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0.6], // a soft rising whoosh
     ink: [0.08, 0, 1800, 0, 0.02, 0.04, 4, 0.2, 0, 0, 0, 0, 0, 0.6],               // a tiny pencil scratch
-    thump: [0.35, 0, 90, 0, 0.02, 0.09, 1, 2, -2]                                  // a felt-padded thunk
+    thump: [0.35, 0, 90, 0, 0.02, 0.09, 1, 2, -2],                                 // a felt-padded thunk
+    shake: [0.3, 0.05, 900, 0.03, 0.12, 0.25, 4, 0, 0, 0, 0, 0, 0, 1.5, 0, 0, 0, 0.6, 0, 0.35] // the snow globe: a glassy swish
   };
-  var SFX_NAMES = ['lift', 'ink', 'thump'];
+  var SFX_NAMES = ['lift', 'ink', 'thump', 'shake'];
   var WIND_SECONDS = 4;
   var CRACKLE_SECONDS = 6;
 

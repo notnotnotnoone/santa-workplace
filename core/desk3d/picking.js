@@ -2,13 +2,25 @@
  * core/desk3d/picking.js: Pick up. Daniel-owned.
  * enablePicking(sceneApi, objectsApi): the pointer turns into a hand over an Object (or its label), and a click
  * picks up that Object's App (pickup.js floats it into the lamplight, then opens it; a Toy or Gadget is Inspected instead, inspect.js). The ray tests the whole scene and the nearest hit decides, so anything in front of an
- * Object (a Decoration, another Object) blocks it; Decorations and the room carry no slotId, so they never pick.
+ * Object (a Decoration, another Object) blocks it; Decorations and the room carry no slotId, so they never pick as one.
  * Hover is tested at most once per frame, when the pointer moved or the head is still turning (it eases after the
  * pointer stops); a click is tested at once, with the camera as it is at that moment.
- * The hovered Object is held for 'hover' in feel.js, so it lifts and its label inks while the pointer is on it.
+ * The hovered Object is held for 'hover' in feel.js, so it lifts and its label inks while the pointer is on it, and
+ * its glow brightens (glow.js).
+ * Pieces: a few Decorations can be used too (the snow globe, the cookies, the milk, the mug). They carry no slotId; a
+ * hit on one whose name is registered in NOEL.desk3d.pieces (globe.js and treats.js add theirs) shows the hand and
+ * brightens its glow ('piece:<name>'), and a click calls its use().
  */
 (function () {
   'use strict';
+
+  /* The Decorations you can use: name -> use(), which returns false when it can't be used just now. */
+  var usable = Object.create(null);
+  NOEL.desk3d.pieces = {
+    add: function (name, use) { usable[name] = use; },
+    has: function (name) { return typeof usable[name] === 'function'; },
+    use: function (name) { return typeof usable[name] === 'function' ? usable[name]() !== false : false; }
+  };
 
   function enablePicking(sceneApi, objectsApi) {
     var canvas = sceneApi.renderer.domElement;
@@ -16,35 +28,43 @@
     var ndc = new THREE.Vector2();
     var hits = [];
     var pointer = { x: 0, y: 0, inside: false, moved: false }; // the last hover position over the canvas
-    var hovering = null; // the slot id under the pointer, held for 'hover' in feel.js
+    var hovering = null; // what is under the pointer: a slot id (held for 'hover' in feel.js) or 'piece:<name>'
     var TURNING = 1e-4; // radians: a head turn smaller than this since the last test doesn't re-test hover
     var tested = { yaw: 0, pitch: 0 };
 
-    /* The Object under a viewport point, or null. */
-    function objectAt(clientX, clientY) {
+    /* What is under a viewport point: { mesh } for an Object, { piece: name } for a usable Decoration, or null. */
+    function thingAt(clientX, clientY) {
       var r = canvas.getBoundingClientRect();
       ndc.set((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       sceneApi.camera.updateMatrixWorld();
       raycaster.setFromCamera(ndc, sceneApi.camera);
       hits.length = 0;
       raycaster.intersectObject(sceneApi.scene, true, hits);
-      var id = hits.length ? hits[0].object.userData.slotId : null;
-      return id ? objectsApi.byId(id) : null;
+      if (!hits.length) return null;
+      var data = hits[0].object.userData;
+      var mesh = data.slotId ? objectsApi.byId(data.slotId) : null;
+      if (mesh) return { mesh: mesh };
+      if (data.decoration && NOEL.desk3d.pieces.has(data.decoration)) return { piece: data.decoration };
+      return null;
     }
 
+    /* id: an Object's slot id, or 'piece:<name>'. */
     function setHover(id) {
       if (id === hovering) return;
       if (hovering) {
-        NOEL.desk3d.feel.hold(hovering, 'hover', false);
+        if (!isPiece(hovering)) NOEL.desk3d.feel.hold(hovering, 'hover', false);
         NOEL.desk3d.glow.hover(hovering, false);
       }
       hovering = id;
       if (id) {
-        NOEL.desk3d.feel.hold(id, 'hover', true);
+        if (!isPiece(id)) NOEL.desk3d.feel.hold(id, 'hover', true);
         NOEL.desk3d.glow.hover(id, true); // brighter while the pointer is on it (glow.js)
       }
       canvas.style.cursor = id ? 'pointer' : '';
     }
+
+    function isPiece(id) { return id.indexOf('piece:') === 0; }
+    function hoverKey(thing) { return !thing ? null : thing.piece ? 'piece:' + thing.piece : thing.mesh.userData.slotId; }
 
     canvas.addEventListener('pointermove', function (e) {
       pointer.x = e.clientX;
@@ -59,13 +79,17 @@
       pointer.moved = false;
       tested.yaw = rot.y;
       tested.pitch = rot.x;
-      var mesh = objectAt(pointer.x, pointer.y);
-      setHover(mesh ? mesh.userData.slotId : null);
+      setHover(hoverKey(thingAt(pointer.x, pointer.y)));
     });
 
     canvas.addEventListener('click', function (e) {
-      var mesh = objectAt(e.clientX, e.clientY);
-      if (!mesh) return;
+      var thing = thingAt(e.clientX, e.clientY);
+      if (!thing) return;
+      if (thing.piece) { // a Decoration you can use: the globe lifts, a snack comes to Santa's mouth
+        if (NOEL.desk3d.pieces.use(thing.piece)) setHover(null);
+        return;
+      }
+      var mesh = thing.mesh;
       setHover(null); // the stage covers the canvas now; no stale hand when the App is put down
       // Apps are picked up full screen; Toys and Gadgets are lifted and Inspected, still in 3D.
       if (mesh.userData.kind === 'app') NOEL.desk3d.pickUp(mesh.userData.slotId);

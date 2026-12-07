@@ -8,6 +8,8 @@
  * down, as the Object lands back on its Spot.
  * The Decorations (decorations.js) are built at mount and arrive as their models load; NOEL.desk3d.decorationsReady
  * resolves once every one is on the desk or left out. Their steam runs on the scene's frame, so it stops with the desk.
+ * Then the ones you can use come alive: the snow globe (globe.js) and the snacks (treats.js). Everything you can pick
+ * up glows (glow.js).
  * The window in the back wall shows the Outside (outside.js): the Polar Observatory's North Pole, drawn on a canvas
  * behind the transparent scene and fitted to the window's on-screen rectangle every frame, so it turns with the head.
  * It steps itself down on a slow machine (outside-ladder.js). Until its world has loaded, or if it can't, the old Sky
@@ -51,6 +53,14 @@
 
     el.classList.add('desk--3d');
     NOEL.desk3d.decorationsReady = decorations.ready;
+    // The Decorations you can use (the globe to shake, the snacks to eat and drink), each with its glow, once they're in.
+    decorations.ready.then(function () {
+      NOEL.desk3d.globe.enable(scene, decorations);
+      if (NOEL.desk3d.treats) NOEL.desk3d.treats.enable(scene, decorations); // before the glow: it splits the cookies
+      ['snow-globe', 'cookies', 'milk', 'mug'].forEach(function (name) {
+        if (NOEL.desk3d.pieces.has(name)) NOEL.desk3d.glow.add('piece:' + name, decorations.piece(name));
+      });
+    }).catch(function (e) { console.error('[NOEL]', e); });
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
     outside = NOEL.desk3d.mountOutside(el, scene, sky); // falls back to the Sky alone if the world can't load
     NOEL.fullscreen.init(el);

@@ -13,6 +13,9 @@
  * (a needle moved, a knob turned) is still there.
  * Sound (sound.js): a soft lift as it opens, and a thump once it is lowered back onto its Spot.
  * enableInspect(sceneApi, objectsApi) wires it up once the Objects exist (desk3d.js); picking.js calls inspect.open.
+ * openPiece(id, group, def, title) holds a Decoration the same way (the snow globe, globe.js): `def` is an Object
+ * definition of its own ({ parts, best, frame, settle, tap }). A tap on the held thing (a press and release on it,
+ * quick and without dragging) calls def.tap, if it has one: the globe shakes.
  */
 (function () {
   'use strict';
@@ -29,7 +32,8 @@
     blur: 7,               // px: the backdrop blur behind the held Object once it has arrived (grows with the lift)
     friction: 3,           // 1/s: how quickly a flick coasts to a stop (higher stops sooner)
     turnRate: 0.011,       // radians turned per pixel dragged
-    maxSpin: 12            // rad/s: the fastest a flick can leave it spinning
+    maxSpin: 12,           // rad/s: the fastest a flick can leave it spinning
+    tap: { ms: 350, px: 6 } // a press and release on the held thing within this long and this far is a tap (def.tap)
   };
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -190,6 +194,7 @@
 
   function bindPointer(canvas) {
     var last = { x: 0, y: 0, t: 0 };
+    var down = { x: 0, y: 0, t: 0, on: false }; // where and when the press began, and whether it was on the held thing
     var speed = { x: 0, y: 0 }; // px/s, smoothed, so a flick leaves it spinning
 
     canvas.addEventListener('pointerdown', function (e) {
@@ -206,6 +211,7 @@
       a.drag = part && part.playable ? 'part' : 'turn';
       a.dragPart = a.drag === 'part' ? { name: name, mesh: hits[0].object, spec: part, local: hits[0].object.worldToLocal(hits[0].point.clone()) } : null;
       last.x = e.clientX; last.y = e.clientY; last.t = e.timeStamp;
+      down.x = e.clientX; down.y = e.clientY; down.t = e.timeStamp; down.on = hits.length > 0;
       speed.x = speed.y = 0;
       a.spin.x = a.spin.y = 0; // grabbing it stops it
       canvas.style.cursor = 'grabbing';
@@ -239,6 +245,13 @@
         a.dragPart = null;
         return;
       }
+      var tap = a.inst.def.tap && down.on && e && e.type === 'pointerup' && e.timeStamp - down.t <= INSPECT.tap.ms &&
+        Math.hypot(e.clientX - down.x, e.clientY - down.y) <= INSPECT.tap.px;
+      if (tap) { // a tap, not a turn: no flick
+        a.spin.x = a.spin.y = 0;
+        a.inst.def.tap(a.inst);
+        return;
+      }
       var cap = INSPECT.maxSpin;
       var stale = e && e.timeStamp - last.t > 80; // held still before letting go: no flick
       a.spin.x = stale ? 0 : Math.max(-cap, Math.min(cap, speed.x * INSPECT.turnRate));
@@ -262,11 +275,22 @@
     var inst = mesh.userData.inst; // the Object itself, not a copy: whatever you change stays changed when it goes back
     if (!inst) return false;
     NOEL.desk3d.feel.rest(id); // from its rest height, not a hover's lift: it comes back to rest too
+    return hold(id, inst, slot.title);
+  }
+
+  /* Holds the Decoration `group` (standing on the desk) as if it were a Toy with the definition `def`. */
+  function openPiece(id, group, def, title) {
+    if (active || !sceneApi || !group || group.parent !== sceneApi.scene || !ensureOverlay()) return false;
+    return hold(id, { group: group, def: def, parts: {} }, title);
+  }
+
+  /* Lifts `inst.group` off the desk into the lamplight (open and openPiece). */
+  function hold(id, inst, title) {
     var group = inst.group;
 
     // Remember where it stands on the desk, then measure it with no turn so its size and centre are its own.
-    mesh.updateMatrixWorld(true);
-    var deskMatrix = mesh.matrixWorld.clone();
+    group.updateMatrixWorld(true);
+    var deskMatrix = group.matrixWorld.clone();
     var home = { parent: group.parent, position: group.position.clone(), quaternion: group.quaternion.clone(), scale: group.scale.clone() };
     group.position.set(0, 0, 0);
     group.quaternion.identity();
@@ -283,7 +307,7 @@
     overlay.scene.add(pivot);
 
     var a = active = {
-      id: id, slot: slot, mesh: mesh, inst: inst, pivot: pivot, centre: centre, deskMatrix: deskMatrix, home: home,
+      id: id, title: title, inst: inst, pivot: pivot, centre: centre, deskMatrix: deskMatrix, home: home,
       heldScale: INSPECT.size / Math.max(size.x, size.y, size.z),
       best: bestAngle(inst.def), orient: bestAngle(inst.def), spin: { x: 0, y: 0 }, // how it faces now, and how fast a flick left it turning (rad/s)
       from: pose(), p: { t: 0 }, mode: 'held', tween: null, moving: false, arrived: false, closing: false,
@@ -298,12 +322,12 @@
     pivot.scale.setScalar(start.scale);
 
     overlay.el.hidden = false;
-    overlay.el.setAttribute('aria-label', 'Inspecting ' + slot.title);
+    overlay.el.setAttribute('aria-label', 'Inspecting ' + title);
     resize();
     overlay.el.offsetWidth; // flush, so the dim fades in rather than appearing
     overlay.el.classList.add('is-open');
     a.putdown = NOEL.fullscreen.makePutdown(overlay.el, function () { close(); });
-    a.putdown.button.setAttribute('aria-label', 'Put down ' + slot.title);
+    a.putdown.button.setAttribute('aria-label', 'Put down ' + title);
     history.pushState({ noelInspect: id }, '', location.href);
     NOEL.desk3d.sound.play('lift');
     moveTo(a, 'held', INSPECT.lift);
@@ -363,6 +387,7 @@
   NOEL.desk3d.enableInspect = enableInspect;
   NOEL.desk3d.inspect = {
     open: open,
+    openPiece: openPiece,
     close: close,
     current: function () { return active && !active.closing ? active.id : null; },
     /* For the check: where a point of the held Object's part (in the part's own space) is on screen, in CSS px. */
