@@ -84,6 +84,8 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
     sleigh.position.copy(s.pos).addScaledVector(s.up, Math.sin(t * 1.7) * dist * 0.004 * s.bob);
     key.position.copy(camera.position);
     key.target.position.copy(s.pos);
+    fxKey.position.copy(camera.position);
+    fxKey.target.position.copy(s.pos);
   }
 
   /* --------------------------------------------------------------- beacons */
@@ -207,7 +209,11 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
     s.spin.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(9);
   }
 
+  let fallingIdle = false;
   function updateFalling(dt) {
+    const any = fallState.some(s => s.alive);
+    if (!any && fallingIdle) return;
+    fallingIdle = !any;
     fallState.forEach((s, i) => {
       if (!s.alive) { falling.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
       const down = tmp.copy(s.pos).normalize();
@@ -240,9 +246,15 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
 
   /* --------------------------------------------------- the drop, in a city frame */
 
+  // The drop draws in its own pass on top of the city (after a depth clear), so presents that land among tall
+  // buildings rest on the rooftops instead of vanishing inside them.
+  const fxScene = new THREE.Scene();
+  const fxHemi = hemi.clone();
+  const fxKey = key.clone();
+  fxScene.add(fxHemi, fxKey, fxKey.target);
   const drop = new THREE.Group();
   drop.visible = false;
-  scene.add(drop);
+  fxScene.add(drop);
   const nightTint = c => color(c).lerp(color(ink.night), 0.2);
   const matte = (c, extra = {}) => own(new THREE.MeshStandardMaterial({ color: nightTint(c), roughness: 0.8, ...extra }));
 
@@ -283,7 +295,7 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
     map: glowMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0
   })));
   drop.add(flash);
-  const RAIN_MAX = 320;
+  const RAIN_MAX = 900;
   const rain = new THREE.InstancedMesh(box, own(new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: color(ink.gold), emissiveIntensity: 0.18 })), RAIN_MAX);
   const rainRibbon = new THREE.InstancedMesh(box, matte(ink.gold, { metalness: 0.4, roughness: 0.4 }), RAIN_MAX);
   rain.frustumCulled = rainRibbon.frustumCulled = false;
@@ -291,7 +303,7 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
   let rainCount = RAIN_MAX;
   const rainPlan = Array.from({ length: RAIN_MAX }, (_, i) => {
     rain.setColorAt(i, presentColors[i % presentColors.length]);
-    return { target: v3(), vel: v3(), spin: v3(), yaw: 0, size: 0, delay: 0, flight: 0, hop: 0 };
+    return { target: v3(), vel: v3(), spin: v3(), yaw: 0, size: 0, delay: 0, flight: 0, hop: 0, arc: 0, done: false };
   });
   rain.instanceColor.needsUpdate = true;
   const BURST_Z = 60;
@@ -330,25 +342,40 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
 
   const dropState = { active: false, lat: 0, lon: 0, p: 0, burst: false };
 
+  function clearFalling() {
+    fallState.forEach((s, i) => { s.alive = false; falling.setMatrixAt(i, m4.makeScale(0, 0, 0)); });
+    falling.instanceMatrix.needsUpdate = true;
+  }
+
   function beginDrop(city, wishes, quality) {
+    // Presents tossed during the flight are sized for the view from space: none may reach the streets.
+    clearFalling();
+    sparkle.clear();
     dropState.active = true;
     dropState.lat = city.lat; dropState.lon = city.lon; dropState.burst = false;
     frameAt(city.lat, city.lon, drop);
     drop.visible = true;
-    rainCount = quality === 0 ? 110 : quality === 1 ? 200 : RAIN_MAX;
+    rainCount = quality === 0 ? 300 : quality === 1 ? 560 : RAIN_MAX;
     rain.count = rainRibbon.count = rainCount;
     const rand = rng(Math.floor(city.lat * 1000 + city.lon * 7));
-    rainPlan.forEach(r => {
-      const a = rand() * Math.PI * 2, d = 18 + Math.pow(rand(), 0.75) * 250;
+    rainPlan.forEach((r, i) => {
+      // Three waves: a tight pop, a big ring, and a wide spray that flies highest and lands farthest.
+      const wave = i % 3;
+      const a = rand() * Math.PI * 2;
+      const d = [14, 60, 140][wave] + Math.pow(rand(), 0.8) * [110, 220, 260][wave];
       r.target.set(Math.cos(a) * d, Math.sin(a) * d, 0);
-      r.size = 6 + rand() * 4.5;
-      r.target.z = r.size * 0.45;
-      r.delay = rand() * 0.45;
-      r.flight = 0.9 + rand() * 0.9;
-      r.hop = 6 + rand() * 10;
+      r.size = 4.5 + rand() * 4.5;
+      r.target.z = r.size * 0.425;
+      r.delay = [0, 0.3, 0.6][wave] + rand() * 0.25;
+      r.flight = 0.8 + rand() * 0.7 + wave * 0.25;
+      r.arc = 45 + rand() * 60 + wave * 45;
+      r.hop = 5 + rand() * 9;
       r.yaw = rand() * Math.PI * 2;
       r.spin.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(14);
+      r.done = false;
     });
+    rain.instanceMatrix.clearUpdateRanges();
+    rainRibbon.instanceMatrix.clearUpdateRanges();
     // Wish lights in city-local metres (only those within a short walk of the drop are worth showing).
     const f = geo.enu(city.lat, city.lon);
     const origin = geo.ecef(city.lat, city.lon, {});
@@ -399,35 +426,45 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
     const flashSize = 40 + Math.min(110, since * 260);
     flash.scale.set(flashSize, flashSize, 1);
 
+    let moved = false;
     for (let i = 0; i < rainCount; i++) {
       const r = rainPlan[i];
       const s = since - r.delay;
       if (before || s <= 0) {
-        rain.setMatrixAt(i, m4.makeScale(0, 0, 0));
-        rainRibbon.setMatrixAt(i, m4.makeScale(0, 0, 0));
+        if (r.done !== 'hidden') {
+          rain.setMatrixAt(i, m4.makeScale(0, 0, 0));
+          rainRibbon.setMatrixAt(i, m4.makeScale(0, 0, 0));
+          r.done = 'hidden'; moved = true;
+        }
         continue;
       }
-      let x, y, z, settled = false;
+      const settled = s >= r.flight + 0.5;
+      if (settled && r.done === true) continue; // already resting: nothing to rewrite
+      let x, y, z, tilt;
       if (s < r.flight) {
         const k = s / r.flight;
         x = r.target.x * k; y = r.target.y * k;
-        z = BURST_Z + (r.target.z - BURST_Z) * k + Math.sin(k * Math.PI) * 70;
+        z = BURST_Z + (r.target.z - BURST_Z) * k + Math.sin(k * Math.PI) * r.arc;
+        tilt = 1;
       } else {
-        const a = s - r.flight;
+        const a = Math.min(0.5, s - r.flight);
         x = r.target.x; y = r.target.y; z = r.target.z;
         if (a < 0.3) z += Math.sin((a / 0.3) * Math.PI) * r.hop * 0.4;
         else if (a < 0.48) z += Math.sin(((a - 0.3) / 0.18) * Math.PI) * r.hop * 0.12;
-        else settled = true;
+        // Ease the tumble flat while it bounces, so it settles instead of snapping upright.
+        const k = a / 0.5;
+        tilt = (1 - k) * (1 - k);
       }
-      const tumble = settled ? r.flight : Math.min(s, r.flight);
-      if (settled) euler.set(0, 0, r.yaw + r.spin.z * r.flight);
-      else euler.set(r.spin.x * tumble, r.spin.y * tumble, r.yaw + r.spin.z * tumble);
+      const tumble = Math.min(s, r.flight);
+      euler.set(r.spin.x * tumble * tilt, r.spin.y * tumble * tilt, r.yaw + r.spin.z * tumble);
       q.setFromEuler(euler);
       tmp.set(x, y, z);
       rain.setMatrixAt(i, m4.compose(tmp, q, sv.set(r.size, r.size, r.size * 0.85)));
       rainRibbon.setMatrixAt(i, m4.compose(tmp, q, sv.set(r.size * 0.24, r.size * 1.05, r.size * 0.88)));
+      r.done = settled;
+      moved = true;
     }
-    rain.instanceMatrix.needsUpdate = rainRibbon.instanceMatrix.needsUpdate = true;
+    if (moved) rain.instanceMatrix.needsUpdate = rainRibbon.instanceMatrix.needsUpdate = true;
 
     const gold = wishGeometry.attributes.gold;
     let changed = false;
@@ -437,6 +474,16 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
     });
     if (changed) gold.needsUpdate = true;
     return dropState.burst;
+  }
+
+  /* Show every drop piece for a moment so its shaders can be compiled before the real drop (fn compiles). */
+  function warm(fn) {
+    const was = [drop.visible, bundle.visible, canopy.visible, cords.visible, rain.count, rainRibbon.count];
+    drop.visible = bundle.visible = canopy.visible = cords.visible = true;
+    rain.count = rainRibbon.count = 1;
+    try { fn(); } finally {
+      [drop.visible, bundle.visible, canopy.visible, cords.visible, rain.count, rainRibbon.count] = was;
+    }
   }
 
   function endDrop() {
@@ -460,11 +507,11 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
   /* ------------------------------------------------------------- public */
 
   return {
-    sleighState, ecef,
+    sleighState, ecef, fxScene,
     placeSleigh,
     setBeacons,
     sparkle, dropPresent, trail, trailGeometry,
-    beginDrop, playDrop, endDrop,
+    beginDrop, playDrop, endDrop, warm,
     get dropActive() { return dropState.active; },
     debugDrop: () => ({ visible: drop.visible, bundleVisible: bundle.visible, z: bundle.position.z, world: bundle.getWorldPosition(v3()), rain: rainCount }),
     update(camera, t, dt, { flying, boost, quality }) {
@@ -482,7 +529,8 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
       updateFalling(dt);
     },
     dispose() {
-      scene.remove(sleigh, beacons, falling, trail, drop, hemi, key, key.target);
+      scene.remove(sleigh, beacons, falling, trail, hemi, key, key.target);
+      fxScene.clear();
       [sleigh, drop].forEach(g => g.traverse(o => {
         if (o.geometry) o.geometry.dispose();
         if (o.material) [].concat(o.material).forEach(mat => mat.dispose());

@@ -178,6 +178,7 @@
     var renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     renderer.setClearColor(new THREE.Color(colors.nightDeep), 1);
     renderer.autoClear = false;
+    renderer.debug.checkShaderErrors = false; // don't stall a frame reading every new shader's log
     var dprCap = Math.min(window.devicePixelRatio || 1, 2), dpr = dprCap;
     renderer.setPixelRatio(dpr);
 
@@ -187,6 +188,28 @@
     var bloom = Bloom ? Bloom({ canvas: overlayCanvas, colors: colors, reducedMotion: reduced }) : null;
 
     var W = 1, H = 1;
+
+    /* Once, as soon as the land map is ready (the app is still opening): build a few blocks of one city from a
+     * street-level camera and compile every shader in the background, so the first dive into a town doesn't
+     * freeze while the graphics card compiles. */
+    var warmed = false;
+    function warmUp(t) {
+      var city = places.cities()[0];
+      if (!city || !renderer.compileAsync) return;
+      var saved = { lat: cam.lat, lon: cam.lon, span: cam.span, heading: cam.heading, W: W, H: H };
+      cam.lat = city.lat; cam.lon = city.lon; cam.span = 600;
+      W = H = 160; // a small view builds only a few blocks: enough to meet every kind of shader
+      applyCamera();
+      try {
+        town.update(view, camera, t - 1, 0);
+        renderer.compileAsync(earth.scene, camera).catch(function () {});
+      } finally {
+        cam.lat = saved.lat; cam.lon = saved.lon; cam.span = saved.span; cam.heading = saved.heading;
+        W = saved.W; H = saved.H;
+        applyCamera();
+        town.update(view, camera, t, 0);
+      }
+    }
 
     /* ------------------------------------------------------------ persistence */
     var store = places.loadStore(ctx.store.get('book_v1', null));
@@ -1104,6 +1127,7 @@
       applyCamera();
       earth.update(view, camera, t, dt);
       if (town) town.update(view, camera, t, dt);
+      if (!warmed && town && geo.land.ready && !flight) { warmed = true; warmUp(t); }
 
       renderer.clear();
       renderer.render(earth.skyScene, earth.skyCam);

@@ -503,7 +503,13 @@
         if (old) old.dispose();
       }
       function commit(n) {
-        Object.keys(attrs).forEach(function (k) { var a = g.getAttribute(k); a.needsUpdate = true; });
+        // upload only the part in use (the buffers keep room to grow, often far past n)
+        Object.keys(attrs).forEach(function (k) {
+          var a = g.getAttribute(k);
+          a.clearUpdateRanges();
+          if (n > 0) a.addUpdateRange(0, n * attrs[k]);
+          a.needsUpdate = true;
+        });
         if (points) g.setDrawRange(0, n); else g.instanceCount = n;
         mesh.visible = n > 0;
       }
@@ -1383,12 +1389,14 @@
           // rebuild only when the view leaves what was built (it has a margin), the zoom moved a step, or splits
           // were left for the next frame; otherwise the last build is still right
           L.hardKey = view.w + 'x' + view.h + ',' + (heroKid ? heroKid.id : '') + ',' + (view.span < TREE_SPAN ? 1 : 0);
-          var B = L.built, need = !B || L.pending || B.hard !== L.hardKey || view.span > B.span * 1.15 || view.span < B.span / 1.15;
+          var B = L.built, need = !B || L.pending || B.hard !== L.hardKey;
+          // a zoom step refreshes the detail, but a fast dive or climb does so at most ~8 times a second
+          if (!need && (view.span > B.span * 1.15 || view.span < B.span / 1.15)) need = !(t - L.builtAt < 0.12);
           if (!need) {
             var cv = places.viewInLayout(city, view, CV);
             need = cv.x0 < B.x0 || cv.y0 < B.y0 || cv.x1 > B.x1 || cv.y1 > B.y1;
           }
-          if (need) updateLayer(L, view, t);
+          if (need) { updateLayer(L, view, t); L.builtAt = t; }
           L.gm.uniforms.uSpan.value = view.span;
           L.lm.uniforms.uDpr.value = view.dpr; L.lm.uniforms.uFocal.value = focal; L.lm.uniforms.uMin.value = view.span < 3000 ? 1.0 : 1.6;
         }
