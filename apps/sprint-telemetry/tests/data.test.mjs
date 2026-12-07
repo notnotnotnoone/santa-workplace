@@ -328,3 +328,20 @@ test('Act III gets a Swarm Receipts row when its session script is loaded', () =
   assert.match(row.basis, /116 min · 391 tool calls/);
   assert.match(row.basis, /setup question/);
 });
+
+test('chaos sparks: the draw cap is data, and Receipts says when the real peak is over it', () => {
+  const { show, T, STX, extras } = load();
+  assert.equal(show.chaosSparkCap, 40);
+  const label = 'Chaos sparks drawn (Act II)';
+  assert.equal(show.receipts.find((r) => r.label === label).value, '40 at most · real peak 11');
+  const big = clone(T);
+  big.highlights.peakSimultaneousSwarm.agents = 120;
+  assert.equal(STX.buildShow(big, extras).receipts.find((r) => r.label === label).value,
+    '40 at most · real peak 120 · 40 drawn');
+  const none = clone(T);
+  delete none.highlights.peakSimultaneousSwarm;
+  delete none.scale.peakSimultaneousAgents;
+  const s = STX.buildShow(none, extras);
+  assert.equal(s.chaosSparks, null);
+  assert.equal(s.receipts.find((r) => r.label === label).value, '40 at most · real peak —');
+});

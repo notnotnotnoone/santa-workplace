@@ -25,6 +25,7 @@ window.STX = window.STX || {};
   var METERS_PER_SHEET = 0.0001;                               // 0.1 mm
   var GALAXY_DOT_CAP = 60000;                                  // Act I: most dots ever drawn
   var BOOK_CAP = 1500;                                         // Act I: most box sets drawn one by one
+  var CHAOS_SPARK_CAP = 40;                                    // Act II: most chaos sparks drawn
   var PEOPLE_ORDER = ['daniel', 'jeramy', 'gretsky', 'kherion'];
   var DASH = '—';
 
@@ -292,6 +293,11 @@ window.STX = window.STX || {};
     row('Method', 'Book box sets drawn (Act I)', fInt(BOOK_CAP) + ' drawn one by one at most',
       'Up to 1,500 box sets are drawn singly. Past that, the rest become stacked blocks, each block standing for ' +
       'more than one box set, labelled with the real count.');
+    row('Method', 'Chaos sparks drawn (Act II)',
+      fInt(CHAOS_SPARK_CAP) + ' at most · real peak ' + fInt(chaosSparks) +
+      (chaosSparks !== null && chaosSparks > CHAOS_SPARK_CAP ? ' · ' + fInt(CHAOS_SPARK_CAP) + ' drawn' : ''),
+      'One spark per overlapping agent work step at the real peak (Swarm group). At most 40 are drawn so the ' +
+      'collisions stay readable; past that, 40 stand for the real count. No peak in the data means no sparks.');
     var C = obj(H.constants);
     var CONST_LABELS = {
       harryPotterSeriesTokens: 'Tracker: Harry Potter series tokens',
@@ -467,6 +473,7 @@ window.STX = window.STX || {};
       stackMeters: stackMeters,
       apiValueUSD: apiValueUSD,
       chaosSparks: chaosSparks,
+      chaosSparkCap: CHAOS_SPARK_CAP,
       checks: checks,
       sprint: sprint,
       people: people,
