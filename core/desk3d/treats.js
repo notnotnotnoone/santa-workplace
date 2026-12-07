@@ -2,9 +2,12 @@
  * core/desk3d/treats.js: Santa's snacks you can eat and drink, Minecraft style (Jeremy's fix list).
  * The cookies, the milk and the mug stay Decorations (decorations.js); a click on one (picking.js, NOEL.desk3d.pieces)
  * brings it up to Santa's mouth, just below the middle of the view:
- *   - Cookies: the top cookie flies off the plate and is munched four times, bobbing, with a crunch and a spray of
- *     crumbs each time, getting smaller until it is gone; then a small burp. One cookie per click. The crumbs fly out
- *     over the desk and stay where they land, until there are TREATS.crumbs.max of them (then the oldest is reused).
+ *   - Cookies, bite by bite in first person (Jeremy's note): the top cookie comes up off the plate and is held in
+ *     front of Santa's face; it goes up to his mouth (just below the view), a bite comes out of it with a crunch and a
+ *     spray of crumbs, and it comes back so you can see the bite; four times, the fourth taking the rest; then a small
+ *     burp. One cookie per click. The cookie in hand is one that can lose bites (cookie.js), swapped in for the plate's
+ *     in its place. The crumbs fly out over the desk and stay where they land, until there are TREATS.crumbs.max of
+ *     them (then the oldest is reused).
  *     When the plate is empty it fills itself again after TREATS.refill seconds, the cookies popping back one by one.
  *   - Milk and coffee: the glass or mug comes up, tips toward Santa and is drunk in three gulps, a third of it per
  *     click, then goes back down exactly where it stood. Empty, it can't be drunk; after TREATS.refill seconds on the
@@ -16,8 +19,8 @@
  * cookie, each with its own chocolate chips. The milk is lowered by squashing its mesh toward the glass's floor, keeping
  * it inside the glass's flaring wall (tools/models/milk.py's profile). The mug's model has no inside below its
  * coffee, so an inside wall and floor are added before its coffee is lowered (tools/models/mug.py's numbers).
- * Reduced motion: nothing flies or bobs and no crumbs are thrown; the cookie shrinks away on its plate and the drink goes
- * down where it stands, with the same sounds.
+ * Reduced motion: nothing flies or bobs and no crumbs are thrown; the bites come out of the cookie where it lies on its
+ * plate and the drink goes down where it stands, with the same sounds.
  */
 (function () {
   'use strict';
@@ -32,15 +35,23 @@
     fill: 1.2,           // seconds a glass or mug takes to fill
     popGap: 0.25,        // seconds between the cookies popping back
     pop: 0.35,           // seconds each takes to pop back, springing a little past its size
+    /*
+     * The cookie, held in front of Santa's face. Poses in camera space: right, up, ahead of the eye (metres); `face`:
+     * radians its face turns from lying flat toward the eye (pi / 2: square on; more: its top edge leans into the mouth).
+     */
     cookie: {
-      at: [0.02, -0.055, 0.2],          // at the mouth: right, up, distance ahead of the eye (metres)
-      tilt: 1.25,                       // radians its face turns up toward Santa
-      munches: [0.1, 0.42, 0.74, 1.06], // seconds after it arrives
-      length: 1.3,                      // seconds at the mouth
-      sizes: [0.78, 0.56, 0.32, 0],     // its size after each munch
-      chomp: 0.12,                      // a munch squeezes it this much for a moment
-      crumbs: 9,                        // crumbs a munch throws (the last one twice as many)
-      burp: 0.25                        // seconds after it is gone
+      show: { at: [0.012, -0.05, 0.2], face: Math.PI / 2 - 0.2 }, // held up to look at
+      bite: { at: [0, -0.058, 0.11], face: Math.PI / 2 + 0.55 },  // at the mouth, just below the view
+      first: 0.2,     // seconds shown before the first bite
+      approach: 0.24, // up to the mouth; the bite is taken on arrival
+      linger: 0.08,   // at the mouth after a bite
+      back: 0.3,      // back to show it
+      hold: 0.32,     // shown, before the next bite
+      bites: 4,       // the fourth takes the rest
+      sway: { turn: 0.12, rate: 0.9, bob: 0.004 }, // while shown: turning a little either way (rad, per second) and bobbing (m)
+      chomp: 0.08,    // a bite squeezes it this much for a moment
+      crumbs: 9,      // crumbs a bite throws (the last one twice as many)
+      burp: 0.35      // seconds after the last bite
     },
     milk: { at: [0.03, -0.07, 0.3], tilt: 0.95, gulps: [0.15, 0.55, 0.95], length: 1.25, sip: 1 / 3 },
     mug: { at: [0.04, -0.085, 0.34], tilt: 0.9, gulps: [0.15, 0.55, 0.95], length: 1.25, sip: 1 / 3 },
@@ -73,13 +84,32 @@
   /* Reused every frame. */
   var tmp = {
     v: new THREE.Vector3(), w: new THREE.Vector3(), up: new THREE.Vector3(), fwd: new THREE.Vector3(), right: new THREE.Vector3(),
-    q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), s: new THREE.Vector3(), c: new THREE.Color()
+    q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), s: new THREE.Vector3(), c: new THREE.Color(),
+    q2: new THREE.Quaternion(), bite: new THREE.Vector3()
   };
+  var AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) };
 
   function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; } // in and out
   function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
   function backOut(x) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
   function between(r, range) { return range[0] + r * (range[1] - range[0]); }
+  function easeOut(x) { return 1 - Math.pow(1 - x, 3); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  /* Seconds from the cookie's arrival in front of Santa to its bite k (0-based; see TREATS.cookie). */
+  function biteTime(cfg, k) { return cfg.first + cfg.approach + k * (cfg.approach + cfg.linger + cfg.back + cfg.hold); }
+
+  /* How far toward the mouth the cookie is, `at` seconds after it arrives (0: held up, shown; 1: at the mouth). */
+  function towardMouth(cfg, at) {
+    var u = at - cfg.first;
+    if (u < 0) return 0;
+    var cycle = cfg.approach + cfg.linger + cfg.back + cfg.hold;
+    var k = Math.floor(u / cycle), v = u - k * cycle;
+    if (v < cfg.approach) return ease(v / cfg.approach);
+    if (k >= cfg.bites - 1 || v < cfg.approach + cfg.linger) return 1;
+    v -= cfg.approach + cfg.linger;
+    return v < cfg.back ? 1 - easeOut(v / cfg.back) : 0;
+  }
 
   /* ------------------------------------------------------------------ the plate's cookies */
 
@@ -393,13 +423,14 @@
     if (plateGroup) {
       var source = null;
       plateGroup.traverse(function (o) { if (o.isMesh && o.material.name === 'frame') source = o; });
-      var split = source ? splitCookies(source) : null;
+      var split = source && NOEL.desk3d.cookie ? splitCookies(source) : null;
       if (split) {
         source.parent.remove(source);
         source.geometry.dispose();
-        plate = { group: plateGroup, wait: -1, cookies: split.map(function (c) {
+        var layouts = NOEL.desk3d.cookie.match(split.map(function (c) { return c.mesh; }));
+        plate = { group: plateGroup, wait: -1, cookies: split.map(function (c, i) {
           plateGroup.add(c.mesh);
-          return { mesh: c.mesh, home: { pos: c.mesh.position.clone(), quat: c.mesh.quaternion.clone() }, eaten: false, pop: -1 };
+          return { mesh: c.mesh, layout: layouts[i], eaten: false, pop: -1 }; // layout: which cookie.js LAYOUT cookie it is
         }) };
       } else {
         console.warn('[NOEL] treats: the cookies could not be told apart; the plate stays as it is');
@@ -427,6 +458,19 @@
       quat.setFromEuler(tmp.e);
     }
 
+    /*
+     * Where the cookie is in front of Santa now (world): `w` of the way from held up to at his mouth, turned `turn`
+     * round its face, bobbed `bob` metres up. It follows the head, as if in his hand.
+     */
+    function cookiePose(cfg, w, turn, bob, pos, quat) {
+      camera.updateMatrixWorld();
+      var s = cfg.show, m = cfg.bite;
+      camera.localToWorld(pos.set(lerp(s.at[0], m.at[0], w), lerp(s.at[1], m.at[1], w) + bob, -lerp(s.at[2], m.at[2], w)));
+      quat.copy(camera.quaternion)
+        .multiply(tmp.q.setFromAxisAngle(AXIS.x, lerp(s.face, m.face, w)))
+        .multiply(tmp.q2.setFromAxisAngle(AXIS.y, turn));
+    }
+
     /* The camera's flattened forward and right, and its up, for the crumbs. */
     function basis() {
       camera.updateMatrixWorld();
@@ -446,12 +490,16 @@
         if (!plate || plate.wait >= 0) return false;
         var cookie = plate.cookies.filter(function (c) { return !c.eaten; })[0];
         if (!cookie) return false;
+        var made = NOEL.desk3d.cookie.build(cookie.layout); // one that can lose bites, in the plate cookie's place
+        NOEL.desk3d.cookie.place(made.group, cookie.layout);
+        plate.group.add(made.group);
+        cookie.mesh.visible = false; // until the plate refills
         b.cookie = cookie;
-        b.thing = cookie.mesh;
-        b.size = 1;
-        b.shown = 1;
+        b.held = made;
+        b.thing = made.group;
+        b.turn = NOEL.desk3d.cookie.held(cookie.layout);
         b.chomp = 0;
-        if (!b.still) scene.attach(cookie.mesh); // off the plate, where it is in the world
+        if (!b.still) scene.attach(made.group); // off the plate, where it is in the world
       } else {
         var cup = cups[name];
         if (!cup || cup.level <= 0 || cup.filling) return false;
@@ -476,6 +524,7 @@
       b.t += dt;
       var lift = b.still ? 0 : TREATS.lift;
       var at = b.t - lift; // seconds at the mouth
+      if (b.cookie) { stepCookie(b, cfg, at, dt); return; }
       var drink = b.cup ? Math.max(0, Math.min(1, at / cfg.length)) : 0;
       var tilt = cfg.tilt + (b.cup ? (1 - (b.level - cfg.sip * smooth(drink))) * TREATS.drain : 0);
       var bob = b.still || at < 0 ? 0 : TREATS.bob.amp * Math.sin(2 * Math.PI * TREATS.bob.rate * at);
@@ -499,46 +548,59 @@
         }
       }
 
-      if (b.cookie) {
-        var times = cfg.munches;
-        while (b.next < times.length && at >= times[b.next]) {
-          var k = b.next++;
-          b.size = cfg.sizes[k];
+      var gulps = cfg.gulps;
+      while (b.next < gulps.length && at >= gulps[b.next]) { b.next++; play('gulp', 0.95 + 0.13 * crumbs.rnd()); }
+      var level = b.level - cfg.sip * smooth(drink);
+      if (level < 1e-6) level = 0;
+      b.cup.level = level;
+      b.cup.fill(level);
+      if (at >= cfg.length + (b.still ? 0 : TREATS.down)) finishCup(b);
+    }
+
+    /* The cookie, `at` seconds after it arrived in front of Santa (before that, on its way up from the plate). */
+    function stepCookie(b, cfg, at, dt) {
+      if (!b.still) {
+        var w = at < 0 ? 0 : towardMouth(cfg, at);
+        var shown = at < 0 ? 0 : 1 - w; // the sway and bob only while it is held up
+        var sway = shown * cfg.sway.turn * Math.sin(2 * Math.PI * cfg.sway.rate * at);
+        var bob = shown * cfg.sway.bob * Math.sin(2 * Math.PI * TREATS.bob.rate * 0.5 * at);
+        cookiePose(cfg, w, b.turn + sway, bob, b.at.pos, b.at.quat);
+        if (at < 0) {
+          var u = ease(b.t / TREATS.lift);
+          b.thing.position.lerpVectors(b.from.pos, b.at.pos, u);
+          b.thing.position.y += TREATS.arc * Math.sin(Math.PI * u);
+          b.thing.quaternion.slerpQuaternions(b.from.quat, b.at.quat, u);
+        } else {
+          b.thing.position.copy(b.at.pos);
+          b.thing.quaternion.copy(b.at.quat);
+        }
+      }
+      while (b.next < cfg.bites && at >= biteTime(cfg, b.next)) {
+        var k = b.next++;
+        var last = k === cfg.bites - 1;
+        play('munch', 0.9 + 0.25 * crumbs.rnd());
+        if (!b.still) {
           b.chomp = 1;
-          play('munch', 0.9 + 0.25 * crumbs.rnd());
-          if (!b.still) {
-            basis();
-            throwCrumbs(crumbs, k === times.length - 1 ? cfg.crumbs * 2 : cfg.crumbs, b.thing.position, 0.025 * b.shown);
-          }
+          b.thing.updateMatrixWorld(true);
+          b.thing.localToWorld(b.held.bitePoint(k, tmp.bite)); // from the bitten edge
+          basis();
+          throwCrumbs(crumbs, last ? cfg.crumbs * 2 : cfg.crumbs, tmp.bite, 0.012);
         }
-        b.chomp *= Math.exp(-dt / 0.08);
-        b.shown += (b.size - b.shown) * (1 - Math.exp(-dt / 0.06));
-        if (b.size === 0 && b.shown < 0.03) b.shown = 0;
-        b.thing.scale.setScalar(Math.max(0, b.shown * (1 - cfg.chomp * b.chomp)));
-        b.thing.visible = b.shown > 0;
-        if (at >= cfg.length + cfg.burp) {
-          play('burp');
-          finishCookie(b);
-        }
-      } else {
-        var gulps = cfg.gulps;
-        while (b.next < gulps.length && at >= gulps[b.next]) { b.next++; play('gulp', 0.95 + 0.13 * crumbs.rnd()); }
-        var level = b.level - cfg.sip * smooth(drink);
-        if (level < 1e-6) level = 0;
-        b.cup.level = level;
-        b.cup.fill(level);
-        if (at >= cfg.length + (b.still ? 0 : TREATS.down)) finishCup(b);
+        if (last) b.thing.visible = false; // the rest goes in
+        else b.held.show(k + 1);
+      }
+      b.chomp *= Math.exp(-dt / 0.08);
+      b.thing.scale.setScalar(1 - cfg.chomp * b.chomp);
+      if (b.next >= cfg.bites && at >= biteTime(cfg, cfg.bites - 1) + cfg.burp) {
+        play('burp');
+        finishCookie(b);
       }
     }
 
     function finishCookie(b) {
-      var c = b.cookie;
-      c.eaten = true;
-      c.mesh.visible = false;
-      plate.group.add(c.mesh); // back on the plate, hidden, ready to pop back
-      c.mesh.position.copy(c.home.pos);
-      c.mesh.quaternion.copy(c.home.quat);
-      c.mesh.scale.setScalar(1);
+      b.cookie.eaten = true; // the plate's cookie stays hidden until the plate refills
+      if (b.held.group.parent) b.held.group.parent.remove(b.held.group);
+      b.held.dispose();
       busy = null;
       var left = plate.cookies.some(function (k) { return !k.eaten; });
       if (left) quiet('cookies', false);
@@ -617,6 +679,8 @@
     Object.keys(cups).forEach(function (name) { NOEL.desk3d.pieces.add(name, function () { return use(name); }); });
 
     api.use = use;
+    /* For tests: the cookie in Santa's hand, and how many bites are out of it, or null. */
+    api._held = function () { return busy && busy.held ? { group: busy.held.group, stage: busy.held.stage } : null; };
     api.busy = function () { return !!busy; };
     api.state = function () {
       return {
@@ -648,6 +712,7 @@
     busy: function () { return false; },
     state: function () { return { busy: null, cookies: 0, milk: 0, coffee: 0, crumbs: { flying: 0, resting: 0 } }; },
     _split: splitCookies,
+    _held: function () { return null; },
     _crumbs: function () { return []; }
   };
   NOEL.desk3d.treats = api;
