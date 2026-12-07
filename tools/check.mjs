@@ -5,7 +5,8 @@
  *   npm run check                 whole OS
  *   npm run check -- --app <id>   one app
  *
- * Static: no import/export/fetch, no app-made AudioContext (apps use ctx.audio), app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>.
+ * Static: no import/export/fetch, no app-made AudioContext (apps use ctx.audio), app folder shape, raw colours only in the app's palette block, CSS scoped to .app-<id>,
+ * and on the 3D desk only sound.js, carols.js and boombox.js make sound sources or connect to the master bus.
  * Runtime: loads index.html over file:// in headless Chromium at laptop + projector sizes, on the classic
  * desk and the 3D desk (?desk=3d), self-tests the kernel, opens every app (full screen on the 3D desk, where it also
  * picks up an Object and puts it down with Escape and Back, and follows a #app deep link; --app skips these core-only
@@ -93,6 +94,24 @@ for (const file of [...walk(path.join(ROOT, 'core')), ...walk(path.join(ROOT, 'a
   if (file.startsWith(appsDirPrefix)) {
     for (const [re, message] of APP_JS_RULES) if (re.test(src)) fail(rel(file), message);
   }
+}
+
+/*
+ * Desk sound rule: on the desk only sound.js (the buses, room tone and desk sounds), carols.js (the music-box voice) and
+ * boombox.js make sound sources or reach the master bus. Everything else goes through NOEL.desk3d.sound.
+ */
+const DESK_SOUND_FILES = ['core/desk3d/sound.js', 'core/desk3d/carols.js', 'core/desk3d/boombox.js'];
+const DESK_SOUND_RULE = /\.\s*(createOscillator|createBufferSource)\s*\(|\.\s*connect\s*\(\s*NOEL\s*\.\s*audio\s*\.\s*master\b/;
+for (const code of ['ac.createOscillator()', 'ctx.createBufferSource ()', 'g.connect(NOEL.audio.master)', 'x.connect( NOEL.audio.master )']) {
+  if (!DESK_SOUND_RULE.test(code)) fail('check', `desk sound rule misses: ${code}`);
+}
+for (const code of ['ac.createGain()', 'g.connect(bus.sfx)', 'NOEL.audio.master.gain']) {
+  if (DESK_SOUND_RULE.test(code)) fail('check', `desk sound rule wrongly flags: ${code}`);
+}
+for (const file of [...walk(path.join(ROOT, 'core', 'desk3d')), path.join(ROOT, 'core', 'desk.js')]) {
+  if (!file.endsWith('.js') || DESK_SOUND_FILES.includes(rel(file))) continue;
+  const src = stripJsComments(fs.readFileSync(file, 'utf8'));
+  if (DESK_SOUND_RULE.test(src)) fail(rel(file), 'makes sound itself; desk sound lives in sound.js, carols.js and boombox.js (use NOEL.desk3d.sound)');
 }
 
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

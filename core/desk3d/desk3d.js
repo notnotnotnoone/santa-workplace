@@ -82,6 +82,7 @@
     NOEL.host = NOEL.fullscreen;
     NOEL.onHook('running', pauseWhileOpen);
     NOEL.desk3d.sound.enable(scene); // silent until the first key or click (sound.js)
+    NOEL.desk3d.mute.mount(el);      // the mute button, bottom right (mute.js)
     scene.start();
     // The Blotter, Objects and labels arrive once the font is in (fontReady always resolves; the scene doesn't wait).
     var world = scene.scene;

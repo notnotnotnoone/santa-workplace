@@ -100,6 +100,47 @@ kbd {
    down. Its opacity is driven by pickup.js; it never takes the pointer, so a click during the float skips it. */
 .desk3d__dip { position: absolute; inset: 0; z-index: 2; background: var(--desk); pointer-events: none; opacity: 0; }
 
+/* The mute button (core/desk3d/mute.js): a faint round speaker in the bottom-right corner, clear when the pointer or
+   keyboard reaches it. Under Inspect, the search panel and Apps (all stacked above it). */
+.desk3d__mute {
+  position: absolute;
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  color: var(--ink);
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity var(--dur) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.desk3d__mute:hover,
+.desk3d__mute:focus-visible { opacity: 1; border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+.desk3d__mute:active { transform: scale(0.94); }
+.desk3d__mute svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.desk3d__mute .desk3d__mute-slash { display: none; }
+.desk3d__mute.is-muted .desk3d__mute-slash { display: inline; }
+.desk3d__mute.is-muted .desk3d__mute-waves { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .desk3d__mute { transition: opacity var(--dur) var(--ease-out); }
+  .desk3d__mute:active { transform: none; }
+}
+
 /* The drafting grid belongs to the classic desk's open sky, not to the view through the opening. */
 .desk--3d::before { display: none; }
 

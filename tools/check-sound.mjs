@@ -8,6 +8,7 @@
  * Carols: the boombox's play key starts a carol and ducks the room tone; it keeps playing, quieter and panned, once
  * put down; an App pauses it at its beat and it carries on from there without doubled notes; a 10 s clock jump never
  * schedules more than 0.25 s of music in a tick.
+ * Mute: M and the button mute everything and a reload remembers it; muting before any sound keeps the first one silent.
  * Desk sounds: a hover inks with a scratch, Inspect lifts with a whoosh and lands with a thump; a fast sweep across
  * every Object never has more than one desk sound playing.
  *
@@ -280,6 +281,47 @@ export async function runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watch
     const worst = Math.max(...ticks.map((t) => t.span));
     if (worst > 0.25 + 1e-6) fail(where, `a tick after the jump scheduled ${worst.toFixed(3)} s of music (max 0.25)`);
     await putDown(page, until);
+  });
+
+  // Mute: M toggles it on the desk, the button says so, and a reload remembers it.
+  await pass('Mute', '?desk=3d', async (page, until) => {
+    const where = 'Mute';
+    await until(() => !!document.querySelector('.desk3d__mute'));
+    const read = () => page.evaluate(() => ({
+      muted: NOEL.audio.muted(),
+      pressed: document.querySelector('.desk3d__mute') && document.querySelector('.desk3d__mute').getAttribute('aria-pressed'),
+      label: document.querySelector('.desk3d__mute') && document.querySelector('.desk3d__mute').getAttribute('aria-label'),
+      svg: !!document.querySelector('.desk3d__mute svg')
+    }));
+    let m = await read();
+    if (m.muted !== false || m.pressed !== 'false') fail(where, `a fresh visit should start unmuted (${JSON.stringify(m)})`);
+    if (m.label !== 'Mute sound' || !m.svg) fail(where, `the mute button needs aria-label="Mute sound" and an inline SVG (${JSON.stringify(m)})`);
+    await page.keyboard.press('m');
+    m = await read();
+    if (m.muted !== true || m.pressed !== 'true') fail(where, `M did not mute (${JSON.stringify(m)})`);
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
+    if (!(await booted(page))) { fail(where, 'never finished booting after the reload'); return; }
+    await until(() => !!document.querySelector('.desk3d__mute'));
+    m = await read();
+    if (m.muted !== true || m.pressed !== 'true') fail(where, `the reload forgot the mute (${JSON.stringify(m)})`);
+    await page.keyboard.press('m');
+    m = await read();
+    if (m.muted !== false || m.pressed !== 'false') fail(where, `M did not unmute (${JSON.stringify(m)})`);
+  });
+
+  // Mute first: muted before any sound exists, the room tone still starts on the first click, silently.
+  await pass('Mute first', '?desk=3d', async (page, until) => {
+    const where = 'Mute first';
+    await until(() => !!document.querySelector('.desk3d__mute'));
+    await page.keyboard.press('m');
+    await page.mouse.click(8, VIEWPORTS[0].height / 2);
+    const started = await until((room) => {
+      const s = NOEL.desk3d._debug.sound();
+      return s.started && s.room > 0.8 * room;
+    }, SOUND_ROOM);
+    if (!started) { fail(where, `the room tone never started after the click (${JSON.stringify(await snd(page))})`); return; }
+    const master = await page.evaluate(() => ({ muted: NOEL.audio.muted(), gain: NOEL.audio.master.gain.value }));
+    if (!master.muted || master.gain !== 0) fail(where, `muted before any sound, the master bus should be silent (${JSON.stringify(master)})`);
   });
 }
 
