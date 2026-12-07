@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { runSoundChecks } from './check-sound.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '.check');
@@ -245,8 +246,8 @@ const FULL_ROSTER = [
   ['Polar Observatory', 'app'], ['Sleigh Sim', 'app'], ['Naughty or Nice', 'app'], ['Letters to Santa', 'app'],
   ['Elf Radio', 'app'], ['Reindeer Racer', 'app'], ['Toy Workshop', 'app'], ['Cocoa Lab', 'app'],
   ['Snow Globe', 'toy'], ['Spinning Top', 'toy'], ['Jack-in-the-box', 'toy'], ['Yo-yo', 'toy'],
-  ['Boombox', 'gadget'], ['Music Box', 'gadget'], // stand-ins for the roster to come
-].map(([title, kind]) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }));
+  ['Boombox', 'gadget', 'toy1'], ['Music Box', 'gadget'], // the real boombox (boombox.js) on its own Spot; the rest stand in
+].map(([title, kind, spot]) => Object.assign({ id: title.toLowerCase().replace(/\W+/g, '-'), title, owner: 'check', kind }, spot ? { spot } : {}));
 
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
@@ -1386,6 +1387,8 @@ if (!ONLY) {
   errors.splice(0).forEach((e) => fail(where, e));
   await context.close();
 }
+
+if (!ONLY) await runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watchPage, booted, fail, sleep });
 
 await browser.close();
 
