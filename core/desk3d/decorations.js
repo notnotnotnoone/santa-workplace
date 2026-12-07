@@ -1,17 +1,18 @@
 /*
  * core/desk3d/decorations.js: the Decorations, the busy desk of a Santa hard at work. Daniel-owned.
  * PLACES says where each piece stands. Solid pieces are Blender models (models.js); one whose model can't load warns
- * once and falls back to its code-built stand-in, or is left out if it has none. The tree and the presents are the
- * placeholders from objects.js until their models arrive; a piece with no builder yet is skipped.
+ * once and falls back to its code-built stand-in (the tree and the presents: objects.js's old placeholders), or is left
+ * out if it has none. Paper is printed in code (paper.js): the letter is its written sheet under the ink pot and quill
+ * model, and keeps its sheet if that model can't load. A piece with no builder yet is skipped.
  * Making way: a raised piece is left out when its top view overlaps a Spot an Object has taken (the Spot turned with
  * it, reaching forward over its name), so an App that lands on a cluttered Spot stays in clear view. Flat paper may lie
  * under Objects, so it always stays. So do the pieces on the side Spots (the presents): those Spots are reserved for
  * Decorations, so no Object ever lands there, and a neighbour's generous zone must not empty them; the check's
  * occlusion rays (from the Seat, with every Spot filled) make sure they hide nothing. Making way needs each piece's
  * real size, so it is decided as each piece arrives.
- * Decorations never respond to the visitor: no slotId, no label, never picked. Their effects (the mug's steam) run on
- * the scene's frame, so they stop with the desk while an App is open and carry on from there; under reduced motion
- * they hold still.
+ * Decorations never respond to the visitor: no slotId, no label, never picked. Their effects (the mug's steam, the snow
+ * drifting in the globe) run on the scene's frame, so they stop with the desk while an App is open and carry on from
+ * there; under reduced motion they hold still.
  * Units are metres; the desk top is at y 0.75.
  */
 (function () {
@@ -72,14 +73,18 @@
   ];
 
   /*
-   * How each piece is made: `model` names its Blender model; `build(opts)` makes it in code, or stands in when the
-   * model can't load (with neither, the piece is left out); `effect(group)` adds what moves. A PLACES name missing here
-   * is skipped until its builder arrives.
+   * How each piece is made: `model` names its Blender model, and `part(opts)` the one root object of it to use (the
+   * rest is thrown away); `build(opts)` makes it in code, or stands in when the model can't load (with neither, the
+   * piece is left out); `around(model, opts)` makes the piece around its model (null when the model can't load);
+   * `effect(group)` adds what moves. A PLACES name missing here is skipped until its builder arrives.
    */
   var BUILDERS = {
     mug: { model: 'mug', effect: mugSteam },
-    tree: { build: NOEL.desk3d.placeholderTree },       // the placeholders (objects.js), until their models arrive
-    presents: { build: NOEL.desk3d.placeholderPresents }
+    tree: { model: 'tree', build: NOEL.desk3d.placeholderTree },
+    'snow-globe': { model: 'snow-globe', effect: globeSnow },
+    presents: { model: 'presents', part: function (opts) { return 'presents-' + (opts.variant || 0); },
+      build: NOEL.desk3d.placeholderPresents },
+    letter: { model: 'ink-quill', around: letter }
   };
 
   var MAKE_WAY = {
@@ -108,6 +113,44 @@
     still: 2.4       // the moment shown under reduced motion
   };
   var STEAM_SCALE = 1.8;
+
+  /*
+   * The snow drifting in the globe, exactly as approved in the preview: a few dozen soft flakes falling slowly and
+   * swirling round inside the glass, fading in near its top and out at the snow mound. In the preview globe's units, as
+   * the steam is: they have their own group scaled SNOW_SCALE at the globe's origin. The glass and the mound are
+   * tools/models/snow-globe.py's.
+   */
+  var SNOW = {
+    count: 36,
+    size: 0.004,     // flake diameter
+    inside: 0.8,     // flakes stay within this fraction of the glass radius
+    fall: 0.012,     // drifting down (per second)
+    swirl: 0.25,     // rad/s round the globe's upright axis
+    still: 2.0,      // the moment shown under reduced motion
+    glass: 0.055,    // the glass's radius; its centre sits where the sphere meets the rim
+    rim: { y: 0.0365, radius: 0.0475 },
+    mound: { r: 0.0495, base: 0.036, rise: 0.0225 } // its height at radius r: base + rise (1 - (r / mound.r)^2), near enough
+  };
+  var SNOW_SCALE = 1.82;
+
+  /*
+   * The letter (the preview's, drawn 1.8 times bigger): a written sheet, its far end curling up, the ink pot and quill
+   * model on it. The sheet carries a soft shadow under the quill and round the pot, as a model's baked shading would
+   * (the quill and the paper are both near white; this is what tells them apart).
+   */
+  var LETTER = {
+    size: [0.27, 0.378],
+    curl: { far: 0.0324, near: 0.009, side: 0.0036 },
+    pot: 0.0486,     // the ink pot's widest radius (it stands under the model's brass collar)
+    shadow: {
+      quill: 0.45,   // how dark, at most, under the quill
+      pot: 0.4,      // and beside the pot
+      reach: 0.0126, // how far the quill's shadow spreads
+      potReach: 0.0162,
+      near: 0.0036,  // the quill casts its full shadow up to this high above the paper, fading out by `fade`
+      fade: 0.054
+    }
+  };
 
   var warned = Object.create(null); // models already warned about: once per page, however often they are built
 
@@ -228,6 +271,168 @@
     return steam(group);
   }
 
+  /* The flakes' one material, made once and shared through style (a soft round dot, faded per flake). */
+  var flakes = null;
+  function flakeMaterial() {
+    if (flakes) return flakes;
+    var px = 32;
+    var canvas = document.createElement('canvas');
+    canvas.width = canvas.height = px;
+    var g = canvas.getContext('2d');
+    var grad = g.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px / 2);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.55, 'rgba(255,255,255,0.6)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, px, px);
+    var dot = new THREE.CanvasTexture(canvas);
+    dot.colorSpace = THREE.SRGBColorSpace;
+    flakes = new THREE.PointsMaterial({
+      color: style.palette.snow, size: SNOW.size, map: dot, transparent: true, depthWrite: false, vertexColors: true
+    });
+    flakes.name = 'snowFlakes';
+    return style.register('snowFlakes', flakes);
+  }
+
+  /*
+   * The flakes in `group` (the preview globe's units). sortAt: the point they are sorted by among the see-through
+   * things (a hair nearer the Seat than the glass's, so they draw just after it). Returns the effect: update(now) moves
+   * every flake to the effects' time; values() is each flake's height inside the globe, in metres.
+   */
+  function snow(group, sortAt) {
+    var R = SNOW.glass * SNOW.inside;
+    var centre = SNOW.rim.y + Math.sqrt(SNOW.glass * SNOW.glass - SNOW.rim.radius * SNOW.rim.radius);
+    var top = centre + R * 0.92;
+    var rnd = random(7);
+    var drift = [];
+    for (var i = 0; i < SNOW.count; i++) {
+      drift.push({ at: Math.sqrt(rnd()) * 0.92, phi: rnd() * Math.PI * 2, offset: rnd(), speed: 0.75 + rnd() * 0.5, wob: rnd() * 6.28 });
+    }
+    var positions = new Float32Array(SNOW.count * 3);
+    var colours = new Float32Array(SNOW.count * 4);
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colours, 4)); // alpha fades a flake in at the top, out at the mound
+    geo.boundingSphere = new THREE.Sphere(sortAt, SNOW.glass);
+    var points = new THREE.Points(geo, flakeMaterial());
+    points.userData.effect = 'snow';
+    points.raycast = seeThrough;
+    var worldScale = new THREE.Vector3();
+    // Points are sized in screen terms: keep a flake SNOW.size (times the globe's scale) at any field of view.
+    points.onBeforeRender = function (renderer, scene, camera) {
+      if (!camera.isPerspectiveCamera) return;
+      points.getWorldScale(worldScale);
+      points.material.size = SNOW.size * worldScale.x / Math.tan(camera.fov * Math.PI / 360);
+    };
+    group.add(points);
+
+    function mound(r) {
+      var k = clamp01(r / SNOW.mound.r);
+      return SNOW.mound.base + SNOW.mound.rise * (1 - k * k);
+    }
+
+    function update(t) {
+      for (var j = 0; j < drift.length; j++) {
+        var f = drift[j];
+        var bottom = mound(f.at * R) + 0.004;
+        var range = top - bottom;
+        var d = (f.offset * range + t * SNOW.fall * f.speed) % range;
+        var y = top - d;
+        var r = f.at * Math.sqrt(Math.max(0, R * R - (y - centre) * (y - centre)));
+        var phi = f.phi + t * SNOW.swirl * f.speed + 0.25 * Math.sin(t * 0.7 + f.wob);
+        positions[3 * j] = Math.sin(phi) * r;
+        positions[3 * j + 1] = y;
+        positions[3 * j + 2] = Math.cos(phi) * r;
+        var u = d / range;
+        colours[4 * j] = colours[4 * j + 1] = colours[4 * j + 2] = 1;
+        colours[4 * j + 3] = smooth(0, 0.12, u) * (1 - smooth(0.85, 1, u));
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.attributes.color.needsUpdate = true;
+    }
+    return {
+      name: 'snow',
+      update: function (now) { update(now(SNOW.still)); },
+      values: function () {
+        var out = [];
+        for (var j = 0; j < drift.length; j++) out.push(positions[3 * j + 1] * SNOW_SCALE);
+        return out;
+      }
+    };
+  }
+
+  /* The Blender globe's snow: the preview's, in its own group at the preview's scale, sorted just after the glass. */
+  function globeSnow(globe) {
+    var group = new THREE.Group();
+    group.scale.setScalar(SNOW_SCALE);
+    globe.add(group);
+    globe.updateMatrixWorld(true);
+    var glass = null;
+    globe.traverse(function (o) { if (o.isMesh && o.material.name === 'glass') glass = o; });
+    var sortAt = new THREE.Vector3(0, SNOW.rim.y, 0);
+    if (glass) { // where the glass is sorted (its bounding sphere's centre), in the snow's units
+      if (!glass.geometry.boundingSphere) glass.geometry.computeBoundingSphere();
+      group.worldToLocal(sortAt.copy(glass.geometry.boundingSphere.center).applyMatrix4(glass.matrixWorld));
+    }
+    sortAt.z += 0.002;
+    return snow(group, sortAt);
+  }
+
+  /*
+   * How much light reaches the letter's sheet at (x, z), y above the desk, under its ink pot and quill `model`
+   * (stand-ins.js sheet()): darker close under the quill (fading as it lifts off the paper) and round the pot.
+   */
+  function letterShade(model) {
+    var S = LETTER.shadow;
+    var quill = []; // the quill's points, [x, z, height], each once
+    var seen = Object.create(null);
+    var collar = new THREE.Box3();
+    var p = new THREE.Vector3();
+    model.updateMatrixWorld(true);
+    model.traverse(function (o) {
+      if (!o.isMesh) return;
+      if (o.material.name === 'brass') collar.expandByObject(o);
+      if (o.material.name !== 'quill') return;
+      var pos = o.geometry.attributes.position;
+      for (var i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        var key = p.x.toFixed(4) + ',' + p.y.toFixed(4) + ',' + p.z.toFixed(4);
+        if (seen[key]) continue;
+        seen[key] = true;
+        quill.push([p.x, p.z, p.y]);
+      }
+    });
+    var pot = collar.isEmpty() ? null : collar.getCenter(new THREE.Vector3());
+    var far = 3 * S.reach; // beyond this the quill's shadow is nothing
+    return function (x, z, y) {
+      var under = 0;
+      for (var k = 0; k < quill.length; k++) {
+        var q = quill[k];
+        var dx = x - q[0];
+        var dz = z - q[1];
+        if (dx > far || dx < -far || dz > far || dz < -far) continue;
+        var d = Math.sqrt(dx * dx + dz * dz) / S.reach;
+        under = Math.max(under, Math.exp(-d * d) * (1 - smooth(S.near, S.fade, q[2] - y)));
+      }
+      var light = 1 - S.quill * under;
+      if (pot) {
+        var dp = Math.max(0, Math.hypot(x - pot.x, z - pot.z) - LETTER.pot) / S.potReach;
+        light *= 1 - S.pot * Math.exp(-dp * dp);
+      }
+      return light;
+    };
+  }
+
+  /* The letter: its written sheet, with the ink pot and quill on it (without them if their model can't load). */
+  function letter(model) {
+    var group = new THREE.Group();
+    group.add(NOEL.desk3d.paper.sheet({
+      size: LETTER.size, print: 'handwriting', curl: LETTER.curl, shade: model ? letterShade(model) : null
+    }));
+    if (model) group.add(model);
+    return group;
+  }
+
   /*
    * The top view a taken Spot keeps clear, as [x, z] corners: its footprint turned with it, reaching MAKE_WAY.label
    * further toward the Seat (its own +z, where the label lies) over its name.
@@ -306,15 +511,32 @@
     console.warn('[NOEL] model ' + name + ' failed: ' + ((err && err.message) || err));
   }
 
-  /* A piece's group: its model (else its stand-in), or built in code. Resolves to null if there is nothing to show. */
+  /* The root object `name` of a loaded model, alone in a group of its own; the rest of the model is freed. */
+  function partOf(model, name) {
+    var part = model.getObjectByName(name);
+    if (!part) throw new Error('it has no "' + name + '"');
+    part.removeFromParent();
+    dispose(model);
+    var group = new THREE.Group();
+    group.add(part);
+    return group;
+  }
+
+  /*
+   * A piece's group: its model (or the part of it it uses, and what is made around it), else its stand-in, or built in
+   * code. Resolves to null if there is nothing to show.
+   */
   function make(place, how, info) {
     var opts = place.opts || {};
     if (!how.model) return Promise.resolve().then(function () { return how.build(opts); });
-    return NOEL.desk3d.models.load(how.model).then(function (group) {
+    return NOEL.desk3d.models.load(how.model).then(function (model) {
+      return how.part ? partOf(model, how.part(opts)) : model;
+    }).then(function (model) {
       info.model = true;
-      return group;
+      return how.around ? how.around(model, opts) : model;
     }, function (err) {
       warnModel(how.model, err);
+      if (how.around) return how.around(null, opts);
       return how.build ? how.build(opts) : null;
     });
   }
@@ -324,7 +546,7 @@
    * (default: the roster) takes. Returns { ready, frame(dt), debug(), fx() }: ready resolves once every piece is on
    * the desk or left out (never rejects); frame runs the effects; debug() lists the pieces ({ name, model, shown, at,
    * triangles, meshes }, shown final once ready); fx() reads the effects ({ steam: each wisp's height above the
-   * coffee, snow: [], time: the effects' clock in seconds }).
+   * coffee, snow: each flake's height inside the globe, both in metres; time: the effects' clock in seconds }).
    */
   function buildDecorations(scene, slots) {
     var SPOTS = NOEL.desk3d.SPOTS;

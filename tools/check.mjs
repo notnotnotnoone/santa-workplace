@@ -841,31 +841,43 @@ for (const { desk, vp, vi } of RUNS) {
         }
       }
 
-      // Desk decorations: the pieces in decorations.js's PLACES (the mug is its Blender model) are never clickable, and
-      // none hides any part of an Object or its name from the Seat, with this roster or with every Spot filled. Raised
-      // pieces make way for the Objects on taken Spots (flat ones may lie under them), the budget holds and the steam
-      // floats. The mug and the hiding test run at both sizes; the rest once per run.
+      // Desk decorations: the pieces in decorations.js's PLACES (the mug, tree, snow globe, presents and the letter's
+      // ink pot and quill are Blender models) are never clickable, and none hides any part of an Object or its name
+      // from the Seat, with this roster or with every Spot filled. Raised pieces make way for the Objects on taken Spots
+      // (flat ones may lie under them), the budget holds, the steam floats and the snow drifts. The main pieces and the
+      // hiding test run at both sizes; the rest once per run.
       try {
-        const deco = await page.evaluate(async () => {
+        const MAIN = ['mug', 'tree', 'snow-globe', 'letter']; // on the desk with this roster, in view from the Seat
+        const deco = await page.evaluate(async (names) => {
           await NOEL.desk3d.decorationsReady;
           const pieces = NOEL.desk3d._debug.decorations();
-          const mug = pieces.find((p) => p.name === 'mug');
-          return { pieces, mugAt: mug ? NOEL.desk3d._debug.project(mug.at, true) : null }; // where it stands, at rest
-        });
-        const mug = deco.pieces.find((p) => p.name === 'mug');
-        if (!mug) fail('Desk decorations', 'there is no mug');
-        else {
-          if (mug.model !== true) fail('Desk decorations', 'the mug is not its Blender model');
-          if (mug.shown !== true) fail('Desk decorations', 'the mug is not on the desk with this roster');
-          const p = deco.mugAt;
+          const at = {}; // where each stands, seen from the resting view
+          names.forEach((name) => {
+            const piece = pieces.find((p) => p.name === name);
+            at[name] = piece ? NOEL.desk3d._debug.project(piece.at, true) : null;
+          });
+          return { pieces, at };
+        }, MAIN);
+        for (const name of MAIN) {
+          const piece = deco.pieces.find((p) => p.name === name);
+          if (!piece) {
+            fail('Desk decorations', `there is no ${name}`);
+            continue;
+          }
+          if (piece.model !== true) fail('Desk decorations', `${name} has no model (it is not its Blender model)`);
+          if (piece.shown !== true) fail('Desk decorations', `the ${name} is not on the desk with this roster`);
+          const p = deco.at[name];
           if (!p || p.x < 0 || p.y < 0 || p.x > vp.width || p.y > vp.height) {
-            fail(`Desk decorations @ ${vp.name}`, `the mug is off screen in the resting view (${JSON.stringify(p)})`);
+            fail(`Desk decorations @ ${vp.name}`, `the ${name} is off screen in the resting view (${JSON.stringify(p)})`);
           }
         }
         // The presents stand on the side Spots, which only Decorations use: they never make way (the rays guard them).
         const presents = deco.pieces.filter((p) => p.name === 'presents');
         if (presents.length !== 2 || presents.some((p) => p.shown !== true)) {
           fail('Desk decorations', `both piles of presents should be on the side Spots with this roster (${JSON.stringify(presents.map((p) => p.shown))})`);
+        }
+        if (presents.some((p) => p.model !== true)) {
+          fail('Desk decorations', `presents has no model: both piles should be their Blender model (${JSON.stringify(presents.map((p) => p.model))})`);
         }
         for (const [roster, which] of [[null, 'this roster'], [FULL_ROSTER, 'every Spot filled']]) {
           const rays = await page.evaluate((r) => NOEL.desk3d._debug.occlusion(r || NOEL.slots()), roster);
@@ -927,6 +939,8 @@ for (const { desk, vp, vi } of RUNS) {
           if (once.fx0.steam.length > 16) fail('Desk decorations', `the steam has ${once.fx0.steam.length} wisps; the budget is 16`);
           if (!once.fx0.steam.length) fail('Desk decorations', 'the mug has no steam');
           else if (!once.fx0.steam.some((h, i) => Math.abs(h - once.fx1.steam[i]) > 0.002)) fail('Desk decorations', 'the steam did not move in 1.5 s');
+          if (!once.fx0.snow.length) fail('Desk decorations', 'the snow globe has no snow');
+          else if (!once.fx0.snow.some((h, i) => Math.abs(h - once.fx1.snow[i]) > 0.002)) fail('Desk decorations', 'the snow did not move in 1.5 s');
         }
       } catch (err) {
         fail('Desk decorations', String(err && err.message).split('\n')[0]);
@@ -1408,20 +1422,28 @@ if (!ONLY) {
 }
 
 /*
- * A broken model file: core/desk3d/models/mug.js registers bytes that are not a model. Loading it rejects with a
- * reason, the Decorations warn once and leave the mug out (it has no stand-in), and nothing logs a console error.
+ * Broken model files: core/desk3d/models/mug.js, tree.js and ink-quill.js register bytes that are not a model.
+ * Loading one rejects with a reason, and the Decorations warn once for each: the mug is left out (it has no stand-in),
+ * the tree's code-made stand-in takes its place, and the letter keeps its sheet without the ink pot and quill. Nothing
+ * logs a console error.
  */
 if (!ONLY) {
   const where = 'Model fallback';
   const context = await browser.newContext({ viewport: { width: VIEWPORTS[0].width, height: VIEWPORTS[0].height } });
   const page = await context.newPage();
   const errors = await watchPage(page);
-  let mugWarnings = 0;
-  page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('[NOEL] model mug')) mugWarnings++; });
-  await page.route('**/core/desk3d/models/mug.js', (r) => r.fulfill({
-    contentType: 'text/javascript',
-    body: 'NOEL.desk3d.models.register("mug", "AAAA", { source: "x", sha256: "x", blender: "x" });',
-  }));
+  const BROKEN = ['mug', 'tree', 'ink-quill'];
+  const warnings = Object.fromEntries(BROKEN.map((name) => [name, 0]));
+  page.on('console', (m) => {
+    if (m.type() !== 'warning') return;
+    BROKEN.forEach((name) => { if (m.text().startsWith(`[NOEL] model ${name} `)) warnings[name]++; });
+  });
+  for (const name of BROKEN) {
+    await page.route(`**/core/desk3d/models/${name}.js`, (r) => r.fulfill({
+      contentType: 'text/javascript',
+      body: `NOEL.desk3d.models.register(${JSON.stringify(name)}, "AAAA", { source: "x", sha256: "x", blender: "x" });`,
+    }));
+  }
   await page.goto(INDEX_URL + '?desk=3d');
   if (!(await booted(page))) fail(where, 'never finished booting (is-booted not set within 15s)');
   else {
@@ -1439,14 +1461,28 @@ if (!ONLY) {
     else if (!r.rejected) fail(where, "models.load('mug') resolved for a broken model; it should reject");
     else if (!r.reason) fail(where, "models.load('mug') rejected without a reason");
     try {
-      const mug = await page.evaluate(async () => {
+      const pieces = await page.evaluate(async () => {
         await NOEL.desk3d.decorationsReady;
-        return NOEL.desk3d._debug.decorations().find((p) => p.name === 'mug') || null;
+        return NOEL.desk3d._debug.decorations();
       });
       await sleep(200); // let the page's console messages arrive
+      const piece = (name) => pieces.find((p) => p.name === name);
+      const mug = piece('mug');
       if (!mug) fail(where, '_debug.decorations() has no mug');
       else if (mug.model !== false) fail(where, 'the broken mug still shows as a model (model should be false)');
-      if (mugWarnings !== 1) fail(where, `expected exactly one console warning starting "[NOEL] model mug"; got ${mugWarnings}`);
+      const tree = piece('tree');
+      if (!tree) fail(where, '_debug.decorations() has no tree');
+      else if (tree.model !== false || tree.shown !== true || !tree.triangles) {
+        fail(where, `the broken tree's stand-in should be on the desk instead (${JSON.stringify(tree)})`);
+      }
+      const letter = piece('letter');
+      if (!letter) fail(where, '_debug.decorations() has no letter');
+      else if (letter.model !== false || letter.shown !== true || !letter.triangles) {
+        fail(where, `without its ink pot and quill the letter's sheet should still be on the desk (${JSON.stringify(letter)})`);
+      }
+      BROKEN.forEach((name) => {
+        if (warnings[name] !== 1) fail(where, `expected exactly one console warning starting "[NOEL] model ${name}"; got ${warnings[name]}`);
+      });
     } catch (err) {
       fail(where, String(err && err.message).split('\n')[0]);
     }
@@ -1456,7 +1492,7 @@ if (!ONLY) {
 }
 
 /*
- * The Decorations under reduced motion: the steam holds still while the desk keeps drawing.
+ * The Decorations under reduced motion: the steam and the snow hold still while the desk keeps drawing.
  */
 if (!ONLY) {
   const where = 'Desk decorations, reduced motion';
@@ -1474,6 +1510,8 @@ if (!ONLY) {
       const after = await read();
       if (!before.fx.steam.length) fail(where, 'the mug has no steam');
       else if (JSON.stringify(after.fx.steam) !== JSON.stringify(before.fx.steam)) fail(where, 'the steam moved under reduced motion; it should hold still');
+      if (!before.fx.snow.length) fail(where, 'the snow globe has no snow');
+      else if (JSON.stringify(after.fx.snow) !== JSON.stringify(before.fx.snow)) fail(where, 'the snow moved under reduced motion; it should hold still');
       if (!(after.frames > before.frames)) fail(where, 'the desk drew no frames in 1.5 s');
     } catch (err) {
       fail(where, String(err && err.message).split('\n')[0]);
