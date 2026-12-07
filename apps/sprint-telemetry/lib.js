@@ -30,20 +30,32 @@
   }
   function minutes(m) { return Math.round(m) + ' min'; }
 
-  /* Times show in the presenting laptop's own clock. */
+  /* Times show in the presenting laptop's own clock. The formatters are built once and reused:
+     axes ask for labels every frame, and building a formatter per call was the costliest thing on
+     the page. hourOfDay is also remembered per instant. */
+  var fmts = {};
+  function fmt(key, opts) {
+    if (!fmts[key]) { try { fmts[key] = new Intl.DateTimeFormat('en-US', opts); } catch (e) { fmts[key] = null; } }
+    return fmts[key];
+  }
   function timeLabel(ms, withDay) {
-    var d = new Date(ms);
-    var opts = { hour: 'numeric', minute: '2-digit' };
-    if (withDay) opts.weekday = 'short';
-    try { return d.toLocaleString('en-US', opts); } catch (e) { return d.toISOString().slice(11, 16); }
+    var f = withDay ? fmt('td', { hour: 'numeric', minute: '2-digit', weekday: 'short' }) : fmt('t', { hour: 'numeric', minute: '2-digit' });
+    return f ? f.format(new Date(ms)) : new Date(ms).toISOString().slice(11, 16);
   }
   function dayLabel(ms) {
-    try { return new Date(ms).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); }
-    catch (e) { return new Date(ms).toDateString(); }
+    var f = fmt('d', { weekday: 'long', month: 'short', day: 'numeric' });
+    return f ? f.format(new Date(ms)) : new Date(ms).toDateString();
   }
+  var hodMemo = new Map();
   function hourOfDay(ms) {
-    try { return Number(new Date(ms).toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23' })); }
-    catch (e) { return new Date(ms).getHours(); }
+    var v = hodMemo.get(ms);
+    if (v !== undefined) return v;
+    var f = fmt('h', { hour: 'numeric', hourCycle: 'h23' });
+    v = f ? Number(f.format(new Date(ms))) : new Date(ms).getHours();
+    if (isNaN(v)) v = new Date(ms).getHours();
+    if (hodMemo.size > 4096) hodMemo.clear();
+    hodMemo.set(ms, v);
+    return v;
   }
 
   function el(tag, cls, text) {
