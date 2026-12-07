@@ -2,7 +2,8 @@
  * core/desk3d/outside-math.js: the small pure maths behind the Outside. Daniel-owned.
  * Directions are east-north-up (x east, y north, z up), the observatory's own frame. A basis is
  * { r, u, f }: right, up and forward on screen, with u = r x f. Azimuth runs clockwise from north, altitude up from
- * the horizon, both in degrees. bufferScale sizes the Outside's canvas for the screen's pixel density.
+ * the horizon, both in degrees. bufferScale sizes the Outside's canvas for the screen's pixel density. windowFrame
+ * lets a phone's window show the laptop's picture.
  */
 (function () {
   'use strict';
@@ -38,5 +39,19 @@
     return Math.min(density, Math.sqrt(maxMegapixels * 1e6 / (bw * bh))) * quality;
   }
 
-  NOEL.desk3d.outsideMath = { basisOf: basisOf, projectDir: projectDir, bufferScale: bufferScale };
+  /*
+   * A phone's window shows the laptop's picture (phase 6). `lap` is the window's box on the laptop's screen as shares of
+   * it ({ x, y, w, h }), `aspect` that screen's width over height, `rect` the window's box on the phone (CSS px).
+   * Returns a laptop-shaped picture as wide as the phone's window ({ fullW, fullH }), the window's box in it ({ x, y, w,
+   * h }), and `sy`, how much to stretch that box's height to fill the phone's window (below 1: seen from above, the
+   * window looks squatter than it does from the Seat).
+   */
+  function windowFrame(lap, aspect, rect) {
+    var fullW = rect.width / lap.w;
+    var fullH = fullW / aspect;
+    var h = lap.h * fullH;
+    return { fullW: fullW, fullH: fullH, x: lap.x * fullW, y: lap.y * fullH, w: rect.width, h: h, sy: rect.height / h };
+  }
+
+  NOEL.desk3d.outsideMath = { basisOf: basisOf, projectDir: projectDir, bufferScale: bufferScale, windowFrame: windowFrame };
 })();

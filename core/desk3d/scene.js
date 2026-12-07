@@ -32,16 +32,16 @@
     ease: 6,        // head-follow easing rate: 1 - exp(-ease * dt)
     holdPx: 40,     // after Put down, the pointer moves this far before head-follow resumes (checkpoint d)
     // Phones: the map view. It fits these points inside the screen less `margin` (a share of the half-screen), centred
-    // top to bottom: the desk top (with room for tall things at the back and the front) and the window's lower part, so
-    // the snow outside shows across the top of the screen (Jeremy, 2026-12-06; the design's 75 degrees hid the window).
-    // The window's top is left to run off the screen, which keeps the desk big (about 205 px a metre on a phone).
+    // top to bottom: the desk top (with room for tall things at the back and the front) and the whole window, which
+    // shows the laptop's picture of the Outside: ice, ocean and sky (Jeremy, 2026-12-06; the design's 75 degrees hid the
+    // window, and 55 showed only its lower half, which was all sky). About 195 px a metre on a phone.
     map: {
-      pitch: 55,     // degrees below the horizon
-      fov: 55,       // vertical, degrees: puts the camera about 2.35 m up (under the 3 m walls), over the desk's front
+      pitch: 40,     // degrees below the horizon
+      fov: 55,       // vertical, degrees: puts the camera about 2.15 m up (under the 3 m walls), over the desk's front
       margin: 0.05,
       fit: [[-1.2, 0.75, -0.6], [1.2, 0.75, -0.6], [-1.2, 0.75, 0.6], [1.2, 0.75, 0.6],
         [-1.2, 1.15, -0.6], [1.2, 1.15, -0.6], [-1.2, 0.95, 0.6], [1.2, 0.95, 0.6],
-        [-1.3, 0.84, -1.1], [1.3, 0.84, -1.1], [-1.3, 1.25, -1.1], [1.3, 1.25, -1.1]],
+        [-1.3, 0.84, -1.1], [1.3, 0.84, -1.1], [-1.3, 1.56, -1.1], [1.3, 1.56, -1.1]],
       sway: { yaw: 0.5, pitch: 0.3, period: [13, 17] } // degrees, and seconds per sway
     }
   };
@@ -278,6 +278,20 @@
         var c = camera.clone();
         c.rotation.order = 'YXZ';
         c.rotation.set(basePitch, baseYaw, 0);
+        c.updateMatrixWorld(true);
+        return c;
+      },
+      /* A copy of the camera at the Seat's resting view on a 16:9 laptop, whatever this screen is (the phone's window
+         shows the laptop's picture of the Outside, outside.js). */
+      seatCamera: function () {
+        var c = camera.clone();
+        c.position.fromArray(SEAT.eye);
+        c.rotation.order = 'YXZ';
+        c.rotation.set(seatPitch, seatYaw, 0);
+        c.fov = SEAT.fov;
+        c.aspect = SEAT.aspect;
+        c.clearViewOffset();
+        c.updateProjectionMatrix();
         c.updateMatrixWorld(true);
         return c;
       },
