@@ -2,10 +2,10 @@
 window.SANTA_TELEMETRY = {
   "meta": {
     "schemaVersion": "1.1.0",
-    "generatedAt": "2026-12-07T15:41:16.294Z",
+    "generatedAt": "2026-12-07T16:01:10.529Z",
     "sprintStart": "2026-12-04T20:15:17.449Z",
-    "sprintEnd": "2026-12-07T13:56:37.000Z",
-    "calendarHours": 65.68876416666667,
+    "sprintEnd": "2026-12-07T16:00:54.657Z",
+    "calendarHours": 67.76033555555556,
     "contributorCount": 4,
     "exportCount": 4,
     "sourcesIncluded": [
@@ -35,7 +35,7 @@ window.SANTA_TELEMETRY = {
         "name": "Jeremy",
         "hasStats": true,
         "statsFile": "apps/sprint-telemetry/data/jeremy/stats.json",
-        "exportedAt": "2026-12-06T19:12:18.997Z",
+        "exportedAt": "2026-12-07T16:00:58.620Z",
         "needsRerun": false,
         "rerunReasons": []
       },
@@ -61,9 +61,9 @@ window.SANTA_TELEMETRY = {
     "history": {
       "fetched": true,
       "mainOnly": false,
-      "refsWalked": 92,
-      "commitsSeen": 289,
-      "commitsCounted": 268,
+      "refsWalked": 91,
+      "commitsSeen": 294,
+      "commitsCounted": 273,
       "squashCopiesDropped": 21,
       "mainRef": "refs/telemetry/branches/main"
     }
@@ -78,22 +78,22 @@ window.SANTA_TELEMETRY = {
       "textbookThicknessCm": 5
     },
     "harryPotter": {
-      "seriesRead": 738.2286569444444,
-      "seriesWritten": 3.817522916666667,
+      "seriesRead": 1343.421011111111,
+      "seriesWritten": 7.462695138888889,
       "basis": "All tokens the AI processed ÷ 1,440,000 tokens (all 7 Harry Potter books). \"Written\" uses only AI output + thinking tokens."
     },
     "readingYears": {
-      "value": 6.067632796803653,
+      "value": 11.041816529680366,
       "basis": "Tokens × 0.75 words per token, read nonstop 24/7 at 250 words per minute."
     },
     "textbookStack": {
-      "pages": 3785.7,
-      "textbooks": 3.7857,
-      "heightCm": 18.9285,
+      "pages": 3795.44,
+      "textbooks": 3.79544,
+      "heightCm": 18.9772,
       "basis": "Gross lines written ÷ 50 lines per printed page; 1000 pages and 5 cm per AP-size textbook."
     },
     "equivalentApiValueUSD": {
-      "value": 404.9241335900001,
+      "value": 791.1153679400004,
       "basis": "What the same usage would cost at public API list prices. Claude Code costs are the tool's own logged figures; others are priced from official rate cards (estimates are labelled per model)."
     },
     "longestAutonomousRun": {
@@ -107,38 +107,38 @@ window.SANTA_TELEMETRY = {
       "basis": "One human prompt → the agent kept working with no human input. Minutes count active work only (pauses over 10 minutes are not counted); tool calls include its helper agents."
     },
     "peak60MinBurn": {
-      "tokens": 180189683.00000006,
-      "costUSD": 65.80452200000002,
-      "start": "2026-12-06T18:05:00.000Z",
+      "tokens": 187041301.00000006,
+      "costUSD": 91.56221741892975,
+      "start": "2026-12-07T00:00:00.000Z",
       "basis": "Most tokens processed in any 60-minute window across the whole team, from 5-minute buckets."
     },
     "peakSimultaneousSwarm": {
-      "agents": 11,
-      "at": "2026-12-05T01:37:31.134Z",
+      "agents": 15,
+      "at": "2026-12-07T00:48:54.508Z",
       "basis": "Most agent working turns overlapping at one instant (main agents + helper agents, all teammates)."
     },
     "humanToAiLeverage": {
-      "value": 0.5521593790267484,
-      "agentHours": 28.615951388888885,
-      "humanHours": 51.82552805555556,
+      "value": 1.0100304767526656,
+      "agentHours": 58.41333805555556,
+      "humanHours": 57.833243055555556,
       "basis": "Active AI working hours ÷ active human hours (prompts, commits and GitHub activity merged into bursts). Sleep counts for neither."
     },
     "directorLeverage": {
-      "humanWordsTyped": 28742,
-      "aiTokensWrittenPerHumanWord": 191.2613248904043,
-      "linesPerHumanWord": 6.58565861805024,
+      "humanWordsTyped": 31307,
+      "aiTokensWrittenPerHumanWord": 343.2548950713898,
+      "linesPerHumanWord": 6.061647554859936,
       "basis": "Words people actually typed into the agents (no pasted text, no AI-to-AI instructions) vs. AI output tokens and gross lines written."
     },
     "cacheHitRate": {
-      "value": 0.9728449777373743,
+      "value": 0.974681486639344,
       "basis": "Share of all input tokens served from the prompt cache instead of being reprocessed."
     },
     "linesForged": {
-      "gross": 189285,
-      "deleted": 26747,
+      "gross": 189772,
+      "deleted": 26801,
       "surviving": 117689,
-      "rewriteRatio": 1.608349123537459,
-      "commits": 268,
+      "rewriteRatio": 1.6124871483316199,
+      "commits": 273,
       "basis": "Every line added across all unique commits (pull-request commits recovered from GitHub, squash copies dropped) vs. lines in main today. Generated data, vendored libraries and the tracker itself are left out."
     },
     "mostBattleTestedFile": {
@@ -152,19 +152,19 @@ window.SANTA_TELEMETRY = {
       "mvp": {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
-        "tokens": 760761345,
-        "costUSD": 297.27207680000004,
-        "computeHours": 17.044993512357003,
-        "fileEdits": 361
+        "tokens": 1621644486,
+        "costUSD": 678.9780064000003,
+        "computeHours": 46.13322725911056,
+        "fileEdits": 702
       },
       "roster": [
         {
           "model": "claude-opus-5-5",
           "provider": "anthropic",
-          "tokens": 760761345,
-          "costUSD": 297.27207680000004,
-          "computeHours": 17.044993512357003,
-          "fileEdits": 361
+          "tokens": 1621644486,
+          "costUSD": 678.9780064000003,
+          "computeHours": 46.13322725911056,
+          "fileEdits": 702
         },
         {
           "model": "gemini-4-hydrogen-medium",
@@ -177,10 +177,10 @@ window.SANTA_TELEMETRY = {
         {
           "model": "gemini-4-neon-high",
           "provider": "google",
-          "tokens": 66452066,
-          "costUSD": 28.789952400000004,
-          "computeHours": 1.4717660663669097,
-          "fileEdits": 44
+          "tokens": 76767207,
+          "costUSD": 32.34317420000001,
+          "computeHours": 2.0331549552557986,
+          "fileEdits": 51
         },
         {
           "model": "gemini-4-neon-medium",
@@ -233,9 +233,17 @@ window.SANTA_TELEMETRY = {
         {
           "model": "gemini-4-hydrogen-tiered-high",
           "provider": "google",
-          "tokens": 2070958,
-          "costUSD": 1.069283375,
-          "computeHours": 0.37416666666666665,
+          "tokens": 2266932,
+          "costUSD": 1.399165125,
+          "computeHours": 0.5202777777777776,
+          "fileEdits": 0
+        },
+        {
+          "model": "claude-fable-5-2",
+          "provider": "anthropic",
+          "tokens": 82734,
+          "costUSD": 0.6022012,
+          "computeHours": 0.00165291991310002,
           "fileEdits": 0
         }
       ],
@@ -243,23 +251,23 @@ window.SANTA_TELEMETRY = {
     }
   },
   "scale": {
-    "totalTokens": 1063049266,
+    "totalTokens": 1934526256,
     "tokenBreakdown": {
-      "input": 17219900,
-      "cacheWrite": 6351090,
-      "cacheWrite1h": 5146859,
-      "cacheRead": 1028834184,
-      "output": 4315264,
-      "thinking": 1181969
+      "input": 18264983,
+      "cacheWrite": 20416373,
+      "cacheWrite1h": 10025893,
+      "cacheRead": 1875072726,
+      "output": 6257266,
+      "thinking": 4489015
     },
-    "equivalentCostUSD": 404.9241335900001,
-    "totalAgentComputeHours": 28.615951388888885,
-    "totalLinesAdded": 189285,
-    "totalLinesDeleted": 26747,
-    "netSurvivingLines": 162538,
+    "equivalentCostUSD": 791.1153679400004,
+    "totalAgentComputeHours": 58.41333805555556,
+    "totalLinesAdded": 189772,
+    "totalLinesDeleted": 26801,
+    "netSurvivingLines": 162971,
     "survivingLines": 117689,
-    "peakSimultaneousAgents": 11,
-    "peakSimultaneousAt": "2026-12-05T01:37:31.134Z",
+    "peakSimultaneousAgents": 15,
+    "peakSimultaneousAt": "2026-12-07T00:48:54.508Z",
     "cadenceHourly": [
       {
         "hour": "2026-12-04T20:00:00.000Z",
@@ -439,114 +447,114 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-06T16:00:00.000Z",
-        "tokens": 2613076,
-        "costUSD": 2.789362968026114,
+        "tokens": 2633375,
+        "costUSD": 2.815517623477094,
         "actions": 37,
         "activeAgents": 4,
         "commits": 0
       },
       {
         "hour": "2026-12-06T17:00:00.000Z",
-        "tokens": 48676509,
-        "costUSD": 34.796705649999986,
+        "tokens": 49184614,
+        "costUSD": 35.0952507228502,
         "actions": 325,
         "activeAgents": 7,
         "commits": 5
       },
       {
         "hour": "2026-12-06T18:00:00.000Z",
-        "tokens": 174521744,
-        "costUSD": 60.43520979999998,
+        "tokens": 175267944,
+        "costUSD": 60.88359661671333,
         "actions": 560,
         "activeAgents": 8,
         "commits": 8
       },
       {
         "hour": "2026-12-06T19:00:00.000Z",
-        "tokens": 36258238,
-        "costUSD": 16.542354599999996,
-        "actions": 96,
-        "activeAgents": 5,
+        "tokens": 100648518,
+        "costUSD": 40.80112701647976,
+        "actions": 315,
+        "activeAgents": 8,
         "commits": 8
       },
       {
         "hour": "2026-12-06T20:00:00.000Z",
-        "tokens": 318223,
-        "costUSD": 0.22494387500000002,
-        "actions": 1,
-        "activeAgents": 1,
+        "tokens": 41777704,
+        "costUSD": 16.109585172032176,
+        "actions": 198,
+        "activeAgents": 7,
         "commits": 5
       },
       {
         "hour": "2026-12-06T21:00:00.000Z",
-        "tokens": 2883468,
-        "costUSD": 1.04015225,
-        "actions": 57,
-        "activeAgents": 2,
+        "tokens": 134168529,
+        "costUSD": 62.380045068079625,
+        "actions": 882,
+        "activeAgents": 18,
         "commits": 13
       },
       {
         "hour": "2026-12-06T22:00:00.000Z",
-        "tokens": 3471742,
-        "costUSD": 1.047059,
-        "actions": 35,
-        "activeAgents": 2,
+        "tokens": 74729411,
+        "costUSD": 32.56893028121809,
+        "actions": 332,
+        "activeAgents": 16,
         "commits": 13
       },
       {
         "hour": "2026-12-06T23:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 62895297,
+        "costUSD": 32.41270989675485,
+        "actions": 349,
+        "activeAgents": 11,
         "commits": 5
       },
       {
         "hour": "2026-12-07T00:00:00.000Z",
-        "tokens": 4808287,
-        "costUSD": 1.6103435150817504,
-        "actions": 11,
-        "activeAgents": 2,
+        "tokens": 187041301,
+        "costUSD": 91.56221741892972,
+        "actions": 1152,
+        "activeAgents": 32,
         "commits": 31
       },
       {
         "hour": "2026-12-07T01:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 63731654,
+        "costUSD": 25.50054032454491,
+        "actions": 315,
+        "activeAgents": 14,
         "commits": 18
       },
       {
         "hour": "2026-12-07T02:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 40625564,
+        "costUSD": 18.108642335224815,
+        "actions": 224,
+        "activeAgents": 6,
         "commits": 8
       },
       {
         "hour": "2026-12-07T03:00:00.000Z",
-        "tokens": 1711258,
-        "costUSD": 1.004286,
-        "actions": 26,
-        "activeAgents": 5,
+        "tokens": 53347817,
+        "costUSD": 25.195726439736546,
+        "actions": 275,
+        "activeAgents": 10,
         "commits": 8
       },
       {
         "hour": "2026-12-07T04:00:00.000Z",
-        "tokens": 2835069,
-        "costUSD": 0.8070972499999999,
-        "actions": 57,
-        "activeAgents": 1,
+        "tokens": 49323300,
+        "costUSD": 19.634108927702137,
+        "actions": 301,
+        "activeAgents": 10,
         "commits": 4
       },
       {
         "hour": "2026-12-07T05:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 25019317,
+        "costUSD": 8.965074014364749,
+        "actions": 116,
+        "activeAgents": 3,
         "commits": 2
       },
       {
@@ -559,42 +567,66 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T12:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 19829607,
+        "costUSD": 11.234050199999999,
+        "actions": 109,
+        "activeAgents": 1,
         "commits": 2
       },
       {
         "hour": "2026-12-07T13:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 60706039,
+        "costUSD": 19.7440974,
+        "actions": 314,
+        "activeAgents": 1,
         "commits": 13
+      },
+      {
+        "hour": "2026-12-07T14:00:00.000Z",
+        "tokens": 825101,
+        "costUSD": 0.2659204,
+        "actions": 7,
+        "activeAgents": 1,
+        "commits": 0
+      },
+      {
+        "hour": "2026-12-07T15:00:00.000Z",
+        "tokens": 6321001,
+        "costUSD": 2.7172826,
+        "actions": 52,
+        "activeAgents": 1,
+        "commits": 5
+      },
+      {
+        "hour": "2026-12-07T16:00:00.000Z",
+        "tokens": 1498507,
+        "costUSD": 0.4943268,
+        "actions": 7,
+        "activeAgents": 1,
+        "commits": 0
       }
     ]
   },
   "swarm": {
-    "computeVsCalendarRatio": 0.43562931578806985,
+    "computeVsCalendarRatio": 0.8620579809210575,
     "modelRoster": [
       {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 760761345,
+        "totalTokens": 1621644486,
         "tokenBreakdown": {
-          "input": 131323,
-          "cacheWrite": 4802606,
-          "cacheWrite1h": 5146859,
-          "cacheRead": 746763509,
-          "output": 2867978,
-          "thinking": 1049070
+          "input": 584138,
+          "cacheWrite": 18867889,
+          "cacheWrite1h": 9990651,
+          "cacheRead": 1583107302,
+          "output": 4738390,
+          "thinking": 4356116
         },
-        "sharePct": 71.56407227132219,
-        "costUSD": 297.27207680000004,
-        "sessionCount": 26,
-        "computeHours": 17.044993512357003
+        "sharePct": 83.82643972757742,
+        "costUSD": 678.9780064000003,
+        "sessionCount": 81,
+        "computeHours": 46.13322725911056
       },
       {
         "model": "gpt-6.2-sol",
@@ -609,7 +641,7 @@ window.SANTA_TELEMETRY = {
           "output": 133421,
           "thinking": 86352
         },
-        "sharePct": 10.632651619741582,
+        "sharePct": 5.842790949434392,
         "costUSD": 39.7426254,
         "sessionCount": 2,
         "computeHours": 1.1537913888888889
@@ -618,19 +650,19 @@ window.SANTA_TELEMETRY = {
         "model": "gemini-4-neon-high",
         "provider": "google",
         "pricingBasis": "exact",
-        "totalTokens": 66452066,
+        "totalTokens": 76767207,
         "tokenBreakdown": {
-          "input": 5999620,
+          "input": 6488334,
           "cacheWrite": 0,
           "cacheWrite1h": 0,
-          "cacheRead": 60054122,
-          "output": 398324,
+          "cacheRead": 69828811,
+          "output": 450062,
           "thinking": 0
         },
-        "sharePct": 6.251080559045323,
-        "costUSD": 28.789952400000004,
-        "sessionCount": 3,
-        "computeHours": 1.4717660663669097
+        "sharePct": 3.9682690664912847,
+        "costUSD": 32.34317420000001,
+        "sessionCount": 4,
+        "computeHours": 2.0331549552557986
       },
       {
         "model": "gemini-4-hydrogen-medium",
@@ -645,7 +677,7 @@ window.SANTA_TELEMETRY = {
           "output": 394335,
           "thinking": 0
         },
-        "sharePct": 4.250576285144625,
+        "sharePct": 2.3357511876540795,
         "costUSD": 15.422851750000001,
         "sessionCount": 9,
         "computeHours": 2.2010995833428364
@@ -663,7 +695,7 @@ window.SANTA_TELEMETRY = {
           "output": 308408,
           "thinking": 0
         },
-        "sharePct": 2.933848599261438,
+        "sharePct": 1.6121908866973784,
         "costUSD": 10.608191624999998,
         "sessionCount": 11,
         "computeHours": 1.9534139157660584
@@ -681,7 +713,7 @@ window.SANTA_TELEMETRY = {
           "output": 127639,
           "thinking": 29146
         },
-        "sharePct": 2.3181295343653434,
+        "sharePct": 1.2738446388912699,
         "costUSD": 7.653603800000001,
         "sessionCount": 18,
         "computeHours": 1.4068814295781573
@@ -699,7 +731,7 @@ window.SANTA_TELEMETRY = {
           "output": 10312,
           "thinking": 4489
         },
-        "sharePct": 1.2468757021840604,
+        "sharePct": 0.6851756578071484,
         "costUSD": 3.1336049999999998,
         "sessionCount": 8,
         "computeHours": 2.6587716666666665
@@ -717,7 +749,7 @@ window.SANTA_TELEMETRY = {
           "output": 8139,
           "thinking": 0
         },
-        "sharePct": 0.37080783798782097,
+        "sharePct": 0.20376409923484645,
         "costUSD": 0.999708625,
         "sessionCount": 1,
         "computeHours": 0.12066487896863995
@@ -735,7 +767,7 @@ window.SANTA_TELEMETRY = {
           "output": 23925,
           "thinking": 12912
         },
-        "sharePct": 0.23714460661694298,
+        "sharePct": 0.13031428196857722,
         "costUSD": 0.232234815,
         "sessionCount": 9,
         "computeHours": 0.23040228028706652
@@ -744,19 +776,37 @@ window.SANTA_TELEMETRY = {
         "model": "gemini-4-hydrogen-tiered-high",
         "provider": "google",
         "pricingBasis": "family-tier",
-        "totalTokens": 2070958,
+        "totalTokens": 2266932,
         "tokenBreakdown": {
-          "input": 344828,
+          "input": 448380,
           "cacheWrite": 0,
           "cacheWrite1h": 0,
-          "cacheRead": 1683347,
-          "output": 42783,
+          "cacheRead": 1756641,
+          "output": 61911,
           "thinking": 0
         },
-        "sharePct": 0.19481298433068106,
-        "costUSD": 1.069283375,
-        "sessionCount": 5,
-        "computeHours": 0.37416666666666665
+        "sharePct": 0.11718279826748446,
+        "costUSD": 1.399165125,
+        "sessionCount": 15,
+        "computeHours": 0.5202777777777776
+      },
+      {
+        "model": "claude-fable-5-2",
+        "provider": "anthropic",
+        "pricingBasis": "exact",
+        "totalTokens": 82734,
+        "tokenBreakdown": {
+          "input": 2,
+          "cacheWrite": 0,
+          "cacheWrite1h": 35242,
+          "cacheRead": 46766,
+          "output": 724,
+          "thinking": 0
+        },
+        "sharePct": 0.004276705976121939,
+        "costUSD": 0.6022012,
+        "sessionCount": 1,
+        "computeHours": 0.00165291991310002
       }
     ],
     "sessions": [
@@ -9219,15 +9269,15 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-06T16:54:54.255Z",
-        "end": "2026-12-06T18:48:00.925Z",
-        "computeHours": 0.5040438888888888,
+        "end": "2026-12-07T02:16:37.801Z",
+        "computeHours": 2.027026388888889,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 24033325,
-        "costUSD": 10.404821,
-        "toolCount": 111,
+        "totalTokens": 294687532,
+        "costUSD": 154.20551960000017,
+        "toolCount": 324,
         "workingTurns": [
           [
             "2026-12-06T16:54:54.255Z",
@@ -9276,6 +9326,154 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-06T18:47:43.660Z",
             "2026-12-06T18:48:00.925Z"
+          ],
+          [
+            "2026-12-06T19:21:13.893Z",
+            "2026-12-06T19:21:54.869Z"
+          ],
+          [
+            "2026-12-06T19:42:12.866Z",
+            "2026-12-06T19:47:20.099Z"
+          ],
+          [
+            "2026-12-06T20:25:49.887Z",
+            "2026-12-06T20:26:04.887Z"
+          ],
+          [
+            "2026-12-06T20:51:30.921Z",
+            "2026-12-06T20:58:12.881Z"
+          ],
+          [
+            "2026-12-06T21:06:49.140Z",
+            "2026-12-06T21:09:36.047Z"
+          ],
+          [
+            "2026-12-06T21:14:36.992Z",
+            "2026-12-06T21:14:51.992Z"
+          ],
+          [
+            "2026-12-06T21:18:08.965Z",
+            "2026-12-06T21:18:23.965Z"
+          ],
+          [
+            "2026-12-06T21:30:59.962Z",
+            "2026-12-06T21:31:14.962Z"
+          ],
+          [
+            "2026-12-06T21:54:34.558Z",
+            "2026-12-06T21:54:49.558Z"
+          ],
+          [
+            "2026-12-06T22:29:30.517Z",
+            "2026-12-06T22:29:47.200Z"
+          ],
+          [
+            "2026-12-06T22:44:29.949Z",
+            "2026-12-06T22:46:11.941Z"
+          ],
+          [
+            "2026-12-06T22:49:09.744Z",
+            "2026-12-06T22:50:15.480Z"
+          ],
+          [
+            "2026-12-06T22:50:24.425Z",
+            "2026-12-06T22:50:39.425Z"
+          ],
+          [
+            "2026-12-06T22:50:57.156Z",
+            "2026-12-06T22:51:13.699Z"
+          ],
+          [
+            "2026-12-06T22:52:18.223Z",
+            "2026-12-06T22:52:33.223Z"
+          ],
+          [
+            "2026-12-06T22:53:35.717Z",
+            "2026-12-06T22:53:50.717Z"
+          ],
+          [
+            "2026-12-06T23:22:24.163Z",
+            "2026-12-06T23:30:29.694Z"
+          ],
+          [
+            "2026-12-06T23:48:12.978Z",
+            "2026-12-06T23:48:27.978Z"
+          ],
+          [
+            "2026-12-06T23:51:30.103Z",
+            "2026-12-06T23:51:45.103Z"
+          ],
+          [
+            "2026-12-06T23:56:14.216Z",
+            "2026-12-06T23:56:29.216Z"
+          ],
+          [
+            "2026-12-07T00:02:33.095Z",
+            "2026-12-07T00:02:48.095Z"
+          ],
+          [
+            "2026-12-07T00:03:05.682Z",
+            "2026-12-07T00:03:20.682Z"
+          ],
+          [
+            "2026-12-07T00:03:56.297Z",
+            "2026-12-07T00:13:50.100Z"
+          ],
+          [
+            "2026-12-07T00:14:00.129Z",
+            "2026-12-07T00:14:27.190Z"
+          ],
+          [
+            "2026-12-07T00:18:04.083Z",
+            "2026-12-07T00:18:27.866Z"
+          ],
+          [
+            "2026-12-07T00:23:13.044Z",
+            "2026-12-07T00:23:47.740Z"
+          ],
+          [
+            "2026-12-07T00:25:14.011Z",
+            "2026-12-07T00:30:26.697Z"
+          ],
+          [
+            "2026-12-07T00:48:42.428Z",
+            "2026-12-07T00:50:39.899Z"
+          ],
+          [
+            "2026-12-07T00:51:05.467Z",
+            "2026-12-07T01:04:46.140Z"
+          ],
+          [
+            "2026-12-07T01:08:39.977Z",
+            "2026-12-07T01:26:54.021Z"
+          ],
+          [
+            "2026-12-07T02:00:44.703Z",
+            "2026-12-07T02:01:04.062Z"
+          ],
+          [
+            "2026-12-07T02:02:55.096Z",
+            "2026-12-07T02:03:10.096Z"
+          ],
+          [
+            "2026-12-07T02:03:12.518Z",
+            "2026-12-07T02:04:14.244Z"
+          ],
+          [
+            "2026-12-07T02:04:55.716Z",
+            "2026-12-07T02:08:05.772Z"
+          ],
+          [
+            "2026-12-07T02:08:46.742Z",
+            "2026-12-07T02:14:30.560Z"
+          ],
+          [
+            "2026-12-07T02:15:37.176Z",
+            "2026-12-07T02:15:52.176Z"
+          ],
+          [
+            "2026-12-07T02:16:32.463Z",
+            "2026-12-07T02:16:47.463Z"
           ]
         ]
       },
@@ -9283,7 +9481,7 @@ window.SANTA_TELEMETRY = {
         "id": "7a23a963-7884-47d0-8345-5eecbceb31dd",
         "source": "claude",
         "contributorId": "jeremy",
-        "workspaceLabel": "santa-workplace (worktree: wishlist-globe)",
+        "workspaceLabel": "santa-workplace",
         "title": "Wishlist globe 21st.dev handoff",
         "subagentName": null,
         "subagentType": null,
@@ -9291,15 +9489,15 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-06T16:58:25.175Z",
-        "end": "2026-12-06T19:11:38.978Z",
-        "computeHours": 2.160458333333333,
+        "end": "2026-12-06T19:24:18.000Z",
+        "computeHours": 2.2205005555555557,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 142401169,
-        "costUSD": 46.492816,
-        "toolCount": 369,
+        "totalTokens": 169507757,
+        "costUSD": 60.0507702,
+        "toolCount": 392,
         "workingTurns": [
           [
             "2026-12-06T16:58:25.175Z",
@@ -9308,6 +9506,14 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-06T18:58:04.918Z",
             "2026-12-06T19:11:38.978Z"
+          ],
+          [
+            "2026-12-06T19:13:53.529Z",
+            "2026-12-06T19:15:37.603Z"
+          ],
+          [
+            "2026-12-06T19:22:25.922Z",
+            "2026-12-06T19:24:18.000Z"
           ]
         ]
       },
@@ -9467,13 +9673,13 @@ window.SANTA_TELEMETRY = {
         "id": "7a23a963-7884-47d0-8345-5eecbceb31dd:sub:agent-a0d4e8f016bea6fe4",
         "source": "claude",
         "contributorId": "jeremy",
-        "workspaceLabel": "santa-workplace (worktree: wishlist-globe)",
+        "workspaceLabel": "santa-workplace",
         "title": "Write 150 kid wish lists data",
         "subagentName": "Write 150 kid wish lists data",
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "7a23a963-7884-47d0-8345-5eecbceb31dd",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-06T17:17:58.300Z",
         "end": "2026-12-06T17:50:54.688Z",
         "computeHours": 0.2220272222222222,
@@ -9505,7 +9711,7 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-06T17:23:24.740Z",
         "end": "2026-12-06T18:09:55.128Z",
         "computeHours": 0.7751077777777777,
@@ -9535,15 +9741,15 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-06T17:59:02.198Z",
-        "end": "2026-12-06T19:12:17.948Z",
-        "computeHours": 0.4840313888888889,
+        "end": "2026-12-06T20:02:13.176Z",
+        "computeHours": 0.5468386111111111,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 28860656,
-        "costUSD": 11.513044999999991,
-        "toolCount": 108,
+        "totalTokens": 32585667,
+        "costUSD": 12.44574579999999,
+        "toolCount": 118,
         "workingTurns": [
           [
             "2026-12-06T17:59:02.198Z",
@@ -9571,7 +9777,15 @@ window.SANTA_TELEMETRY = {
           ],
           [
             "2026-12-06T19:06:58.508Z",
-            "2026-12-06T19:12:17.948Z"
+            "2026-12-06T19:15:34.054Z"
+          ],
+          [
+            "2026-12-06T20:01:12.143Z",
+            "2026-12-06T20:01:27.143Z"
+          ],
+          [
+            "2026-12-06T20:02:08.741Z",
+            "2026-12-06T20:02:23.741Z"
           ]
         ]
       },
@@ -9585,7 +9799,7 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-06T18:02:12.157Z",
         "end": "2026-12-06T18:09:35.954Z",
         "computeHours": 0.12327694444444444,
@@ -9613,21 +9827,25 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-06T18:11:47.791Z",
-        "end": "2026-12-06T19:12:13.513Z",
-        "computeHours": 1.007145,
+        "end": "2026-12-06T19:46:42.534Z",
+        "computeHours": 1.1928466666666666,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 18850997,
-        "costUSD": 17.279678399999998,
-        "toolCount": 99,
+        "totalTokens": 42740547,
+        "costUSD": 26.6779822,
+        "toolCount": 170,
         "workingTurns": [
           [
             "2026-12-06T18:11:47.791Z",
-            "2026-12-06T19:12:13.513Z"
+            "2026-12-06T19:21:10.337Z"
+          ],
+          [
+            "2026-12-06T19:44:30.832Z",
+            "2026-12-06T19:46:42.534Z"
           ]
         ]
       },
@@ -9635,13 +9853,13 @@ window.SANTA_TELEMETRY = {
         "id": "7a23a963-7884-47d0-8345-5eecbceb31dd:sub:agent-ad154c2c40dcd51b2",
         "source": "claude",
         "contributorId": "jeremy",
-        "workspaceLabel": "santa-workplace (worktree: wishlist-globe)",
+        "workspaceLabel": "santa-workplace",
         "title": "Review Wishlist Globe rebuild",
         "subagentName": "Review Wishlist Globe rebuild",
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "7a23a963-7884-47d0-8345-5eecbceb31dd",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-06T18:47:22.868Z",
         "end": "2026-12-06T18:59:55.804Z",
         "computeHours": 0.20914888888888888,
@@ -9671,19 +9889,115 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-06T19:03:39.443Z",
-        "end": "2026-12-06T19:04:21.273Z",
-        "computeHours": 0.011619444444444444,
+        "end": "2026-12-07T01:21:35.320Z",
+        "computeHours": 1.7450972222222223,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 752776,
-        "costUSD": 0.6622816,
-        "toolCount": 8,
+        "totalTokens": 182851877,
+        "costUSD": 78.03711740000004,
+        "toolCount": 227,
         "workingTurns": [
           [
             "2026-12-06T19:03:39.443Z",
             "2026-12-06T19:04:21.273Z"
+          ],
+          [
+            "2026-12-06T19:42:34.978Z",
+            "2026-12-06T19:43:15.795Z"
+          ],
+          [
+            "2026-12-06T19:44:23.616Z",
+            "2026-12-06T19:44:38.616Z"
+          ],
+          [
+            "2026-12-06T19:48:20.769Z",
+            "2026-12-06T19:55:08.717Z"
+          ],
+          [
+            "2026-12-06T19:55:19.659Z",
+            "2026-12-06T19:58:08.533Z"
+          ],
+          [
+            "2026-12-06T20:02:52.998Z",
+            "2026-12-06T20:03:29.781Z"
+          ],
+          [
+            "2026-12-06T20:51:37.592Z",
+            "2026-12-06T20:52:21.650Z"
+          ],
+          [
+            "2026-12-06T21:02:28.024Z",
+            "2026-12-06T21:02:43.024Z"
+          ],
+          [
+            "2026-12-06T21:04:45.095Z",
+            "2026-12-06T21:05:00.095Z"
+          ],
+          [
+            "2026-12-06T21:05:39.265Z",
+            "2026-12-06T21:05:54.265Z"
+          ],
+          [
+            "2026-12-06T21:06:29.043Z",
+            "2026-12-06T21:47:08.702Z"
+          ],
+          [
+            "2026-12-06T21:58:22.781Z",
+            "2026-12-06T21:58:37.781Z"
+          ],
+          [
+            "2026-12-06T22:00:33.237Z",
+            "2026-12-06T22:16:31.810Z"
+          ],
+          [
+            "2026-12-06T22:28:11.682Z",
+            "2026-12-06T22:28:26.682Z"
+          ],
+          [
+            "2026-12-06T22:28:50.636Z",
+            "2026-12-06T22:29:05.636Z"
+          ],
+          [
+            "2026-12-06T23:55:31.307Z",
+            "2026-12-07T00:07:16.321Z"
+          ],
+          [
+            "2026-12-07T00:13:41.970Z",
+            "2026-12-07T00:14:08.599Z"
+          ],
+          [
+            "2026-12-07T00:18:09.554Z",
+            "2026-12-07T00:20:05.644Z"
+          ],
+          [
+            "2026-12-07T00:23:08.919Z",
+            "2026-12-07T00:25:41.569Z"
+          ],
+          [
+            "2026-12-07T00:48:34.735Z",
+            "2026-12-07T00:50:10.552Z"
+          ],
+          [
+            "2026-12-07T00:50:42.207Z",
+            "2026-12-07T00:52:22.433Z"
+          ],
+          [
+            "2026-12-07T00:56:51.535Z",
+            "2026-12-07T00:59:10.855Z"
+          ],
+          [
+            "2026-12-07T01:08:38.816Z",
+            "2026-12-07T01:13:17.394Z"
+          ],
+          [
+            "2026-12-07T01:13:54.692Z",
+            "2026-12-07T01:20:44.176Z"
+          ],
+          [
+            "2026-12-07T01:21:24.623Z",
+            "2026-12-07T01:21:39.623Z"
           ]
         ]
       },
@@ -9712,6 +10026,398 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-06T19:07:50.499Z",
             "2026-12-06T19:11:00.444Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a908a4ca8a358270a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 2: model pipeline + mug",
+        "subagentName": "Implement Task 2: model pipeline + mug",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-06T19:46:09.843Z",
+        "end": "2026-12-06T20:25:49.107Z",
+        "computeHours": 0.6609066666666666,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 31848517,
+        "costUSD": 11.8852448,
+        "toolCount": 129,
+        "workingTurns": [
+          [
+            "2026-12-06T19:46:09.843Z",
+            "2026-12-06T20:25:49.107Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a98c5e73639ff0a81",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Builder check on design doc",
+        "subagentName": "Builder check on design doc",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T19:50:41.808Z",
+        "end": "2026-12-06T19:51:23.277Z",
+        "computeHours": 0.011519166666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 302991,
+        "costUSD": 0.37321659999999995,
+        "toolCount": 4,
+        "workingTurns": [
+          [
+            "2026-12-06T19:50:41.808Z",
+            "2026-12-06T19:51:23.277Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a3cef545256ed6498",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 1: stage shell",
+        "subagentName": "Implement Task 1: stage shell",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T20:52:15.879Z",
+        "end": "2026-12-06T21:11:57.302Z",
+        "computeHours": 0.32817305555555554,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 8259652,
+        "costUSD": 3.4461747999999996,
+        "toolCount": 71,
+        "workingTurns": [
+          [
+            "2026-12-06T20:52:15.879Z",
+            "2026-12-06T21:11:57.302Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a7aa4e919cff33529",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review Task 2 (spec + quality)",
+        "subagentName": "Review Task 2 (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-06T20:54:17.718Z",
+        "end": "2026-12-06T21:08:43.151Z",
+        "computeHours": 0.24039805555555555,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 3570209,
+        "costUSD": 3.3315836,
+        "toolCount": 27,
+        "workingTurns": [
+          [
+            "2026-12-06T20:54:17.718Z",
+            "2026-12-06T21:08:43.151Z"
+          ]
+        ]
+      },
+      {
+        "id": "d5dd8b3c-ba0c-4808-b968-a27748df50ad",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Candy gram instead of Gretzky",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-06T21:04:01.160Z",
+        "end": "2026-12-06T22:23:27.626Z",
+        "computeHours": 0.9967875,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 19757477,
+        "costUSD": 7.905936199999997,
+        "toolCount": 115,
+        "workingTurns": [
+          [
+            "2026-12-06T21:04:01.160Z",
+            "2026-12-06T21:04:39.881Z"
+          ],
+          [
+            "2026-12-06T21:06:35.804Z",
+            "2026-12-06T21:06:50.804Z"
+          ],
+          [
+            "2026-12-06T21:07:00.031Z",
+            "2026-12-06T21:45:05.495Z"
+          ],
+          [
+            "2026-12-06T21:54:43.844Z",
+            "2026-12-06T21:55:03.307Z"
+          ],
+          [
+            "2026-12-06T22:00:15.175Z",
+            "2026-12-06T22:01:08.955Z"
+          ],
+          [
+            "2026-12-06T22:03:51.619Z",
+            "2026-12-06T22:23:27.626Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-afc6875a861861f34",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 3: Decorations + steaming mug",
+        "subagentName": "Implement Task 3: Decorations + steaming mug",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:09:30.263Z",
+        "end": "2026-12-06T23:22:17.446Z",
+        "computeHours": 1.6062713888888889,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 39168623,
+        "costUSD": 22.658167600000002,
+        "toolCount": 162,
+        "workingTurns": [
+          [
+            "2026-12-06T21:09:30.263Z",
+            "2026-12-06T21:47:11.855Z"
+          ],
+          [
+            "2026-12-06T22:23:36.461Z",
+            "2026-12-06T23:22:17.446Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a5b641819fda0c9f5",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Task 2: data adapter",
+        "subagentName": "Build Task 2: data adapter",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:15:25.607Z",
+        "end": "2026-12-06T21:24:03.653Z",
+        "computeHours": 0.14390166666666668,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2449649,
+        "costUSD": 1.7682426,
+        "toolCount": 25,
+        "workingTurns": [
+          [
+            "2026-12-06T21:15:25.607Z",
+            "2026-12-06T21:24:03.653Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a57e0b831d72a0fb3",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Task 3: baseline + Act III",
+        "subagentName": "Build Task 3: baseline + Act III",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:15:25.633Z",
+        "end": "2026-12-06T21:31:38.924Z",
+        "computeHours": 0.2703586111111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 8632409,
+        "costUSD": 3.5888014000000004,
+        "toolCount": 63,
+        "workingTurns": [
+          [
+            "2026-12-06T21:15:25.633Z",
+            "2026-12-06T21:31:38.924Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a7c76879d95e8e3df",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Task 4: ASCII + sound",
+        "subagentName": "Build Task 4: ASCII + sound",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:15:25.652Z",
+        "end": "2026-12-06T22:28:09.727Z",
+        "computeHours": 0.8434352777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 16204919,
+        "costUSD": 8.0279396,
+        "toolCount": 94,
+        "workingTurns": [
+          [
+            "2026-12-06T21:15:25.652Z",
+            "2026-12-06T22:05:47.019Z"
+          ],
+          [
+            "2026-12-06T22:28:03.661Z",
+            "2026-12-06T22:28:18.661Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a6ce689f2bf2455fb",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Task 5: Receipts + phone",
+        "subagentName": "Build Task 5: Receipts + phone",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:15:25.671Z",
+        "end": "2026-12-06T21:39:34.619Z",
+        "computeHours": 0.40248555555555554,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 9641267,
+        "costUSD": 4.03042,
+        "toolCount": 69,
+        "workingTurns": [
+          [
+            "2026-12-06T21:15:25.671Z",
+            "2026-12-06T21:39:34.619Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a22d87b254e0947fd",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Act I: scale + books",
+        "subagentName": "Build Act I: scale + books",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:24:52.477Z",
+        "end": "2026-12-06T22:16:25.990Z",
+        "computeHours": 0.8593091666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 16499717,
+        "costUSD": 7.995733599999999,
+        "toolCount": 78,
+        "workingTurns": [
+          [
+            "2026-12-06T21:24:52.477Z",
+            "2026-12-06T22:16:25.990Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a1737aa41bd7fb991",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Act II: AI studio",
+        "subagentName": "Build Act II: AI studio",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:24:52.502Z",
+        "end": "2026-12-06T22:09:56.644Z",
+        "computeHours": 0.7511505555555555,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 17663606,
+        "costUSD": 7.8230026,
+        "toolCount": 100,
+        "workingTurns": [
+          [
+            "2026-12-06T21:24:52.502Z",
+            "2026-12-06T22:09:56.644Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a4edb63cff795cc05",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Act IV: lineup + poster",
+        "subagentName": "Build Act IV: lineup + poster",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:24:52.537Z",
+        "end": "2026-12-06T22:05:27.594Z",
+        "computeHours": 0.6764047222222223,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 13051437,
+        "costUSD": 5.6442466,
+        "toolCount": 83,
+        "workingTurns": [
+          [
+            "2026-12-06T21:24:52.537Z",
+            "2026-12-06T22:05:27.594Z"
           ]
         ]
       },
@@ -9804,6 +10510,62 @@ window.SANTA_TELEMETRY = {
         ]
       },
       {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-aad0ad7df5cd22648",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Act 0: one prompt",
+        "subagentName": "Build Act 0: one prompt",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:32:25.337Z",
+        "end": "2026-12-06T21:58:15.164Z",
+        "computeHours": 0.4305075,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 6980334,
+        "costUSD": 3.3965752,
+        "toolCount": 54,
+        "workingTurns": [
+          [
+            "2026-12-06T21:32:25.337Z",
+            "2026-12-06T21:58:15.164Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-afd30b359447b2184",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build Act III: agent's eyes",
+        "subagentName": "Build Act III: agent's eyes",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T21:32:25.447Z",
+        "end": "2026-12-06T22:08:36.890Z",
+        "computeHours": 0.6031786111111112,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 12883966,
+        "costUSD": 5.7374352,
+        "toolCount": 78,
+        "workingTurns": [
+          [
+            "2026-12-06T21:32:25.447Z",
+            "2026-12-06T22:08:36.890Z"
+          ]
+        ]
+      },
+      {
         "id": "61266272-f4c3-4cca-8d79-fbe7f1899635",
         "source": "antigravity",
         "contributorId": "gretsky",
@@ -9832,6 +10594,138 @@ window.SANTA_TELEMETRY = {
         ]
       },
       {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Phase 4 dependency on Phase 3",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-06T21:55:42.403Z",
+        "end": "2026-12-07T02:30:02.206Z",
+        "computeHours": 1.1928488888888888,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 106532299,
+        "costUSD": 46.116948799999946,
+        "toolCount": 141,
+        "workingTurns": [
+          [
+            "2026-12-06T21:55:42.403Z",
+            "2026-12-06T21:56:23.911Z"
+          ],
+          [
+            "2026-12-06T21:59:30.766Z",
+            "2026-12-06T22:05:13.066Z"
+          ],
+          [
+            "2026-12-06T22:05:23.388Z",
+            "2026-12-06T22:15:34.896Z"
+          ],
+          [
+            "2026-12-06T22:29:02.557Z",
+            "2026-12-06T22:29:17.557Z"
+          ],
+          [
+            "2026-12-06T22:45:33.180Z",
+            "2026-12-06T22:47:59.668Z"
+          ],
+          [
+            "2026-12-06T22:50:33.260Z",
+            "2026-12-06T22:58:15.630Z"
+          ],
+          [
+            "2026-12-06T23:50:23.695Z",
+            "2026-12-06T23:52:43.533Z"
+          ],
+          [
+            "2026-12-07T00:04:11.526Z",
+            "2026-12-07T00:04:26.526Z"
+          ],
+          [
+            "2026-12-07T00:04:20.574Z",
+            "2026-12-07T00:04:35.574Z"
+          ],
+          [
+            "2026-12-07T00:04:46.365Z",
+            "2026-12-07T00:05:01.365Z"
+          ],
+          [
+            "2026-12-07T00:13:35.419Z",
+            "2026-12-07T00:14:50.882Z"
+          ],
+          [
+            "2026-12-07T00:18:07.511Z",
+            "2026-12-07T00:19:45.363Z"
+          ],
+          [
+            "2026-12-07T00:23:05.959Z",
+            "2026-12-07T00:26:18.444Z"
+          ],
+          [
+            "2026-12-07T00:31:06.179Z",
+            "2026-12-07T00:31:21.179Z"
+          ],
+          [
+            "2026-12-07T00:31:17.960Z",
+            "2026-12-07T00:31:32.960Z"
+          ],
+          [
+            "2026-12-07T00:31:29.690Z",
+            "2026-12-07T00:31:53.434Z"
+          ],
+          [
+            "2026-12-07T00:34:03.378Z",
+            "2026-12-07T00:36:00.766Z"
+          ],
+          [
+            "2026-12-07T00:48:33.630Z",
+            "2026-12-07T00:48:48.630Z"
+          ],
+          [
+            "2026-12-07T00:48:36.008Z",
+            "2026-12-07T01:11:44.149Z"
+          ],
+          [
+            "2026-12-07T01:22:47.179Z",
+            "2026-12-07T01:23:27.477Z"
+          ],
+          [
+            "2026-12-07T02:05:27.956Z",
+            "2026-12-07T02:08:15.702Z"
+          ],
+          [
+            "2026-12-07T02:16:11.200Z",
+            "2026-12-07T02:16:59.363Z"
+          ],
+          [
+            "2026-12-07T02:19:26.375Z",
+            "2026-12-07T02:19:41.375Z"
+          ],
+          [
+            "2026-12-07T02:19:48.975Z",
+            "2026-12-07T02:20:03.975Z"
+          ],
+          [
+            "2026-12-07T02:24:32.776Z",
+            "2026-12-07T02:28:21.361Z"
+          ],
+          [
+            "2026-12-07T02:28:21.627Z",
+            "2026-12-07T02:28:42.006Z"
+          ],
+          [
+            "2026-12-07T02:29:52.918Z",
+            "2026-12-07T02:30:07.918Z"
+          ]
+        ]
+      },
+      {
         "id": "9273fb86-be4e-4a37-92be-727ae3586c13",
         "source": "antigravity",
         "contributorId": "gretsky",
@@ -9856,6 +10750,1470 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-06T22:05:17.000Z",
             "2026-12-06T22:19:11.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a7097ba0a9d679ea9",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement phase 4 Task 1: hover",
+        "subagentName": "Implement phase 4 Task 1: hover",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-06T22:06:22.236Z",
+        "end": "2026-12-06T22:57:12.790Z",
+        "computeHours": 0.4679877777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 6013819,
+        "costUSD": 3.5455302,
+        "toolCount": 41,
+        "workingTurns": [
+          [
+            "2026-12-06T22:06:22.236Z",
+            "2026-12-06T22:15:30.308Z"
+          ],
+          [
+            "2026-12-06T22:25:47.752Z",
+            "2026-12-06T22:32:29.906Z"
+          ],
+          [
+            "2026-12-06T22:44:58.260Z",
+            "2026-12-06T22:57:12.790Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a63a75f138e4f8371",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review phase 4 Task 1 (spec + quality)",
+        "subagentName": "Review phase 4 Task 1 (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-06T22:45:50.803Z",
+        "end": "2026-12-06T22:47:44.862Z",
+        "computeHours": 0.031683055555555555,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 813295,
+        "costUSD": 0.6773701999999999,
+        "toolCount": 9,
+        "workingTurns": [
+          [
+            "2026-12-06T22:45:50.803Z",
+            "2026-12-06T22:47:44.862Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-ab0463e51b5b1b938",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Re-review phase 4 Task 1 fix",
+        "subagentName": "Re-review phase 4 Task 1 fix",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-06T22:57:30.027Z",
+        "end": "2026-12-06T22:57:53.655Z",
+        "computeHours": 0.006563333333333333,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 204620,
+        "costUSD": 0.2527834,
+        "toolCount": 3,
+        "workingTurns": [
+          [
+            "2026-12-06T22:57:30.027Z",
+            "2026-12-06T22:57:53.655Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a723b025a3e86aa3e",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement phase 4 Task 2: lamp opening",
+        "subagentName": "Implement phase 4 Task 2: lamp opening",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-06T22:58:11.791Z",
+        "end": "2026-12-07T00:14:27.980Z",
+        "computeHours": 1.271163611111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 15063580,
+        "costUSD": 5.2293414,
+        "toolCount": 95,
+        "workingTurns": [
+          [
+            "2026-12-06T22:58:11.791Z",
+            "2026-12-07T00:14:27.980Z"
+          ]
+        ]
+      },
+      {
+        "id": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Sledge Grand Prix voting system",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-06T23:07:05.067Z",
+        "end": "2026-12-07T01:36:09.739Z",
+        "computeHours": 1.4665741666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 53748785,
+        "costUSD": 29.8276168,
+        "toolCount": 233,
+        "workingTurns": [
+          [
+            "2026-12-06T23:07:05.067Z",
+            "2026-12-06T23:08:58.043Z"
+          ],
+          [
+            "2026-12-06T23:28:30.598Z",
+            "2026-12-06T23:29:48.683Z"
+          ],
+          [
+            "2026-12-06T23:38:02.079Z",
+            "2026-12-06T23:38:36.166Z"
+          ],
+          [
+            "2026-12-06T23:46:50.092Z",
+            "2026-12-06T23:47:24.273Z"
+          ],
+          [
+            "2026-12-06T23:48:07.891Z",
+            "2026-12-06T23:48:30.844Z"
+          ],
+          [
+            "2026-12-06T23:51:04.947Z",
+            "2026-12-06T23:57:53.420Z"
+          ],
+          [
+            "2026-12-07T00:00:08.584Z",
+            "2026-12-07T00:00:42.004Z"
+          ],
+          [
+            "2026-12-07T00:04:04.227Z",
+            "2026-12-07T00:10:09.227Z"
+          ],
+          [
+            "2026-12-07T00:10:21.417Z",
+            "2026-12-07T00:33:18.371Z"
+          ],
+          [
+            "2026-12-07T00:37:41.853Z",
+            "2026-12-07T00:47:43.427Z"
+          ],
+          [
+            "2026-12-07T00:48:35.623Z",
+            "2026-12-07T00:53:03.103Z"
+          ],
+          [
+            "2026-12-07T00:56:25.336Z",
+            "2026-12-07T01:10:52.632Z"
+          ],
+          [
+            "2026-12-07T01:11:36.741Z",
+            "2026-12-07T01:11:51.741Z"
+          ],
+          [
+            "2026-12-07T01:12:41.061Z",
+            "2026-12-07T01:12:56.061Z"
+          ],
+          [
+            "2026-12-07T01:15:47.327Z",
+            "2026-12-07T01:21:03.853Z"
+          ],
+          [
+            "2026-12-07T01:22:57.070Z",
+            "2026-12-07T01:25:11.331Z"
+          ],
+          [
+            "2026-12-07T01:25:13.591Z",
+            "2026-12-07T01:29:01.891Z"
+          ],
+          [
+            "2026-12-07T01:30:01.638Z",
+            "2026-12-07T01:36:09.739Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a4b71b6d2be975694",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review Task 3 (spec + quality)",
+        "subagentName": "Review Task 3 (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-06T23:22:56.873Z",
+        "end": "2026-12-06T23:29:08.480Z",
+        "computeHours": 0.10322416666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 3302415,
+        "costUSD": 2.0218082,
+        "toolCount": 29,
+        "workingTurns": [
+          [
+            "2026-12-06T23:22:56.873Z",
+            "2026-12-06T23:29:08.480Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a38f9a6db459e1f05",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement Task 4: tree, globe, presents, letter",
+        "subagentName": "Implement Task 4: tree, globe, presents, letter",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-06T23:30:22.782Z",
+        "end": "2026-12-07T00:28:03.203Z",
+        "computeHours": 0.9612280555555556,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 27450407,
+        "costUSD": 13.964179,
+        "toolCount": 141,
+        "workingTurns": [
+          [
+            "2026-12-06T23:30:22.782Z",
+            "2026-12-07T00:28:03.203Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a0e9fd679bea77b2a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review phase 4 Task 2 (spec + quality)",
+        "subagentName": "Review phase 4 Task 2 (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-06T23:50:49.513Z",
+        "end": "2026-12-06T23:52:28.886Z",
+        "computeHours": 0.02760361111111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 619445,
+        "costUSD": 0.6263521999999999,
+        "toolCount": 7,
+        "workingTurns": [
+          [
+            "2026-12-06T23:50:49.513Z",
+            "2026-12-06T23:52:28.886Z"
+          ]
+        ]
+      },
+      {
+        "id": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09:sub:agent-ab2c55c6802ac607f",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Builder check on sled design",
+        "subagentName": "Builder check on sled design",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09",
+        "includedInParent": true,
+        "start": "2026-12-06T23:53:47.702Z",
+        "end": "2026-12-06T23:56:46.486Z",
+        "computeHours": 0.049662222222222226,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1019975,
+        "costUSD": 0.893448,
+        "toolCount": 14,
+        "workingTurns": [
+          [
+            "2026-12-06T23:53:47.702Z",
+            "2026-12-06T23:56:46.486Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-a155dda9a4df67f3e",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Final whole-branch code review",
+        "subagentName": "Final whole-branch code review",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-06T23:57:08.080Z",
+        "end": "2026-12-07T00:03:20.929Z",
+        "computeHours": 0.10356916666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 6953724,
+        "costUSD": 3.0817134000000004,
+        "toolCount": 40,
+        "workingTurns": [
+          [
+            "2026-12-06T23:57:08.080Z",
+            "2026-12-07T00:03:20.929Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a2990250d52b157ed",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Task 5a: clutter models in Blender",
+        "subagentName": "Task 5a: clutter models in Blender",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-07T00:05:13.506Z",
+        "end": "2026-12-07T00:27:54.246Z",
+        "computeHours": 0.37798333333333334,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 8604524,
+        "costUSD": 5.0695488,
+        "toolCount": 50,
+        "workingTurns": [
+          [
+            "2026-12-07T00:05:13.506Z",
+            "2026-12-07T00:27:54.246Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-aca94b7ad07608d6c",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Fix final review findings",
+        "subagentName": "Fix final review findings",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-07T00:07:02.750Z",
+        "end": "2026-12-07T00:19:55.644Z",
+        "computeHours": 0.2146927777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 7729494,
+        "costUSD": 3.128625,
+        "toolCount": 67,
+        "workingTurns": [
+          [
+            "2026-12-07T00:07:02.750Z",
+            "2026-12-07T00:19:55.644Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-ae68fad84ee946369",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Implement phase 4 Tasks 3–5",
+        "subagentName": "Implement phase 4 Tasks 3–5",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T00:14:44.451Z",
+        "end": "2026-12-07T00:55:26.888Z",
+        "computeHours": 0.6784547222222223,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 10581049,
+        "costUSD": 6.2398156,
+        "toolCount": 61,
+        "workingTurns": [
+          [
+            "2026-12-07T00:14:44.451Z",
+            "2026-12-07T00:55:26.888Z"
+          ]
+        ]
+      },
+      {
+        "id": "f60720a8-0a7e-40dd-908a-b716ed933347",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Santa workplace issue 49",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T00:15:18.928Z",
+        "end": "2026-12-07T01:20:47.479Z",
+        "computeHours": 0.7310280555555555,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 18768443,
+        "costUSD": 6.801087199999996,
+        "toolCount": 105,
+        "workingTurns": [
+          [
+            "2026-12-07T00:15:18.928Z",
+            "2026-12-07T00:25:42.334Z"
+          ],
+          [
+            "2026-12-07T00:25:44.752Z",
+            "2026-12-07T00:29:25.324Z"
+          ],
+          [
+            "2026-12-07T00:30:31.462Z",
+            "2026-12-07T00:30:46.462Z"
+          ],
+          [
+            "2026-12-07T00:31:55.857Z",
+            "2026-12-07T00:32:44.276Z"
+          ],
+          [
+            "2026-12-07T00:38:23.631Z",
+            "2026-12-07T00:48:31.427Z"
+          ],
+          [
+            "2026-12-07T00:48:34.060Z",
+            "2026-12-07T00:49:41.655Z"
+          ],
+          [
+            "2026-12-07T00:50:25.167Z",
+            "2026-12-07T00:53:12.834Z"
+          ],
+          [
+            "2026-12-07T00:56:16.544Z",
+            "2026-12-07T00:57:47.970Z"
+          ],
+          [
+            "2026-12-07T01:04:26.501Z",
+            "2026-12-07T01:07:08.442Z"
+          ],
+          [
+            "2026-12-07T01:07:55.472Z",
+            "2026-12-07T01:09:53.804Z"
+          ],
+          [
+            "2026-12-07T01:10:48.360Z",
+            "2026-12-07T01:13:02.898Z"
+          ],
+          [
+            "2026-12-07T01:13:49.486Z",
+            "2026-12-07T01:16:53.392Z"
+          ],
+          [
+            "2026-12-07T01:17:36.376Z",
+            "2026-12-07T01:20:47.479Z"
+          ]
+        ]
+      },
+      {
+        "id": "686f5480-1e90-4737-b89b-473733f8659a:sub:agent-af87d36729cbe0f68",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Fix perf + cleanup items 5-8",
+        "subagentName": "Fix perf + cleanup items 5-8",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "686f5480-1e90-4737-b89b-473733f8659a",
+        "includedInParent": true,
+        "start": "2026-12-07T00:18:27.123Z",
+        "end": "2026-12-07T00:49:27.424Z",
+        "computeHours": 0.2641425,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 5740263,
+        "costUSD": 2.6352868,
+        "toolCount": 48,
+        "workingTurns": [
+          [
+            "2026-12-07T00:18:27.123Z",
+            "2026-12-07T00:33:45.120Z"
+          ],
+          [
+            "2026-12-07T00:48:54.508Z",
+            "2026-12-07T00:49:27.424Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-af923635e519d9ac0",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Phase 5 Task 1: room tone",
+        "subagentName": "Phase 5 Task 1: room tone",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T00:19:40.668Z",
+        "end": "2026-12-07T00:38:31.076Z",
+        "computeHours": 0.31400222222222224,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 3466886,
+        "costUSD": 1.5587342000000002,
+        "toolCount": 31,
+        "workingTurns": [
+          [
+            "2026-12-07T00:19:40.668Z",
+            "2026-12-07T00:38:31.076Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a5e7901254dac1012",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Phase 5 Task 3: boombox model",
+        "subagentName": "Phase 5 Task 3: boombox model",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T00:19:40.720Z",
+        "end": "2026-12-07T00:50:33.114Z",
+        "computeHours": 0.2646661111111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 5811292,
+        "costUSD": 3.2707446,
+        "toolCount": 44,
+        "workingTurns": [
+          [
+            "2026-12-07T00:19:40.720Z",
+            "2026-12-07T00:33:31.720Z"
+          ],
+          [
+            "2026-12-07T00:48:31.316Z",
+            "2026-12-07T00:50:33.114Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-acf4863eb437b72f5",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Phase 5: carol sequencer",
+        "subagentName": "Phase 5: carol sequencer",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T00:19:40.760Z",
+        "end": "2026-12-07T00:31:29.531Z",
+        "computeHours": 0.19688083333333334,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2112271,
+        "costUSD": 1.8944231999999999,
+        "toolCount": 19,
+        "workingTurns": [
+          [
+            "2026-12-07T00:19:40.760Z",
+            "2026-12-07T00:31:29.531Z"
+          ]
+        ]
+      },
+      {
+        "id": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09:sub:agent-a6641b37af5b7fa6d",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build sled phone screen",
+        "subagentName": "Build sled phone screen",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09",
+        "includedInParent": true,
+        "start": "2026-12-07T00:21:23.946Z",
+        "end": "2026-12-07T00:49:12.243Z",
+        "computeHours": 0.46341583333333336,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 3476500,
+        "costUSD": 4.4283762,
+        "toolCount": 33,
+        "workingTurns": [
+          [
+            "2026-12-07T00:21:23.946Z",
+            "2026-12-07T00:49:12.243Z"
+          ]
+        ]
+      },
+      {
+        "id": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09:sub:agent-a98f80b9415a4cbbe",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Build sled crowd simulator",
+        "subagentName": "Build sled crowd simulator",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09",
+        "includedInParent": true,
+        "start": "2026-12-07T00:21:24.036Z",
+        "end": "2026-12-07T00:49:02.702Z",
+        "computeHours": 0.46074055555555554,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 3730348,
+        "costUSD": 3.6929012,
+        "toolCount": 33,
+        "workingTurns": [
+          [
+            "2026-12-07T00:21:24.036Z",
+            "2026-12-07T00:49:02.702Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a4f689272e50a0ccc",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review Task 4 (spec + quality)",
+        "subagentName": "Review Task 4 (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-07T00:29:57.690Z",
+        "end": "2026-12-07T00:55:47.393Z",
+        "computeHours": 0.1833752777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 5686193,
+        "costUSD": 3.3903282000000003,
+        "toolCount": 41,
+        "workingTurns": [
+          [
+            "2026-12-07T00:29:57.690Z",
+            "2026-12-07T00:33:59.417Z"
+          ],
+          [
+            "2026-12-07T00:48:48.969Z",
+            "2026-12-07T00:55:47.393Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a653f95ec20964216",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review Task 5a (spec + quality)",
+        "subagentName": "Review Task 5a (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-07T00:29:58.156Z",
+        "end": "2026-12-07T00:53:41.812Z",
+        "computeHours": 0.20005027777777779,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2570742,
+        "costUSD": 2.7157184,
+        "toolCount": 22,
+        "workingTurns": [
+          [
+            "2026-12-07T00:29:58.156Z",
+            "2026-12-07T00:37:05.885Z"
+          ],
+          [
+            "2026-12-07T00:48:49.360Z",
+            "2026-12-07T00:53:41.812Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-ab5e6e13fe47eeb14",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Task 5b-paper: the paper mess",
+        "subagentName": "Task 5b-paper: the paper mess",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-07T00:29:58.502Z",
+        "end": "2026-12-07T01:02:34.096Z",
+        "computeHours": 0.32732555555555554,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 4696906,
+        "costUSD": 5.2975414,
+        "toolCount": 36,
+        "workingTurns": [
+          [
+            "2026-12-07T00:29:58.502Z",
+            "2026-12-07T00:35:51.421Z"
+          ],
+          [
+            "2026-12-07T00:48:48.643Z",
+            "2026-12-07T01:02:34.096Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a492d27a90548f5ce",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Task 5b-wire: mess onto the desk",
+        "subagentName": "Task 5b-wire: mess onto the desk",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-07T00:29:58.594Z",
+        "end": "2026-12-07T02:14:22.815Z",
+        "computeHours": 1.1532280555555556,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 23908273,
+        "costUSD": 13.4462506,
+        "toolCount": 131,
+        "workingTurns": [
+          [
+            "2026-12-07T00:29:58.594Z",
+            "2026-12-07T01:25:53.906Z"
+          ],
+          [
+            "2026-12-07T02:01:06.506Z",
+            "2026-12-07T02:14:22.815Z"
+          ]
+        ]
+      },
+      {
+        "id": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": "Generate Storefront Product Photos",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T00:33:03.000Z",
+        "end": "2026-12-07T04:30:32.000Z",
+        "computeHours": 0.5613888888888889,
+        "primaryModel": "gemini-4-neon-high",
+        "modelsUsed": [
+          "gemini-4-neon-high"
+        ],
+        "totalTokens": 10315141,
+        "costUSD": 3.5532217999999998,
+        "toolCount": 121,
+        "workingTurns": [
+          [
+            "2026-12-07T00:33:03.000Z",
+            "2026-12-07T00:57:38.000Z"
+          ],
+          [
+            "2026-12-07T01:00:32.000Z",
+            "2026-12-07T01:00:52.000Z"
+          ],
+          [
+            "2026-12-07T04:16:07.000Z",
+            "2026-12-07T04:16:22.000Z"
+          ],
+          [
+            "2026-12-07T04:18:55.000Z",
+            "2026-12-07T04:21:23.000Z"
+          ],
+          [
+            "2026-12-07T04:22:56.000Z",
+            "2026-12-07T04:24:01.000Z"
+          ],
+          [
+            "2026-12-07T04:24:52.000Z",
+            "2026-12-07T04:25:07.000Z"
+          ],
+          [
+            "2026-12-07T04:25:49.000Z",
+            "2026-12-07T04:30:32.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "f3fcacfe-dcfd-49fc-88d9-bc5829687c52",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T00:34:07.000Z",
+        "end": "2026-12-07T00:34:45.000Z",
+        "computeHours": 0.010555555555555556,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 16361,
+        "costUSD": 0.034226875,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T00:34:07.000Z",
+            "2026-12-07T00:34:45.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "b342d5ae-4ad7-4d7a-be76-e9f8d34056c3",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T00:34:08.000Z",
+        "end": "2026-12-07T00:34:41.000Z",
+        "computeHours": 0.009166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 14793,
+        "costUSD": 0.028267375,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T00:34:08.000Z",
+            "2026-12-07T00:34:41.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "3c855983-162c-452d-9265-174a5e60c5a6",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T00:34:09.000Z",
+        "end": "2026-12-07T00:35:51.000Z",
+        "computeHours": 0.028333333333333332,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 37856,
+        "costUSD": 0.055399,
+        "toolCount": 4,
+        "workingTurns": [
+          [
+            "2026-12-07T00:34:09.000Z",
+            "2026-12-07T00:35:51.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "e8e39fe5-ae9f-4904-85c4-bdbe582c174b",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T00:34:12.000Z",
+        "end": "2026-12-07T00:36:00.000Z",
+        "computeHours": 0.03,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 38008,
+        "costUSD": 0.054929875,
+        "toolCount": 4,
+        "workingTurns": [
+          [
+            "2026-12-07T00:34:12.000Z",
+            "2026-12-07T00:36:00.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "6ceaf68e-4376-458b-9aed-af65603e31d9",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T00:34:12.000Z",
+        "end": "2026-12-07T00:34:44.000Z",
+        "computeHours": 0.008888888888888889,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 14122,
+        "costUSD": 0.026100875,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T00:34:12.000Z",
+            "2026-12-07T00:34:44.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09:sub:agent-aad4b693b9801d6c2",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Whole-branch code review",
+        "subagentName": "Whole-branch code review",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "a70a2ae7-c2e4-4416-af0c-ae69d4635d09",
+        "includedInParent": true,
+        "start": "2026-12-07T00:51:01.452Z",
+        "end": "2026-12-07T01:01:19.375Z",
+        "computeHours": 0.17164527777777777,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 5542663,
+        "costUSD": 2.9742598,
+        "toolCount": 40,
+        "workingTurns": [
+          [
+            "2026-12-07T00:51:01.452Z",
+            "2026-12-07T01:01:19.375Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-ab2f1f63f3c1bf4bc",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review phase 4 Tasks 2–5 (read only)",
+        "subagentName": "Review phase 4 Tasks 2–5 (read only)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T00:56:40.183Z",
+        "end": "2026-12-07T01:05:11.829Z",
+        "computeHours": 0.14212388888888888,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 4547937,
+        "costUSD": 2.4443964,
+        "toolCount": 37,
+        "workingTurns": [
+          [
+            "2026-12-07T00:56:40.183Z",
+            "2026-12-07T01:05:11.829Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-aee675f2e94838695",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Phase 5: desk sounds, mix, mute",
+        "subagentName": "Phase 5: desk sounds, mix, mute",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T00:56:40.517Z",
+        "end": "2026-12-07T01:10:17.814Z",
+        "computeHours": 0.22702694444444443,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 6930641,
+        "costUSD": 3.2041586,
+        "toolCount": 50,
+        "workingTurns": [
+          [
+            "2026-12-07T00:56:40.517Z",
+            "2026-12-07T01:10:17.814Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a44130fcb64dcd8d3",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review Task 5b-paper (spec + quality)",
+        "subagentName": "Review Task 5b-paper (spec + quality)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-07T01:04:34.725Z",
+        "end": "2026-12-07T01:14:58.012Z",
+        "computeHours": 0.1731352777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2581588,
+        "costUSD": 2.3533866,
+        "toolCount": 19,
+        "workingTurns": [
+          [
+            "2026-12-07T01:04:34.725Z",
+            "2026-12-07T01:14:58.012Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a70a2f867eeb1cd62",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Fix phase 4 review findings",
+        "subagentName": "Fix phase 4 review findings",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T01:05:30.608Z",
+        "end": "2026-12-07T01:10:24.565Z",
+        "computeHours": 0.08165472222222223,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1499217,
+        "costUSD": 1.0047474,
+        "toolCount": 15,
+        "workingTurns": [
+          [
+            "2026-12-07T01:05:30.608Z",
+            "2026-12-07T01:10:24.565Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a452c344c6df82f4d",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review all of phase 5 (read only)",
+        "subagentName": "Review all of phase 5 (read only)",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T01:11:18.834Z",
+        "end": "2026-12-07T01:22:43.883Z",
+        "computeHours": 0.19029138888888888,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2709023,
+        "costUSD": 1.8134896,
+        "toolCount": 23,
+        "workingTurns": [
+          [
+            "2026-12-07T01:11:18.834Z",
+            "2026-12-07T01:22:43.883Z"
+          ]
+        ]
+      },
+      {
+        "id": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a:sub:agent-a02b15b13af15be30",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Final whole-branch review",
+        "subagentName": "Final whole-branch review",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "7587cbf1-c5d1-4df6-bb2c-0b18e9d1718a",
+        "includedInParent": true,
+        "start": "2026-12-07T02:04:07.239Z",
+        "end": "2026-12-07T02:04:27.252Z",
+        "computeHours": 0.005559166666666666,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 611737,
+        "costUSD": 0.48865379999999997,
+        "toolCount": 8,
+        "workingTurns": [
+          [
+            "2026-12-07T02:04:07.239Z",
+            "2026-12-07T02:04:27.252Z"
+          ]
+        ]
+      },
+      {
+        "id": "c3f6e5f2-f268-40d5-9558-dad20d64ca22:sub:agent-a9cd98d6b1a09ec3f",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Merge phase 3 into phases 4 and 5",
+        "subagentName": "Merge phase 3 into phases 4 and 5",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "c3f6e5f2-f268-40d5-9558-dad20d64ca22",
+        "includedInParent": true,
+        "start": "2026-12-07T02:16:55.177Z",
+        "end": "2026-12-07T02:19:28.619Z",
+        "computeHours": 0.04262277777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 3327184,
+        "costUSD": 1.3560872000000002,
+        "toolCount": 35,
+        "workingTurns": [
+          [
+            "2026-12-07T02:16:55.177Z",
+            "2026-12-07T02:19:28.619Z"
+          ]
+        ]
+      },
+      {
+        "id": "adc6d0bf-b5b2-47a2-afb8-65a0ba0c9d6e",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Santa's workplace object interactions",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T02:38:07.313Z",
+        "end": "2026-12-07T05:10:36.875Z",
+        "computeHours": 1.441831111111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 95896614,
+        "costUSD": 42.40743660000004,
+        "toolCount": 332,
+        "workingTurns": [
+          [
+            "2026-12-07T02:38:07.313Z",
+            "2026-12-07T02:40:01.757Z"
+          ],
+          [
+            "2026-12-07T02:42:52.536Z",
+            "2026-12-07T03:12:17.704Z"
+          ],
+          [
+            "2026-12-07T03:18:56.538Z",
+            "2026-12-07T03:19:11.538Z"
+          ],
+          [
+            "2026-12-07T03:19:18.603Z",
+            "2026-12-07T03:19:33.603Z"
+          ],
+          [
+            "2026-12-07T03:24:32.956Z",
+            "2026-12-07T03:24:47.956Z"
+          ],
+          [
+            "2026-12-07T03:24:45.789Z",
+            "2026-12-07T03:25:00.789Z"
+          ],
+          [
+            "2026-12-07T03:28:22.429Z",
+            "2026-12-07T03:31:47.779Z"
+          ],
+          [
+            "2026-12-07T03:36:31.167Z",
+            "2026-12-07T03:51:39.095Z"
+          ],
+          [
+            "2026-12-07T04:00:27.629Z",
+            "2026-12-07T04:00:42.629Z"
+          ],
+          [
+            "2026-12-07T04:01:52.576Z",
+            "2026-12-07T04:02:07.576Z"
+          ],
+          [
+            "2026-12-07T04:02:11.957Z",
+            "2026-12-07T04:02:30.856Z"
+          ],
+          [
+            "2026-12-07T04:03:38.041Z",
+            "2026-12-07T04:06:00.265Z"
+          ],
+          [
+            "2026-12-07T04:06:08.118Z",
+            "2026-12-07T04:06:52.237Z"
+          ],
+          [
+            "2026-12-07T04:10:16.830Z",
+            "2026-12-07T04:30:10.390Z"
+          ],
+          [
+            "2026-12-07T04:30:21.730Z",
+            "2026-12-07T04:31:09.053Z"
+          ],
+          [
+            "2026-12-07T04:32:46.189Z",
+            "2026-12-07T04:35:14.979Z"
+          ],
+          [
+            "2026-12-07T04:38:03.445Z",
+            "2026-12-07T04:38:18.445Z"
+          ],
+          [
+            "2026-12-07T04:42:13.276Z",
+            "2026-12-07T04:42:28.276Z"
+          ],
+          [
+            "2026-12-07T04:47:20.883Z",
+            "2026-12-07T04:52:27.783Z"
+          ],
+          [
+            "2026-12-07T04:55:03.048Z",
+            "2026-12-07T04:55:18.048Z"
+          ],
+          [
+            "2026-12-07T04:55:07.761Z",
+            "2026-12-07T04:55:27.611Z"
+          ],
+          [
+            "2026-12-07T04:56:30.444Z",
+            "2026-12-07T04:58:06.481Z"
+          ],
+          [
+            "2026-12-07T05:01:54.881Z",
+            "2026-12-07T05:02:09.881Z"
+          ],
+          [
+            "2026-12-07T05:01:56.822Z",
+            "2026-12-07T05:02:11.822Z"
+          ],
+          [
+            "2026-12-07T05:10:26.665Z",
+            "2026-12-07T05:10:41.665Z"
+          ]
+        ]
+      },
+      {
+        "id": "bd769430-6ddb-4443-b672-83ccba23852a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Santa Workplace issue 55",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T03:04:02.237Z",
+        "end": "2026-12-07T03:16:16.253Z",
+        "computeHours": 0.06424611111111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2867549,
+        "costUSD": 1.5656059999999998,
+        "toolCount": 17,
+        "workingTurns": [
+          [
+            "2026-12-07T03:04:02.237Z",
+            "2026-12-07T03:05:29.479Z"
+          ],
+          [
+            "2026-12-07T03:07:44.207Z",
+            "2026-12-07T03:08:12.839Z"
+          ],
+          [
+            "2026-12-07T03:11:07.901Z",
+            "2026-12-07T03:11:48.939Z"
+          ],
+          [
+            "2026-12-07T03:13:56.429Z",
+            "2026-12-07T03:14:49.923Z"
+          ],
+          [
+            "2026-12-07T03:15:55.373Z",
+            "2026-12-07T03:16:16.253Z"
+          ]
+        ]
+      },
+      {
+        "id": "adc6d0bf-b5b2-47a2-afb8-65a0ba0c9d6e:sub:agent-a30aecef4476a445b",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review desk phase 5 fixes branch",
+        "subagentName": "Review desk phase 5 fixes branch",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "adc6d0bf-b5b2-47a2-afb8-65a0ba0c9d6e",
+        "includedInParent": true,
+        "start": "2026-12-07T03:12:11.477Z",
+        "end": "2026-12-07T03:28:24.207Z",
+        "computeHours": 0.2702027777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 11999866,
+        "costUSD": 5.748287400000001,
+        "toolCount": 63,
+        "workingTurns": [
+          [
+            "2026-12-07T03:12:11.477Z",
+            "2026-12-07T03:28:24.207Z"
+          ]
+        ]
+      },
+      {
+        "id": "81aedfe5-199d-4996-bbab-07e71382473a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Download skills from Makedon pack",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T03:46:58.188Z",
+        "end": "2026-12-07T03:52:50.246Z",
+        "computeHours": 0.03460138888888889,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1999710,
+        "costUSD": 1.1387260000000001,
+        "toolCount": 19,
+        "workingTurns": [
+          [
+            "2026-12-07T03:46:58.188Z",
+            "2026-12-07T03:48:47.753Z"
+          ],
+          [
+            "2026-12-07T03:52:38.984Z",
+            "2026-12-07T03:52:53.984Z"
           ]
         ]
       },
@@ -9916,6 +12274,34 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-07T03:48:59.000Z",
             "2026-12-07T03:53:52.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "adc6d0bf-b5b2-47a2-afb8-65a0ba0c9d6e:sub:agent-a5c567e1002b1b4b5",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review round 2: snowflakes and cookie",
+        "subagentName": "Review round 2: snowflakes and cookie",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "adc6d0bf-b5b2-47a2-afb8-65a0ba0c9d6e",
+        "includedInParent": true,
+        "start": "2026-12-07T03:51:34.156Z",
+        "end": "2026-12-07T04:01:53.156Z",
+        "computeHours": 0.17194444444444446,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 5746983,
+        "costUSD": 3.3857717999999997,
+        "toolCount": 39,
+        "workingTurns": [
+          [
+            "2026-12-07T03:51:34.156Z",
+            "2026-12-07T04:01:53.156Z"
           ]
         ]
       },
@@ -10004,6 +12390,335 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-07T04:24:40.000Z",
             "2026-12-07T04:24:55.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "806c6c2c-33cc-43ee-99d4-178ae9982172",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T04:21:08.000Z",
+        "end": "2026-12-07T04:21:28.000Z",
+        "computeHours": 0.005555555555555556,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13183,
+        "costUSD": 0.02285,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T04:21:08.000Z",
+            "2026-12-07T04:21:28.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "62819b7d-63ec-4791-bfc8-ef1f21757f04",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T04:21:10.000Z",
+        "end": "2026-12-07T04:23:04.000Z",
+        "computeHours": 0.03166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 24148,
+        "costUSD": 0.039137875,
+        "toolCount": 3,
+        "workingTurns": [
+          [
+            "2026-12-07T04:21:10.000Z",
+            "2026-12-07T04:23:04.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "9f980bec-accc-428d-9728-8ff9a30f495a",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T04:21:11.000Z",
+        "end": "2026-12-07T04:21:52.000Z",
+        "computeHours": 0.01138888888888889,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13798,
+        "costUSD": 0.02659275,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T04:21:11.000Z",
+            "2026-12-07T04:21:52.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "251a9234-903f-4287-afba-9b1804ba2d7b",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T04:21:11.000Z",
+        "end": "2026-12-07T04:21:34.000Z",
+        "computeHours": 0.006388888888888889,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13173,
+        "costUSD": 0.023188,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T04:21:11.000Z",
+            "2026-12-07T04:21:34.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "56c250fc-5f3c-4570-8708-f716dd7d8478",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T04:21:11.000Z",
+        "end": "2026-12-07T04:21:19.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 10532,
+        "costUSD": 0.019189125,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T04:21:11.000Z",
+            "2026-12-07T04:21:26.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "d57d94a2-f282-41fb-8f96-6ac10a78e19a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Claude Code Cloud setup and handoff #55",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T04:36:10.088Z",
+        "end": "2026-12-07T05:35:42.767Z",
+        "computeHours": 0.2972091666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 26632154,
+        "costUSD": 8.8858016,
+        "toolCount": 133,
+        "workingTurns": [
+          [
+            "2026-12-07T04:36:10.088Z",
+            "2026-12-07T04:43:24.979Z"
+          ],
+          [
+            "2026-12-07T04:55:22.214Z",
+            "2026-12-07T04:55:50.688Z"
+          ],
+          [
+            "2026-12-07T04:56:36.565Z",
+            "2026-12-07T04:56:51.565Z"
+          ],
+          [
+            "2026-12-07T05:03:17.658Z",
+            "2026-12-07T05:03:54.686Z"
+          ],
+          [
+            "2026-12-07T05:06:22.065Z",
+            "2026-12-07T05:06:37.065Z"
+          ],
+          [
+            "2026-12-07T05:06:59.948Z",
+            "2026-12-07T05:08:34.321Z"
+          ],
+          [
+            "2026-12-07T05:10:18.123Z",
+            "2026-12-07T05:10:33.123Z"
+          ],
+          [
+            "2026-12-07T05:10:55.269Z",
+            "2026-12-07T05:11:10.269Z"
+          ],
+          [
+            "2026-12-07T05:11:29.852Z",
+            "2026-12-07T05:11:49.598Z"
+          ],
+          [
+            "2026-12-07T05:12:28.608Z",
+            "2026-12-07T05:13:00.123Z"
+          ],
+          [
+            "2026-12-07T05:13:39.447Z",
+            "2026-12-07T05:14:08.625Z"
+          ],
+          [
+            "2026-12-07T05:14:48.847Z",
+            "2026-12-07T05:15:03.847Z"
+          ],
+          [
+            "2026-12-07T05:17:43.638Z",
+            "2026-12-07T05:17:58.638Z"
+          ],
+          [
+            "2026-12-07T05:19:25.704Z",
+            "2026-12-07T05:19:53.531Z"
+          ],
+          [
+            "2026-12-07T05:21:05.256Z",
+            "2026-12-07T05:21:34.996Z"
+          ],
+          [
+            "2026-12-07T05:22:39.432Z",
+            "2026-12-07T05:23:13.270Z"
+          ],
+          [
+            "2026-12-07T05:28:32.198Z",
+            "2026-12-07T05:29:42.317Z"
+          ],
+          [
+            "2026-12-07T05:30:23.482Z",
+            "2026-12-07T05:30:41.749Z"
+          ],
+          [
+            "2026-12-07T05:31:16.071Z",
+            "2026-12-07T05:31:32.426Z"
+          ],
+          [
+            "2026-12-07T05:32:36.028Z",
+            "2026-12-07T05:33:41.520Z"
+          ],
+          [
+            "2026-12-07T05:34:46.923Z",
+            "2026-12-07T05:35:01.923Z"
+          ],
+          [
+            "2026-12-07T05:35:13.457Z",
+            "2026-12-07T05:35:41.567Z"
+          ]
+        ]
+      },
+      {
+        "id": "d4603278-d726-4ad0-865a-85867a03d627",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Issue 55",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T05:36:35.375Z",
+        "end": "2026-12-07T16:00:54.657Z",
+        "computeHours": 1.8738991666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-fable-5-2",
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 93794728,
+        "costUSD": 37.68007060000001,
+        "toolCount": 527,
+        "workingTurns": [
+          [
+            "2026-12-07T05:36:35.375Z",
+            "2026-12-07T05:37:09.139Z"
+          ],
+          [
+            "2026-12-07T05:37:09.164Z",
+            "2026-12-07T05:41:30.685Z"
+          ],
+          [
+            "2026-12-07T05:41:31.529Z",
+            "2026-12-07T05:45:40.948Z"
+          ],
+          [
+            "2026-12-07T12:27:24.597Z",
+            "2026-12-07T13:59:44.377Z"
+          ],
+          [
+            "2026-12-07T14:57:30.312Z",
+            "2026-12-07T14:58:41.452Z"
+          ],
+          [
+            "2026-12-07T15:41:30.205Z",
+            "2026-12-07T15:41:58.765Z"
+          ],
+          [
+            "2026-12-07T15:43:42.855Z",
+            "2026-12-07T15:44:21.141Z"
+          ],
+          [
+            "2026-12-07T15:46:02.363Z",
+            "2026-12-07T15:46:46.376Z"
+          ],
+          [
+            "2026-12-07T15:48:11.785Z",
+            "2026-12-07T15:48:33.419Z"
+          ],
+          [
+            "2026-12-07T15:48:44.621Z",
+            "2026-12-07T15:48:59.621Z"
+          ],
+          [
+            "2026-12-07T15:49:08.983Z",
+            "2026-12-07T15:49:23.983Z"
+          ],
+          [
+            "2026-12-07T15:53:46.449Z",
+            "2026-12-07T15:55:58.383Z"
+          ],
+          [
+            "2026-12-07T15:55:58.671Z",
+            "2026-12-07T16:00:54.657Z"
           ]
         ]
       }
@@ -13028,24 +15743,74 @@ window.SANTA_TELEMETRY = {
         "additions": 10,
         "deletions": 2,
         "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T15:46:15.000Z",
+        "contributorId": "gretsky",
+        "label": "49ed9a2",
+        "hash": "49ed9a21a3d994142c40b648701b934e0dda4d7f",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T15:48:27.000Z",
+        "contributorId": "daniel",
+        "label": "820b815",
+        "hash": "820b8152a94972ef48aeee857e9a650de01df8b3",
+        "additions": 84,
+        "deletions": 30,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T15:52:13.000Z",
+        "contributorId": "gretsky",
+        "label": "222bdef",
+        "hash": "222bdef9ea3a72eed1908cac8f8c655ff625a6d3",
+        "additions": 3,
+        "deletions": 3,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T15:55:31.000Z",
+        "contributorId": "gretsky",
+        "label": "09a736e",
+        "hash": "09a736ee6ea35ab2bc062d8db255b8c5a55d706c",
+        "additions": 17,
+        "deletions": 3,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T15:57:00.000Z",
+        "contributorId": "daniel",
+        "label": "d568a40",
+        "hash": "d568a40c3f1d8f126d29d817790a82ac4d050c81",
+        "additions": 383,
+        "deletions": 18,
+        "filesChanged": 3
       }
     ]
   },
   "engine": {
-    "totalActions": 4708,
+    "totalActions": 9373,
     "categoryTotals": {
-      "reading": 857,
-      "editing": 703,
-      "terminal": 1555,
-      "browser": 138,
-      "git": 368,
-      "subagent": 85,
-      "other": 1002
+      "reading": 1394,
+      "editing": 1120,
+      "terminal": 4065,
+      "browser": 200,
+      "git": 848,
+      "subagent": 154,
+      "other": 1592
     },
-    "filesRead": 857,
-    "filesEdited": 703,
-    "commandsRun": 1923,
-    "subagentsSpawned": 42,
+    "filesRead": 1394,
+    "filesEdited": 1120,
+    "commandsRun": 4913,
+    "subagentsSpawned": 100,
     "actionsTimeline": [
       {
         "hour": "2026-12-04T20:00:00.000Z",
@@ -13313,148 +16078,247 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-06T19:00:00.000Z",
-        "total": 96,
-        "reading": 10,
-        "editing": 15,
-        "terminal": 52,
+        "total": 315,
+        "reading": 45,
+        "editing": 55,
+        "terminal": 130,
         "browser": 0,
-        "git": 10,
-        "subagent": 1,
-        "other": 8
+        "git": 36,
+        "subagent": 3,
+        "other": 46
       },
       {
         "hour": "2026-12-06T20:00:00.000Z",
-        "total": 1,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 1,
+        "total": 198,
+        "reading": 25,
+        "editing": 21,
+        "terminal": 115,
         "browser": 0,
-        "git": 0,
-        "subagent": 0,
-        "other": 0
+        "git": 24,
+        "subagent": 3,
+        "other": 10
       },
       {
         "hour": "2026-12-06T21:00:00.000Z",
-        "total": 57,
-        "reading": 12,
-        "editing": 7,
-        "terminal": 25,
-        "browser": 0,
-        "git": 0,
-        "subagent": 2,
-        "other": 11
+        "total": 882,
+        "reading": 162,
+        "editing": 77,
+        "terminal": 521,
+        "browser": 20,
+        "git": 38,
+        "subagent": 12,
+        "other": 52
       },
       {
         "hour": "2026-12-06T22:00:00.000Z",
-        "total": 35,
-        "reading": 2,
-        "editing": 2,
-        "terminal": 9,
+        "total": 332,
+        "reading": 36,
+        "editing": 24,
+        "terminal": 160,
         "browser": 9,
-        "git": 0,
-        "subagent": 7,
-        "other": 6
+        "git": 33,
+        "subagent": 11,
+        "other": 59
+      },
+      {
+        "hour": "2026-12-06T23:00:00.000Z",
+        "total": 349,
+        "reading": 49,
+        "editing": 20,
+        "terminal": 204,
+        "browser": 0,
+        "git": 33,
+        "subagent": 5,
+        "other": 38
       },
       {
         "hour": "2026-12-07T00:00:00.000Z",
-        "total": 11,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 0,
+        "total": 1152,
+        "reading": 111,
+        "editing": 81,
+        "terminal": 657,
         "browser": 0,
-        "git": 0,
-        "subagent": 0,
-        "other": 11
+        "git": 114,
+        "subagent": 26,
+        "other": 163
+      },
+      {
+        "hour": "2026-12-07T01:00:00.000Z",
+        "total": 315,
+        "reading": 9,
+        "editing": 21,
+        "terminal": 163,
+        "browser": 0,
+        "git": 57,
+        "subagent": 3,
+        "other": 62
+      },
+      {
+        "hour": "2026-12-07T02:00:00.000Z",
+        "total": 224,
+        "reading": 11,
+        "editing": 11,
+        "terminal": 123,
+        "browser": 0,
+        "git": 37,
+        "subagent": 2,
+        "other": 40
       },
       {
         "hour": "2026-12-07T03:00:00.000Z",
-        "total": 26,
-        "reading": 3,
-        "editing": 0,
-        "terminal": 0,
-        "browser": 21,
-        "git": 0,
-        "subagent": 2,
-        "other": 0
+        "total": 275,
+        "reading": 5,
+        "editing": 4,
+        "terminal": 188,
+        "browser": 27,
+        "git": 22,
+        "subagent": 4,
+        "other": 25
       },
       {
         "hour": "2026-12-07T04:00:00.000Z",
-        "total": 57,
-        "reading": 1,
-        "editing": 3,
-        "terminal": 0,
-        "browser": 43,
+        "total": 301,
+        "reading": 8,
+        "editing": 14,
+        "terminal": 114,
+        "browser": 69,
+        "git": 24,
+        "subagent": 12,
+        "other": 60
+      },
+      {
+        "hour": "2026-12-07T05:00:00.000Z",
+        "total": 116,
+        "reading": 2,
+        "editing": 6,
+        "terminal": 21,
+        "browser": 10,
+        "git": 19,
+        "subagent": 0,
+        "other": 58
+      },
+      {
+        "hour": "2026-12-07T12:00:00.000Z",
+        "total": 109,
+        "reading": 25,
+        "editing": 31,
+        "terminal": 36,
+        "browser": 0,
+        "git": 13,
+        "subagent": 0,
+        "other": 4
+      },
+      {
+        "hour": "2026-12-07T13:00:00.000Z",
+        "total": 314,
+        "reading": 65,
+        "editing": 72,
+        "terminal": 135,
+        "browser": 0,
+        "git": 35,
+        "subagent": 0,
+        "other": 7
+      },
+      {
+        "hour": "2026-12-07T14:00:00.000Z",
+        "total": 7,
+        "reading": 0,
+        "editing": 0,
+        "terminal": 4,
+        "browser": 0,
         "git": 0,
         "subagent": 0,
-        "other": 10
+        "other": 3
+      },
+      {
+        "hour": "2026-12-07T15:00:00.000Z",
+        "total": 52,
+        "reading": 12,
+        "editing": 7,
+        "terminal": 21,
+        "browser": 0,
+        "git": 4,
+        "subagent": 0,
+        "other": 8
+      },
+      {
+        "hour": "2026-12-07T16:00:00.000Z",
+        "total": 7,
+        "reading": 0,
+        "editing": 0,
+        "terminal": 5,
+        "browser": 0,
+        "git": 1,
+        "subagent": 0,
+        "other": 1
       }
     ],
     "hourlyDistribution24h": [
       {
         "hourUtc": 0,
-        "total": 339,
-        "reading": 37,
-        "editing": 10,
-        "terminal": 46,
+        "total": 1480,
+        "reading": 148,
+        "editing": 91,
+        "terminal": 703,
         "browser": 1,
-        "git": 24,
-        "subagent": 9,
-        "other": 212
+        "git": 138,
+        "subagent": 35,
+        "other": 364
       },
       {
         "hourUtc": 1,
-        "total": 282,
-        "reading": 36,
-        "editing": 31,
-        "terminal": 53,
+        "total": 597,
+        "reading": 45,
+        "editing": 52,
+        "terminal": 216,
         "browser": 14,
-        "git": 37,
-        "subagent": 2,
-        "other": 109
+        "git": 94,
+        "subagent": 5,
+        "other": 171
       },
       {
         "hourUtc": 2,
-        "total": 138,
-        "reading": 21,
-        "editing": 23,
-        "terminal": 57,
+        "total": 362,
+        "reading": 32,
+        "editing": 34,
+        "terminal": 180,
         "browser": 4,
-        "git": 16,
-        "subagent": 0,
-        "other": 17
+        "git": 53,
+        "subagent": 2,
+        "other": 57
       },
       {
         "hourUtc": 3,
-        "total": 276,
-        "reading": 41,
-        "editing": 16,
-        "terminal": 94,
-        "browser": 26,
-        "git": 41,
-        "subagent": 4,
-        "other": 54
+        "total": 525,
+        "reading": 43,
+        "editing": 20,
+        "terminal": 282,
+        "browser": 32,
+        "git": 63,
+        "subagent": 6,
+        "other": 79
       },
       {
         "hourUtc": 4,
-        "total": 118,
-        "reading": 3,
-        "editing": 23,
-        "terminal": 10,
-        "browser": 49,
-        "git": 3,
-        "subagent": 0,
-        "other": 30
+        "total": 362,
+        "reading": 10,
+        "editing": 34,
+        "terminal": 124,
+        "browser": 75,
+        "git": 27,
+        "subagent": 12,
+        "other": 80
       },
       {
         "hourUtc": 5,
-        "total": 70,
-        "reading": 3,
-        "editing": 12,
-        "terminal": 15,
-        "browser": 1,
-        "git": 12,
+        "total": 186,
+        "reading": 5,
+        "editing": 18,
+        "terminal": 36,
+        "browser": 11,
+        "git": 31,
         "subagent": 2,
-        "other": 25
+        "other": 83
       },
       {
         "hourUtc": 6,
@@ -13524,58 +16388,58 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 12,
-        "total": 0,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 0,
+        "total": 109,
+        "reading": 25,
+        "editing": 31,
+        "terminal": 36,
         "browser": 0,
-        "git": 0,
+        "git": 13,
         "subagent": 0,
-        "other": 0
+        "other": 4
       },
       {
         "hourUtc": 13,
-        "total": 0,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 0,
+        "total": 314,
+        "reading": 65,
+        "editing": 72,
+        "terminal": 135,
         "browser": 0,
-        "git": 0,
+        "git": 35,
         "subagent": 0,
-        "other": 0
+        "other": 7
       },
       {
         "hourUtc": 14,
-        "total": 0,
+        "total": 7,
         "reading": 0,
         "editing": 0,
-        "terminal": 0,
+        "terminal": 4,
         "browser": 0,
         "git": 0,
         "subagent": 0,
-        "other": 0
+        "other": 3
       },
       {
         "hourUtc": 15,
-        "total": 0,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 0,
+        "total": 52,
+        "reading": 12,
+        "editing": 7,
+        "terminal": 21,
         "browser": 0,
-        "git": 0,
+        "git": 4,
         "subagent": 0,
-        "other": 0
+        "other": 8
       },
       {
         "hourUtc": 16,
-        "total": 37,
+        "total": 44,
         "reading": 1,
         "editing": 3,
-        "terminal": 6,
+        "terminal": 11,
         "browser": 0,
-        "git": 19,
+        "git": 20,
         "subagent": 0,
-        "other": 8
+        "other": 9
       },
       {
         "hourUtc": 17,
@@ -13601,58 +16465,58 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 19,
-        "total": 553,
-        "reading": 116,
-        "editing": 86,
-        "terminal": 232,
+        "total": 772,
+        "reading": 151,
+        "editing": 126,
+        "terminal": 310,
         "browser": 0,
-        "git": 19,
-        "subagent": 2,
-        "other": 98
+        "git": 45,
+        "subagent": 4,
+        "other": 136
       },
       {
         "hourUtc": 20,
-        "total": 566,
-        "reading": 134,
-        "editing": 117,
-        "terminal": 182,
+        "total": 763,
+        "reading": 159,
+        "editing": 138,
+        "terminal": 296,
         "browser": 0,
-        "git": 35,
-        "subagent": 5,
-        "other": 93
+        "git": 59,
+        "subagent": 8,
+        "other": 103
       },
       {
         "hourUtc": 21,
-        "total": 292,
-        "reading": 82,
-        "editing": 27,
-        "terminal": 134,
-        "browser": 0,
-        "git": 11,
-        "subagent": 5,
-        "other": 33
+        "total": 1117,
+        "reading": 232,
+        "editing": 97,
+        "terminal": 630,
+        "browser": 20,
+        "git": 49,
+        "subagent": 15,
+        "other": 74
       },
       {
         "hourUtc": 22,
-        "total": 135,
-        "reading": 25,
-        "editing": 6,
-        "terminal": 51,
+        "total": 432,
+        "reading": 59,
+        "editing": 28,
+        "terminal": 202,
         "browser": 10,
-        "git": 6,
-        "subagent": 7,
-        "other": 30
+        "git": 39,
+        "subagent": 11,
+        "other": 83
       },
       {
         "hourUtc": 23,
-        "total": 103,
-        "reading": 20,
-        "editing": 10,
-        "terminal": 10,
+        "total": 452,
+        "reading": 69,
+        "editing": 30,
+        "terminal": 214,
         "browser": 3,
-        "git": 0,
-        "subagent": 24,
-        "other": 36
+        "git": 33,
+        "subagent": 29,
+        "other": 74
       }
     ]
   },
@@ -16337,6 +19201,56 @@ window.SANTA_TELEMETRY = {
         "cumAdded": 189285,
         "cumDeleted": 26747,
         "netLines": 162538
+      },
+      {
+        "timestamp": "2026-12-07T15:46:15.000Z",
+        "shortHash": "49ed9a2",
+        "contributorId": "gretsky",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 189285,
+        "cumDeleted": 26747,
+        "netLines": 162538
+      },
+      {
+        "timestamp": "2026-12-07T15:48:27.000Z",
+        "shortHash": "820b815",
+        "contributorId": "daniel",
+        "added": 84,
+        "deleted": 30,
+        "cumAdded": 189369,
+        "cumDeleted": 26777,
+        "netLines": 162592
+      },
+      {
+        "timestamp": "2026-12-07T15:52:13.000Z",
+        "shortHash": "222bdef",
+        "contributorId": "gretsky",
+        "added": 3,
+        "deleted": 3,
+        "cumAdded": 189372,
+        "cumDeleted": 26780,
+        "netLines": 162592
+      },
+      {
+        "timestamp": "2026-12-07T15:55:31.000Z",
+        "shortHash": "09a736e",
+        "contributorId": "gretsky",
+        "added": 17,
+        "deleted": 3,
+        "cumAdded": 189389,
+        "cumDeleted": 26783,
+        "netLines": 162606
+      },
+      {
+        "timestamp": "2026-12-07T15:57:00.000Z",
+        "shortHash": "d568a40",
+        "contributorId": "daniel",
+        "added": 383,
+        "deleted": 18,
+        "cumAdded": 189772,
+        "cumDeleted": 26801,
+        "netLines": 162971
       }
     ],
     "files": [
@@ -20693,8 +23607,10 @@ window.SANTA_TELEMETRY = {
         "editCount": 14,
         "churn": 7545,
         "lastModified": "2026-12-07T13:56:37.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 11
+        }
       },
       {
         "path": "apps/sprint-telemetry/app.js",
@@ -20707,7 +23623,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-07T13:56:37.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 1
+          "claude-opus-5-5": 14
         }
       },
       {
@@ -20750,11 +23666,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/storefront/app.css",
         "dir": "apps/storefront",
         "survivingLines": 850,
-        "totalAdded": 851,
-        "totalDeleted": 1,
-        "editCount": 2,
-        "churn": 852,
-        "lastModified": "2026-12-07T00:13:19.000Z",
+        "totalAdded": 868,
+        "totalDeleted": 4,
+        "editCount": 3,
+        "churn": 872,
+        "lastModified": "2026-12-07T15:55:31.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -20774,13 +23690,15 @@ window.SANTA_TELEMETRY = {
         "path": "apps/storefront/copy.js",
         "dir": "apps/storefront",
         "survivingLines": 327,
-        "totalAdded": 504,
-        "totalDeleted": 177,
-        "editCount": 6,
-        "churn": 681,
-        "lastModified": "2026-12-07T04:28:20.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "totalAdded": 507,
+        "totalDeleted": 180,
+        "editCount": 7,
+        "churn": 687,
+        "lastModified": "2026-12-07T15:52:13.000Z",
+        "dominantModel": "gemini-4-neon-high",
+        "modelEdits": {
+          "gemini-4-neon-high": 7
+        }
       },
       {
         "path": "apps/storefront/img/beacon-pro.jpg",
@@ -20966,11 +23884,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/wishlist-globe/app.css",
         "dir": "apps/wishlist-globe",
         "survivingLines": 854,
-        "totalAdded": 1644,
-        "totalDeleted": 800,
-        "editCount": 8,
-        "churn": 2444,
-        "lastModified": "2026-12-07T03:10:37.000Z",
+        "totalAdded": 1697,
+        "totalDeleted": 806,
+        "editCount": 9,
+        "churn": 2503,
+        "lastModified": "2026-12-07T15:57:00.000Z",
         "dominantModel": "gemini-4-neon-medium",
         "modelEdits": {
           "gemini-4-neon-medium": 9,
@@ -20982,11 +23900,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/wishlist-globe/app.js",
         "dir": "apps/wishlist-globe",
         "survivingLines": 1108,
-        "totalAdded": 3890,
-        "totalDeleted": 2829,
-        "editCount": 9,
-        "churn": 6719,
-        "lastModified": "2026-12-07T03:59:31.000Z",
+        "totalAdded": 3951,
+        "totalDeleted": 2841,
+        "editCount": 10,
+        "churn": 6792,
+        "lastModified": "2026-12-07T15:57:00.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "gemini-4-neon-medium": 14,
@@ -20998,11 +23916,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/wishlist-globe/bloom.js",
         "dir": "apps/wishlist-globe",
         "survivingLines": 733,
-        "totalAdded": 753,
-        "totalDeleted": 20,
-        "editCount": 5,
-        "churn": 773,
-        "lastModified": "2026-12-07T03:33:56.000Z",
+        "totalAdded": 784,
+        "totalDeleted": 32,
+        "editCount": 6,
+        "churn": 816,
+        "lastModified": "2026-12-07T15:48:27.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 11
@@ -21129,7 +24047,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-06T22:43:06.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 10
+          "claude-opus-5-5": 13
         }
       },
       {
@@ -21153,8 +24071,10 @@ window.SANTA_TELEMETRY = {
         "editCount": 1,
         "churn": 131,
         "lastModified": "2026-12-06T01:27:41.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
       },
       {
         "path": "core/desk3d/labels.js",
@@ -21207,7 +24127,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-06T22:43:06.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 4
+          "claude-opus-5-5": 5
         }
       },
       {
@@ -21385,7 +24305,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-06T04:53:00.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 7
+          "claude-opus-5-5": 8
         }
       },
       {
@@ -21492,11 +24412,11 @@ window.SANTA_TELEMETRY = {
         "path": "core/world/places.js",
         "dir": "core/world",
         "survivingLines": 1148,
-        "totalAdded": 537,
-        "totalDeleted": 71,
-        "editCount": 5,
-        "churn": 608,
-        "lastModified": "2026-12-07T03:59:31.000Z",
+        "totalAdded": 550,
+        "totalDeleted": 78,
+        "editCount": 6,
+        "churn": 628,
+        "lastModified": "2026-12-07T15:48:27.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -21504,11 +24424,11 @@ window.SANTA_TELEMETRY = {
         "path": "core/world/town.js",
         "dir": "core/world",
         "survivingLines": 1447,
-        "totalAdded": 408,
-        "totalDeleted": 63,
-        "editCount": 4,
-        "churn": 471,
-        "lastModified": "2026-12-07T03:59:31.000Z",
+        "totalAdded": 448,
+        "totalDeleted": 74,
+        "editCount": 5,
+        "churn": 522,
+        "lastModified": "2026-12-07T15:48:27.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -21823,7 +24743,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-07T02:37:27.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 4,
+          "claude-opus-5-5": 5,
           "claude-sonnet-5-5": 1
         }
       },
@@ -21836,8 +24756,10 @@ window.SANTA_TELEMETRY = {
         "editCount": 3,
         "churn": 22,
         "lastModified": "2026-12-06T20:25:27.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
       },
       {
         "path": "resources/README.md",
@@ -21898,7 +24820,7 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-07T01:25:30.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 32,
+          "claude-opus-5-5": 50,
           "claude-sonnet-5-5": 9
         }
       },
@@ -21976,40 +24898,44 @@ window.SANTA_TELEMETRY = {
         "prsMerged": 7,
         "linesAdded": 124474,
         "linesDeleted": 14150,
-        "humanWordsTyped": 3608,
-        "promptWords": 3608,
-        "pastedWords": 6134,
+        "humanWordsTyped": 6173,
+        "promptWords": 6173,
+        "pastedWords": 6473,
         "githubWords": 12770,
-        "humanActiveHours": 17.378688888888888,
-        "tokens": 676131228,
-        "costUSD": 258.47996580000006,
-        "agentComputeHours": 11.620888611111111,
-        "sessions": 14,
-        "subagents": 7,
-        "actions": 1981,
+        "humanActiveHours": 22.92140388888889,
+        "tokens": 1547608218,
+        "costUSD": 644.6712001500001,
+        "agentComputeHours": 41.418275277777774,
+        "sessions": 80,
+        "subagents": 63,
+        "actions": 6646,
         "topModels": [
           {
             "model": "claude-opus-5-5",
-            "tokens": 636178993
+            "tokens": 1497062134
           },
           {
             "model": "gemini-4-neon-high",
-            "tokens": 39952235
+            "tokens": 50267376
+          },
+          {
+            "model": "gemini-4-hydrogen-tiered-high",
+            "tokens": 195974
           }
         ]
       },
       {
         "id": "daniel",
         "name": "Daniel",
-        "commits": 151,
+        "commits": 153,
         "prsMerged": 21,
-        "linesAdded": 56874,
-        "linesDeleted": 11451,
+        "linesAdded": 57341,
+        "linesDeleted": 11499,
         "humanWordsTyped": 20327,
         "promptWords": 20327,
         "pastedWords": 0,
         "githubWords": 24012,
-        "humanActiveHours": 24.10747277777778,
+        "humanActiveHours": 24.33330611111111,
         "tokens": 217206766,
         "costUSD": 89.69223439000001,
         "agentComputeHours": 9.644999722222224,
@@ -22063,15 +24989,15 @@ window.SANTA_TELEMETRY = {
       {
         "id": "gretsky",
         "name": "Gretsky",
-        "commits": 5,
+        "commits": 8,
         "prsMerged": 3,
-        "linesAdded": 5449,
-        "linesDeleted": 769,
+        "linesAdded": 5469,
+        "linesDeleted": 775,
         "humanWordsTyped": 4625,
         "promptWords": 4625,
         "pastedWords": 0,
-        "githubWords": 3539,
-        "humanActiveHours": 7.973055555555556,
+        "githubWords": 3602,
+        "humanActiveHours": 8.212222222222222,
         "tokens": 43426044,
         "costUSD": 13.875703000000001,
         "agentComputeHours": 3.5375,
@@ -22099,17 +25025,17 @@ window.SANTA_TELEMETRY = {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 760761345,
-        "sharePct": 71.56407227132219,
-        "costUSD": 297.27207680000004,
-        "computeHours": 17.044993512357003
+        "totalTokens": 1621644486,
+        "sharePct": 83.82643972757742,
+        "costUSD": 678.9780064000003,
+        "computeHours": 46.13322725911056
       },
       {
         "model": "gpt-6.2-sol",
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 113030325,
-        "sharePct": 10.632651619741582,
+        "sharePct": 5.842790949434392,
         "costUSD": 39.7426254,
         "computeHours": 1.1537913888888889
       },
@@ -22117,17 +25043,17 @@ window.SANTA_TELEMETRY = {
         "model": "gemini-4-neon-high",
         "provider": "google",
         "pricingBasis": "exact",
-        "totalTokens": 66452066,
-        "sharePct": 6.251080559045323,
-        "costUSD": 28.789952400000004,
-        "computeHours": 1.4717660663669097
+        "totalTokens": 76767207,
+        "sharePct": 3.9682690664912847,
+        "costUSD": 32.34317420000001,
+        "computeHours": 2.0331549552557986
       },
       {
         "model": "gemini-4-hydrogen-medium",
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 45185720,
-        "sharePct": 4.250576285144625,
+        "sharePct": 2.3357511876540795,
         "costUSD": 15.422851750000001,
         "computeHours": 2.2010995833428364
       },
@@ -22136,7 +25062,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "exact",
         "totalTokens": 31188256,
-        "sharePct": 2.933848599261438,
+        "sharePct": 1.6121908866973784,
         "costUSD": 10.608191624999998,
         "computeHours": 1.9534139157660584
       },
@@ -22145,7 +25071,7 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "mixed",
         "totalTokens": 24642859,
-        "sharePct": 2.3181295343653434,
+        "sharePct": 1.2738446388912699,
         "costUSD": 7.653603800000001,
         "computeHours": 1.4068814295781573
       },
@@ -22154,7 +25080,7 @@ window.SANTA_TELEMETRY = {
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 13254903,
-        "sharePct": 1.2468757021840604,
+        "sharePct": 0.6851756578071484,
         "costUSD": 3.1336049999999998,
         "computeHours": 2.6587716666666665
       },
@@ -22163,7 +25089,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 3941870,
-        "sharePct": 0.37080783798782097,
+        "sharePct": 0.20376409923484645,
         "costUSD": 0.999708625,
         "computeHours": 0.12066487896863995
       },
@@ -22172,7 +25098,7 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "logged",
         "totalTokens": 2520964,
-        "sharePct": 0.23714460661694298,
+        "sharePct": 0.13031428196857722,
         "costUSD": 0.232234815,
         "computeHours": 0.23040228028706652
       },
@@ -22180,25 +25106,34 @@ window.SANTA_TELEMETRY = {
         "model": "gemini-4-hydrogen-tiered-high",
         "provider": "google",
         "pricingBasis": "family-tier",
-        "totalTokens": 2070958,
-        "sharePct": 0.19481298433068106,
-        "costUSD": 1.069283375,
-        "computeHours": 0.37416666666666665
+        "totalTokens": 2266932,
+        "sharePct": 0.11718279826748446,
+        "costUSD": 1.399165125,
+        "computeHours": 0.5202777777777776
+      },
+      {
+        "model": "claude-fable-5-2",
+        "provider": "anthropic",
+        "pricingBasis": "exact",
+        "totalTokens": 82734,
+        "sharePct": 0.004276705976121939,
+        "costUSD": 0.6022012,
+        "computeHours": 0.00165291991310002
       }
     ],
     "githubSummary": {
-      "prsTotal": 41,
+      "prsTotal": 42,
       "prsMerged": 34,
       "issuesTotal": 16,
-      "commentsTotal": 75,
+      "commentsTotal": 76,
       "checkRunsTotal": 200,
       "checkRunsPassed": 134,
-      "checkRunsFailed": 52
+      "checkRunsFailed": 51
     },
     "sprintTimeframe": {
       "start": "2026-12-04T20:15:17.449Z",
-      "end": "2026-12-07T13:56:37.000Z",
-      "calendarHours": 65.68876416666667
+      "end": "2026-12-07T16:00:54.657Z",
+      "calendarHours": 67.76033555555556
     }
   }
 };
