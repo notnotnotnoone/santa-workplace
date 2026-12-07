@@ -276,6 +276,18 @@ function modelSources() {
   }));
 }
 
+/* The Decorations made in code from paper (core/desk3d/paper.js): every other piece in PLACES is a Blender model. */
+const PAPER_GOODS = ['wrapping-roll', 'wrapping-sheet', 'offcut', 'kids-letters', 'santas-list', 'gift-tag'];
+/* The paper goods lying on the desk: they count as flat (they never make way), however high a corner or stack rises. */
+const LIES_FLAT = ['wrapping-sheet', 'offcut', 'kids-letters', 'gift-tag'];
+
+/* Each piece's name in decorations.js's PLACES, once per copy, in order. */
+function decorationPlaces() {
+  const src = stripJsComments(fs.readFileSync(path.join(ROOT, 'core', 'desk3d', 'decorations.js'), 'utf8'));
+  const block = src.match(/var PLACES = \[([\s\S]*?)\n\s*\];/);
+  return block ? [...block[1].matchAll(/\bname:\s*'([^']+)'/g)].map((m) => m[1]) : [];
+}
+
 const RUNS = DESKS.flatMap((desk) => VIEWPORTS.map((vp, vi) => ({ desk, vp, vi })));
 const INDEX_URL = pathToFileURL(path.join(ROOT, 'index.html')).href;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -879,6 +891,28 @@ for (const { desk, vp, vi } of RUNS) {
         if (presents.some((p) => p.model !== true)) {
           fail('Desk decorations', `presents has no model: both piles should be their Blender model (${JSON.stringify(presents.map((p) => p.model))})`);
         }
+        // Santa's busy desk: every piece in PLACES has a builder and is made with this roster (then shown, or making
+        // way), as often as PLACES lists it; all but the paper goods are their Blender model.
+        if (vi === 0) {
+          const places = decorationPlaces();
+          if (!places.length) fail('Desk decorations', 'could not read the piece names in decorations.js PLACES');
+          const wanted = {};
+          places.forEach((name) => { wanted[name] = (wanted[name] || 0) + 1; });
+          for (const [name, count] of Object.entries(wanted)) {
+            const built = deco.pieces.filter((p) => p.name === name);
+            if (!built.length) {
+              fail('Desk decorations', `${name} is missing (it has no builder)`);
+              continue;
+            }
+            if (built.some((p) => p.built !== true)) {
+              fail('Desk decorations', `${name} is missing (its builder made nothing: ${built.filter((p) => p.built !== true).length} of ${built.length})`);
+            }
+            if (built.length !== count) fail('Desk decorations', `${name}: ${built.length} built of the ${count} in PLACES`);
+            if (!PAPER_GOODS.includes(name) && built.some((p) => p.model !== true)) {
+              fail('Desk decorations', `${name} has no model: every copy should be its Blender model (${JSON.stringify(built.map((p) => p.model))})`);
+            }
+          }
+        }
         for (const [roster, which] of [[null, 'this roster'], [FULL_ROSTER, 'every Spot filled']]) {
           const rays = await page.evaluate((r) => NOEL.desk3d._debug.occlusion(r || NOEL.slots()), roster);
           const hidden = {};
@@ -931,6 +965,10 @@ for (const { desk, vp, vi } of RUNS) {
             fail('Desk decorations', `with every Spot filled both piles of presents should stay on the side Spots (${JSON.stringify(fullPresents.map((p) => p.shown))})`);
           }
           if (once.flatHidden.length) fail('Desk decorations', `flat pieces left out with every Spot filled: ${once.flatHidden.join('; ')}`);
+          const flatAway = once.pieces.filter((p) => LIES_FLAT.includes(p.name) && p.shown !== true);
+          if (flatAway.length) {
+            fail('Desk decorations', `paper lying on the desk left out with every Spot filled: ${flatAway.map((p) => `${p.name} at ${p.at.join(',')}`).join('; ')}`);
+          }
           const shown = once.live.filter((p) => p.shown);
           const triangles = shown.reduce((n, p) => n + p.triangles, 0);
           const meshes = shown.reduce((n, p) => n + p.meshes, 0);

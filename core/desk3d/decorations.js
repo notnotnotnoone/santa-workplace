@@ -1,15 +1,19 @@
 /*
  * core/desk3d/decorations.js: the Decorations, the busy desk of a Santa hard at work. Daniel-owned.
- * PLACES says where each piece stands. Solid pieces are Blender models (models.js); one whose model can't load warns
- * once and falls back to its code-built stand-in (the tree and the presents: objects.js's old placeholders), or is left
- * out if it has none. Paper is printed in code (paper.js): the letter is its written sheet under the ink pot and quill
- * model, and keeps its sheet if that model can't load. A piece with no builder yet is skipped.
+ * PLACES says where each piece stands. Solid pieces are Blender models (models.js), each loaded once per build and
+ * cloned for every copy (some in another palette colour); one whose model can't load warns once and falls back to its
+ * code-built stand-in (the tree and the presents: objects.js's old placeholders), or is left out if it has none. Paper
+ * is made in code (paper.js): the letter is its written sheet under the ink pot and quill model, and keeps its sheet
+ * if that model can't load; the wrapping, the kids' letters, Santa's list and the tags are paper.js's goods. A piece
+ * with no builder yet (or whose builder makes nothing) is skipped.
  * Making way: a raised piece is left out when its top view overlaps a Spot an Object has taken (the Spot turned with
  * it, reaching forward over its name), so an App that lands on a cluttered Spot stays in clear view. Flat paper may lie
- * under Objects, so it always stays. So do the pieces on the side Spots (the presents): those Spots are reserved for
- * Decorations, so no Object ever lands there, and a neighbour's generous zone must not empty them; the check's
- * occlusion rays (from the Seat, with every Spot filled) make sure they hide nothing. Making way needs each piece's
- * real size, so it is decided as each piece arrives.
+ * under Objects, so it always stays: anything under 1.2 cm tall, and the paper lying on the desk whatever its curl or
+ * stack (the wrapping sheets, offcuts, tags and kids' letters; the roll and Santa's list are measured like the rest).
+ * So do the pieces on the side Spots (the presents): those Spots are reserved for Decorations, so no Object ever lands
+ * there, and a neighbour's generous zone must not empty them. The check's occlusion rays (from the Seat, with this
+ * roster and with every Spot filled) make sure no piece that stays hides an Object or a name. Making way needs each
+ * piece's real size, so it is decided as each piece arrives.
  * Decorations never respond to the visitor: no slotId, no label, never picked. Their effects (the mug's steam, the snow
  * drifting in the globe) run on the scene's frame, so they stop with the desk while an App is open and carry on from
  * there; under reduced motion they hold still.
@@ -26,7 +30,10 @@
    * Where everything stands (as approved in the preview): at [x, y, z] (y: the surface, desk 0.75, sill 0.84; flat
    * paper a hair above, each layer its own height) turned rotY, or on a side Spot. opts go to the builder. Writing on
    * the left, wrapping on the right, a snack at the back; low and flat things toward the front, taller ones toward the
-   * back. Nothing hides an Object or lies over a name (the check casts rays from the Seat to make sure).
+   * back. Nothing hides an Object or lies over a name (the check casts rays from the Seat to make sure). A few pieces
+   * stand a few cm from the preview's place, so they stay clear of an Object's Spot and its name (with this roster and
+   * with every Spot filled) or, near a Toy Spot, make way for a Toy there: the second pencil, the tape, the gold spool
+   * and bow, both wrapping sheets, the kids' letters, the cookies and the milk.
    */
   var PLACES = [
     // the five from the plan, bigger
@@ -38,45 +45,49 @@
     { name: 'letter', at: [-0.37, 0.75, 0.28], rotY: 0.22 },
     // writing: Santa's list running off the front edge, the kids' letters, drafts and pencils
     { name: 'santas-list', at: [0.06, 0.75, 0.15], rotY: 0.02, opts: { edge: 0.45 } },
-    { name: 'kids-letters', at: [-0.47, 0.75, -0.12], rotY: 0.2 },
+    { name: 'kids-letters', at: [-0.5, 0.75, -0.12], rotY: 0.2 }, // clear of toy6's name
     { name: 'crumpled-paper', at: [-0.6, 0.75, 0.47], opts: { radius: 0.034, seed: 3 } },
     { name: 'crumpled-paper', at: [-0.07, 0.75, 0.46], opts: { radius: 0.03, seed: 8, colour: 'letter' } },
     { name: 'crumpled-paper', at: [-0.22, 0.75, -0.03], opts: { radius: 0.032, seed: 13 } },
     { name: 'crumpled-paper', at: [0.17, 0.75, 0.27], opts: { radius: 0.03, seed: 21, print: 'dots' } },
     { name: 'pencil', at: [-0.64, 0.75, 0.36], rotY: 0.25, opts: { colour: 'bulbGold' } },
-    { name: 'pencil', at: [0.2, 0.75, 0.44], rotY: -0.35, opts: { colour: 'giftGreen' } },
+    { name: 'pencil', at: [0.2, 0.75, 0.49], rotY: -0.25, opts: { colour: 'giftGreen' } }, // before toy1's name
     // wrapping: the roll and its sheet, cut sheets and offcuts, ribbon, scissors, tape, loose bows and tags
     { name: 'wrapping-roll', at: [0.47, 0.7502, -0.25], rotY: 0.06, opts: { print: 'dots' } },
-    { name: 'wrapping-sheet', at: [0.92, 0.7504, -0.2], rotY: 0.35, opts: { print: 'stripes', size: [0.3, 0.26] } },
-    { name: 'wrapping-sheet', at: [-1.0, 0.7504, -0.34], rotY: -0.3, opts: { print: 'stars', size: [0.28, 0.24] } },
+    { name: 'wrapping-sheet', at: [0.92, 0.7504, -0.14], rotY: 0.35, // clear of app8's name
+      opts: { print: 'stripes', size: [0.3, 0.26] } },
+    { name: 'wrapping-sheet', at: [-1.0, 0.7504, -0.4], rotY: 0.25, // behind app7's name, turned like it
+      opts: { print: 'stars', size: [0.28, 0.24] } },
     { name: 'offcut', at: [0.21, 0.7508, 0.21], rotY: 0.4,
       opts: { print: 'candy', points: [[-0.06, -0.02], [0.07, -0.035], [0.05, 0.03]] } },
     { name: 'offcut', at: [0.33, 0.7516, 0.0], rotY: -0.3,
       opts: { print: 'stars', points: [[-0.07, -0.012], [0.07, -0.016], [0.068, 0.01], [-0.066, 0.016]] } },
     { name: 'offcut', at: [0.12, 0.7508, -0.06], rotY: 0.9,
       opts: { print: 'stripes', points: [[-0.04, -0.03], [0.05, -0.025], [0.035, 0.03], [-0.03, 0.025]] } },
-    { name: 'scissors', at: [0.36, 0.7518, -0.11], rotY: 0.5 },
-    { name: 'tape', at: [0.25, 0.75, 0.14], rotY: -0.3 },
-    { name: 'ribbon-spool', at: [0.64, 0.7516, -0.12], opts: { colour: 'gold' } },
+    { name: 'scissors', at: [0.36, 0.7505, -0.11], rotY: 0.5 },
+    { name: 'tape', at: [0.28, 0.75, 0.14], rotY: -0.3 }, // makes way for a Toy on toy3
+    { name: 'ribbon-spool', at: [0.62, 0.7516, -0.12], opts: { colour: 'gold' } }, // clear of app3
     { name: 'ribbon-spool', at: [0.57, 0.7514, -0.02], opts: { colour: 'giftGreen' } },
     { name: 'ribbon-spool', at: [0.64, 0.75, -0.33], rotY: 0.4, opts: { colour: 'red', onEdge: true } },
     { name: 'curly-ribbon', at: [0.535, 0.7514, -0.01], rotY: -2.89, opts: { colour: 'giftGreen' } },
-    { name: 'bow', at: [0.48, 0.7514, -0.16], rotY: 0.2, opts: { colour: 'gold' } },
+    { name: 'bow', at: [0.48, 0.7514, -0.135], rotY: 0.2, opts: { colour: 'gold' } }, // makes way for a Toy on toy3
     { name: 'bow', at: [-0.05, 0.75, -0.03], rotY: -0.4, opts: { colour: 'giftGreen' } },
     { name: 'gift-tag', at: [0.3, 0.7518, -0.04], rotY: 0.5 },
     { name: 'gift-tag', at: [-0.12, 0.7508, 0.08], rotY: -0.7, opts: { colour: 'letter', string: 'gold' } },
     // a snack at the back: cookies (one bitten), milk, candy canes
-    { name: 'cookies', at: [-0.24, 0.75, -0.5], rotY: 0.3 },
-    { name: 'milk', at: [-0.35, 0.75, -0.45] },
+    { name: 'cookies', at: [-0.255, 0.75, -0.5], rotY: 0 }, // clear of app1
+    { name: 'milk', at: [-0.345, 0.75, -0.42] }, // beside the plate, as before
     { name: 'candy-cane', at: [-0.29, 0.75, -0.3], rotY: 0.5 },
     { name: 'candy-cane', at: [0.215, 0.75, 0.36], rotY: 0.0 }
   ];
 
   /*
    * How each piece is made: `model` names its Blender model, and `part(opts)` the one root object of it to use (the
-   * rest is thrown away); `build(opts)` makes it in code, or stands in when the model can't load (with neither, the
-   * piece is left out); `around(model, opts)` makes the piece around its model (null when the model can't load);
-   * `effect(group)` adds what moves. A PLACES name missing here is skipped until its builder arrives.
+   * rest is left over); `tint` is the palette colour of the model's recolourable part, which opts.colour swaps for
+   * another shared one; `build(opts)` makes it in code, or stands in when the model can't load (with neither, or when
+   * it returns null, the piece is left out); `around(model, opts)` makes the piece around its model (null when the
+   * model can't load); `effect(group)` adds what moves; `flat: true` says it lies on the desk (paper: see MAKE_WAY). A
+   * PLACES name missing here is skipped until its builder arrives.
    */
   var BUILDERS = {
     mug: { model: 'mug', effect: mugSteam },
@@ -84,11 +95,43 @@
     'snow-globe': { model: 'snow-globe', effect: globeSnow },
     presents: { model: 'presents', part: function (opts) { return 'presents-' + (opts.variant || 0); },
       build: NOEL.desk3d.placeholderPresents },
-    letter: { model: 'ink-quill', around: letter }
+    letter: { model: 'ink-quill', around: letter },
+    // writing
+    'santas-list': paperGood('santas-list'),
+    'kids-letters': paperGood('kids-letters', true),
+    'crumpled-paper': { model: 'crumpled-paper', tint: 'snow', around: crumpled },
+    pencil: { model: 'pencil', tint: 'bulbGold' },
+    // wrapping
+    'wrapping-roll': paperGood('wrapping-roll'),
+    'wrapping-sheet': paperGood('wrapping-sheet', true),
+    offcut: paperGood('offcut', true),
+    scissors: { model: 'scissors' },
+    tape: { model: 'tape' },
+    'ribbon-spool': { model: 'ribbon-spool', tint: 'gold', around: spool },
+    'curly-ribbon': { model: 'curly-ribbon', tint: 'giftGreen' },
+    bow: { model: 'bow', tint: 'gold' },
+    'gift-tag': paperGood('gift-tag', true),
+    // the snack
+    cookies: { model: 'cookies' },
+    milk: { model: 'milk' },
+    'candy-cane': { model: 'candy-cane' }
   };
 
+  /*
+   * The crumpled drafts: one Blender ball (made at `radius`, tools/models/crumpled-paper.py) scaled to opts.radius,
+   * and turned by `turn` per seed (an odd seed mirrored too), so every ball looks its own. A ball of printed paper is
+   * the print's ground colour (the model has no room for the print itself).
+   */
+  var CRUMPLED = { radius: 0.032, turn: 2.4 };
+  var PRINT_GROUND = { dots: 'giftRed', stripes: 'giftGreen', stars: 'gold', candy: 'giftCream' };
+
+  /* A ribbon spool standing on its rim (opts.onEdge): turned up onto it and centred, as the preview stood it. */
+  var SPOOL_ON_EDGE = { at: [0, 0.0375, -0.01425], turn: Math.PI / 2 };
+
   var MAKE_WAY = {
-    flat: 0.012,  // a piece whose top is less than this above its surface is flat (paper): it may lie under Objects
+    flat: 0.012,  // a piece whose top is less than this above its surface is flat (paper): it may lie under Objects;
+                  // so is a piece whose builder says flat (paper lying on the desk: a cut sheet with a lifting corner,
+                  // offcuts, tags, the stack of kids' letters), however high it rises
     margin: 0.03, // a raised piece's top view grows by this all round before it is tested against the taken Spots
     label: 0.14   // a taken Spot's zone reaches this far beyond its footprint toward the Seat, over its name
   };
@@ -423,6 +466,50 @@
     };
   }
 
+  /* Swaps the shared material `from` for the shared `to` on every mesh of `model` that has it. */
+  function recolour(model, from, to) {
+    if (!to || to === from) return;
+    model.traverse(function (o) {
+      if (!o.isMesh || o.material.name !== from) return;
+      o.material = style.material(to, { vertexColors: !!o.geometry.attributes.color });
+    });
+  }
+
+  /* A crumpled draft: the ball sized, turned and (odd seeds) mirrored for its seed, in a print's ground colour. */
+  function crumpled(model, opts) {
+    if (!model) return null;
+    var seed = opts.seed || 0;
+    if (opts.print) recolour(model, 'snow', PRINT_GROUND[opts.print]);
+    model.scale.setScalar((opts.radius || CRUMPLED.radius) / CRUMPLED.radius);
+    if (seed % 2) model.scale.x *= -1;
+    model.rotation.y = seed * CRUMPLED.turn;
+    return new THREE.Group().add(model);
+  }
+
+  /* A ribbon spool lying flat, or standing on its rim (opts.onEdge). */
+  function spool(model, opts) {
+    if (!model) return null;
+    if (opts.onEdge) {
+      model.rotation.x = SPOOL_ON_EDGE.turn;
+      model.position.fromArray(SPOOL_ON_EDGE.at);
+    }
+    return new THREE.Group().add(model);
+  }
+
+  /*
+   * A piece of paper made in code (paper.js goods[name]); left out while paper.js has no such good. `flat`: it lies on
+   * the desk, so it counts as flat for making way however high its corner lifts or its stack rises.
+   */
+  function paperGood(name, flat) {
+    return {
+      flat: !!flat,
+      build: function (opts) {
+        var goods = NOEL.desk3d.paper.goods;
+        return goods && goods[name] ? goods[name](opts) : null;
+      }
+    };
+  }
+
   /* The letter: its written sheet, with the ink pot and quill on it (without them if their model can't load). */
   function letter(model) {
     var group = new THREE.Group();
@@ -500,9 +587,38 @@
     return box;
   }
 
-  /* Frees a piece left out (before it has any effect): its own geometry. Its materials are style's shared ones. */
-  function dispose(group) {
-    group.traverse(function (o) { if (o.isMesh) o.geometry.dispose(); });
+  /*
+   * Frees a piece left out (before it has any effect): its own geometry, not what it shares with its model's other
+   * copies (`shared(geometry)`; the library frees that once nothing uses it). Its materials are style's shared ones.
+   */
+  function dispose(group, shared) {
+    group.traverse(function (o) { if (o.isMesh && !shared(o.geometry)) o.geometry.dispose(); });
+  }
+
+  /*
+   * One buildDecorations call's models: copy(name) loads each model once (models.load makes it new, with geometry of
+   * its own) and resolves to a clone of it per piece, so a model used several times (spools, pencils, crumpled paper,
+   * bows, candy canes) draws one geometry. shared(geometry) says whether it is one of theirs, and free(used) frees
+   * every one of them not in `used` (the copies that made way, the parts nobody took), once every piece has settled.
+   */
+  function library() {
+    var loaded = Object.create(null); // name -> Promise of the model
+    var geometries = new Set();       // every loaded model's geometry
+    return {
+      copy: function (name) {
+        if (!loaded[name]) {
+          loaded[name] = NOEL.desk3d.models.load(name).then(function (model) {
+            model.traverse(function (o) { if (o.isMesh) geometries.add(o.geometry); });
+            return model;
+          });
+        }
+        return loaded[name].then(function (model) { return model.clone(); });
+      },
+      shared: function (geometry) { return geometries.has(geometry); },
+      free: function (used) {
+        geometries.forEach(function (g) { if (!used.has(g)) g.dispose(); });
+      }
+    };
   }
 
   function warnModel(name, err) {
@@ -511,28 +627,28 @@
     console.warn('[NOEL] model ' + name + ' failed: ' + ((err && err.message) || err));
   }
 
-  /* The root object `name` of a loaded model, alone in a group of its own; the rest of the model is freed. */
+  /* The root object `name` of a copy of a model, alone in a group of its own (the library frees the rest). */
   function partOf(model, name) {
     var part = model.getObjectByName(name);
     if (!part) throw new Error('it has no "' + name + '"');
     part.removeFromParent();
-    dispose(model);
     var group = new THREE.Group();
     group.add(part);
     return group;
   }
 
   /*
-   * A piece's group: its model (or the part of it it uses, and what is made around it), else its stand-in, or built in
-   * code. Resolves to null if there is nothing to show.
+   * A piece's group: a copy of its model from `models` (a library: or the part of it it uses, in its colour, and what
+   * is made around it), else its stand-in, or built in code. Resolves to null if there is nothing to show.
    */
-  function make(place, how, info) {
+  function make(place, how, info, models) {
     var opts = place.opts || {};
     if (!how.model) return Promise.resolve().then(function () { return how.build(opts); });
-    return NOEL.desk3d.models.load(how.model).then(function (model) {
+    return models.copy(how.model).then(function (model) {
       return how.part ? partOf(model, how.part(opts)) : model;
     }).then(function (model) {
       info.model = true;
+      if (how.tint) recolour(model, how.tint, opts.colour);
       return how.around ? how.around(model, opts) : model;
     }, function (err) {
       warnModel(how.model, err);
@@ -544,13 +660,16 @@
   /*
    * Builds every piece in PLACES that has a builder into `scene`, making way for the Objects on the Spots `slots`
    * (default: the roster) takes. Returns { ready, frame(dt), debug(), fx() }: ready resolves once every piece is on
-   * the desk or left out (never rejects); frame runs the effects; debug() lists the pieces ({ name, model, shown, at,
-   * triangles, meshes }, shown final once ready); fx() reads the effects ({ steam: each wisp's height above the
-   * coffee, snow: each flake's height inside the globe, both in metres; time: the effects' clock in seconds }).
+   * the desk or left out (never rejects); frame runs the effects; debug() lists the pieces ({ name, model, built,
+   * shown, at, triangles, meshes }; built: something was made for it, shown: it is on the desk; both final once
+   * ready); fx() reads the effects ({ steam: each wisp's height above the coffee, snow: each flake's height inside the
+   * globe, both in metres; time: the effects' clock in seconds }).
    */
   function buildDecorations(scene, slots) {
     var SPOTS = NOEL.desk3d.SPOTS;
     var zones = NOEL.desk3d.assignSpots(slots || NOEL.slots()).map(function (a) { return zoneOf(SPOTS[a.spot]); });
+    var models = library();
+    var used = new Set(); // the geometry of every piece on the desk
     var pieces = [];  // one entry per piece with a builder, in PLACES order
     var effects = []; // the moving parts of the pieces on the desk
     var clock = 0;    // the effects' clock (s): runs with the scene's frames, held under reduced motion
@@ -568,16 +687,19 @@
       group.position.fromArray(info.at);
       group.rotation.y = place.spot ? SPOTS[place.spot].rotY : place.rotY || 0;
       var box = measure(group, info);
-      var flat = box.max.y - info.at[1] < MAKE_WAY.flat;
+      var flat = !!how.flat || box.max.y - info.at[1] < MAKE_WAY.flat;
       var outline = topView(box);
       info.shown = flat || !!place.spot || !zones.some(function (zone) { return overlaps(zone, outline); });
-      if (!info.shown) return dispose(group);
+      if (!info.shown) return dispose(group, models.shared);
       if (how.effect) {
         var effect = how.effect(group);
         effect.update(now);
         effects.push(effect);
       }
-      group.traverse(function (o) { o.userData.decoration = place.name; });
+      group.traverse(function (o) {
+        o.userData.decoration = place.name;
+        if (o.isMesh) used.add(o.geometry);
+      });
       scene.add(group);
     }
 
@@ -586,17 +708,20 @@
       if (!how) return null;
       var spot = place.spot && SPOTS[place.spot];
       var info = {
-        name: place.name, model: false, shown: false,
+        name: place.name, model: false, built: false, shown: false,
         at: spot ? [spot.x, DESK, spot.z] : place.at.slice(),
         triangles: 0, meshes: 0
       };
       pieces.push(info);
-      return make(place, how, info).then(function (group) {
+      return make(place, how, info, models).then(function (group) {
+        info.built = !!group;
         if (group) settle(group, place, how, info);
       }).catch(function (e) {
         console.error('[NOEL] decoration ' + place.name + ' could not be built', e);
       });
-    })).then(function () {});
+    })).then(function () {
+      models.free(used);
+    });
 
     function values(name) {
       var out = [];
