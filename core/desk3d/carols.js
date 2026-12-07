@@ -215,6 +215,7 @@
           if ((v.track === track && v.beat >= fromBeat) || v.start > n) { try { v.osc.stop(0); } catch (e) { /* ended */ } }
           return;
         }
+        if (v.start > n) { try { v.osc.stop(0); } catch (e) { /* ended */ } return; } // not sounding yet: drop it (a ramp would start it at full gain)
         try {
           v.gain.gain.cancelScheduledValues(t);
           v.gain.gain.setValueAtTime(v.gain.gain.value, t);

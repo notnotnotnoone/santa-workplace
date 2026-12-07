@@ -171,6 +171,8 @@
     return true;
   }
 
+  var SFX_ZZFX_VOLUME = 0.3; // upstream ZZFX.volume: the parameter lists sound as they do in the ZzFX designer
+
   /* The desk sounds' buffers, once. Without ZzFX (vendor/zzfx) the desk simply has no small sounds. */
   function buildBuffers() {
     buffers = {};
@@ -184,6 +186,7 @@
       var samples = Z.buildSamples.apply(Z, SFX[name]);
       if (!samples || !samples.length) return;
       var buffer = ac.createBuffer(1, samples.length, ac.sampleRate);
+      for (var i = 0; i < samples.length; i++) samples[i] *= SFX_ZZFX_VOLUME; // ZzFX's own master volume (playSamples), which the port leaves out
       buffer.getChannelData(0).set(samples);
       buffers[name] = buffer;
     });
@@ -223,8 +226,14 @@
     } catch (e) { /* it had already ended */ }
   }
 
+  /* After the first gesture: start the room tone, unless that gesture began picking up an App (the float runs ~1 s
+   * before the App opens and pauses the desk). Then wait: put down's resume() starts it, or, if the float was
+   * cancelled, the next check once the pick-up is idle again. */
   function startRoomIfShown() {
-    if (!paused) startRoom();
+    if (paused) return;
+    var pk = NOEL.desk3d.pickup;
+    if (pk && pk.state().phase !== 'idle') { setTimeout(startRoomIfShown, 250); return; }
+    startRoom();
   }
 
   /* The room tone: built and started once, the first time the desk is showing after the first gesture. */
