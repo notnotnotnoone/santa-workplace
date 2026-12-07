@@ -268,11 +268,11 @@ window.STOREFRONT_COPY = {
     hero: 'Built at the North Pole. Ready for one very long night.',
     highlightsTitle: 'Closer look.',
     highlights: [
-      { title: 'Built for Claus Intelligence.', body: 'Automatic Second-Chance Nice List upgrades across every time zone.', tint: 'night', img: '' },
-      { title: 'Tested at minus 40 degrees.', body: 'Ready for 30,000 feet, freezing rain, and tight brick flues.', tint: 'sky', img: '' }
+      { title: 'Built for Claus Intelligence.', body: 'Automatic Second-Chance Nice List upgrades across every time zone.', tint: 'night', img: 'img/orbitcam-4k.jpg' },
+      { title: 'Tested at minus 40 degrees.', body: 'Ready for 30,000 feet, freezing rain, and tight brick flues.', tint: 'sky', img: 'img/sleigh-pro.jpg' }
     ],
     bigTitle: 'Faster. Quieter. Jollier.',
-    bigImg: '',
+    bigImg: 'img/sleigh-pro.jpg',
     bigBody: 'Every detail of {name} was built for a single 24-hour delivery window across 39 time zones.',
     stats: [['39', 'time zones on one route'], ['0 dB', 'rooftop touchdown'], ['4K HDR', 'Claus TV live feed']],
     whyTitle: 'Literally the only place to buy {name}.',
