@@ -92,8 +92,17 @@
       '</article>';
     }
 
-    var tier1 = builders.filter(function (b) { return b.tier === 1; }).map(humanCard).join('');
-    var tier2 = builders.filter(function (b) { return b.tier !== 1; }).map(humanCard).join('');
+    var t1 = builders.filter(function (b) { return b.tier === 1; }), t2 = builders.filter(function (b) { return b.tier !== 1; });
+    var tier1 = t1.map(humanCard).join('');
+    var tier2 = t2.map(humanCard).join('');
+    function andList(arr) { return arr.length > 1 ? arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1] : arr.join(''); }
+    var repo0 = LG.repo || {};
+    var tierNote = '<aside class="st-tier-note">' +
+      '<p class="st-kicker">How the tiers are set</p>' +
+      '<p>By surviving code on main, from the un-squashed audit.</p>' +
+      '<p><b>Tier 1</b>, ' + andList(t1.map(function (b) { return name(M.canonId(b.id)); })) + ': ' + L.fixed(repo0.coreShareMain || 0, 1) + '% of main between them' + (repo0.coreShareStage ? ', and ' + L.esc(repo0.coreShareStage) + ' of stage-live and open PRs' : '') + '.</p>' +
+      '<p><b>Tier 2</b>, ' + andList(t2.map(function (b) { return name(M.canonId(b.id)); })) + ': the v0.1 alpha prototypes, ' + andList(t2.map(function (b) { return L.fixed(b.survivingPct, 1) + '%'; })) + '.</p>' +
+    '</aside>';
 
     /* ---------- ledgers ---------- */
     var repo = LG.repo || {};
@@ -155,7 +164,7 @@
         '<p class="st-tier-label"><span>Core architects and builders</span><em>' + L.fixed(repo.coreShareMain || 0, 1) + '% of surviving main · ' + L.esc(repo.coreShareStage || '') + ' of stage-live and open PRs</em></p>' +
         '<div class="st-tier1">' + tier1 + '</div>' +
         '<p class="st-tier-label"><span>v0.1 Alpha prototype contributors</span></p>' +
-        '<div class="st-tier2">' + tier2 + '</div>' +
+        '<div class="st-tier2">' + tier2 + tierNote + '</div>' +
       '</div>' +
       '<div class="st-block st-ledger" data-stop>' +
         '<div class="st-block-head"><div><h3 class="st-sub">The build ledger</h3><p class="st-lede">Un-squashed git and GitHub audit: <b>' + L.int(repo.uniqueCommits) + '</b> unique commits across <b>' + L.int(repo.prs) + '</b> pull requests (' + repo.mergedMain + ' merged to main, ' + repo.mergedStage + ' to stage-live, ' + repo.open + ' open, ' + repo.closed + ' closed), ' + L.int(repo.squashDuplicatesDropped) + ' squash duplicates dropped, plus ' + L.int(repo.localUnpushed) + ' local commits not yet pushed.</p></div></div>' +

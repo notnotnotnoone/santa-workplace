@@ -672,7 +672,11 @@
 .app-sprint-telemetry .st-tier-label span { font-family: var(--st-mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--st-ink-2); }
 .app-sprint-telemetry .st-tier-label em { font-style: normal; font-size: 13px; color: var(--st-ink-3); }
 .app-sprint-telemetry .st-tier1 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; margin-bottom: 40px; }
-.app-sprint-telemetry .st-tier2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; max-width: 74%; }
+.app-sprint-telemetry .st-tier2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.app-sprint-telemetry .st-tier-note { align-self: start; padding: 4px 0 4px clamp(16px, 1.6cqw, 28px); border-left: 1px solid var(--st-line-2); }
+.app-sprint-telemetry .st-tier-note .st-kicker { margin: 0 0 12px; }
+.app-sprint-telemetry .st-tier-note p:not(.st-kicker) { margin: 0 0 10px; max-width: 36ch; font-size: 15px; line-height: 1.55; color: var(--st-ink-2); }
+.app-sprint-telemetry .st-tier-note b { font-weight: 600; color: var(--st-ink); }
 .app-sprint-telemetry .st-human {
   position: relative; padding: clamp(20px, 2cqw, 30px);
   border: 1px solid var(--st-line-2); border-radius: 16px; background: var(--st-glass);
