@@ -255,10 +255,10 @@ window.STOREFRONT_COPY = {
   gallery: {
     title: 'Claus TV+. Always watching, in 4K.',
     slides: [
-      { label: 'Claus TV+', title: 'Did He Brush His Teeth?', note: 'Season 4. He ran the faucet for six seconds and walked out. Streaming in 4K HDR.', cta: 'Stream now', img: '', tint: 'ember' },
-      { label: 'Claus TV+', title: 'Asleep (Allegedly)', note: 'An 11:45 PM thriller starring a kid hiding a handheld console under the blanket.', cta: 'Watch now', img: '', tint: 'night' },
-      { label: 'Claus TV+', title: 'The Closet Peek', note: 'Can Timmy locate his wrapped bicycle before December 25? Filmed in Spatial Audio.', cta: 'Watch now', img: '', tint: 'pine' },
-      { label: 'Claus TV+', title: 'Shared Her Fries', note: 'The heartwarming documentary that moved one sister from Maybe to Nice in 0.4 seconds.', cta: 'Stream now', img: '', tint: 'sky' },
+      { label: 'Claus TV+', title: 'Did He Brush His Teeth?', note: 'Season 4. He ran the faucet for six seconds and walked out. Streaming in 4K HDR.', cta: 'Stream now', img: 'img/tv-toothbrush.jpg', tint: 'ember' },
+      { label: 'Claus TV+', title: 'Asleep (Allegedly)', note: 'An 11:45 PM thriller starring a kid hiding a handheld console under the blanket.', cta: 'Watch now', img: 'img/tv-asleep.jpg', tint: 'night' },
+      { label: 'Claus TV+', title: 'The Closet Peek', note: 'Can Timmy locate his wrapped bicycle before December 25? Filmed in Spatial Audio.', cta: 'Watch now', img: 'img/tv-closet.jpg', tint: 'pine' },
+      { label: 'Claus TV+', title: 'Shared Her Fries', note: 'The heartwarming documentary that moved one sister from Maybe to Nice in 0.4 seconds.', cta: 'Stream now', img: 'img/tv-fries.jpg', tint: 'sky' },
       { label: 'Claus TV+', title: 'Cookies: Kitchen 4B', note: 'Slow-motion 4K coverage of freshly baked snickerdoodles cooling on the counter.', cta: 'Watch now', img: '', tint: 'gold' }
     ]
   },
