@@ -9,12 +9,8 @@ window.STOREFRONT_COPY = {
   /* The ribbon above the first tile. */
   ribbon: { text: 'Claus Intelligence is now built into Sleigh 16 Pro, WrapBox Studio, and OrbitCam 4K. Zero missed houses.', link: 'Explore' },
 
-  /* Top menu. */
+  /* Top menu: every item opens a real product flyout. */
   nav: [
-    { label: 'Store', columns: [
-      { title: 'Shop', big: true, links: ['Shop the Latest', 'Sleigh', 'WrapBox', 'OrbitCam', 'TimeMaster', 'Accessories'] },
-      { title: 'Quick Links', links: ['Find a Hangar', 'Sleigh Order Status', 'Trade-In', 'Financing in Cookies'] },
-      { title: 'Shop Special Stores', links: ['Head Elves', 'Reindeer Fleet', 'Mrs. Claus Kitchen'] } ] },
     { label: 'Sleigh', product: 'sleigh-pro' },
     { label: 'WrapBox', product: 'wrapbox-studio' },
     { label: 'OrbitCam', product: 'orbitcam-4k' },
@@ -22,17 +18,17 @@ window.STOREFRONT_COPY = {
     { label: 'FlueScan', product: 'fluescan-pro' },
     { label: 'Beacon', product: 'beacon-pro' },
     { label: 'Sack', product: 'sack-air' },
-    { label: 'Claus Intelligence', columns: [
-      { title: 'Explore Claus Intelligence', big: true, links: ['Crayon Decoding', 'Room-Scan Detection', 'Second-Chance Mode', 'Bicycle Wrapping', 'Privacy at the Pole'] },
-      { title: 'Compatibility', links: ['Supported Sleighs', 'Elf Training Guide'] } ] },
-    { label: 'Accessories', product: 'carrot-pro' },
-    { label: 'Support', columns: [
-      { title: 'Explore Support', big: true, links: ['Sleigh', 'WrapBox', 'OrbitCam', 'TimeMaster', 'FlueScan'] },
-      { title: 'Get Help', links: ['Workshop Community', 'Check Chimney Coverage', 'Roof Repair'] },
-      { title: 'Helpful Topics', links: ['Get ClausCare+', 'Manage Your Nice List', 'Reindeer Calibration'] } ] }
+    { label: 'Carbon', product: 'carbon-mini' },
+    { label: 'Carrot Pro', product: 'carrot-pro' }
   ],
 
-  quickLinks: ['Find a Hangar', 'Sleigh 16 Pro', 'WrapBox Studio', 'Carbon Mini', 'Carrot Pro'],
+  quickLinks: [
+    ['Sleigh 16 Pro', 'sleigh-pro'],
+    ['WrapBox Studio', 'wrapbox-studio'],
+    ['OrbitCam 4K', 'orbitcam-4k'],
+    ['Carbon Mini', 'carbon-mini'],
+    ['Carrot Pro', 'carrot-pro']
+  ],
 
   /*
    * The catalogue: 9 original North Pole machines and magic gear.
