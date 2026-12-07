@@ -1,0 +1,22 @@
+name = "santa-stage-live"
+main = "src/worker.js"
+compatibility_date = "2026-09-01"
+
+[[durable_objects.bindings]]
+name = "STAGE_ROOM"
+class_name = "StageRoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["StageRoomDO"]
+
+[vars]
+AI_PROVIDER = "openrouter"
+OPENROUTER_DECISIONS_URL = "https://openrouter.ai/api/alpha/decisions"
+AI_MODEL_PRIMARY = "baseten/bison-1"
+AI_MODEL_FALLBACK = "liquid/d1.3-ultra"
+AI_MODEL_SECONDARY = "typesafe/jev-1.14"
+MIN_MODERATION_HOLD_MS = "1500"
+MODERATION_BATCH_SIZE = "5"
+MODERATION_FLUSH_MS = "1500"
+DEFAULT_REDIRECT_URL = ""

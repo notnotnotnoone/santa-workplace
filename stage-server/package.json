@@ -1,0 +1,20 @@
+{
+  "name": "santa-stage-live",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Workers + SQLite Durable Objects realtime backend for Santa's Workplace Stage Live",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "node src/local-dev-server.mjs",
+    "dev:cf": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "loadtest": "node loadtest/run-loadtest.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^3.114.0"
+  }
+}
