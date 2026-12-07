@@ -1,0 +1,830 @@
+/* apps/elfipedia/app.css: Elfipedia. A dead-on Wikipedia (Vector) parody, fully offline. */
+
+.app-elfipedia {
+  /* ---- palette: the only place raw colours live ---- */
+  --ep-page-bg: #f8f9fa;
+  --ep-card-bg: #ffffff;
+  --ep-text: #202122;
+  --ep-text-inv: #ffffff;
+  --ep-muted: #54595d;
+  --ep-faint: #a2a9b1;
+  --ep-line: #c8ccd1;
+  --ep-line-soft: #eaecf0;
+  --ep-chip: #eaecf0;
+  --ep-chip-hover: #dfe2e6;
+  --ep-link: #3366cc;
+  --ep-link-hover: #447ff5;
+  --ep-link-visited: #795cb2;
+  --ep-link-red: #d33f3f;
+  --ep-button: #0645ad;
+  --ep-button-hover: #0b4f9b;
+  --ep-tab-active: #3366cc;
+  --ep-focus: #3366cc;
+  --ep-ambox-bg: #fef6e7;
+  --ep-ambox-border: #e3d5b3;
+  --ep-ambox-icon: #a0670c;
+  --ep-ambox-text: #3c2f0e;
+  --ep-revert-bg: #fdecec;
+  --ep-revert-border: #b32424;
+  --ep-revert-text: #202122;
+  --ep-pop-shadow: rgba(32, 33, 34, 0.22);
+  --ep-brand-globe: #72777d;
+  --ep-avatar-bg: #3366cc;
+  --ep-d-page-bg: #101418;
+  --ep-d-card-bg: #1b2129;
+  --ep-d-text: #c9ced6;
+  --ep-d-text-inv: #101418;
+  --ep-d-muted: #959ea8;
+  --ep-d-faint: #3a424d;
+  --ep-d-line: #2c333c;
+  --ep-d-line-soft: #232a33;
+  --ep-d-chip: #242b33;
+  --ep-d-chip-hover: #2d3540;
+  --ep-d-link: #82aaff;
+  --ep-d-link-hover: #a3c2ff;
+  --ep-d-link-visited: #b39ddb;
+  --ep-d-link-red: #ff8a80;
+  --ep-d-button: #3b6cd4;
+  --ep-d-button-hover: #4b7de0;
+  --ep-d-tab-active: #82aaff;
+  --ep-d-focus: #82aaff;
+  --ep-d-ambox-bg: #2a2416;
+  --ep-d-ambox-border: #5c4f26;
+  --ep-d-ambox-icon: #d9b45b;
+  --ep-d-ambox-text: #e6d9ac;
+  --ep-d-revert-bg: #2c1a1a;
+  --ep-d-revert-border: #ff6b6b;
+  --ep-d-revert-text: #f2c1c1;
+  --ep-d-pop-shadow: rgba(0, 0, 0, 0.5);
+  --ep-d-brand-globe: #959ea8;
+  --ep-d-avatar-bg: #3b6cd4;
+
+  --ep-font: "Helvetica Neue", Helvetica, Arial, "Segoe UI", Roboto, sans-serif;
+  --ep-serif: Georgia, "Times New Roman", serif;
+  --ep-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --ep-ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ep-page-bg);
+  color: var(--ep-text);
+  font: 400 16px/1.6 var(--ep-font);
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+}
+
+.app-elfipedia[data-color="dark"],
+.app-elfipedia[data-color="auto"] {
+  --ep-page-bg: var(--ep-d-page-bg);
+  --ep-card-bg: var(--ep-d-card-bg);
+  --ep-text: var(--ep-d-text);
+  --ep-text-inv: var(--ep-d-text-inv);
+  --ep-muted: var(--ep-d-muted);
+  --ep-faint: var(--ep-d-faint);
+  --ep-line: var(--ep-d-line);
+  --ep-line-soft: var(--ep-d-line-soft);
+  --ep-chip: var(--ep-d-chip);
+  --ep-chip-hover: var(--ep-d-chip-hover);
+  --ep-link: var(--ep-d-link);
+  --ep-link-hover: var(--ep-d-link-hover);
+  --ep-link-visited: var(--ep-d-link-visited);
+  --ep-link-red: var(--ep-d-link-red);
+  --ep-button: var(--ep-d-button);
+  --ep-button-hover: var(--ep-d-button-hover);
+  --ep-tab-active: var(--ep-d-tab-active);
+  --ep-focus: var(--ep-d-focus);
+  --ep-ambox-bg: var(--ep-d-ambox-bg);
+  --ep-ambox-border: var(--ep-d-ambox-border);
+  --ep-ambox-icon: var(--ep-d-ambox-icon);
+  --ep-ambox-text: var(--ep-d-ambox-text);
+  --ep-revert-bg: var(--ep-d-revert-bg);
+  --ep-revert-border: var(--ep-d-revert-border);
+  --ep-revert-text: var(--ep-d-revert-text);
+  --ep-pop-shadow: var(--ep-d-pop-shadow);
+  --ep-brand-globe: var(--ep-d-brand-globe);
+  --ep-avatar-bg: var(--ep-d-avatar-bg);
+}
+
+.app-elfipedia *,
+.app-elfipedia *::before,
+.app-elfipedia *::after { box-sizing: border-box; }
+.app-elfipedia h1,
+.app-elfipedia h2,
+.app-elfipedia p,
+.app-elfipedia ol,
+.app-elfipedia ul,
+.app-elfipedia figure { margin: 0; padding: 0; }
+.app-elfipedia ol,
+.app-elfipedia ul { list-style: none; }
+.app-elfipedia button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.app-elfipedia input,
+.app-elfipedia textarea { font: inherit; color: inherit; }
+.app-elfipedia svg { display: block; }
+.app-elfipedia [hidden] { display: none !important; }
+.app-elfipedia :focus-visible { outline: 2px solid var(--ep-focus); outline-offset: 2px; }
+.app-elfipedia ::selection { background: var(--ep-chip); }
+
+.app-elfipedia .ep-loading { padding: 120px 24px; text-align: center; color: var(--ep-muted); }
+.app-elfipedia .ep-missing { padding: 120px 24px; text-align: center; color: var(--ep-muted); }
+
+/* ================================================================ header */
+.app-elfipedia .ep-header {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 56px;
+  gap: 6px;
+  padding: 0 14px 0 46px; /* core's Put down control sits in the corner */
+  background: var(--ep-card-bg);
+  border-bottom: 1px solid var(--ep-line-soft);
+}
+.app-elfipedia .ep-iconbtn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 2px;
+  color: var(--ep-text);
+  transition: background 140ms var(--ep-ease);
+}
+.app-elfipedia .ep-iconbtn svg { width: 20px; height: 20px; }
+.app-elfipedia .ep-iconbtn:hover { background: var(--ep-chip); }
+.app-elfipedia .ep-iconbtn:disabled { opacity: 0.28; cursor: default; background: none; }
+.app-elfipedia .ep-backbtn { margin-left: 2px; }
+
+.app-elfipedia .ep-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 2px;
+  border-radius: 2px;
+  text-align: left;
+}
+.app-elfipedia .ep-brandmark { display: block; width: 40px; height: 40px; color: var(--ep-brand-globe); }
+.app-elfipedia .ep-brandmark svg { width: 100%; height: 100%; }
+.app-elfipedia .ep-brandtext { display: flex; flex-direction: column; line-height: 1.12; }
+.app-elfipedia .ep-brandname {
+  font-family: var(--ep-serif);
+  font-size: 21px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ep-text);
+}
+.app-elfipedia .ep-brandtag {
+  margin-top: 2px;
+  font-size: 8.2px;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--ep-muted);
+  white-space: nowrap;
+}
+
+.app-elfipedia .ep-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  max-width: 640px;
+  height: 38px;
+  margin-left: 14px;
+  border: 1px solid var(--ep-faint);
+  border-radius: 2px;
+  background: var(--ep-card-bg);
+}
+.app-elfipedia .ep-search:focus-within { border-color: var(--ep-focus); box-shadow: inset 0 0 0 1px var(--ep-focus); }
+.app-elfipedia .ep-search-icon { position: absolute; left: 10px; width: 17px; height: 17px; color: var(--ep-muted); pointer-events: none; }
+.app-elfipedia .ep-search-icon svg { width: 100%; height: 100%; }
+.app-elfipedia .ep-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px 0 34px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 15px;
+}
+.app-elfipedia .ep-search-input::placeholder { color: var(--ep-muted); overflow: hidden; text-overflow: ellipsis; }
+.app-elfipedia .ep-search-btn {
+  flex: none;
+  align-self: stretch;
+  padding: 0 16px;
+  border-left: 1px solid var(--ep-line-soft);
+  font-size: 14px;
+  color: var(--ep-text);
+  transition: background 140ms var(--ep-ease);
+}
+.app-elfipedia .ep-search-btn:hover { background: var(--ep-chip); }
+
+.app-elfipedia .ep-dd {
+  position: absolute;
+  top: 43px;
+  left: -1px;
+  right: -1px;
+  z-index: 40;
+  overflow: hidden;
+  background: var(--ep-card-bg);
+  border: 1px solid var(--ep-faint);
+  border-radius: 2px;
+  box-shadow: 0 6px 18px var(--ep-pop-shadow);
+}
+.app-elfipedia .ep-dd-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--ep-line-soft);
+}
+.app-elfipedia .ep-dd-item:last-child { border-bottom: 0; }
+.app-elfipedia .ep-dd-item:hover,
+.app-elfipedia .ep-dd-item-on { background: var(--ep-chip); }
+.app-elfipedia .ep-dd-title { font-size: 15px; color: var(--ep-link); }
+.app-elfipedia .ep-dd-sub { font-size: 12px; color: var(--ep-muted); }
+.app-elfipedia .ep-dd-empty { padding: 12px 14px; font-size: 14px; color: var(--ep-text); line-height: 1.45; }
+.app-elfipedia .ep-dd-empty span { color: var(--ep-muted); font-size: 12.5px; }
+
+.app-elfipedia .ep-userlinks { display: flex; flex: none; align-items: center; gap: 14px; margin-left: auto; padding-left: 10px; }
+.app-elfipedia .ep-userlink { font-size: 14px; color: var(--ep-link); white-space: nowrap; }
+.app-elfipedia .ep-userlink:hover { color: var(--ep-link-hover); text-decoration: underline; }
+
+/* ================================================================ body columns */
+.app-elfipedia .ep-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.app-elfipedia .ep-sidebar {
+  flex: none;
+  width: 236px;
+  overflow-y: auto;
+  padding: 14px 14px 40px 46px;
+  font-size: 13.5px;
+}
+.app-elfipedia.ep-nav-collapsed .ep-sidebar { display: none; }
+.app-elfipedia .ep-sidegroup { margin-bottom: 18px; }
+.app-elfipedia .ep-sidelabel {
+  margin-bottom: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ep-text);
+}
+.app-elfipedia .ep-toclabel { display: flex; align-items: baseline; justify-content: space-between; padding-right: 4px; }
+.app-elfipedia .ep-hidebtn { font-size: 12.5px; font-weight: 400; color: var(--ep-link); }
+.app-elfipedia .ep-hidebtn:hover { text-decoration: underline; }
+.app-elfipedia .ep-sidelink {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 2px;
+  font-size: 13.5px;
+  color: var(--ep-link);
+  text-align: left;
+  line-height: 1.45;
+  transition: background 120ms var(--ep-ease);
+}
+.app-elfipedia .ep-sidelink svg { flex: none; width: 17px; height: 17px; color: var(--ep-muted); }
+.app-elfipedia .ep-sidelink:hover { background: var(--ep-chip); text-decoration: underline; }
+.app-elfipedia .ep-sidelink-sub { padding-left: 32px; }
+.app-elfipedia .ep-sidelink-on { background: var(--ep-chip); font-weight: 700; }
+.app-elfipedia .ep-sidelink-on span { color: var(--ep-text); }
+
+.app-elfipedia .ep-toc { counter-reset: ep-toc; }
+.app-elfipedia .ep-toc li { counter-increment: ep-toc; }
+.app-elfipedia .ep-toclink {
+  display: block;
+  width: 100%;
+  padding: 2px 6px 2px 10px;
+  border-radius: 2px;
+  color: var(--ep-link);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.app-elfipedia .ep-toclink::before {
+  content: counter(ep-toc) ". ";
+  color: var(--ep-muted);
+}
+.app-elfipedia .ep-toclink:hover { background: var(--ep-chip); text-decoration: underline; }
+.app-elfipedia .ep-toc-hidden .ep-toc { display: none; }
+
+.app-elfipedia .ep-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ep-line) transparent;
+}
+.app-elfipedia .ep-stage { min-height: 100%; }
+
+.app-elfipedia .ep-appearance {
+  flex: none;
+  width: 212px;
+  overflow-y: auto;
+  padding: 18px 16px 40px;
+  border-left: 1px solid var(--ep-line-soft);
+}
+.app-elfipedia .ep-appear-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.app-elfipedia .ep-appear-group {
+  padding: 12px 0;
+  border-top: 1px solid var(--ep-line-soft);
+}
+.app-elfipedia .ep-appear-group:first-of-type { border-top: 0; }
+.app-elfipedia .ep-appear-label { margin-bottom: 6px; font-size: 12.5px; font-weight: 700; color: var(--ep-muted); }
+.app-elfipedia .ep-appear-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 13px;
+  color: var(--ep-text);
+  cursor: pointer;
+}
+.app-elfipedia .ep-appear-opt input { accent-color: var(--ep-link); margin: 0; }
+.app-elfipedia .ep-appear-show { font-size: 12.5px; color: var(--ep-link); padding: 4px 2px; }
+.app-elfipedia .ep-appear-show:hover { text-decoration: underline; }
+
+/* ================================================================ article chrome */
+.app-elfipedia .ep-article {
+  max-width: 980px;
+  padding: 6px 26px 34px;
+}
+.app-elfipedia[data-width="wide"] .ep-article { max-width: none; }
+
+.app-elfipedia .ep-h1 {
+  font-family: var(--ep-serif);
+  font-weight: 400;
+  font-size: 31px;
+  line-height: 1.28;
+  color: var(--ep-text);
+  padding: 8px 0 4px;
+  overflow-wrap: anywhere;
+}
+.app-elfipedia .ep-h1-talk { font-size: 27px; }
+
+.app-elfipedia .ep-tabrow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--ep-faint);
+  padding-bottom: 0;
+}
+.app-elfipedia .ep-tabs { display: flex; align-items: flex-end; gap: 2px; }
+.app-elfipedia .ep-tab {
+  position: relative;
+  top: 1px;
+  padding: 9px 17px 10px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  font-size: 15px;
+  color: var(--ep-link);
+  border-radius: 2px 2px 0 0;
+  transition: background 120ms var(--ep-ease);
+}
+.app-elfipedia .ep-tab:hover { background: var(--ep-chip); }
+.app-elfipedia .ep-tab-on {
+  color: var(--ep-text);
+  font-weight: 400;
+  background: transparent;
+  border-bottom: 2.5px solid var(--ep-tab-active);
+}
+.app-elfipedia .ep-langs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  margin-bottom: 3px;
+  border: 1px solid var(--ep-line-soft);
+  border-radius: 2px;
+  font-size: 13px;
+  color: var(--ep-link);
+  transition: background 120ms var(--ep-ease);
+}
+.app-elfipedia .ep-langs svg { width: 16px; height: 16px; }
+.app-elfipedia .ep-langs:hover { background: var(--ep-chip); }
+.app-elfipedia .ep-bookmark { margin-bottom: 2px; }
+.app-elfipedia .ep-bookmark[aria-pressed="true"] { color: var(--ep-link); }
+
+.app-elfipedia .ep-subst {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 2px 2px;
+  font-size: 13px;
+  color: var(--ep-muted);
+}
+.app-elfipedia .ep-coords { white-space: nowrap; }
+.app-elfipedia .ep-coordslink { display: inline-flex; align-items: center; gap: 5px; color: var(--ep-link); font-size: 13px; }
+.app-elfipedia .ep-coordslink svg { width: 13px; height: 13px; }
+.app-elfipedia .ep-coordslink:hover { text-decoration: underline; }
+.app-elfipedia .ep-hatnote { margin: 4px 0 0 20px; font-size: 13.5px; color: var(--ep-muted); }
+
+.app-elfipedia .ep-content { padding-top: 4px; }
+.app-elfipedia .ep-p {
+  margin: 9px 0;
+  font-size: 0.94em;
+  line-height: 1.68;
+  overflow-wrap: break-word;
+}
+.app-elfipedia[data-text="small"] .ep-main { font-size: 14.5px; }
+.app-elfipedia[data-text="large"] .ep-main { font-size: 17.5px; }
+
+.app-elfipedia .ep-h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ep-line-soft);
+  font-family: var(--ep-serif);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.3;
+  color: var(--ep-text);
+  scroll-margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.app-elfipedia .ep-editsect { flex: none; font-family: var(--ep-font); font-size: 13px; font-weight: 400; color: var(--ep-muted); }
+
+.app-elfipedia .ep-link,
+.app-elfipedia .ep-linklike {
+  display: inline;
+  padding: 0;
+  font: inherit;
+  color: var(--ep-link);
+  text-align: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.app-elfipedia .ep-link:hover,
+.app-elfipedia .ep-linklike:hover { color: var(--ep-link-hover); text-decoration: underline; }
+.app-elfipedia .ep-link[data-visited="true"] { color: var(--ep-link-visited); }
+.app-elfipedia .ep-redlink { color: var(--ep-link-red); }
+.app-elfipedia .ep-redlink:hover { color: var(--ep-link-red); }
+.app-elfipedia .ep-biglink { font-size: 1.05em; }
+.app-elfipedia .ep-poplink { display: inline; padding: 0; font: inherit; color: var(--ep-link); }
+.app-elfipedia .ep-poplink:hover { text-decoration: underline; }
+
+.app-elfipedia .ep-cite { font-size: 0.72em; }
+.app-elfipedia .ep-citebtn {
+  padding: 0 1px;
+  font-size: 100%;
+  color: var(--ep-link);
+  vertical-align: super;
+  cursor: pointer;
+}
+.app-elfipedia .ep-citebtn:hover { color: var(--ep-link-hover); text-decoration: underline; }
+
+/* infobox */
+.app-elfipedia .ep-ibwrap {
+  float: right;
+  width: 300px;
+  max-width: 100%;
+  margin: 4px 0 14px 22px;
+}
+.app-elfipedia .ep-ib {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--ep-card-bg);
+  border: 1px solid var(--ep-faint);
+  font-size: 0.84em;
+  line-height: 1.5;
+}
+.app-elfipedia .ep-ib caption {
+  padding: 9px 10px 7px;
+  border-bottom: 1px solid var(--ep-line-soft);
+  font-weight: 700;
+  font-size: 1.12em;
+  text-align: center;
+  color: var(--ep-text);
+}
+.app-elfipedia .ep-ib th,
+.app-elfipedia .ep-ib td {
+  padding: 4px 10px;
+  border-top: 1px solid var(--ep-line-soft);
+  vertical-align: top;
+  text-align: left;
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+.app-elfipedia .ep-ib th { width: 38%; color: var(--ep-text); }
+
+/* ambox notice */
+.app-elfipedia .ep-ambox {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 12px 0 10px;
+  padding: 11px 14px;
+  background: var(--ep-ambox-bg);
+  border: 1px solid var(--ep-ambox-border);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ep-ambox-text);
+}
+.app-elfipedia .ep-ambox-icon { flex: none; width: 24px; height: 24px; color: var(--ep-ambox-icon); }
+.app-elfipedia .ep-ambox-icon svg { width: 100%; height: 100%; }
+.app-elfipedia .ep-ambox-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ep-ambox-icon); margin-bottom: 2px; }
+
+/* talk page */
+.app-elfipedia .ep-talk { padding-top: 4px; }
+.app-elfipedia .ep-talknote {
+  margin: 10px 0 14px;
+  padding: 10px 13px;
+  background: var(--ep-chip);
+  border-left: 3px solid var(--ep-faint);
+  border-radius: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ep-text);
+}
+.app-elfipedia .ep-comment {
+  display: flex;
+  gap: 11px;
+  padding: 13px 4px 13px 10px;
+  border-bottom: 1px solid var(--ep-line-soft);
+  margin-left: calc(var(--indent, 0) * 38px);
+  border-left: calc(var(--indent, 0) * 2px) solid var(--ep-line-soft);
+}
+.app-elfipedia .ep-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ep-avatar-bg);
+  color: var(--ep-text-inv);
+}
+.app-elfipedia .ep-avatar svg { width: 18px; height: 18px; }
+.app-elfipedia .ep-comment-main { min-width: 0; }
+.app-elfipedia .ep-comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.app-elfipedia .ep-comment-when { font-size: 12px; color: var(--ep-muted); }
+.app-elfipedia .ep-comment-text { font-size: 0.93em; line-height: 1.6; overflow-wrap: break-word; }
+.app-elfipedia .ep-addtopic { display: flex; gap: 10px; margin: 16px 0 4px; }
+.app-elfipedia .ep-addtopic-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--ep-faint);
+  border-radius: 2px;
+  background: var(--ep-card-bg);
+  outline: 0;
+  font-size: 14.5px;
+}
+.app-elfipedia .ep-addtopic-input:focus { border-color: var(--ep-focus); box-shadow: inset 0 0 0 1px var(--ep-focus); }
+
+/* edit tab */
+.app-elfipedia .ep-editview { padding-top: 10px; }
+.app-elfipedia .ep-editbar { display: flex; gap: 6px; margin-bottom: 8px; }
+.app-elfipedia .ep-tbbtn {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--ep-line);
+  border-radius: 2px;
+  background: var(--ep-card-bg);
+  font-size: 13.5px;
+  color: var(--ep-text);
+  transition: background 120ms var(--ep-ease);
+}
+.app-elfipedia .ep-tbbtn:hover { background: var(--ep-chip); }
+.app-elfipedia .ep-edit-src {
+  display: block;
+  width: 100%;
+  min-height: 330px;
+  resize: vertical;
+  padding: 12px 14px;
+  border: 1px solid var(--ep-faint);
+  border-radius: 2px;
+  background: var(--ep-card-bg);
+  color: var(--ep-text);
+  font: 13px/1.55 var(--ep-mono);
+  outline: 0;
+}
+.app-elfipedia .ep-edit-src:focus { border-color: var(--ep-focus); box-shadow: inset 0 0 0 1px var(--ep-focus); }
+.app-elfipedia .ep-summary {
+  display: block;
+  width: 100%;
+  height: 38px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--ep-faint);
+  border-radius: 2px;
+  background: var(--ep-card-bg);
+  outline: 0;
+  font-size: 14px;
+}
+.app-elfipedia .ep-summary:focus { border-color: var(--ep-focus); box-shadow: inset 0 0 0 1px var(--ep-focus); }
+.app-elfipedia .ep-editactions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
+.app-elfipedia .ep-editmeta { margin-top: 10px; font-size: 12px; color: var(--ep-muted); }
+
+.app-elfipedia .ep-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--ep-faint);
+  border-radius: 2px;
+  background: var(--ep-card-bg);
+  color: var(--ep-text);
+  font-size: 14px;
+  transition: background 120ms var(--ep-ease);
+}
+.app-elfipedia .ep-btn:hover { background: var(--ep-chip); }
+.app-elfipedia .ep-btn-blue { border-color: var(--ep-button); background: var(--ep-button); color: var(--ep-text-inv); }
+.app-elfipedia .ep-btn-blue:hover { background: var(--ep-button-hover); border-color: var(--ep-button-hover); }
+.app-elfipedia .ep-btn-small { height: 30px; padding: 0 12px; font-size: 12.5px; }
+
+/* revert banner */
+.app-elfipedia .ep-revert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  background: var(--ep-revert-bg);
+  border: 1px solid var(--ep-revert-border);
+  border-left: 5px solid var(--ep-revert-border);
+  animation: ep-revert-in 320ms var(--ep-ease);
+}
+@keyframes ep-revert-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.app-elfipedia .ep-revert-icon { flex: none; width: 26px; height: 26px; color: var(--ep-revert-border); }
+.app-elfipedia .ep-revert-icon svg { width: 100%; height: 100%; }
+.app-elfipedia .ep-revert-text { font-size: 14px; line-height: 1.55; color: var(--ep-revert-text); }
+.app-elfipedia .ep-revert-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.app-elfipedia .ep-btn-appeal {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ep-revert-border);
+  color: var(--ep-text-inv);
+  font-size: 13.5px;
+  transition: filter 120ms var(--ep-ease);
+}
+.app-elfipedia .ep-btn-appeal:hover { filter: brightness(1.15); }
+.app-elfipedia .ep-revert-count { font-size: 12px; color: var(--ep-muted); }
+.app-elfipedia .ep-revert-sub { margin-top: 4px; font-size: 12px; color: var(--ep-muted); }
+
+/* special pages */
+.app-elfipedia .ep-special-note { margin: 10px 0 14px; font-size: 13.5px; color: var(--ep-muted); max-width: 560px; }
+.app-elfipedia .ep-speclist { display: grid; gap: 12px; margin-top: 6px; }
+.app-elfipedia .ep-spec-sub { display: block; font-size: 12.5px; color: var(--ep-muted); margin-top: 1px; }
+.app-elfipedia .ep-disputedlist { display: grid; gap: 4px; }
+.app-elfipedia .ep-disputeditem { display: flex; gap: 12px; padding: 11px 12px; border: 1px solid var(--ep-line-soft); border-radius: 2px; background: var(--ep-card-bg); }
+.app-elfipedia .ep-disputed-icon { width: 20px; height: 20px; margin-top: 2px; }
+.app-elfipedia .ep-disputed-main { min-width: 0; font-size: 13.5px; line-height: 1.5; }
+.app-elfipedia .ep-disputed-tone { display: inline-block; margin: 2px 8px 2px 0; padding: 1px 7px; border: 1px solid var(--ep-ambox-border); border-radius: 2px; background: var(--ep-ambox-bg); color: var(--ep-ambox-icon); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: 1px; }
+.app-elfipedia .ep-disputed-text { display: block; margin-top: 4px; color: var(--ep-text); }
+.app-elfipedia .ep-incidents { display: grid; }
+.app-elfipedia .ep-incident { padding: 13px 2px 13px 16px; border-left: 2px solid var(--ep-faint); border-bottom: 1px solid var(--ep-line-soft); }
+.app-elfipedia .ep-incident:last-child { border-bottom: 0; }
+.app-elfipedia .ep-incident-when { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ep-muted); }
+.app-elfipedia .ep-incident-what { margin: 4px 0 6px; font-size: 14px; line-height: 1.6; }
+.app-elfipedia .ep-incident-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.app-elfipedia .ep-incident-link svg { width: 13px; height: 13px; }
+
+/* page foot */
+.app-elfipedia .ep-pagefoot {
+  margin-top: 30px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ep-line-soft);
+  font-size: 12px;
+  color: var(--ep-muted);
+}
+
+/* footer */
+.app-elfipedia .ep-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 54px;
+  padding: 6px 26px;
+  border-top: 1px solid var(--ep-line-soft);
+  background: var(--ep-card-bg);
+  font-size: 11.5px;
+  color: var(--ep-muted);
+}
+.app-elfipedia .ep-foot-col { min-width: 0; }
+.app-elfipedia .ep-foot-lead { max-width: 330px; }
+.app-elfipedia .ep-foot-brand { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ep-text); }
+.app-elfipedia .ep-foot-globe { flex: none; width: 16px; height: 16px; color: var(--ep-muted); }
+.app-elfipedia .ep-foot-globe svg { width: 100%; height: 100%; }
+.app-elfipedia .ep-foot-meta { margin-top: 2px; line-height: 1.45; }
+.app-elfipedia .ep-foot-links { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.app-elfipedia .ep-foot-link { font-size: 11.5px; color: var(--ep-link); white-space: nowrap; }
+.app-elfipedia .ep-foot-link:hover { text-decoration: underline; }
+.app-elfipedia .ep-foot-right { text-align: right; line-height: 1.55; white-space: nowrap; }
+
+/* popover */
+.app-elfipedia .ep-pop {
+  position: absolute;
+  z-index: 60;
+  padding: 10px 12px;
+  background: var(--ep-card-bg);
+  border: 1px solid var(--ep-faint);
+  border-radius: 2px;
+  box-shadow: 0 8px 22px var(--ep-pop-shadow);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ep-text);
+  animation: ep-pop-in 160ms var(--ep-ease);
+}
+@keyframes ep-pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.app-elfipedia .ep-pop-title { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ep-muted); margin-bottom: 4px; }
+.app-elfipedia .ep-pop-muted { color: var(--ep-muted); font-size: 12px; }
+.app-elfipedia .ep-pop-body .ep-poplink { margin-right: 8px; }
+.app-elfipedia .ep-pop-actions { margin-top: 8px; }
+
+/* ================================================================ size classes (set by ctx.onResize) */
+.app-elfipedia[data-size="mid"] .ep-appearance { display: none; }
+.app-elfipedia[data-size="tight"] .ep-appearance,
+.app-elfipedia[data-size="mini"] .ep-appearance { display: none; }
+.app-elfipedia[data-size="tight"] .ep-brandtag,
+.app-elfipedia[data-size="mini"] .ep-brandtag { display: none; }
+.app-elfipedia[data-size="tight"] .ep-userlinks,
+.app-elfipedia[data-size="mini"] .ep-userlinks { display: none; }
+.app-elfipedia[data-size="tight"] .ep-sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45;
+  width: 262px;
+  background: var(--ep-page-bg);
+  border-right: 1px solid var(--ep-line-soft);
+  box-shadow: 8px 0 24px var(--ep-pop-shadow);
+}
+.app-elfipedia[data-size="mini"] .ep-sidebar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45;
+  width: min(280px, 86vw);
+  padding-left: 14px;
+  background: var(--ep-page-bg);
+  border-right: 1px solid var(--ep-line-soft);
+  box-shadow: 8px 0 24px var(--ep-pop-shadow);
+}
+.app-elfipedia[data-size="mini"] .ep-header { padding-left: 42px; gap: 2px; }
+.app-elfipedia[data-size="mini"] .ep-backbtn,
+.app-elfipedia[data-size="mini"] .ep-fwdbtn { display: none; }
+.app-elfipedia[data-size="mini"] .ep-brandname { font-size: 17px; }
+.app-elfipedia[data-size="mini"] .ep-article { padding: 4px 16px 26px; }
+.app-elfipedia[data-size="mini"] .ep-ibwrap { float: none; width: 100%; margin: 10px 0 6px; }
+.app-elfipedia[data-size="tight"] .ep-ibwrap { float: none; width: 100%; margin: 10px 0 6px; }
+.app-elfipedia[data-size="tight"] .ep-article { padding: 4px 18px 28px; }
+.app-elfipedia[data-size="mini"] .ep-footer { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 16px; }
+.app-elfipedia[data-size="mini"] .ep-foot-right { text-align: left; }
+.app-elfipedia[data-size="tight"] .ep-footer { gap: 16px; padding: 6px 16px; flex-wrap: wrap; }
+.app-elfipedia[data-size="tight"] .ep-foot-right { display: none; }
+.app-elfipedia[data-size="tight"] .ep-subst { flex-direction: column; gap: 2px; }
+.app-elfipedia[data-size="mini"] .ep-subst { flex-direction: column; gap: 2px; }
+.app-elfipedia[data-size="mini"] .ep-h1 { font-size: 24px; }
+.app-elfipedia[data-size="tight"] .ep-h1 { font-size: 26px; }
+.app-elfipedia[data-size="mini"] .ep-langs span { display: none; }
+.app-elfipedia[data-size="mini"] .ep-addtopic { flex-direction: column; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-elfipedia * { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
+}
+.app-elfipedia.ep-still * { animation: none !important; transition: none !important; }
