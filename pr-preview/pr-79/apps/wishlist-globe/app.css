@@ -1,0 +1,901 @@
+/* apps/wishlist-globe/app.css: North Pole Wishlist Globe. Cozy golden twilight, the inside of a wishlist book. */
+
+.app-wishlist-globe {
+  /* ---- palette: the only place raw colours live (the globe's own colours live in core/world/palette.js) ---- */
+  --wg-night: #16111f;
+  --wg-night-deep: #0a0710;
+  --wg-night-warm: #2c1c27;
+
+  --wg-ink: #f7ead2;
+  --wg-ink-dim: rgba(247, 234, 210, 0.64);
+  --wg-ink-faint: rgba(247, 234, 210, 0.16);
+  --wg-glass: rgba(26, 18, 32, 0.6);
+  --wg-glass-strong: rgba(21, 15, 27, 0.9);
+  --wg-line: rgba(244, 180, 104, 0.3);
+  --wg-gold-ui: #e8b869;
+  --wg-gold-ui-hi: #f7d391;
+  --wg-gold-ui-deep: #a9793a;
+  --wg-paper: #f8eed9;
+  --wg-paper-2: #efdfc1;
+  --wg-paper-ink: #3a2a1f;
+  --wg-paper-dim: rgba(58, 42, 31, 0.56);
+  --wg-paper-rule: rgba(58, 42, 31, 0.11);
+  --wg-paper-shadow: rgba(6, 4, 10, 0.55);
+  --wg-seal: #94392b;
+  --wg-seal-hi: #b8513b;
+  --wg-ribbon: #7b2e2b;
+  --wg-ribbon-hi: #983a33;
+  --wg-shadow: rgba(5, 3, 8, 0.55);
+  --wg-shadow-soft: rgba(5, 3, 8, 0.28);
+
+  --wg-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --wg-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --wg-hand: "WG Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --wg-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --wg-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --wg-pad: clamp(14px, 2.4vw, 30px);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--wg-ink);
+  background: var(--wg-night-deep);
+  font-family: var(--wg-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.app-wishlist-globe button {
+  font: inherit;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-wishlist-globe button:focus-visible,
+.app-wishlist-globe .wg-alti-thumb:focus-visible {
+  outline: 2px solid var(--wg-gold-ui-hi);
+  outline-offset: 3px;
+}
+
+/* ---- sky + stage ---- */
+
+.app-wishlist-globe .wg-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 70% at 52% 56%, var(--wg-night-warm) 0%, var(--wg-night) 46%, var(--wg-night-deep) 100%);
+}
+
+.app-wishlist-globe .wg-stage {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.app-wishlist-globe .wg-stage.is-grabbing { cursor: grabbing; }
+.app-wishlist-globe .wg-stage.is-pointing { cursor: pointer; }
+
+.app-wishlist-globe .wg-gl,
+.app-wishlist-globe .wg-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.app-wishlist-globe .wg-overlay { pointer-events: none; }
+
+.app-wishlist-globe .wg-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 95% at 50% 50%, transparent 58%, var(--wg-shadow-soft) 100%);
+}
+
+/* ---- brand ---- */
+
+/* top centre: the top-left corner belongs to the desk's Put down control */
+.app-wishlist-globe .wg-brand {
+  position: absolute;
+  top: calc(var(--wg-pad) - 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.app-wishlist-globe .wg-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--wg-gold-ui-hi);
+  border: 1px solid var(--wg-line);
+  background: radial-gradient(circle at 35% 30%, var(--wg-ink-faint), transparent 70%);
+}
+
+.app-wishlist-globe .wg-brand-mark svg { width: 20px; height: 20px; }
+
+.app-wishlist-globe .wg-title {
+  margin: 0;
+  font-family: var(--wg-serif);
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  font-variant: small-caps;
+  color: var(--wg-gold-ui-hi);
+  text-shadow: 0 1px 0 var(--wg-shadow), 0 0 14px var(--wg-shadow);
+}
+
+.app-wishlist-globe .wg-tally {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--wg-ink-dim);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 8px var(--wg-shadow);
+}
+
+.app-wishlist-globe .wg-tally span:not(.wg-dot) { color: var(--wg-ink); font-weight: 600; }
+
+.app-wishlist-globe .wg-dot {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 5px 2px;
+  border-radius: 50%;
+  background: var(--wg-gold-ui);
+  vertical-align: middle;
+}
+
+/* ---- altimeter (left edge) ---- */
+
+.app-wishlist-globe .wg-alti {
+  position: absolute;
+  left: var(--wg-pad);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  height: clamp(230px, 46%, 360px);
+}
+
+.app-wishlist-globe .wg-alti-btn {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--wg-line);
+  background: var(--wg-glass);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: transform 160ms var(--wg-ease), border-color 160ms var(--wg-ease), background-color 160ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-alti-btn svg { width: 15px; height: 15px; }
+
+.app-wishlist-globe .wg-alti-btn:active { transform: scale(0.94); }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-alti-btn:hover { border-color: var(--wg-gold-ui); background: var(--wg-glass-strong); }
+}
+
+.app-wishlist-globe .wg-alti-track {
+  position: relative;
+  flex: 1;
+  width: 30px;
+}
+
+.app-wishlist-globe .wg-alti-rail {
+  position: absolute;
+  left: 14px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--wg-ink-faint), var(--wg-line) 50%, var(--wg-ink-faint));
+}
+
+.app-wishlist-globe .wg-alti-stage {
+  position: absolute;
+  left: 4px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px 3px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wg-ink-dim);
+  transition: color 180ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-alti-stage::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  border-radius: 50%;
+  border: 1px solid var(--wg-line);
+  background: var(--wg-night);
+  transition: background-color 180ms var(--wg-ease), border-color 180ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-alti-stage span { margin-left: 8px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-alti-stage:hover { color: var(--wg-ink); }
+}
+
+.app-wishlist-globe[data-stage="globe"] .wg-alti-stage[data-stage="0"],
+.app-wishlist-globe[data-stage="cities"] .wg-alti-stage[data-stage="1"],
+.app-wishlist-globe[data-stage="towns"] .wg-alti-stage[data-stage="2"],
+.app-wishlist-globe[data-stage="streets"] .wg-alti-stage[data-stage="3"],
+.app-wishlist-globe[data-stage="doorstep"] .wg-alti-stage[data-stage="4"] {
+  color: var(--wg-gold-ui-hi);
+}
+
+.app-wishlist-globe[data-stage="globe"] .wg-alti-stage[data-stage="0"]::before,
+.app-wishlist-globe[data-stage="cities"] .wg-alti-stage[data-stage="1"]::before,
+.app-wishlist-globe[data-stage="towns"] .wg-alti-stage[data-stage="2"]::before,
+.app-wishlist-globe[data-stage="streets"] .wg-alti-stage[data-stage="3"]::before,
+.app-wishlist-globe[data-stage="doorstep"] .wg-alti-stage[data-stage="4"]::before {
+  background: var(--wg-gold-ui);
+  border-color: var(--wg-gold-ui-hi);
+}
+
+.app-wishlist-globe .wg-alti-thumb {
+  position: absolute;
+  left: 7px;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: none;
+  background: radial-gradient(circle at 35% 30%, var(--wg-gold-ui-hi), var(--wg-gold-ui) 55%, var(--wg-gold-ui-deep));
+  box-shadow: 0 0 0 4px var(--wg-ink-faint), 0 2px 10px var(--wg-shadow);
+  transition: box-shadow 160ms var(--wg-ease);
+}
+
+.app-wishlist-globe.is-sliding .wg-alti-thumb { box-shadow: 0 0 0 7px var(--wg-line), 0 2px 12px var(--wg-shadow); }
+
+.app-wishlist-globe .wg-alti-read {
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  transform: translate(-100%, -50%);
+  display: none;
+}
+
+/* the readout sits beside the bead once you start moving */
+.app-wishlist-globe.has-moved .wg-alti-read {
+  display: block;
+  left: 24px;
+  transform: translateY(-50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--wg-glass-strong);
+  border: 1px solid var(--wg-line);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--wg-ink);
+  pointer-events: none;
+}
+
+.app-wishlist-globe.has-moved .wg-alti-stage { opacity: 0.0; pointer-events: none; transition: opacity 220ms var(--wg-ease); }
+.app-wishlist-globe.has-moved .wg-alti:hover .wg-alti-stage,
+.app-wishlist-globe.has-moved .wg-alti:focus-within .wg-alti-stage { opacity: 1; pointer-events: auto; }
+.app-wishlist-globe.has-moved .wg-alti:hover .wg-alti-read { opacity: 0; }
+
+/* ---- places ribbon (top right) ---- */
+
+.app-wishlist-globe .wg-places-wrap {
+  position: absolute;
+  top: 0;
+  right: calc(var(--wg-pad) + 8px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.app-wishlist-globe .wg-ribbon {
+  position: relative;
+  width: 46px;
+  height: 86px;
+  padding: 0 0 22px;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(to right, var(--wg-ribbon), var(--wg-ribbon-hi) 50%, var(--wg-ribbon));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  filter: drop-shadow(0 4px 10px var(--wg-shadow));
+  transform-origin: top center;
+  transition: height 260ms var(--wg-ease), transform 160ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-ribbon span {
+  font-family: var(--wg-serif);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-size: 13px;
+  color: var(--wg-gold-ui-hi);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-ribbon:hover { height: 96px; }
+}
+
+.app-wishlist-globe .wg-ribbon:active { transform: scaleY(0.97); }
+.app-wishlist-globe .wg-ribbon[aria-expanded="true"] { height: 100px; }
+
+.app-wishlist-globe .wg-places {
+  margin-top: 8px;
+  width: 250px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--wg-glass-strong);
+  border: 1px solid var(--wg-line);
+  box-shadow: 0 18px 40px var(--wg-shadow);
+  backdrop-filter: blur(14px);
+  transform-origin: top right;
+  animation: wg-pop 220ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-places[hidden] { display: none; }
+
+@keyframes wg-pop {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.app-wishlist-globe .wg-places-head {
+  margin: 2px 6px 8px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wg-ink-dim);
+}
+
+.app-wishlist-globe .wg-place {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--wg-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-place:hover { background: var(--wg-ink-faint); }
+}
+
+.app-wishlist-globe .wg-place:active { transform: scale(0.98); }
+
+.app-wishlist-globe .wg-place-name { font-family: var(--wg-serif); font-size: 15px; color: var(--wg-ink); }
+.app-wishlist-globe .wg-place-sub { font-size: 11.5px; color: var(--wg-ink-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.app-wishlist-globe .wg-places-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 8px 4px;
+  border-top: 1px solid var(--wg-ink-faint);
+  font-size: 12px;
+  color: var(--wg-ink-dim);
+  cursor: pointer;
+}
+
+.app-wishlist-globe .wg-places-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.app-wishlist-globe .wg-switch {
+  flex: none;
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--wg-ink-faint);
+  transition: background-color 180ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--wg-ink);
+  transition: transform 180ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-places-toggle input:checked + .wg-switch { background: var(--wg-gold-ui-deep); }
+.app-wishlist-globe .wg-places-toggle input:checked + .wg-switch::after { transform: translateX(12px); }
+.app-wishlist-globe .wg-places-toggle input:focus-visible + .wg-switch { outline: 2px solid var(--wg-gold-ui-hi); outline-offset: 2px; }
+
+/* ---- where + scale (bottom left) ---- */
+
+.app-wishlist-globe .wg-where {
+  position: absolute;
+  left: var(--wg-pad);
+  bottom: var(--wg-pad);
+  pointer-events: none;
+  max-width: min(42%, 360px);
+}
+
+.app-wishlist-globe .wg-where-name {
+  margin: 0 0 8px;
+  font-family: var(--wg-serif);
+  font-size: 15px;
+  color: var(--wg-ink);
+  text-shadow: 0 1px 8px var(--wg-shadow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-wishlist-globe .wg-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--wg-ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-wishlist-globe .wg-scale-bar {
+  height: 6px;
+  border: 1.5px solid var(--wg-ink-dim);
+  border-top: 0;
+  transition: width 200ms var(--wg-ease);
+}
+
+/* ---- bottom centre ---- */
+
+.app-wishlist-globe .wg-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: var(--wg-pad);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.app-wishlist-globe .wg-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--wg-ink-dim);
+  letter-spacing: 0.02em;
+  transition: opacity 600ms var(--wg-ease);
+  white-space: nowrap;
+}
+
+.app-wishlist-globe.has-moved .wg-hint { opacity: 0; }
+
+.app-wishlist-globe .wg-visit {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 18px 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--wg-gold-ui);
+  background: linear-gradient(180deg, var(--wg-glass-strong), var(--wg-glass));
+  backdrop-filter: blur(10px);
+  color: var(--wg-gold-ui-hi);
+  font-family: var(--wg-serif);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 0 0 0 var(--wg-line), 0 10px 26px var(--wg-shadow);
+  transition: transform 160ms var(--wg-ease), box-shadow 220ms var(--wg-ease), border-color 160ms var(--wg-ease);
+  animation: wg-invite 3.2s 2.2s var(--wg-ease) 3;
+}
+
+.app-wishlist-globe .wg-visit svg { width: 17px; height: 17px; }
+.app-wishlist-globe .wg-visit:active { transform: scale(0.97); }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-visit:hover { border-color: var(--wg-gold-ui-hi); box-shadow: 0 0 0 5px var(--wg-ink-faint), 0 12px 30px var(--wg-shadow); }
+}
+
+@keyframes wg-invite {
+  0%, 100% { box-shadow: 0 0 0 0 var(--wg-line), 0 10px 26px var(--wg-shadow); }
+  50% { box-shadow: 0 0 0 9px transparent, 0 10px 26px var(--wg-shadow); }
+}
+
+/* ---- hover tooltip ---- */
+
+.app-wishlist-globe .wg-tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--wg-glass-strong);
+  border: 1px solid var(--wg-line);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--wg-ink);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms var(--wg-ease);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-wishlist-globe .wg-tip.is-on { opacity: 1; }
+
+/* ---- the letter ---- */
+
+.app-wishlist-globe .wg-card {
+  position: absolute;
+  right: var(--wg-pad);
+  top: 50%;
+  width: min(352px, calc(100% - 2 * var(--wg-pad)));
+  max-height: calc(100% - 2 * var(--wg-pad) - 60px);
+  transform: translate(28px, -50%) rotate(1.5deg);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 420ms var(--wg-ease), opacity 260ms var(--wg-ease);
+  display: flex;
+}
+
+.app-wishlist-globe.has-card .wg-card {
+  transform: translate(0, -50%) rotate(0.6deg);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.app-wishlist-globe .wg-card-paper {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  padding: 18px 22px 16px;
+  border-radius: 4px 4px 10px 4px;
+  color: var(--wg-paper-ink);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 33px, var(--wg-paper-rule) 33px, var(--wg-paper-rule) 34px),
+    linear-gradient(160deg, var(--wg-paper) 0%, var(--wg-paper-2) 100%);
+  background-position: 0 6px, 0 0;
+  box-shadow: 0 1px 0 var(--wg-paper), 0 24px 50px var(--wg-paper-shadow), 0 4px 10px var(--wg-shadow-soft);
+  user-select: text;
+}
+
+.app-wishlist-globe .wg-card-paper.is-new { animation: wg-letter 420ms var(--wg-ease); }
+
+@keyframes wg-letter {
+  from { opacity: 0.4; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.app-wishlist-globe .wg-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-wishlist-globe .wg-card-place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wg-paper-dim);
+  min-width: 0;
+}
+
+.app-wishlist-globe .wg-card-place span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-wishlist-globe .wg-card-place svg { flex: none; width: 14px; height: 14px; }
+
+.app-wishlist-globe .wg-card-close {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--wg-paper-dim);
+  cursor: pointer;
+  transition: background-color 140ms var(--wg-ease), transform 140ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-card-close svg { width: 15px; height: 15px; }
+.app-wishlist-globe .wg-card-close:active { transform: scale(0.92); }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-card-close:hover { background: var(--wg-paper-rule); color: var(--wg-paper-ink); }
+}
+
+.app-wishlist-globe .wg-card-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 6px 0 4px;
+  font-family: var(--wg-serif);
+  font-weight: 600;
+  font-size: 27px;
+  line-height: 1.1;
+  color: var(--wg-paper-ink);
+}
+
+.app-wishlist-globe .wg-card-age {
+  font-family: var(--wg-sans);
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--wg-paper-dim);
+  letter-spacing: 0.04em;
+}
+
+.app-wishlist-globe .wg-letter {
+  font-family: var(--wg-hand);
+  font-size: 23px;
+  line-height: 34px;
+  color: var(--wg-paper-ink);
+}
+
+.app-wishlist-globe .wg-letter p { margin: 0; }
+
+.app-wishlist-globe .wg-letter-list {
+  margin: 0;
+  padding-left: 28px;
+}
+
+.app-wishlist-globe .wg-letter-list li::marker { color: var(--wg-seal); }
+
+.app-wishlist-globe .wg-letter-note {
+  margin-top: 2px;
+  font-size: 21px;
+  color: var(--wg-paper-dim);
+}
+
+.app-wishlist-globe .wg-letter-sign { text-align: right; padding-right: 8px; }
+
+/* the buttons stay in reach while a long letter scrolls */
+.app-wishlist-globe .wg-card-actions {
+  position: sticky;
+  bottom: -16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px -22px 0;
+  padding: 10px 22px 14px;
+  background: linear-gradient(to bottom, transparent, var(--wg-paper-2) 28%);
+}
+
+.app-wishlist-globe.is-short .wg-letter { font-size: 20px; line-height: 29px; }
+.app-wishlist-globe.is-short .wg-card-name { font-size: 23px; margin-top: 2px; }
+.app-wishlist-globe.is-short .wg-card-paper { padding-top: 12px; }
+
+.app-wishlist-globe .wg-grant {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 10px 12px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--wg-paper);
+  background: radial-gradient(circle at 30% 25%, var(--wg-seal-hi), var(--wg-seal) 70%);
+  box-shadow: inset 0 -2px 0 var(--wg-shadow-soft), 0 6px 14px var(--wg-shadow-soft);
+  font-family: var(--wg-serif);
+  font-size: 15px;
+  transition: transform 160ms var(--wg-ease), background-color 200ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-grant svg { width: 17px; height: 17px; transition: transform 380ms var(--wg-ease); }
+.app-wishlist-globe .wg-grant:active { transform: scale(0.96); }
+
+.app-wishlist-globe .wg-grant.is-on {
+  color: var(--wg-paper-ink);
+  background: radial-gradient(circle at 30% 25%, var(--wg-gold-ui-hi), var(--wg-gold-ui) 70%);
+}
+
+.app-wishlist-globe .wg-grant.is-on svg { fill: currentColor; transform: rotate(72deg) scale(1.08); }
+
+.app-wishlist-globe .wg-doorstep {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--wg-paper-rule);
+  background: none;
+  color: var(--wg-paper-ink);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 140ms var(--wg-ease), transform 140ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-doorstep svg { width: 16px; height: 16px; }
+.app-wishlist-globe .wg-doorstep:active { transform: scale(0.96); }
+
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-doorstep:hover { background: var(--wg-paper-rule); }
+}
+
+/* "Fly it as a paper airplane": a small switch under the buttons (saved per visitor) */
+.app-wishlist-globe .wg-fly {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--wg-paper-dim);
+  cursor: pointer;
+  user-select: none;
+}
+
+.app-wishlist-globe .wg-fly[hidden] { display: none; }
+.app-wishlist-globe .wg-fly-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+
+.app-wishlist-globe .wg-fly-switch {
+  position: relative;
+  flex: none;
+  width: 30px;
+  height: 17px;
+  border-radius: 999px;
+  background: var(--wg-paper-rule);
+  box-shadow: inset 0 0 0 1px var(--wg-paper-rule);
+  transition: background-color 200ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-fly-switch::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--wg-paper);
+  box-shadow: 0 1px 3px var(--wg-shadow-soft);
+  transition: transform 220ms var(--wg-ease);
+}
+
+.app-wishlist-globe .wg-fly-input:checked + .wg-fly-switch { background: var(--wg-seal); }
+.app-wishlist-globe .wg-fly-input:checked + .wg-fly-switch::after { transform: translateX(13px); }
+.app-wishlist-globe .wg-fly-input:focus-visible + .wg-fly-switch { outline: 2px solid var(--wg-gold-ui); outline-offset: 2px; }
+.app-wishlist-globe .wg-fly:hover { color: var(--wg-paper-ink); }
+
+.app-wishlist-globe .wg-card-meta {
+  margin: 12px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--wg-paper-dim);
+}
+
+/* ---- loading + narrow ---- */
+
+.app-wishlist-globe .wg-loading { display: none; }
+
+.app-wishlist-globe.is-narrow .wg-alti-stage span { display: none; }
+
+.app-wishlist-globe.is-narrow .wg-card {
+  top: auto;
+  bottom: var(--wg-pad);
+  right: 50%;
+  transform: translate(50%, 24px);
+  max-height: 58%;
+}
+
+.app-wishlist-globe.is-narrow.has-card .wg-card { transform: translate(50%, 0); }
+.app-wishlist-globe.is-narrow.has-card .wg-bottom,
+.app-wishlist-globe.is-narrow.has-card .wg-where { opacity: 0; pointer-events: none; }
+
+.app-wishlist-globe.has-card .wg-bottom { opacity: 0.0; pointer-events: none; transition: opacity 200ms var(--wg-ease); }
+.app-wishlist-globe.has-card .wg-bottom .wg-visit { pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-wishlist-globe *,
+  .app-wishlist-globe *::before,
+  .app-wishlist-globe *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.app-wishlist-globe .wg-brand { transition: opacity 220ms var(--wg-ease); }
+.app-wishlist-globe.is-short.has-card .wg-brand { opacity: 0; }
+
+/* ---- Granted: Santa Tracker delivered to this kid's city. A gold ink stamp lands on the letter. ---- */
+.app-wishlist-globe .wg-granted {
+  position: absolute;
+  top: 58px;
+  right: 18px;
+  margin: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(-12deg) scale(1.6);
+  transition: opacity 160ms var(--wg-ease), transform 320ms var(--wg-ease);
+  z-index: 2;
+}
+
+.app-wishlist-globe .wg-granted span {
+  display: block;
+  padding: 5px 12px 4px;
+  border: 2.5px solid var(--wg-gold-ui-deep);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--wg-paper), inset 0 0 0 3px var(--wg-gold-ui-deep);
+  font-family: var(--wg-serif);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--wg-gold-ui-deep);
+  mix-blend-mode: multiply;
+}
+
+.app-wishlist-globe .wg-card.is-granted .wg-granted {
+  opacity: 0.88;
+  transform: rotate(-12deg) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-wishlist-globe .wg-granted { transition: opacity 160ms linear; transform: rotate(-12deg); }
+}
+
+/* ---- Send wish to Santa: the button, and the letter folding away as the paper airplane takes off ---- */
+.app-wishlist-globe .wg-grant-icon { display: inline-flex; font-style: normal; }
+.app-wishlist-globe .wg-grant:disabled { cursor: default; }
+.app-wishlist-globe .wg-grant:disabled:active { transform: none; }
+.app-wishlist-globe .wg-grant.is-on svg { fill: none; transform: none; }
+
+/* while a wish is on its way the letter itself is folding on .wg-fold (fold.js), so the card steps aside */
+.app-wishlist-globe .wg-fold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.app-wishlist-globe.is-sending .wg-card { pointer-events: none; }
+.app-wishlist-globe.is-sending .wg-card-paper { visibility: hidden; }
+.app-wishlist-globe.is-sending .wg-bottom,
+.app-wishlist-globe.is-sending .wg-where { opacity: 0; pointer-events: none; transition: opacity 200ms var(--wg-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+}
