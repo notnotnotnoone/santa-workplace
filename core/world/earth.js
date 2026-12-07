@@ -265,9 +265,14 @@
         '  vec2 w = vNoise;',
         '  float grow = uGrowKm * (wgNoise3(n * 420.0) * 0.65 + wgNoise3(n * 1150.0) * 0.35);',
         '  float fine = smoothstep(90000.0, 20000.0, uSpan);',
+        '  float mid = smoothstep(900000.0, 200000.0, uSpan);',
+        '  grow += mid * (wgNoise3(n * 122.0) * 2.2 + wgNoise3(n * 398.0) * 1.0) * (1.0 - fine * 0.6);',
         '  grow += fine * (wgNoise2(w / 3800.0) * 1.1 + wgNoise2(w / 1100.0) * 0.4 + wgNoise2(w / 330.0) * 0.12);',
         '  float landAmt, sdfKm;',
         '  vec4 c = wgLand(n, nv, vdir, grow, 1.0, landAmt, sdfKm);',
+        /* fine ground texture on land so the magnified map never looks smeared (hills, woods, open country) */
+        '  float tex = wgNoise3(n * 277.0) * 0.55 + wgNoise3(n * 910.0) * 0.3 + wgNoise3(n * 3034.0) * 0.15;',
+        '  c.rgb *= 1.0 + (tex - 0.5) * 0.16 * landAmt * smoothstep(1200000.0, 150000.0, uSpan);',
         /* patchwork fields and hedgerows on rural land */
         '  float fields = smoothstep(26000.0, 7000.0, uSpan) * landAmt * smoothstep(1.0, 4.0, sdfKm) * (1.0 - smoothstep(0.994, 0.9958, n.y));',
         '  vec2 cp = w / 540.0 + vec2(wgNoise2(w / 3100.0), wgNoise2(w / 3100.0 + 17.0)) * 0.9;',
@@ -394,6 +399,41 @@
     }
 
     /* Cities Santa Tracker delivered to glow gold: ids is a list (or Set) of shared-world city ids. */
+    /* --- highways seen from above: faint warm lines between neighbouring cities (places.highways), built once
+     * the land is ready; they fade in under 3,000 km and hand over to the town's real roads near the ground --- */
+    var roadLines = null;
+    function buildRoadLines() {
+      var hw = NWG.places.highways();
+      if (!hw.length) return null;
+      var pos = [], p = { x: 0, y: 0, z: 0 }, lift = R + 120;
+      hw.forEach(function (r) {
+        for (var i = 0; i + 3 < r.pts.length; i += 2) {
+          geo.ecef(r.pts[i], r.pts[i + 1], p); pos.push(p.x / R * lift, p.y / R * lift, p.z / R * lift);
+          geo.ecef(r.pts[i + 2], r.pts[i + 3], p); pos.push(p.x / R * lift, p.y / R * lift, p.z / R * lift);
+        }
+      });
+      var g = track(new THREE.BufferGeometry());
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      var m = track(new THREE.ShaderMaterial({
+        uniforms: { uCol: { value: v3(C.lamp) }, uAmt: { value: 0 } },
+        vertexShader: [
+          'varying float vFace;',
+          'void main() {',
+          '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+          '  vFace = dot(normalize(wp.xyz), normalize(cameraPosition - wp.xyz));',
+          '  gl_Position = projectionMatrix * viewMatrix * wp;',
+          '}'
+        ].join('\n'),
+        fragmentShader: 'uniform vec3 uCol; uniform float uAmt; varying float vFace; void main() { gl_FragColor = vec4(uCol * uAmt * smoothstep(0.0, 0.2, vFace), 1.0); }',
+        transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+      }));
+      var lines = new THREE.LineSegments(g, m);
+      lines.frustumCulled = false;
+      lines.renderOrder = 3;
+      scene.add(lines);
+      return { lines: lines, mat: m };
+    }
+
     function setGranted(ids) {
       var set = ids instanceof Set ? ids : new Set(ids || []), cities = NWG.places.cities(), a = pools.grant.array;
       for (var i = 0; i < pools.cityCount; i++) a[i] = set.has(cities[i].id) ? 1 : 0;
@@ -663,6 +703,11 @@
       pools.mat.uniforms.uTwinkle.value = view.reducedMotion ? 0 : 1;
       pools.mesh.visible = span > 110e3;
 
+      // highways from above: in under 3,000 km, out as the town's own roads arrive (130 -> 80 km)
+      var roadAmt = (1 - smooth(1500e3, 3000e3, span)) * smooth(80e3, 140e3, span) * view.landReady;
+      if (!roadLines && roadAmt > 0.001) roadLines = buildRoadLines();
+      if (roadLines) { roadLines.lines.visible = roadAmt > 0.001; roadLines.mat.uniforms.uAmt.value = roadAmt * 0.2; }
+
       // skylines: hidden on the globe, rise 2,200 -> 1,000 km, retract 160 -> 60 km (gone before the street web)
       var rise = (1 - smooth(1000e3, 2200e3, span)) * smooth(60e3, 160e3, span);
       sky.mesh.visible = rise > 0.003;
@@ -670,7 +715,7 @@
       sky.mat.uniforms.uScale.value = Math.pow(geo.clamp(span / 150e3, 1, 16), 0.75);
 
       // ground patch around the target, in the target's own frame
-      var pa = 1 - smooth(60e3, 130e3, span);
+      var pa = 1 - smooth(450e3, 900e3, span);
       patch.visible = pa > 0.002;
       if (patch.visible) {
         var f = geo.enu(view.lat, view.lon), c = geo.ecef(view.lat, view.lon);
@@ -682,7 +727,7 @@
         );
         patchGroup.matrix.copy(tmpM);
         patchGroup.matrixWorldNeedsUpdate = true;
-        var L = geo.clamp(span * 2.8, 400, 420e3);
+        var L = geo.clamp(span * 2.8, 400, 2600e3);
         patchUniforms.uL.value = L;
         patchUniforms.uUp.value.set(f.u.x, f.u.y, f.u.z);
         patchUniforms.uE.value.set(f.e.x, f.e.y, f.e.z);
