@@ -141,3 +141,91 @@ test('a full bot session stays sane and closes with a summary', () => {
   bots.dispose();
   assert.equal(e.traderCount(), 1);
 });
+
+test('orders can be sized in dollars, capped by cash or shares held', () => {
+  const e = market();
+  assert.ok(e.trade('you', { kind: 'buy', ticker: 'CLAUS', value: 1200 }).ok);
+  assert.equal(e.trader('you').cash, 8800);
+  wait(e, 0.5);
+  const r = e.trade('you', { kind: 'sell', ticker: 'CLAUS', value: 500 });
+  assert.ok(r.ok && Math.abs(r.qty * e.price('CLAUS') - 500) < 30);
+  wait(e, 0.5);
+  e.trade('you', { kind: 'sell', ticker: 'CLAUS', value: 1e9 });
+  assert.equal(e.trader('you').holdings.CLAUS, undefined);
+  wait(e, 0.5);
+  assert.equal(e.trade('you', { kind: 'buy', ticker: 'CLAUS', value: -5 }).reason, 'size');
+  e.trade('you', { kind: 'buy', ticker: 'CLAUS', value: 1e9 });
+  assert.equal(e.trader('you').cash, 0);
+});
+
+test('a limit buy rests until the price falls to it, then fills', () => {
+  const e = market();
+  const target = e.price('ELFD') * 0.98;
+  const r = e.placeLimit('you', { kind: 'buy', ticker: 'ELFD', price: target, value: 1000 });
+  assert.ok(r.ok);
+  assert.equal(e.orders('you').length, 1);
+  wait(e, 0.2);
+  assert.equal(e.trader('you').holdings.ELFD, undefined);
+  // push the price down hard with put hedges until the limit is reached
+  for (let i = 0; e.price('ELFD') > target && i < 20; i++) {
+    e.addTrader({ id: 'p' + i, name: 'P', handle: 'p' + i });
+    e.openOption('p' + i, { ticker: 'ELFD', dir: 'put', lev: 10, stake: 10000 });
+  }
+  e.tick(0.1);
+  assert.ok(e.trader('you').holdings.ELFD);
+  assert.equal(e.orders('you').length, 0);
+  assert.ok(Math.abs(e.trader('you').cash - 9000) < 1e-6);
+});
+
+test('limit orders are validated and capped at four', () => {
+  const e = market();
+  assert.equal(e.placeLimit('you', { kind: 'sell', ticker: 'CRRT', price: 30, pct: 1 }).reason, 'shares');
+  assert.equal(e.placeLimit('you', { kind: 'buy', ticker: 'CRRT', price: -1, pct: 1 }).reason, 'price');
+  for (let i = 0; i < 4; i++) assert.ok(e.placeLimit('you', { kind: 'buy', ticker: 'CRRT', price: 1, pct: 0.1 }).ok);
+  assert.equal(e.placeLimit('you', { kind: 'buy', ticker: 'CRRT', price: 1, pct: 0.1 }).reason, 'orders');
+  assert.ok(e.cancelLimit('you', e.orders('you')[0].id).ok);
+  assert.equal(e.orders('you').length, 3);
+});
+
+test('a stop-loss sells the whole position once the price drops far enough', () => {
+  const e = market();
+  e.trade('you', { kind: 'buy', ticker: 'WRAP', pct: 0.5 });
+  assert.equal(e.setStop('you', 'WRAP', 0.07).reason, 'stop');
+  assert.ok(e.setStop('you', 'WRAP', 0.05).ok);
+  for (let i = 0; e.trader('you').holdings.WRAP && i < 20; i++) {
+    e.addTrader({ id: 'p' + i, name: 'P', handle: 'p' + i });
+    e.openOption('p' + i, { ticker: 'WRAP', dir: 'put', lev: 10, stake: 10000 });
+    e.tick(0.1);
+  }
+  assert.equal(e.trader('you').holdings.WRAP, undefined);
+  assert.ok(e.trader('you').cash > 9000);
+});
+
+test('options take a length and can cash themselves out at a target', () => {
+  const e = market();
+  assert.equal(e.openOption('you', { ticker: 'SLGH', dir: 'call', lev: 2, stake: 500, secs: 30 }).reason, 'length');
+  wait(e, 0.5);
+  assert.ok(e.openOption('you', { ticker: 'SLGH', dir: 'call', lev: 10, stake: 1000, secs: 45, takeProfit: 0.5 }).ok);
+  assert.equal(e.contracts('you')[0].expires - e.contracts('you')[0].opened, 45);
+  for (let i = 0; e.contracts('you')[0].status === 'open' && i < 20; i++) {
+    e.addTrader({ id: 'c' + i, name: 'C', handle: 'c' + i });
+    e.trade('c' + i, { kind: 'buy', ticker: 'SLGH', pct: 0.3 });
+    e.tick(0.1);
+  }
+  const c = e.contracts('you')[0];
+  assert.equal(c.status, 'target');
+  assert.ok(c.payout >= 1500);
+});
+
+test('a cut-loss option closes itself before liquidation', () => {
+  const e = market();
+  e.openOption('you', { ticker: 'COAL', dir: 'call', lev: 5, stake: 1000, stopLoss: 0.5 });
+  for (let i = 0; e.contracts('you')[0].status === 'open' && i < 20; i++) {
+    e.addTrader({ id: 'd' + i, name: 'D', handle: 'd' + i });
+    e.openOption('d' + i, { ticker: 'COAL', dir: 'put', lev: 2, stake: 2000 });
+    e.tick(0.1);
+  }
+  const c = e.contracts('you')[0];
+  assert.equal(c.status, 'stopped');
+  assert.ok(c.payout > 0 && c.payout <= 500);
+});

@@ -498,6 +498,98 @@
 .app-claus-street .cs-dir button.is-up:not(.is-on) { color: var(--cs-up); }
 .app-claus-street .cs-dir button.is-down:not(.is-on) { color: var(--cs-down); }
 
+/* sizing: % / $ switch and typed amounts */
+.app-claus-street .cs-pane[data-pane="trade"] > .cs-row { flex-wrap: wrap; }
+.app-claus-street .cs-pane .cs-buy,
+.app-claus-street .cs-pane .cs-sell { min-width: 132px; }
+.app-claus-street .cs-spot-stats dt,
+.app-claus-street .cs-spot-stats dd { white-space: nowrap; }
+.app-claus-street .cs-sizer { display: flex; align-items: center; gap: 6px; align-self: center; flex: none; }
+.app-claus-street .cs-unit button { min-width: 26px; justify-content: center; padding: 0 7px; font-family: var(--cs-font-num); }
+.app-claus-street .cs-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--cs-raise);
+  color: var(--cs-muted);
+  font-family: var(--cs-font-num);
+  font-size: 11.5px;
+}
+.app-claus-street .cs-amount:focus-within { box-shadow: 0 0 0 1px var(--cs-brass); color: var(--cs-brass-hi); }
+.app-claus-street .cs-amount input {
+  width: 58px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cs-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.app-claus-street .cs-amount input::placeholder { color: var(--cs-dim); }
+
+/* advanced */
+.app-claus-street .cs-adv-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-bottom: 7px;
+  color: var(--cs-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.app-claus-street .cs-adv-toggle:hover { color: var(--cs-ink); }
+.app-claus-street .cs-adv-toggle .cs-ico { font-size: 14px; transition: transform 0.2s ease; }
+.app-claus-street .cs-adv-toggle.is-on { color: var(--cs-brass-hi); }
+.app-claus-street .cs-adv-toggle.is-on .cs-ico { transform: rotate(180deg); }
+.app-claus-street .cs-adv {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--cs-line);
+  animation: cs-drop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-claus-street .cs-adv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.app-claus-street .cs-adv-label { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cs-brass); min-width: 64px; }
+.app-claus-street .cs-adv-note { font-size: 11px; color: var(--cs-muted); }
+.app-claus-street .cs-seg button:disabled { opacity: 0.35; cursor: not-allowed; }
+.app-claus-street .cs-mini {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--cs-brass);
+  color: var(--cs-brass-hi);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.app-claus-street .cs-mini:hover { background: var(--cs-brass); color: var(--cs-panel); }
+.app-claus-street .cs-orders { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; align-items: center; }
+.app-claus-street .cs-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--cs-line);
+  background: var(--cs-panel);
+  font-family: var(--cs-font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--cs-ink-2);
+}
+.app-claus-street .cs-order.is-up { box-shadow: inset 3px 0 0 var(--cs-up); }
+.app-claus-street .cs-order.is-down { box-shadow: inset 3px 0 0 var(--cs-down); }
+.app-claus-street .cs-order button { width: 18px; height: 18px; border-radius: 4px; color: var(--cs-muted); font-size: 14px; line-height: 1; }
+.app-claus-street .cs-order button:hover { background: var(--cs-raise-2); color: var(--cs-ink); }
+
 /* contracts */
 .app-claus-street .cs-contracts { display: grid; align-content: start; gap: 6px; min-width: 0; padding-left: 14px; border-left: 1px solid var(--cs-line); }
 .app-claus-street .cs-contract {
@@ -800,6 +892,7 @@
 
 /* ------------------------------------------------------------------ responsive */
 
+.app-claus-street .cs-floor.is-snug .cs-spot-stats > div:last-child { display: none; }
 .app-claus-street .cs-floor.is-narrow .cs-spot { grid-template-columns: auto auto minmax(0, 1fr); }
 .app-claus-street .cs-floor.is-narrow .cs-spot-stats { display: none; }
 .app-claus-street .cs-floor.is-narrow .cs-brand-sub { display: none; }

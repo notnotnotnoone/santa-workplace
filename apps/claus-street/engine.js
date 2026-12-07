@@ -12,6 +12,9 @@ window.ClausStreetEngine = (() => {
   const MEGA_ORDER = 4000;
   const COOLDOWN = 0.35;         // seconds between one trader's orders
   const OPTION_SECONDS = 20;
+  const OPTION_LENGTHS = [10, 20, 45];
+  const STOP_LEVELS = [0, 0.05, 0.1, 0.2];
+  const MAX_ORDERS = 4;          // resting limit orders per trader
   const OPTION_HEDGE = 0.4;      // share of leveraged notional pushed into the pool when an option opens
   const OPTION_CAP = 8;          // a contract never pays more than 8x its stake
   const LIQUIDATE_AT = -0.95;
@@ -40,6 +43,8 @@ window.ClausStreetEngine = (() => {
     const options = [];
     const events = [];
     let nextContract = 1;
+    const orders = [];
+    let nextOrder = 1;
     let wire = [];
     let wireClock = 0;
     let lastPrint = null;
@@ -158,30 +163,43 @@ window.ClausStreetEngine = (() => {
       return w;
     }
 
-    function guard(tr, now) {
+    function guard(tr, now, auto) {
       if (!tr) return 'unknown trader';
       if (session.phase === 'closed') return 'closed';
-      if (now - tr.lastOrder < COOLDOWN) return 'cooldown';
+      if (!auto && now - tr.lastOrder < COOLDOWN) return 'cooldown';
       return null;
     }
 
     /* ---------------------------------------------------------------- orders */
 
-    function trade(traderId, req) {
+    /* A size is either a share of cash / shares (pct, 0..1) or a dollar amount (value). Null means invalid. */
+    function sizeOf(req) {
+      if (req.value != null) {
+        const v = Number(req.value);
+        return v > 0 && Number.isFinite(v) ? { value: v } : null;
+      }
+      const p = Number(req.pct);
+      return p > 0 && p <= 1 ? { pct: p } : null;
+    }
+
+    function trade(traderId, req) { return execute(traderId, req, null); }
+
+    /* `auto` names what fired an order the trader set up earlier ('limit' or 'stop'): it skips the cooldown. */
+    function execute(traderId, req, auto) {
       const tr = traders.get(traderId);
-      const err = guard(tr, time);
+      const err = guard(tr, time, auto);
       if (err) return { ok: false, reason: err };
       const tk = tickers[req && req.ticker];
       if (!tk) return { ok: false, reason: 'ticker' };
-      const share = Number(req.pct);
-      if (!(share > 0 && share <= 1)) return { ok: false, reason: 'size' };
+      const size = sizeOf(req);
+      if (!size) return { ok: false, reason: 'size' };
       const side = req.kind;
       if (side !== 'buy' && side !== 'sell') return { ok: false, reason: 'kind' };
 
       const roundTrip = tr.lastSide[tk.id] && tr.lastSide[tk.id].side !== side && time - tr.lastSide[tk.id].t < 3;
       let value, qty, fill;
       if (side === 'buy') {
-        value = tr.cash * share;
+        value = size.value != null ? Math.min(size.value, tr.cash) : tr.cash * size.pct;
         if (value < 1) return { ok: false, reason: 'cash' };
         const slip = value >= MEGA_ORDER || roundTrip ? SLIP : 0;
         fill = tk.price * (1 + slip);
@@ -194,7 +212,8 @@ window.ClausStreetEngine = (() => {
       } else {
         const h = tr.holdings[tk.id];
         if (!h || h.qty <= 1e-9) return { ok: false, reason: 'shares' };
-        qty = share >= 0.999 ? h.qty : h.qty * share;
+        qty = size.value != null ? Math.min(h.qty, size.value / tk.price) : size.pct >= 0.999 ? h.qty : h.qty * size.pct;
+        if (h.qty - qty < 1e-6) qty = h.qty;
         const slip = qty * tk.price >= MEGA_ORDER || roundTrip ? SLIP : 0;
         fill = tk.price * (1 - slip);
         value = qty * fill;
@@ -210,7 +229,7 @@ window.ClausStreetEngine = (() => {
       const before = tk.price;
       impact(tk, value, side === 'buy' ? 1 : -1);
       record(tk, side, value, tr);
-      events.push({ type: 'fill', trader: tr.id, side, ticker: tk.id, qty, price: fill, value, move: tk.price / before - 1 });
+      events.push({ type: 'fill', trader: tr.id, side, ticker: tk.id, qty, price: fill, value, move: tk.price / before - 1, auto });
 
       const worth = netWorth(tr.id);
       if ((value >= MEGA_ORDER || (value >= 1500 && value >= 0.4 * worth)) && time - (tr.lastWhale || -99) > 12) {
@@ -244,6 +263,11 @@ window.ClausStreetEngine = (() => {
       if (LEVERAGES.indexOf(lev) < 0) return { ok: false, reason: 'leverage' };
       const active = options.filter(o => o.trader === traderId && o.status === 'open').length;
       if (active >= MAX_OPTIONS) return { ok: false, reason: 'max' };
+      const secs = req.secs == null ? OPTION_SECONDS : Number(req.secs);
+      if (OPTION_LENGTHS.indexOf(secs) < 0) return { ok: false, reason: 'length' };
+      const tp = req.takeProfit == null ? 0 : Number(req.takeProfit);
+      const sl = req.stopLoss == null ? 0 : Number(req.stopLoss);
+      if (!(tp >= 0 && tp <= OPTION_CAP - 1) || !(sl >= 0 && sl < -LIQUIDATE_AT)) return { ok: false, reason: 'auto' };
       let stake = Number(req.stake);
       if (!(stake > 0) || !Number.isFinite(stake)) return { ok: false, reason: 'stake' };
       stake = Math.min(stake, tr.cash);
@@ -256,7 +280,7 @@ window.ClausStreetEngine = (() => {
       record(tk, dir === 'call' ? 'buy' : 'sell', hedge, tr);
       const o = {
         id: 'c' + nextContract++, trader: tr.id, ticker: tk.id, dir, stake, lev,
-        entry: tk.price, opened: time, expires: time + OPTION_SECONDS, status: 'open', payout: 0, pnl: 0
+        entry: tk.price, opened: time, secs, expires: time + secs, tp, sl, status: 'open', payout: 0, pnl: 0
       };
       options.push(o);
       events.push({ type: 'option-open', contract: o });
@@ -265,6 +289,61 @@ window.ClausStreetEngine = (() => {
         pushWire('whale', 2, tk.id, `WHALE ALERT: @${tr.handle} opened ${fmtMoney(stake * lev)} of ${lev}x ${tk.id} ${dir === 'call' ? 'CALLS' : 'PUTS'}`);
       }
       return { ok: true, contract: o };
+    }
+
+    /* ---------------------------------------------------------------- limit orders & stop-losses */
+
+    function placeLimit(traderId, req) {
+      const tr = traders.get(traderId);
+      if (!tr) return { ok: false, reason: 'unknown trader' };
+      if (session.phase === 'closed') return { ok: false, reason: 'closed' };
+      const tk = tickers[req && req.ticker];
+      if (!tk) return { ok: false, reason: 'ticker' };
+      const side = req.kind;
+      if (side !== 'buy' && side !== 'sell') return { ok: false, reason: 'kind' };
+      const price = Number(req.price);
+      if (!(price > 0) || !Number.isFinite(price)) return { ok: false, reason: 'price' };
+      const size = sizeOf(req);
+      if (!size) return { ok: false, reason: 'size' };
+      if (side === 'sell' && !tr.holdings[tk.id]) return { ok: false, reason: 'shares' };
+      if (orders.filter(o => o.trader === traderId).length >= MAX_ORDERS) return { ok: false, reason: 'orders' };
+      const o = Object.assign({ id: 'o' + nextOrder++, trader: traderId, ticker: tk.id, side, price, placed: time }, size);
+      orders.push(o);
+      return { ok: true, order: o };
+    }
+
+    function cancelLimit(traderId, id) {
+      const i = orders.findIndex(o => o.id === id && o.trader === traderId);
+      if (i < 0) return { ok: false, reason: 'order' };
+      orders.splice(i, 1);
+      return { ok: true };
+    }
+
+    function setStop(traderId, ticker, level) {
+      const tr = traders.get(traderId);
+      const h = tr && tr.holdings[ticker];
+      if (!h) return { ok: false, reason: 'shares' };
+      level = Number(level);
+      if (STOP_LEVELS.indexOf(level) < 0) return { ok: false, reason: 'stop' };
+      h.stop = level;
+      return { ok: true };
+    }
+
+    function stepOrders() {
+      if (session.phase === 'closed') return;
+      orders.slice().forEach(o => {
+        const p = tickers[o.ticker].price;
+        if (o.side === 'buy' ? p > o.price : p < o.price) return;
+        orders.splice(orders.indexOf(o), 1);
+        const r = execute(o.trader, { kind: o.side, ticker: o.ticker, pct: o.pct, value: o.value }, 'limit');
+        if (!r.ok) events.push({ type: 'order-failed', order: o, reason: r.reason });
+      });
+      traders.forEach(tr => {
+        Object.keys(tr.holdings).forEach(id => {
+          const h = tr.holdings[id];
+          if (h && h.stop && tickers[id].price <= h.avg * (1 - h.stop)) execute(tr.id, { kind: 'sell', ticker: id, pct: 1 }, 'stop');
+        });
+      });
     }
 
     function settle(o, status) {
@@ -299,6 +378,8 @@ window.ClausStreetEngine = (() => {
         if (o.status !== 'open') return;
         const v = optionValue(o);
         if (v.pnl <= LIQUIDATE_AT * o.stake) settle(o, 'liquidated');
+        else if (o.tp && v.value - o.stake >= o.tp * o.stake) settle(o, 'target');
+        else if (o.sl && v.value - o.stake <= -o.sl * o.stake) settle(o, 'stopped');
         else if (final || time >= o.expires) settle(o, 'expired');
       });
       // keep the list short: settled contracts older than a minute are history
@@ -428,6 +509,7 @@ window.ClausStreetEngine = (() => {
       session.phase = 'open';
       session.number++;
       traders.forEach(tr => { tr.cash = data.START_CASH; tr.holdings = {}; tr.realized = 0; tr.lastSide = {}; });
+      orders.length = 0;
       order.forEach(id => {
         const tk = tickers[id];
         tk.open = tk.price; tk.anchor = tk.def.base; tk.hi = tk.price; tk.lo = tk.price;
@@ -518,6 +600,7 @@ window.ClausStreetEngine = (() => {
       rollCandles();
       drift(dt);
       settleOptions(false);
+      stepOrders();
       detect(dt);
       stepSession();
       pumpWire(dt);
@@ -528,14 +611,15 @@ window.ClausStreetEngine = (() => {
     pushWire('session', 4, null, data.COPY.headlines.open);
 
     return {
-      tick, drain, addTrader, removeTrader, trade, openOption, cashOut,
+      tick, drain, addTrader, removeTrader, trade, openOption, cashOut, placeLimit, cancelLimit, setStop,
+      orders: traderId => orders.filter(o => o.trader === traderId),
       startSession, freeTrade, clock, leaderboard, summary, stats, candles, contracts, netWorth,
       trader: id => traders.get(id),
       price: id => tickers[id].price,
       ids: () => order.slice(),
       time: () => time,
       traderCount: () => traders.size,
-      constants: { CANDLE_SECONDS, OPTION_SECONDS, MAX_OPTIONS, LEVERAGES }
+      constants: { CANDLE_SECONDS, OPTION_SECONDS, OPTION_LENGTHS, MAX_OPTIONS, MAX_ORDERS, LEVERAGES, STOP_LEVELS }
     };
   }
 

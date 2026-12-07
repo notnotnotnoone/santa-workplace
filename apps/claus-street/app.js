@@ -111,7 +111,8 @@
 
     const ui = {
       spot: 'CRRT', auto: true, lastSwitch: 0,
-      tab: 'trade', size: 0.5, dir: 'call', lev: 5, stake: 1500,
+      tab: 'trade', size: 0.5, unit: 'pct', usd: 1000, dir: 'call', lev: 5, stake: 1500,
+      adv: false, lside: 'buy', secs: 20, tp: 0, sl: 0,
       pro: false, type: 'candle', zoom: '3m', drawing: null,
       best: ctx.store.get('bestNetWorth', D.START_CASH)
     };
@@ -201,19 +202,55 @@
               <div class="cs-ticket">
                 <div class="cs-tabs" role="tablist">
                   <button type="button" role="tab" data-tab="trade" class="is-on">Trade</button>
-                  <button type="button" role="tab" data-tab="options">Options <span class="cs-tab-tag">20s</span></button>
+                  <button type="button" role="tab" data-tab="options">Options <span class="cs-tab-tag" data-secs-tag>20s</span></button>
+                  <button type="button" class="cs-adv-toggle" data-adv-toggle aria-expanded="false">Advanced<svg class="cs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
                 </div>
 
                 <div class="cs-pane" data-pane="trade">
                   <p class="cs-position" data-position></p>
                   <div class="cs-row">
-                    <div class="cs-seg cs-sizes" data-group="size">
-                      <button type="button" data-size="0.25">25%</button>
-                      <button type="button" data-size="0.5" class="is-on">50%</button>
-                      <button type="button" data-size="1">ALL IN</button>
+                    <div class="cs-sizer">
+                      <div class="cs-seg cs-unit" data-group="unit" title="Size by share of your cash or by dollar amount">
+                        <button type="button" data-unit="pct" class="is-on">%</button>
+                        <button type="button" data-unit="usd">$</button>
+                      </div>
+                      <div class="cs-seg cs-sizes" data-group="size" data-sizes="pct">
+                        <button type="button" data-size="0.25">25%</button>
+                        <button type="button" data-size="0.5" class="is-on">50%</button>
+                        <button type="button" data-size="1">ALL IN</button>
+                      </div>
+                      <div class="cs-seg cs-sizes" data-group="usd" data-sizes="usd" hidden>
+                        <button type="button" data-usd="500">$500</button>
+                        <button type="button" data-usd="1000" class="is-on">$1,000</button>
+                        <button type="button" data-usd="2500">$2,500</button>
+                        <label class="cs-amount"><span>$</span><input type="text" inputmode="decimal" data-usd-input placeholder="Other" aria-label="Custom dollar amount"></label>
+                      </div>
                     </div>
                     <button type="button" class="cs-go cs-buy" data-buy-btn><span class="cs-go-main">BUY <span data-t-label></span></span><span class="cs-go-sub" data-buy-sub></span><kbd>B</kbd></button>
                     <button type="button" class="cs-go cs-sell" data-sell-btn><span class="cs-go-main">SELL <span data-t-label></span></span><span class="cs-go-sub" data-sell-sub></span><kbd>S</kbd></button>
+                  </div>
+                  <div class="cs-adv" data-adv hidden>
+                    <div class="cs-adv-row">
+                      <span class="cs-adv-label">Limit</span>
+                      <div class="cs-seg" data-group="lside">
+                        <button type="button" data-lside="buy" class="is-on">Buy at or below</button>
+                        <button type="button" data-lside="sell">Sell at or above</button>
+                      </div>
+                      <label class="cs-amount"><span>$</span><input type="text" inputmode="decimal" data-limit-input aria-label="Limit price"></label>
+                      <button type="button" class="cs-mini" data-place-limit>Place order</button>
+                      <span class="cs-adv-note">uses the size above</span>
+                    </div>
+                    <div class="cs-adv-row">
+                      <span class="cs-adv-label">Stop-loss</span>
+                      <div class="cs-seg" data-group="stop">
+                        <button type="button" data-stop="0" class="is-on">Off</button>
+                        <button type="button" data-stop="0.05">5%</button>
+                        <button type="button" data-stop="0.1">10%</button>
+                        <button type="button" data-stop="0.2">20%</button>
+                      </div>
+                      <span class="cs-adv-note" data-stop-note></span>
+                    </div>
+                    <div class="cs-orders" data-orders></div>
                   </div>
                 </div>
 
@@ -234,10 +271,32 @@
                       <button type="button" data-stake="0.25">25%</button>
                       <button type="button" data-stake="0.5">50%</button>
                       <button type="button" data-stake="1">ALL IN</button>
+                      <label class="cs-amount"><span>$</span><input type="text" inputmode="decimal" data-stake-input placeholder="Other" aria-label="Custom stake"></label>
                     </div>
                   </div>
                   <div class="cs-row">
                     <button type="button" class="cs-go cs-open" data-open-btn><span class="cs-go-main" data-open-label></span><span class="cs-go-sub" data-open-sub></span><kbd>O</kbd></button>
+                  </div>
+                  <div class="cs-adv" data-adv hidden>
+                    <div class="cs-adv-row">
+                      <span class="cs-adv-label">Length</span>
+                      <div class="cs-seg" data-group="secs">
+                        <button type="button" data-secs="10">10s</button>
+                        <button type="button" data-secs="20" class="is-on">20s</button>
+                        <button type="button" data-secs="45">45s</button>
+                      </div>
+                      <span class="cs-adv-label">Take profit</span>
+                      <div class="cs-seg" data-group="tp">
+                        <button type="button" data-tp="0" class="is-on">Off</button>
+                        <button type="button" data-tp="0.5">+50%</button>
+                        <button type="button" data-tp="1">+100%</button>
+                      </div>
+                      <span class="cs-adv-label">Cut loss</span>
+                      <div class="cs-seg" data-group="sl">
+                        <button type="button" data-sl="0" class="is-on">Off</button>
+                        <button type="button" data-sl="0.5">-50%</button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -300,6 +359,8 @@
       chart: $('[data-chart]'), pro: $('[data-pro]'), proTools: $('[data-pro-tools]'), drawHint: $('[data-draw-hint]'),
       worth: $('[data-worth]'), pnl: $('[data-pnl]'), cash: $('[data-cash]'), rank: $('[data-rank]'), best: $('[data-best]'),
       position: $('[data-position]'), buyBtn: $('[data-buy-btn]'), sellBtn: $('[data-sell-btn]'), buySub: $('[data-buy-sub]'), sellSub: $('[data-sell-sub]'),
+      advToggle: $('[data-adv-toggle]'), usdInput: $('[data-usd-input]'), stakeInput: $('[data-stake-input]'),
+      limitInput: $('[data-limit-input]'), stopNote: $('[data-stop-note]'), orders: $('[data-orders]'), secsTag: $('[data-secs-tag]'),
       openBtn: $('[data-open-btn]'), openLabel: $('[data-open-label]'), openSub: $('[data-open-sub]'),
       contracts: $('[data-contracts]'), wolves: $('[data-wolves]'), bags: $('[data-bags]'), youRow: $('[data-you-row]'),
       spotMode: $('[data-spot-mode]'), tape: $('[data-tape]'), toasts: $('[data-toasts]'),
@@ -332,6 +393,7 @@
       el.spotTicker.textContent = id;
       el.spotNote.textContent = `${DEF[id].kind} · ${DEF[id].note}`;
       $$('[data-t-label]').forEach(n => { n.textContent = id; });
+      if (ui.adv) primeLimit();
       IDS.forEach(t => rows[t].row.classList.toggle('is-spot', t === id));
       lastPrice = null;
       renderSpot(true);
@@ -449,15 +511,20 @@
         if (ev.kind === 'leader') sound.payday();
         return;
       }
+      if (ev.type === 'order-failed' && ev.order.trader === D.YOU.id) {
+        toast(`<span>Limit order on <b>${ev.order.ticker}</b> could not fill: ${(REASON[ev.reason] || 'refused.').toLowerCase()}</span>`, 'warn');
+        return;
+      }
       if (ev.type === 'fill' && ev.trader === D.YOU.id) {
         sound.fill(ev.side);
-        toast(`${icon(ev.side === 'buy' ? 'up' : 'down')}<span>${ev.side === 'buy' ? 'Bought' : 'Sold'} <b>${shares(ev.qty)} ${ev.ticker}</b> at <b>${money(ev.price)}</b> · ${money(ev.value, 0)}</span>`, ev.side === 'buy' ? 'up' : 'down');
+        const lead = ev.auto === 'limit' ? 'Limit filled: ' : ev.auto === 'stop' ? 'Stop-loss hit: ' : '';
+        toast(`${icon(ev.side === 'buy' ? 'up' : 'down')}<span>${lead}${ev.side === 'buy' ? 'Bought' : 'Sold'} <b>${shares(ev.qty)} ${ev.ticker}</b> at <b>${money(ev.price)}</b> · ${money(ev.value, 0)}</span>`, ev.side === 'buy' ? 'up' : 'down');
         return;
       }
       if (ev.type === 'option-open' && ev.contract.trader === D.YOU.id) {
         sound.fill(ev.contract.dir === 'call' ? 'buy' : 'sell');
         const o = ev.contract;
-        toast(`${icon(o.dir === 'call' ? 'up' : 'down')}<span>Opened <b>${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'}</b> · ${money(o.stake, 0)} for 20s</span>`, o.dir === 'call' ? 'up' : 'down');
+        toast(`${icon(o.dir === 'call' ? 'up' : 'down')}<span>Opened <b>${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'}</b> · ${money(o.stake, 0)} for ${o.secs}s</span>`, o.dir === 'call' ? 'up' : 'down');
         return;
       }
       if (ev.type === 'option-settle' && ev.contract.trader === D.YOU.id) {
@@ -471,7 +538,7 @@
           if (!reduced) el.floor.classList.add('is-bust');
         } else {
           if (net > 0) sound.payday();
-          toast(`${icon(net >= 0 ? 'up' : 'down')}<span>${o.status === 'cashed' ? 'Cashed out' : 'Settled'} <b>${o.lev}x ${o.ticker}</b> · ${signedMoney(net)}</span>`, net >= 0 ? 'up' : 'down');
+          toast(`${icon(net >= 0 ? 'up' : 'down')}<span>${o.status === 'cashed' ? 'Cashed out' : o.status === 'target' ? 'Take-profit hit' : o.status === 'stopped' ? 'Cut loss' : 'Settled'} <b>${o.lev}x ${o.ticker}</b> · ${signedMoney(net)}</span>`, net >= 0 ? 'up' : 'down');
         }
         return;
       }
@@ -491,9 +558,17 @@
       return ui.stake <= 1 ? cash * ui.stake : Math.min(ui.stake, cash);
     }
 
+    const sizeReq = () => (ui.unit === 'usd' ? { value: ui.usd } : { pct: ui.size });
+    const sizeText = o => (o.value != null ? money(o.value, 0) : o.pct >= 1 ? 'ALL' : Math.round(o.pct * 100) + '%');
+    const readAmount = input => {
+      const v = Number(String(input.value).replace(/[$,\s]/g, ''));
+      return v > 0 && Number.isFinite(v) ? v : null;
+    };
+
     const REASON = {
       closed: 'The market is closed.', cooldown: 'Easy there. One order at a time.', cash: 'Not enough cash.',
-      shares: 'You have no shares to sell.', max: 'Two contracts at a time. Cash one out first.'
+      shares: 'You have no shares to sell.', max: 'Two contracts at a time. Cash one out first.',
+      orders: 'Four limit orders at a time. Cancel one first.', price: 'Type a limit price first.', size: 'Type an amount first.'
     };
 
     function refuse(r) {
@@ -503,12 +578,32 @@
 
     function claimSpot() { if (ui.auto) setAuto(false); }
 
-    function buy() { claimSpot(); refuse(engine.trade(D.YOU.id, { kind: 'buy', ticker: ui.spot, pct: ui.size })); renderDock(); }
-    function sell() { claimSpot(); refuse(engine.trade(D.YOU.id, { kind: 'sell', ticker: ui.spot, pct: ui.size })); renderDock(); }
+    function buy() { claimSpot(); refuse(engine.trade(D.YOU.id, Object.assign({ kind: 'buy', ticker: ui.spot }, sizeReq()))); renderDock(); }
+    function sell() { claimSpot(); refuse(engine.trade(D.YOU.id, Object.assign({ kind: 'sell', ticker: ui.spot }, sizeReq()))); renderDock(); }
     function openOption() {
       claimSpot();
-      refuse(engine.openOption(D.YOU.id, { ticker: ui.spot, dir: ui.dir, lev: ui.lev, stake: stakeAmount() }));
+      refuse(engine.openOption(D.YOU.id, { ticker: ui.spot, dir: ui.dir, lev: ui.lev, stake: stakeAmount(), secs: ui.secs, takeProfit: ui.tp, stopLoss: ui.sl }));
       renderDock();
+    }
+    function placeLimit() {
+      claimSpot();
+      const price = readAmount(el.limitInput);
+      const r = price == null ? { ok: false, reason: 'price' }
+        : engine.placeLimit(D.YOU.id, Object.assign({ kind: ui.lside, ticker: ui.spot, price }, sizeReq()));
+      refuse(r);
+      if (r.ok) toast(`${icon('clock')}<span>Limit set: <b>${ui.lside === 'buy' ? 'buy' : 'sell'} ${ui.spot}</b> ${ui.lside === 'buy' ? 'at or below' : 'at or above'} <b>${money(price)}</b> · ${sizeText(r.order)}</span>`, 'info');
+      renderDock();
+    }
+    function primeLimit() {
+      if (document.activeElement !== el.limitInput) el.limitInput.value = engine.price(ui.spot).toFixed(2);
+    }
+    function setAdv(on) {
+      ui.adv = on;
+      el.advToggle.classList.toggle('is-on', on);
+      el.advToggle.setAttribute('aria-expanded', String(on));
+      $$('[data-adv]').forEach(n => { n.hidden = !on; });
+      if (on) primeLimit();
+      if (chartReady) chart.resize();
     }
 
     /* ---------------------------------------------------------------- clicks */
@@ -539,9 +634,25 @@
       if (b.hasAttribute('data-clear')) { cancelDrawing(); chart.clearDrawings(); return; }
       if (d.tab) { setTab(d.tab); return; }
       if (d.size) { ui.size = Number(d.size); pickIn('size', 'size', d.size); renderDock(); return; }
+      if (d.unit) {
+        ui.unit = d.unit;
+        pickIn('unit', 'unit', d.unit);
+        $$('[data-sizes]').forEach(n => { n.hidden = n.dataset.sizes !== d.unit; });
+        renderDock();
+        return;
+      }
+      if (d.usd) { ui.usd = Number(d.usd); el.usdInput.value = ''; pickIn('usd', 'usd', d.usd); renderDock(); return; }
+      if (b === el.advToggle) { setAdv(!ui.adv); return; }
+      if (d.lside) { ui.lside = d.lside; pickIn('lside', 'lside', d.lside); return; }
+      if (b.hasAttribute('data-place-limit')) return placeLimit();
+      if (d.cancelOrder) { engine.cancelLimit(D.YOU.id, d.cancelOrder); renderDock(); return; }
+      if (d.stop) { refuse(engine.setStop(D.YOU.id, ui.spot, Number(d.stop))); renderDock(); return; }
+      if (d.secs) { ui.secs = Number(d.secs); pickIn('secs', 'secs', d.secs); el.secsTag.textContent = ui.secs + 's'; renderDock(); return; }
+      if (d.tp) { ui.tp = Number(d.tp); pickIn('tp', 'tp', d.tp); return; }
+      if (d.sl) { ui.sl = Number(d.sl); pickIn('sl', 'sl', d.sl); return; }
       if (d.dir) { ui.dir = d.dir; pickIn('dir', 'dir', d.dir); renderDock(); return; }
       if (d.lev) { ui.lev = Number(d.lev); pickIn('lev', 'lev', d.lev); renderDock(); return; }
-      if (d.stake) { ui.stake = Number(d.stake); pickIn('stake', 'stake', d.stake); renderDock(); return; }
+      if (d.stake) { ui.stake = Number(d.stake); el.stakeInput.value = ''; pickIn('stake', 'stake', d.stake); renderDock(); return; }
       if (b === el.buyBtn) return buy();
       if (b === el.sellBtn) return sell();
       if (b === el.openBtn) return openOption();
@@ -566,7 +677,27 @@
       renderDock();
     }
 
+    ctx.on(root, 'input', e => {
+      if (e.target === el.usdInput) {
+        const v = readAmount(el.usdInput);
+        if (v != null) { ui.usd = v; pickIn('usd', 'usd', null); }
+        renderDock();
+      } else if (e.target === el.stakeInput) {
+        const v = readAmount(el.stakeInput);
+        if (v != null) { ui.stake = Math.max(1.01, v); pickIn('stake', 'stake', null); }
+        renderDock();
+      }
+    });
+
     ctx.on(window, 'keydown', e => {
+      const typing = e.target && e.target.tagName === 'INPUT' && root.contains(e.target);
+      if (typing && e.key === 'Escape') { e.preventDefault(); e.target.blur(); return; }
+      if (typing && e.key === 'Enter') {
+        if (e.target === el.limitInput) placeLimit();
+        else if (e.target === el.stakeInput) openOption();
+        else buy();
+        return;
+      }
       if (e.key === 'Escape') {
         if (ui.drawing) { e.preventDefault(); cancelDrawing(); }
         return;
@@ -685,9 +816,9 @@
           }
           slots.push(`<div class="cs-contract" data-c="${o.id}">
             <span class="cs-contract-ring" data-ring></span>
-            <span class="cs-contract-id"><b>${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'}</b><span>${money(o.stake, 0)} at ${money(o.entry)}</span></span>
+            <span class="cs-contract-id"><b>${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'}</b><span>${money(o.stake, 0)} at ${money(o.entry)}${o.tp ? ` · TP +${o.tp * 100}%` : ''}${o.sl ? ` · cut -${o.sl * 100}%` : ''}</span></span>
             <span class="cs-contract-pnl" data-cpnl></span>
-            ${o.status === 'open' ? `<button type="button" class="cs-cashout" data-cashout="${o.id}">CASH OUT <b data-cval></b></button>` : `<span class="cs-contract-done">${o.status === 'liquidated' ? 'LIQUIDATED' : o.status === 'cashed' ? 'CASHED' : 'SETTLED'}</span>`}
+            ${o.status === 'open' ? `<button type="button" class="cs-cashout" data-cashout="${o.id}">CASH OUT <b data-cval></b></button>` : `<span class="cs-contract-done">${({ liquidated: 'LIQUIDATED', cashed: 'CASHED', target: 'TARGET HIT', stopped: 'CUT LOSS' }[o.status] || 'SETTLED')}</span>`}
           </div>`);
         }
         el.contracts.innerHTML = `<p class="cs-label">Your contracts</p>${slots.join('')}`;
@@ -699,7 +830,7 @@
         const t = tone(net);
         card.dataset.tone = t;
         card.querySelector('[data-ring]').innerHTML = o.status === 'open'
-          ? ring(o.left / engine.constants.OPTION_SECONDS, t) + `<span class="cs-ring-num">${Math.ceil(o.left)}</span>`
+          ? ring(o.left / (o.secs || engine.constants.OPTION_SECONDS), t) + `<span class="cs-ring-num">${Math.ceil(o.left)}</span>`
           : ring(0, t);
         card.querySelector('[data-cpnl]').innerHTML = `<b class="is-${t}">${signedMoney(net)}</b><span>${pct(net / o.stake, 0)}</span>`;
         const v = card.querySelector('[data-cval]');
@@ -723,20 +854,21 @@
       const price = engine.price(ui.spot);
       if (h) {
         const gain = (price - h.avg) * h.qty;
-        el.position.innerHTML = `You own <b>${shares(h.qty)} ${ui.spot}</b> · avg <b>${money(h.avg)}</b> · <b class="is-${tone(gain)}">${signedMoney(gain)} (${pct(price / h.avg - 1, 1)})</b>`;
+        el.position.innerHTML = `You own <b>${shares(h.qty)} ${ui.spot}</b> · avg <b>${money(h.avg)}</b> · <b class="is-${tone(gain)}">${signedMoney(gain)} (${pct(price / h.avg - 1, 1)})</b>${h.stop ? ` · stop <b>${money(h.avg * (1 - h.stop))}</b>` : ''}`;
       } else {
         el.position.innerHTML = `<span class="cs-hint">${D.COPY.hintBuy}</span>`;
       }
-      const buyValue = me.cash * ui.size;
-      el.buySub.textContent = buyValue >= 1 ? money(buyValue, 0) : 'no cash';
-      el.sellSub.textContent = h ? money(h.qty * (ui.size >= 1 ? 1 : ui.size) * price, 0) : 'no shares';
+      const usd = ui.unit === 'usd';
+      const buyValue = usd ? Math.min(ui.usd, me.cash) : me.cash * ui.size;
+      el.buySub.textContent = buyValue >= 1 ? money(buyValue, 0) + (usd && ui.usd > me.cash ? ' (all your cash)' : '') : 'no cash';
+      el.sellSub.textContent = h ? money(usd ? Math.min(ui.usd, h.qty * price) : h.qty * (ui.size >= 1 ? 1 : ui.size) * price, 0) : 'no shares';
       el.buyBtn.disabled = closed || buyValue < 1;
       el.sellBtn.disabled = closed || !h;
 
       const stake = stakeAmount();
       const dirWord = ui.dir === 'call' ? 'CALL' : 'PUT';
       el.openLabel.innerHTML = `OPEN ${ui.lev}x ${ui.spot} ${dirWord}`;
-      el.openSub.textContent = stake >= 1 ? `${money(stake, 0)} stake · ${ui.dir === 'call' ? 'wins if it rises' : 'wins if it falls'} · bust at ${(95 / ui.lev).toFixed(1)}% against` : 'no cash';
+      el.openSub.textContent = stake >= 1 ? `${money(stake, 0)} stake · ${ui.secs}s · ${ui.dir === 'call' ? 'wins if it rises' : 'wins if it falls'} · bust at ${(95 / ui.lev).toFixed(1)}% against` : 'no cash';
       el.openBtn.classList.toggle('is-put', ui.dir === 'put');
       const open = engine.contracts(D.YOU.id).filter(o => o.status === 'open').length;
       el.openBtn.disabled = closed || stake < 1 || open >= 2;
@@ -748,6 +880,21 @@
         entryShown = null;
       }
       renderContracts();
+      if (ui.adv) renderAdvanced(h);
+    }
+
+    let ordersKey = null;
+    function renderAdvanced(h) {
+      pickIn('stop', 'stop', h ? h.stop || 0 : 0);
+      root.querySelectorAll('[data-group="stop"] button').forEach(b => { b.disabled = !h; });
+      el.stopNote.textContent = h ? (h.stop ? `sells all ${ui.spot} if it falls to ${money(h.avg * (1 - h.stop))}` : `sell all ${ui.spot} automatically if it drops below your average`) : `buy some ${ui.spot} first`;
+      const list = engine.orders(D.YOU.id);
+      const key = list.map(o => o.id).join('|');
+      if (key === ordersKey) return;
+      ordersKey = key;
+      el.orders.innerHTML = list.length
+        ? list.map(o => `<span class="cs-order is-${o.side === 'buy' ? 'up' : 'down'}"><b>${o.side === 'buy' ? 'BUY' : 'SELL'} ${o.ticker}</b> ${o.side === 'buy' ? '&le;' : '&ge;'} ${money(o.price)} · ${sizeText(o)}<button type="button" data-cancel-order="${o.id}" aria-label="Cancel order">&times;</button></span>`).join('')
+        : '<span class="cs-adv-note">No resting orders. They fill on their own when the price gets there.</span>';
     }
 
     function renderClock() {
@@ -849,6 +996,7 @@
 
     ctx.onResize(({ width, height }) => {
       el.floor.classList.toggle('is-narrow', width < 1360);
+      el.floor.classList.toggle('is-snug', width < 1600);
       el.floor.classList.toggle('is-tight', width < 900);
       el.floor.classList.toggle('is-short', height < 700);
       if (chartReady) chart.resize();
