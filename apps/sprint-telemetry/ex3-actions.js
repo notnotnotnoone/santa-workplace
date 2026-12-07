@@ -83,7 +83,7 @@
     var g = canvas.getContext('2d');
     var kc = {};
     KINDS.forEach(function (k) { kc[k.key] = ctx.token('--st-c-' + k.key); });
-    var col = L.tokens(ctx, ['st-ink-2', 'st-ink-3', 'st-ink-4', 'st-line', 'st-line-2', 'st-night', 'st-gold']);
+    var col = L.tokens(ctx, ['st-ink', 'st-ink-2', 'st-ink-3', 'st-ink-4', 'st-line', 'st-line-2', 'st-night', 'st-gold']);
 
     var h0 = Math.floor(M.start / HOUR) * HOUR;
     var nH = Math.ceil((M.end - h0) / HOUR) + 1;
@@ -124,34 +124,51 @@
       var list = [];
       hoursArr.forEach(function (h, ci) {
         var x0 = ci * cw + (cw - perRowF * pitch) / 2;
+        /* The tracker counts actions per hour, not their order inside it, so inside an hour the
+           kinds are shuffled (seeded, same every time) rather than drawn as false stripes. */
+        var order = [];
+        for (var q = 0; q < h.total; q++) order.push(q);
+        var rnd = L.rng(1 + ci * 7919);
+        for (q = order.length - 1; q > 0; q--) { var j0 = Math.floor(rnd() * (q + 1)), tmp = order[q]; order[q] = order[j0]; order[j0] = tmp; }
         var n = 0;
         KINDS.forEach(function (k) {
           var c = h.counts[k.key] || 0;
           for (var j = 0; j < c; j++) {
             var cx = n % perRowF, cy = Math.floor(n / perRowF);
-            list.push({ hx: x0 + cx * pitch + pitch / 2, hy: H - padB - cy * pitch - pitch / 2, k: k.key, t: h.t + (n / Math.max(1, h.total)) * HOUR, tw: Math.random() * 6.28 });
+            var slot = order[n] != null ? order[n] : n;
+            list.push({ hx: x0 + cx * pitch + pitch / 2, hy: H - padB - cy * pitch - pitch / 2, k: k.key, t: h.t + ((slot + 0.5) / Math.max(1, h.total)) * HOUR, tw: rnd() * 6.28 });
             n++;
           }
         });
       });
 
-      /* One wall: all sparks in time order, left to right, top to bottom, as big as the canvas allows */
+      /* One wall: every spark in time order, filled column by column, so left to right is the weekend */
       var total = list.length;
       var areaH = H - padB - padT;
       var wp = Math.sqrt((W * areaH) / Math.max(1, total));
-      var cols = Math.floor(W / wp), rowsN = Math.ceil(total / cols);
-      while (rowsN * wp > areaH && wp > 2) { wp -= 0.2; cols = Math.floor(W / wp); rowsN = Math.ceil(total / cols); }
+      var rowsN = Math.max(1, Math.floor(areaH / wp)), cols = Math.ceil(total / rowsN);
+      while (cols * wp > W && wp > 2) { wp -= 0.2; rowsN = Math.max(1, Math.floor(areaH / wp)); cols = Math.ceil(total / rowsN); }
       var offX = (W - cols * wp) / 2, offY = padT + (areaH - rowsN * wp) / 2;
       list.sort(function (a, b) { return a.t - b.t; });
       list.forEach(function (sp, i) {
-        sp.wx = offX + (i % cols) * wp + wp / 2;
-        sp.wy = offY + Math.floor(i / cols) * wp + wp / 2;
+        sp.wx = offX + Math.floor(i / rowsN) * wp + wp / 2;
+        sp.wy = offY + (i % rowsN) * wp + wp / 2;
       });
+      /* where each day starts on the wall, for the labels under it */
+      dayMarks = [];
+      var d = new Date(M.start); d.setHours(0, 0, 0, 0);
+      for (var dt = d.getTime(); dt < M.end; dt += 24 * HOUR) {
+        var first = -1;
+        for (var si = 0; si < list.length; si++) if (list[si].t >= dt) { first = si; break; }
+        if (first < 0) continue;
+        dayMarks.push({ x: offX + Math.floor(first / rowsN) * wp, t: Math.max(dt, M.start), start: dt <= M.start });
+      }
+      wallBottom = offY + rowsN * wp;
       sparks = list;
-      wallSize = Math.max(2, wp * 0.66);
+      wallSize = Math.max(2, wp * 0.74);
       hourSize = hSize;
     }
-    var wallSize = 4, hourSize = 3;
+    var wallSize = 4, hourSize = 3, dayMarks = [], wallBottom = 0;
 
     function draw(time) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -170,6 +187,15 @@
           g.fillStyle = hr === 0 ? col['st-ink-2'] : col['st-ink-4'];
           g.fillText(hr === 0 ? L.dayLabel(h.t).split(',')[0] : L.timeLabel(h.t).replace(':00', ''), ci * cw + cw / 2, H - 20);
         }
+      });
+      /* on the wall: a label where each day begins */
+      g.globalAlpha = mode === 'wall' ? L.easeInOutCubic(morph) : 1 - L.easeInOutCubic(morph);
+      g.textAlign = 'left';
+      dayMarks.forEach(function (dm) {
+        g.fillStyle = col['st-line-2'];
+        g.fillRect(Math.round(dm.x) - 0.5, wallBottom + 4, 1, 12);
+        g.fillStyle = col['st-ink-3'];
+        g.fillText(L.dayLabel(dm.t).split(',')[0], Math.round(dm.x) + 6, wallBottom + 5);
       });
       g.globalAlpha = 1;
       var active = focus || hoverKind;
@@ -194,10 +220,25 @@
         g.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
         if (on && (s.k === 'browser' || fresh > 0.4)) {
           g.globalAlpha = (on ? 0.25 : 0.05) + fresh * 0.3;
-          g.fillRect(s.x - half * 2.2, s.y - half * 2.2, half * 4.4, half * 4.4);
+          g.fillRect(s.x - half * 1.7, s.y - half * 1.7, half * 3.4, half * 3.4);
         }
       }
       g.globalAlpha = 1;
+      /* during a replay, a big running count waits in the empty space ahead of the wall */
+      if (reveal < 1 && mode === 'wall' && morph >= 1) {
+        var fade = L.clamp((1 - reveal) * 4, 0, 1);
+        var big = Math.round(L.clamp(H * 0.3, 48, 96));
+        g.globalAlpha = fade;
+        g.textAlign = 'right'; g.textBaseline = 'alphabetic';
+        g.font = big + 'px ' + (ctx.token('--font-display') || 'serif');
+        g.fillStyle = col['st-ink'];
+        var cy0 = H * 0.5;
+        g.fillText(L.int(shown()), W - 8, cy0);
+        g.font = '13px ' + (ctx.token('--st-mono') || 'monospace');
+        g.fillStyle = col['st-ink-3'];
+        g.fillText((focus ? 'sparks' : 'actions') + ' so far · ' + L.timeLabel(cutoff, true), W - 10, cy0 + 26);
+        g.globalAlpha = 1;
+      }
       if (reveal < 1 && mode === 'hours') {
         var x = ((cutoff - h0) / HOUR) * cw;
         g.fillStyle = col['st-gold'];
