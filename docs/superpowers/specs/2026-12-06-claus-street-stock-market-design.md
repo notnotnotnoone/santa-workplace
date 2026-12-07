@@ -150,6 +150,15 @@ Designed to feel like a sleek, dead-serious mobile brokerage (**Robinhood × Tra
   - **`OPTIONS` (Finance-Bro Mode):** `CALL (UP)` / `PUT (DOWN)` toggle + leverage selector (`2x` · `5x` · `10x`) + stake pills + active 20-second contract cards with live ticking P&L bar and instant **CASH OUT** button.
 - **Slide-Up Holdings Pill:** Compact bar showing all open positions (`CRRT +22%`, `CLAUS -4%`) and an optional one-tap **"Claim Trader Tag"** drawer (validated through Core's batched AI checker if they want their custom handle on the gym projector; otherwise automatically uses a fun North Pole handle like `Frosty Hawk #42` + their geometric avatar).
 
+### 5.3 Post-Show "Assembly Replay" & Trade-Against-the-Gym
+After the live school presentation, Claus Street supports **both** the playable offline floor AND an immortalized replay of the real gym session — with zero network calls:
+- **Default on load:** Always opens straight into the **Live Offline Floor** (playable immediately against the 10 North Pole elf desks).
+- **One-Click Capture on Stage:** At the Closing Bell in Stage Mode (or via `?devcrowd=1`), a discrete presenter export button downloads a compact classic JS file (`replay-data.js` setting `window.CLAUS_STREET_REPLAY = { date, traderCount, candles, headlines, podium, gradeStandings }` — ~20–40 KB total for all 6 tickers' 150 candles + top events).
+- **Zero UI Before the Assembly:** `apps/claus-street/replay-data.js` ships empty (`window.CLAUS_STREET_REPLAY = null`) for Tuesday judging, so no Replay button or tab appears for judges.
+- **Unlocked After the Assembly:** Dropping the captured `replay-data.js` into the repo unlocks a clean **`ASSEMBLY REPLAY`** mode toggle right in the top status ribbon with two experiences:
+  1. **Watch & Scrub:** Play/pause/scrub (`1x` / `2x` / `4x`) through the actual 5-minute gym session, watching the real Carrot squeezes, breaking-news liquidation roasts, and the real school leaderboard unfold in sync.
+  2. **Trade Against the Gym:** Hit **"Trade This Replay"** to drop into the real assembly's historical price tape with `$10,000` (using the offline Trade Dock!) and see if you can beat the actual `#1 Wolf of Claus Street` from the assembly!
+
 ---
 
 ## 6. Architecture, Module Boundaries & Data Flow
@@ -160,7 +169,8 @@ Clean isolation inside `apps/claus-street/` so every unit has one clear job and 
 | --- | --- | --- |
 | `vendor/klinecharts/klinecharts.min.js` | Offline UMD charting engine (`window.klinecharts`) + Apache-2.0 `LICENSE` | None |
 | `apps/claus-street/data.js` | Static definitions: the 6 tickers, base prices, SVG icon paths, offline bot personas, and headline templates | None |
-| `apps/claus-street/engine.js` | Pure deterministic **Market Engine**: liquidity pool pricing, 2s OHLCV candle builder, share portfolios, 20s leveraged options settlement & liquidation, leaderboard ranking, and crowd-event headline detector | `data.js` only (zero DOM!) |
+| `apps/claus-street/replay-data.js` | Optional captured assembly session snapshot (`window.CLAUS_STREET_REPLAY = null` before the show; classic JS so zero `fetch` calls ever fire) | None |
+| `apps/claus-street/engine.js` | Pure deterministic **Market Engine**: liquidity pool pricing, 2s OHLCV candle builder, share portfolios, 20s leveraged options settlement & liquidation, leaderboard ranking, crowd-event headline detector, and compact Replay export/playback driver | `data.js` only (zero DOM!) |
 | `apps/claus-street/bots.js` | Offline **North Pole Bot Floor**: 10 named elf/reindeer traders with distinct personalities (momentum chaser, carrot hoarder, 10x degen intern, value whale) that submit normal orders into `engine.js`. Completely paused/unmounted when Stage Mode is active | `engine.js`, `data.js` |
 | `apps/claus-street/chart.js` | Thin wrapper around `window.klinecharts` handling theme binding via `ctx.token`, candle updates, Pro indicator toggles (`EMA`, `BOLL`, `VWAP`, `VOL`, `RSI`, `MACD`), drawing tools, average entry price lines, resize, and clean disposal | `window.klinecharts` |
 | `apps/claus-street/audio.js` | Procedural Web Audio cues built strictly on `ctx.audio.context` → `ctx.audio.output`: brass opening/closing bell, crisp trade fill tick, whale bass ping, liquidation buzzer, power-hour tick (respects mute + `ctx.cleanup`) | `ctx.audio` |
@@ -217,4 +227,4 @@ New add-only events declared on `stage-live` (`core/contract.js`):
      - **Trigger "Wrapping Paper Panic Dump" & "10x Liquidation Storm"**
      - **Trigger Opening Bell / Jump to Power Hour (`0:15` left) / Kill-Switch**
      - **Live Side-by-Side Interactive Phone Frame (`390×780`)** mounting the real `apps/claus-street/remote.js` so we can trade on the phone screen and watch the big projector chart move instantaneously at 60fps.
-3. **Engine Unit Checks:** Verify math invariants (no negative cash, no `NaN` prices, exact average entry calculation, exact option liquidation & early cash-out payout, clean bot teardown on `stage:status { active: true }`).
+3. **Engine & Replay Unit Checks:** Verify math invariants (no negative cash, no `NaN` prices, exact average entry calculation, exact option liquidation & early cash-out payout, clean bot teardown on `stage:status { active: true }`, and lossless Replay export → Watch/Scrub → Trade-Against-the-Gym round-trip).
