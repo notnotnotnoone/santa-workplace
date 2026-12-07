@@ -2,10 +2,10 @@
 window.SANTA_TELEMETRY = {
   "meta": {
     "schemaVersion": "1.1.0",
-    "generatedAt": "2026-12-07T16:01:10.529Z",
+    "generatedAt": "2026-12-07T16:06:24.721Z",
     "sprintStart": "2026-12-04T20:15:17.449Z",
-    "sprintEnd": "2026-12-07T16:00:54.657Z",
-    "calendarHours": 67.76033555555556,
+    "sprintEnd": "2026-12-07T16:05:47.000Z",
+    "calendarHours": 67.84154194444444,
     "contributorCount": 4,
     "exportCount": 4,
     "sourcesIncluded": [
@@ -44,7 +44,7 @@ window.SANTA_TELEMETRY = {
         "name": "Gretsky",
         "hasStats": true,
         "statsFile": "apps/sprint-telemetry/data/gretsky/stats.json",
-        "exportedAt": "2026-12-07T15:41:00.289Z",
+        "exportedAt": "2026-12-07T15:59:51.721Z",
         "needsRerun": false,
         "rerunReasons": []
       },
@@ -61,9 +61,9 @@ window.SANTA_TELEMETRY = {
     "history": {
       "fetched": true,
       "mainOnly": false,
-      "refsWalked": 91,
-      "commitsSeen": 294,
-      "commitsCounted": 273,
+      "refsWalked": 98,
+      "commitsSeen": 303,
+      "commitsCounted": 282,
       "squashCopiesDropped": 21,
       "mainRef": "refs/telemetry/branches/main"
     }
@@ -87,9 +87,9 @@ window.SANTA_TELEMETRY = {
       "basis": "Tokens × 0.75 words per token, read nonstop 24/7 at 250 words per minute."
     },
     "textbookStack": {
-      "pages": 3795.44,
-      "textbooks": 3.79544,
-      "heightCm": 18.9772,
+      "pages": 3862.1,
+      "textbooks": 3.8621,
+      "heightCm": 19.310499999999998,
       "basis": "Gross lines written ÷ 50 lines per printed page; 1000 pages and 5 cm per AP-size textbook."
     },
     "equivalentApiValueUSD": {
@@ -118,15 +118,15 @@ window.SANTA_TELEMETRY = {
       "basis": "Most agent working turns overlapping at one instant (main agents + helper agents, all teammates)."
     },
     "humanToAiLeverage": {
-      "value": 1.0100304767526656,
+      "value": 1.003177209392579,
       "agentHours": 58.41333805555556,
-      "humanHours": 57.833243055555556,
+      "humanHours": 58.228334444444435,
       "basis": "Active AI working hours ÷ active human hours (prompts, commits and GitHub activity merged into bursts). Sleep counts for neither."
     },
     "directorLeverage": {
       "humanWordsTyped": 31307,
       "aiTokensWrittenPerHumanWord": 343.2548950713898,
-      "linesPerHumanWord": 6.061647554859936,
+      "linesPerHumanWord": 6.168109368511835,
       "basis": "Words people actually typed into the agents (no pasted text, no AI-to-AI instructions) vs. AI output tokens and gross lines written."
     },
     "cacheHitRate": {
@@ -134,11 +134,11 @@ window.SANTA_TELEMETRY = {
       "basis": "Share of all input tokens served from the prompt cache instead of being reprocessed."
     },
     "linesForged": {
-      "gross": 189772,
-      "deleted": 26801,
-      "surviving": 117689,
-      "rewriteRatio": 1.6124871483316199,
-      "commits": 273,
+      "gross": 193105,
+      "deleted": 26822,
+      "surviving": 117929,
+      "rewriteRatio": 1.6374683072017908,
+      "commits": 282,
       "basis": "Every line added across all unique commits (pull-request commits recovered from GitHub, squash copies dropped) vs. lines in main today. Generated data, vendored libraries and the tracker itself are left out."
     },
     "mostBattleTestedFile": {
@@ -262,10 +262,10 @@ window.SANTA_TELEMETRY = {
     },
     "equivalentCostUSD": 791.1153679400004,
     "totalAgentComputeHours": 58.41333805555556,
-    "totalLinesAdded": 189772,
-    "totalLinesDeleted": 26801,
-    "netSurvivingLines": 162971,
-    "survivingLines": 117689,
+    "totalLinesAdded": 193105,
+    "totalLinesDeleted": 26822,
+    "netSurvivingLines": 166283,
+    "survivingLines": 117929,
     "peakSimultaneousAgents": 15,
     "peakSimultaneousAt": "2026-12-07T00:48:54.508Z",
     "cadenceHourly": [
@@ -563,7 +563,7 @@ window.SANTA_TELEMETRY = {
         "costUSD": 0,
         "actions": 0,
         "activeAgents": 0,
-        "commits": 4
+        "commits": 6
       },
       {
         "hour": "2026-12-07T12:00:00.000Z",
@@ -595,7 +595,7 @@ window.SANTA_TELEMETRY = {
         "costUSD": 2.7172826,
         "actions": 52,
         "activeAgents": 1,
-        "commits": 5
+        "commits": 8
       },
       {
         "hour": "2026-12-07T16:00:00.000Z",
@@ -603,12 +603,12 @@ window.SANTA_TELEMETRY = {
         "costUSD": 0.4943268,
         "actions": 7,
         "activeAgents": 1,
-        "commits": 0
+        "commits": 4
       }
     ]
   },
   "swarm": {
-    "computeVsCalendarRatio": 0.8620579809210575,
+    "computeVsCalendarRatio": 0.8610260967150533,
     "modelRoster": [
       {
         "model": "claude-opus-5-5",
@@ -15576,6 +15576,26 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T06:17:46.000Z",
+        "contributorId": "daniel",
+        "label": "5963a6f",
+        "hash": "5963a6f2f9fd7e7c21cc4f431374f8903b6f795d",
+        "additions": 220,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T06:23:07.000Z",
+        "contributorId": "daniel",
+        "label": "6d602dc",
+        "hash": "6d602dc97a795343abc894174381e0bfea03ee56",
+        "additions": 12,
+        "deletions": 2,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T06:24:18.000Z",
         "contributorId": "daniel",
         "label": "fb03367",
@@ -15776,12 +15796,32 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T15:55:11.000Z",
+        "contributorId": "jeremy",
+        "label": "dc983a7",
+        "hash": "dc983a7731695b0117fe83762bbaf6a99c052823",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T15:55:31.000Z",
         "contributorId": "gretsky",
         "label": "09a736e",
         "hash": "09a736ee6ea35ab2bc062d8db255b8c5a55d706c",
         "additions": 17,
         "deletions": 3,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T15:56:17.000Z",
+        "contributorId": "jeremy",
+        "label": "93982e3",
+        "hash": "93982e3ad6f688674d0658b3fff147217b74e33f",
+        "additions": 4,
+        "deletions": 1,
         "filesChanged": 1
       },
       {
@@ -15793,6 +15833,66 @@ window.SANTA_TELEMETRY = {
         "additions": 383,
         "deletions": 18,
         "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T15:59:35.000Z",
+        "contributorId": "jeremy",
+        "label": "2a928e8",
+        "hash": "2a928e8d32eeaa36253599d705159d8910c59281",
+        "additions": 32,
+        "deletions": 17,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:01:45.000Z",
+        "contributorId": "gretsky",
+        "label": "8d52248",
+        "hash": "8d5224895aad7c3ca2b445a3353c04b318400947",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:02:21.000Z",
+        "contributorId": "jeremy",
+        "label": "cf1ea56",
+        "hash": "cf1ea5665da3cbe436426c26bd36a0e0f283ef62",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:04:36.000Z",
+        "contributorId": "daniel",
+        "label": "0fd811c",
+        "hash": "0fd811c780b785a9f0b73c705bca4b1a5c7b81b0",
+        "additions": 3065,
+        "deletions": 1,
+        "filesChanged": 11
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:05:47.000Z",
+        "contributorId": "jeremy",
+        "label": "7c6c655",
+        "hash": "7c6c655374f9650171a6b35cfc088076c1bb13cd",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T16:05:47.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #60",
+        "prNumber": 60,
+        "additions": 4324,
+        "deletions": 4084,
+        "filesChanged": 14
       }
     ]
   },
@@ -19043,14 +19143,34 @@ window.SANTA_TELEMETRY = {
         "netLines": 162316
       },
       {
+        "timestamp": "2026-12-07T06:17:46.000Z",
+        "shortHash": "5963a6f",
+        "contributorId": "daniel",
+        "added": 220,
+        "deleted": 0,
+        "cumAdded": 184912,
+        "cumDeleted": 22376,
+        "netLines": 162536
+      },
+      {
+        "timestamp": "2026-12-07T06:23:07.000Z",
+        "shortHash": "6d602dc",
+        "contributorId": "daniel",
+        "added": 12,
+        "deleted": 2,
+        "cumAdded": 184924,
+        "cumDeleted": 22378,
+        "netLines": 162546
+      },
+      {
         "timestamp": "2026-12-07T06:24:18.000Z",
         "shortHash": "fb03367",
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 184692,
-        "cumDeleted": 22376,
-        "netLines": 162316
+        "cumAdded": 184924,
+        "cumDeleted": 22378,
+        "netLines": 162546
       },
       {
         "timestamp": "2026-12-07T12:52:32.000Z",
@@ -19058,9 +19178,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 3861,
         "deleted": 4085,
-        "cumAdded": 188553,
-        "cumDeleted": 26461,
-        "netLines": 162092
+        "cumAdded": 188785,
+        "cumDeleted": 26463,
+        "netLines": 162322
       },
       {
         "timestamp": "2026-12-07T12:57:39.000Z",
@@ -19068,9 +19188,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 88,
         "deleted": 41,
-        "cumAdded": 188641,
-        "cumDeleted": 26502,
-        "netLines": 162139
+        "cumAdded": 188873,
+        "cumDeleted": 26504,
+        "netLines": 162369
       },
       {
         "timestamp": "2026-12-07T13:03:14.000Z",
@@ -19078,9 +19198,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 119,
         "deleted": 37,
-        "cumAdded": 188760,
-        "cumDeleted": 26539,
-        "netLines": 162221
+        "cumAdded": 188992,
+        "cumDeleted": 26541,
+        "netLines": 162451
       },
       {
         "timestamp": "2026-12-07T13:06:05.000Z",
@@ -19088,9 +19208,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 51,
         "deleted": 10,
-        "cumAdded": 188811,
-        "cumDeleted": 26549,
-        "netLines": 162262
+        "cumAdded": 189043,
+        "cumDeleted": 26551,
+        "netLines": 162492
       },
       {
         "timestamp": "2026-12-07T13:08:05.000Z",
@@ -19098,9 +19218,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 17,
         "deleted": 4,
-        "cumAdded": 188828,
-        "cumDeleted": 26553,
-        "netLines": 162275
+        "cumAdded": 189060,
+        "cumDeleted": 26555,
+        "netLines": 162505
       },
       {
         "timestamp": "2026-12-07T13:10:35.000Z",
@@ -19108,9 +19228,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 36,
         "deleted": 12,
-        "cumAdded": 188864,
-        "cumDeleted": 26565,
-        "netLines": 162299
+        "cumAdded": 189096,
+        "cumDeleted": 26567,
+        "netLines": 162529
       },
       {
         "timestamp": "2026-12-07T13:14:10.000Z",
@@ -19118,9 +19238,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 10,
         "deleted": 4,
-        "cumAdded": 188874,
-        "cumDeleted": 26569,
-        "netLines": 162305
+        "cumAdded": 189106,
+        "cumDeleted": 26571,
+        "netLines": 162535
       },
       {
         "timestamp": "2026-12-07T13:20:37.000Z",
@@ -19128,9 +19248,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 110,
         "deleted": 39,
-        "cumAdded": 188984,
-        "cumDeleted": 26608,
-        "netLines": 162376
+        "cumAdded": 189216,
+        "cumDeleted": 26610,
+        "netLines": 162606
       },
       {
         "timestamp": "2026-12-07T13:24:52.000Z",
@@ -19138,9 +19258,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 91,
         "deleted": 78,
-        "cumAdded": 189075,
-        "cumDeleted": 26686,
-        "netLines": 162389
+        "cumAdded": 189307,
+        "cumDeleted": 26688,
+        "netLines": 162619
       },
       {
         "timestamp": "2026-12-07T13:26:50.000Z",
@@ -19148,9 +19268,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 7,
         "deleted": 0,
-        "cumAdded": 189082,
-        "cumDeleted": 26686,
-        "netLines": 162396
+        "cumAdded": 189314,
+        "cumDeleted": 26688,
+        "netLines": 162626
       },
       {
         "timestamp": "2026-12-07T13:30:07.000Z",
@@ -19158,9 +19278,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 24,
         "deleted": 1,
-        "cumAdded": 189106,
-        "cumDeleted": 26687,
-        "netLines": 162419
+        "cumAdded": 189338,
+        "cumDeleted": 26689,
+        "netLines": 162649
       },
       {
         "timestamp": "2026-12-07T13:32:49.000Z",
@@ -19168,9 +19288,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 25,
         "deleted": 5,
-        "cumAdded": 189131,
-        "cumDeleted": 26692,
-        "netLines": 162439
+        "cumAdded": 189363,
+        "cumDeleted": 26694,
+        "netLines": 162669
       },
       {
         "timestamp": "2026-12-07T13:45:35.000Z",
@@ -19178,9 +19298,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 87,
         "deleted": 24,
-        "cumAdded": 189218,
-        "cumDeleted": 26716,
-        "netLines": 162502
+        "cumAdded": 189450,
+        "cumDeleted": 26718,
+        "netLines": 162732
       },
       {
         "timestamp": "2026-12-07T13:47:59.000Z",
@@ -19188,9 +19308,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 57,
         "deleted": 29,
-        "cumAdded": 189275,
-        "cumDeleted": 26745,
-        "netLines": 162530
+        "cumAdded": 189507,
+        "cumDeleted": 26747,
+        "netLines": 162760
       },
       {
         "timestamp": "2026-12-07T13:56:37.000Z",
@@ -19198,9 +19318,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 10,
         "deleted": 2,
-        "cumAdded": 189285,
-        "cumDeleted": 26747,
-        "netLines": 162538
+        "cumAdded": 189517,
+        "cumDeleted": 26749,
+        "netLines": 162768
       },
       {
         "timestamp": "2026-12-07T15:46:15.000Z",
@@ -19208,9 +19328,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 189285,
-        "cumDeleted": 26747,
-        "netLines": 162538
+        "cumAdded": 189517,
+        "cumDeleted": 26749,
+        "netLines": 162768
       },
       {
         "timestamp": "2026-12-07T15:48:27.000Z",
@@ -19218,9 +19338,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 84,
         "deleted": 30,
-        "cumAdded": 189369,
-        "cumDeleted": 26777,
-        "netLines": 162592
+        "cumAdded": 189601,
+        "cumDeleted": 26779,
+        "netLines": 162822
       },
       {
         "timestamp": "2026-12-07T15:52:13.000Z",
@@ -19228,9 +19348,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 3,
         "deleted": 3,
-        "cumAdded": 189372,
-        "cumDeleted": 26780,
-        "netLines": 162592
+        "cumAdded": 189604,
+        "cumDeleted": 26782,
+        "netLines": 162822
+      },
+      {
+        "timestamp": "2026-12-07T15:55:11.000Z",
+        "shortHash": "dc983a7",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 189604,
+        "cumDeleted": 26782,
+        "netLines": 162822
       },
       {
         "timestamp": "2026-12-07T15:55:31.000Z",
@@ -19238,9 +19368,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 17,
         "deleted": 3,
-        "cumAdded": 189389,
-        "cumDeleted": 26783,
-        "netLines": 162606
+        "cumAdded": 189621,
+        "cumDeleted": 26785,
+        "netLines": 162836
+      },
+      {
+        "timestamp": "2026-12-07T15:56:17.000Z",
+        "shortHash": "93982e3",
+        "contributorId": "jeremy",
+        "added": 4,
+        "deleted": 1,
+        "cumAdded": 189625,
+        "cumDeleted": 26786,
+        "netLines": 162839
       },
       {
         "timestamp": "2026-12-07T15:57:00.000Z",
@@ -19248,9 +19388,59 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 383,
         "deleted": 18,
-        "cumAdded": 189772,
-        "cumDeleted": 26801,
-        "netLines": 162971
+        "cumAdded": 190008,
+        "cumDeleted": 26804,
+        "netLines": 163204
+      },
+      {
+        "timestamp": "2026-12-07T15:59:35.000Z",
+        "shortHash": "2a928e8",
+        "contributorId": "jeremy",
+        "added": 32,
+        "deleted": 17,
+        "cumAdded": 190040,
+        "cumDeleted": 26821,
+        "netLines": 163219
+      },
+      {
+        "timestamp": "2026-12-07T16:01:45.000Z",
+        "shortHash": "8d52248",
+        "contributorId": "gretsky",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 190040,
+        "cumDeleted": 26821,
+        "netLines": 163219
+      },
+      {
+        "timestamp": "2026-12-07T16:02:21.000Z",
+        "shortHash": "cf1ea56",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 190040,
+        "cumDeleted": 26821,
+        "netLines": 163219
+      },
+      {
+        "timestamp": "2026-12-07T16:04:36.000Z",
+        "shortHash": "0fd811c",
+        "contributorId": "daniel",
+        "added": 3065,
+        "deleted": 1,
+        "cumAdded": 193105,
+        "cumDeleted": 26822,
+        "netLines": 166283
+      },
+      {
+        "timestamp": "2026-12-07T16:05:47.000Z",
+        "shortHash": "7c6c655",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 193105,
+        "cumDeleted": 26822,
+        "netLines": 166283
       }
     ],
     "files": [
@@ -23601,7 +23791,7 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/app.css",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 1310,
+        "survivingLines": 764,
         "totalAdded": 3539,
         "totalDeleted": 4006,
         "editCount": 14,
@@ -23615,7 +23805,7 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/app.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 923,
+        "survivingLines": 258,
         "totalAdded": 2104,
         "totalDeleted": 2417,
         "editCount": 17,
@@ -23627,28 +23817,142 @@ window.SANTA_TELEMETRY = {
         }
       },
       {
-        "path": "apps/sprint-telemetry/charts.js",
+        "path": "apps/sprint-telemetry/atmos.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 1228,
-        "totalAdded": 3177,
-        "totalDeleted": 4405,
-        "editCount": 7,
-        "churn": 7582,
+        "survivingLines": 183,
+        "totalAdded": 222,
+        "totalDeleted": 39,
+        "editCount": 4,
+        "churn": 261,
+        "lastModified": "2026-12-07T13:20:37.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 14
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/baseline-site.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 12,
+        "totalAdded": 12,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 12,
         "lastModified": "2026-12-07T12:52:32.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/sprint-telemetry/components.js",
+        "path": "apps/sprint-telemetry/ex1-scale.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 733,
-        "totalAdded": 1770,
-        "totalDeleted": 2508,
-        "editCount": 8,
-        "churn": 4278,
+        "survivingLines": 819,
+        "totalAdded": 878,
+        "totalDeleted": 59,
+        "editCount": 6,
+        "churn": 937,
+        "lastModified": "2026-12-07T13:47:59.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 16
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/ex2-sessions.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 805,
+        "totalAdded": 858,
+        "totalDeleted": 53,
+        "editCount": 5,
+        "churn": 911,
+        "lastModified": "2026-12-07T13:47:59.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 22
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/ex3-actions.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 513,
+        "totalAdded": 553,
+        "totalDeleted": 40,
+        "editCount": 6,
+        "churn": 593,
+        "lastModified": "2026-12-07T13:47:59.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 18
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/ex4-codebase.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 364,
+        "totalAdded": 397,
+        "totalDeleted": 33,
+        "editCount": 4,
+        "churn": 430,
+        "lastModified": "2026-12-07T15:59:35.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 6
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/ex5-lineup.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 196,
+        "totalAdded": 199,
+        "totalDeleted": 3,
+        "editCount": 2,
+        "churn": 202,
+        "lastModified": "2026-12-07T13:08:05.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 3
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/ledger.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 98,
+        "totalAdded": 99,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 100,
+        "lastModified": "2026-12-07T15:56:17.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 4
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/lib.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 213,
+        "totalAdded": 225,
+        "totalDeleted": 12,
+        "editCount": 5,
+        "churn": 237,
+        "lastModified": "2026-12-07T13:47:59.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 7
+        }
+      },
+      {
+        "path": "apps/sprint-telemetry/model.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 209,
+        "totalAdded": 209,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 209,
         "lastModified": "2026-12-07T12:52:32.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
       },
       {
         "path": "apps/storefront/BRIEF-NEON.md",
@@ -24266,11 +24570,11 @@ window.SANTA_TELEMETRY = {
         "path": "core/manifest.js",
         "dir": "core",
         "survivingLines": 35,
-        "totalAdded": 59,
-        "totalDeleted": 21,
-        "editCount": 19,
-        "churn": 80,
-        "lastModified": "2026-12-07T03:05:53.000Z",
+        "totalAdded": 61,
+        "totalDeleted": 22,
+        "editCount": 20,
+        "churn": 83,
+        "lastModified": "2026-12-07T16:04:36.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 3,
@@ -24877,16 +25181,18 @@ window.SANTA_TELEMETRY = {
       }
     ],
     "mostRewrittenFile": {
-      "path": "apps/sprint-telemetry/charts.js",
+      "path": "apps/sprint-telemetry/app.css",
       "dir": "apps/sprint-telemetry",
-      "survivingLines": 1228,
-      "totalAdded": 3177,
-      "totalDeleted": 4405,
-      "editCount": 7,
-      "churn": 7582,
-      "lastModified": "2026-12-07T12:52:32.000Z",
-      "dominantModel": "unattributed",
-      "modelEdits": {}
+      "survivingLines": 764,
+      "totalAdded": 3539,
+      "totalDeleted": 4006,
+      "editCount": 14,
+      "churn": 7545,
+      "lastModified": "2026-12-07T13:56:37.000Z",
+      "dominantModel": "claude-opus-5-5",
+      "modelEdits": {
+        "claude-opus-5-5": 11
+      }
     }
   },
   "credits": {
@@ -24894,15 +25200,15 @@ window.SANTA_TELEMETRY = {
       {
         "id": "jeremy",
         "name": "Jeremy",
-        "commits": 96,
-        "prsMerged": 7,
-        "linesAdded": 124474,
-        "linesDeleted": 14150,
+        "commits": 101,
+        "prsMerged": 8,
+        "linesAdded": 124510,
+        "linesDeleted": 14168,
         "humanWordsTyped": 6173,
         "promptWords": 6173,
         "pastedWords": 6473,
-        "githubWords": 12770,
-        "humanActiveHours": 22.92140388888889,
+        "githubWords": 13240,
+        "humanActiveHours": 23.08482861111111,
         "tokens": 1547608218,
         "costUSD": 644.6712001500001,
         "agentComputeHours": 41.418275277777774,
@@ -24927,15 +25233,15 @@ window.SANTA_TELEMETRY = {
       {
         "id": "daniel",
         "name": "Daniel",
-        "commits": 153,
+        "commits": 156,
         "prsMerged": 21,
-        "linesAdded": 57341,
-        "linesDeleted": 11499,
+        "linesAdded": 60638,
+        "linesDeleted": 11502,
         "humanWordsTyped": 20327,
         "promptWords": 20327,
         "pastedWords": 0,
-        "githubWords": 24012,
-        "humanActiveHours": 24.33330611111111,
+        "githubWords": 26201,
+        "humanActiveHours": 24.462472777777776,
         "tokens": 217206766,
         "costUSD": 89.69223439000001,
         "agentComputeHours": 9.644999722222224,
@@ -24989,7 +25295,7 @@ window.SANTA_TELEMETRY = {
       {
         "id": "gretsky",
         "name": "Gretsky",
-        "commits": 8,
+        "commits": 9,
         "prsMerged": 3,
         "linesAdded": 5469,
         "linesDeleted": 775,
@@ -24997,7 +25303,7 @@ window.SANTA_TELEMETRY = {
         "promptWords": 4625,
         "pastedWords": 0,
         "githubWords": 3602,
-        "humanActiveHours": 8.212222222222222,
+        "humanActiveHours": 8.314722222222223,
         "tokens": 43426044,
         "costUSD": 13.875703000000001,
         "agentComputeHours": 3.5375,
@@ -25122,18 +25428,18 @@ window.SANTA_TELEMETRY = {
       }
     ],
     "githubSummary": {
-      "prsTotal": 42,
-      "prsMerged": 34,
-      "issuesTotal": 16,
-      "commentsTotal": 76,
+      "prsTotal": 45,
+      "prsMerged": 35,
+      "issuesTotal": 17,
+      "commentsTotal": 80,
       "checkRunsTotal": 200,
-      "checkRunsPassed": 134,
-      "checkRunsFailed": 51
+      "checkRunsPassed": 127,
+      "checkRunsFailed": 48
     },
     "sprintTimeframe": {
       "start": "2026-12-04T20:15:17.449Z",
-      "end": "2026-12-07T16:00:54.657Z",
-      "calendarHours": 67.76033555555556
+      "end": "2026-12-07T16:05:47.000Z",
+      "calendarHours": 67.84154194444444
     }
   }
 };
