@@ -1,10 +1,10 @@
-/* apps/wishlist-globe/data-places.js: where the kids live (classic script, offline).
+/* core/world/data-places.js: where the kids live (classic script, offline).
  * Cities: kids = how many wish lists the city sends (stylised, not census data).
  * names = which first-name list in data-wishes.js the kids are named from.
  * Rural regions: kids are scattered on land inside the box, about `density` per quarter-degree cell.
  */
-window.NoelWishlistGlobe = window.NoelWishlistGlobe || {};
-window.NoelWishlistGlobe.PLACES = {
+window.NoelWorld = window.NoelWorld || {};
+window.NoelWorld.PLACES = {
   cities: [
     /* North America */
     { id: 'new-york', name: 'New York', country: 'United States', names: 'na', lat: 40.71, lon: -74.01, kids: 220000 },
@@ -219,6 +219,7 @@ window.NoelWishlistGlobe.PLACES = {
     { id: 'cairo', label: 'Cairo', kind: 'city', ref: 'cairo' },
     { id: 'montana', label: 'Rural Montana', kind: 'region', ref: 'montana', at: [47.05, -109.45] },
     { id: 'hokkaido', label: 'Rural Hokkaido', kind: 'region', ref: 'hokkaido', at: [43.45, 142.75] },
+    { id: 'workshop', label: "Santa's Workshop", kind: 'workshop' },
     { id: 'globe', label: 'Back to the globe', kind: 'globe' }
   ]
 };

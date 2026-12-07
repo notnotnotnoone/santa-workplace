@@ -1,4 +1,4 @@
-/* apps/wishlist-globe/earth.js: the warm globe, its sky, city light pools, skylines and the ground patch.
+/* core/world/earth.js: the warm globe, its sky, city light pools, skylines and the ground patch.
  *
  * Everything is in ECEF metres. Objects near the camera carry their own float64 frame (a Group matrix) and
  * small local coordinates, so Three.js' float64 modelView maths keeps them steady down to a 5 m view.
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var NWG = window.NoelWishlistGlobe = window.NoelWishlistGlobe || {};
+  var NWG = window.NoelWorld = window.NoelWorld || {};
   if (NWG.Earth) return;
   var geo = NWG.geo;
 
@@ -68,11 +68,15 @@
     'vec4 wgLand(vec3 n, vec3 nv, vec3 vdir, float grow, float detail, out float landAmt, out float sdfKm) {',
     '  vec2 uv = wgUV(n); vec2 gx, gy; wgGrads(uv, gx, gy);',
     '  float d = texture(uSdf, uv).r;',
+    /* the polar ice cap: the frozen sea around the North Pole reads as land (Santa's village stands on it) */
+    '  float cap = smoothstep(0.9951, 0.9967, n.y + (wgNoise3(n * 90.0) - 0.5) * 0.0018 + (wgNoise3(n * 400.0) - 0.5) * 0.0005);',
+    '  d = mix(d, max(d, 8.0), cap);',
     '  float dd = d + grow;',
     '  float aa = max(fwidth(dd), 1e-5);',
     '  landAmt = smoothstep(-aa * 0.8, aa * 0.8, dd) * uLandReady;',
     '  sdfKm = dd;',
     '  vec4 b = textureGrad(uBiome, uv, gx, gy);',
+    '  b = mix(b, vec4(0.0, 0.0, 0.0, 1.0), cap);',
     '  vec3 col = uSage;',
     '  col = mix(col, uDeepSage, b.b);',
     '  col = mix(col, uOchre, b.r * 0.82);',
@@ -261,11 +265,16 @@
         '  vec2 w = vNoise;',
         '  float grow = uGrowKm * (wgNoise3(n * 420.0) * 0.65 + wgNoise3(n * 1150.0) * 0.35);',
         '  float fine = smoothstep(90000.0, 20000.0, uSpan);',
+        '  float mid = smoothstep(900000.0, 200000.0, uSpan);',
+        '  grow += mid * (wgNoise3(n * 122.0) * 2.2 + wgNoise3(n * 398.0) * 1.0) * (1.0 - fine * 0.6);',
         '  grow += fine * (wgNoise2(w / 3800.0) * 1.1 + wgNoise2(w / 1100.0) * 0.4 + wgNoise2(w / 330.0) * 0.12);',
         '  float landAmt, sdfKm;',
         '  vec4 c = wgLand(n, nv, vdir, grow, 1.0, landAmt, sdfKm);',
+        /* fine ground texture on land so the magnified map never looks smeared (hills, woods, open country) */
+        '  float tex = wgNoise3(n * 277.0) * 0.55 + wgNoise3(n * 910.0) * 0.3 + wgNoise3(n * 3034.0) * 0.15;',
+        '  c.rgb *= 1.0 + (tex - 0.5) * 0.16 * landAmt * smoothstep(1200000.0, 150000.0, uSpan);',
         /* patchwork fields and hedgerows on rural land */
-        '  float fields = smoothstep(26000.0, 7000.0, uSpan) * landAmt * smoothstep(1.0, 4.0, sdfKm);',
+        '  float fields = smoothstep(26000.0, 7000.0, uSpan) * landAmt * smoothstep(1.0, 4.0, sdfKm) * (1.0 - smoothstep(0.994, 0.9958, n.y));',
         '  vec2 cp = w / 540.0 + vec2(wgNoise2(w / 3100.0), wgNoise2(w / 3100.0 + 17.0)) * 0.9;',
         '  vec2 ci = floor(cp), cf = fract(cp), best = vec2(0.0); float d1 = 9.0, d2 = 9.0;',
         '  for (int yy = -1; yy <= 1; yy++) for (int xx = -1; xx <= 1; xx++) {',
@@ -341,19 +350,22 @@
       });
       g.setAttribute('aCentre', new THREE.InstancedBufferAttribute(centre, 3));
       g.setAttribute('aInfo', new THREE.InstancedBufferAttribute(info, 3));
+      var grant = new THREE.InstancedBufferAttribute(new Float32Array(items.length), 1); // 1 = Santa delivered here
+      g.setAttribute('aGrant', grant);
       g.instanceCount = items.length;
       quad.dispose();
       track(g);
       var m = track(new THREE.ShaderMaterial({
-        uniforms: { uScale: { value: 1 }, uAmt: { value: 1 }, uTime: { value: 0 }, uAmber: { value: v3(C.amber) }, uGold: { value: v3(C.gold) }, uTwinkle: { value: 1 } },
+        uniforms: { uScale: { value: 1 }, uAmt: { value: 1 }, uTime: { value: 0 }, uAmber: { value: v3(C.amber) }, uGold: { value: v3(C.gold) }, uGranted: { value: v3(C.starGold) }, uTwinkle: { value: 1 } },
         vertexShader: [
-          'attribute vec3 aCentre; attribute vec3 aInfo;',
+          'attribute vec3 aCentre; attribute vec3 aInfo; attribute float aGrant;',
           'uniform float uScale; uniform float uTime; uniform float uTwinkle;',
-          'varying vec2 vQ; varying float vI;',
+          'varying vec2 vQ; varying float vI; varying float vGrant;',
           'void main() {',
           '  vec3 up = normalize(aCentre);',
           '  vec3 e = normalize(cross(vec3(0.0, 1.0, 0.0), up) + vec3(1e-6, 0.0, 0.0)); vec3 n = cross(up, e);',
-          '  float r = aInfo.x * uScale;',
+          '  vGrant = aGrant;',
+          '  float r = aInfo.x * uScale * (1.0 + aGrant * (0.45 + uTwinkle * 0.12 * sin(uTime * 2.2 + aInfo.z)));',
           '  vec3 p = aCentre + (e * position.x + n * position.y) * r + up * 1800.0;',
           '  vQ = position.xy;',
           '  vI = aInfo.y * (1.0 + uTwinkle * 0.12 * sin(uTime * 1.3 + aInfo.z * 7.0));',
@@ -361,15 +373,19 @@
           '}'
         ].join('\n'),
         fragmentShader: [
-          'uniform float uAmt; uniform vec3 uAmber; uniform vec3 uGold;',
-          'varying vec2 vQ; varying float vI;',
+          'uniform float uAmt; uniform vec3 uAmber; uniform vec3 uGold; uniform vec3 uGranted;',
+          'varying vec2 vQ; varying float vI; varying float vGrant;',
           'void main() {',
           '  float d2 = dot(vQ, vQ);',
           '  if (d2 > 1.0) discard;',
           '  float glow = exp(-d2 * 4.2) - 0.015;',
           '  float core = exp(-d2 * 26.0);',
           '  vec3 col = mix(uAmber, uGold, core) * (glow * 0.85 + core * 0.6);',
-          '  gl_FragColor = vec4(col * vI * uAmt, 1.0);',
+          // a delivered city burns a richer, brighter gold with a soft ring around it
+          '  float ring = exp(-pow((sqrt(d2) - 0.62) * 9.0, 2.0)) * 0.5;',
+          '  vec3 gold = mix(uGranted, uGold, core) * (glow * 1.25 + core * 0.9 + ring);',
+          '  col = mix(col, gold, vGrant);',
+          '  gl_FragColor = vec4(col * mix(vI, max(vI, 0.95), vGrant) * uAmt, 1.0);',
           '}'
         ].join('\n'),
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -379,7 +395,49 @@
       mesh.frustumCulled = false;
       mesh.renderOrder = 3;
       scene.add(mesh);
-      return { mesh: mesh, mat: m };
+      return { mesh: mesh, mat: m, grant: grant, cityCount: cities.length };
+    }
+
+    /* Cities Santa Tracker delivered to glow gold: ids is a list (or Set) of shared-world city ids. */
+    /* --- highways seen from above: faint warm lines between neighbouring cities (places.highways), built once
+     * the land is ready; they fade in under 3,000 km and hand over to the town's real roads near the ground --- */
+    var roadLines = null;
+    function buildRoadLines() {
+      var hw = NWG.places.highways();
+      if (!hw.length) return null;
+      var pos = [], p = { x: 0, y: 0, z: 0 }, lift = R + 120;
+      hw.forEach(function (r) {
+        for (var i = 0; i + 3 < r.pts.length; i += 2) {
+          geo.ecef(r.pts[i], r.pts[i + 1], p); pos.push(p.x / R * lift, p.y / R * lift, p.z / R * lift);
+          geo.ecef(r.pts[i + 2], r.pts[i + 3], p); pos.push(p.x / R * lift, p.y / R * lift, p.z / R * lift);
+        }
+      });
+      var g = track(new THREE.BufferGeometry());
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      var m = track(new THREE.ShaderMaterial({
+        uniforms: { uCol: { value: v3(C.lamp) }, uAmt: { value: 0 } },
+        vertexShader: [
+          'varying float vFace;',
+          'void main() {',
+          '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+          '  vFace = dot(normalize(wp.xyz), normalize(cameraPosition - wp.xyz));',
+          '  gl_Position = projectionMatrix * viewMatrix * wp;',
+          '}'
+        ].join('\n'),
+        fragmentShader: 'uniform vec3 uCol; uniform float uAmt; varying float vFace; void main() { gl_FragColor = vec4(uCol * uAmt * smoothstep(0.0, 0.2, vFace), 1.0); }',
+        transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+      }));
+      var lines = new THREE.LineSegments(g, m);
+      lines.frustumCulled = false;
+      lines.renderOrder = 3;
+      scene.add(lines);
+      return { lines: lines, mat: m };
+    }
+
+    function setGranted(ids) {
+      var set = ids instanceof Set ? ids : new Set(ids || []), cities = NWG.places.cities(), a = pools.grant.array;
+      for (var i = 0; i < pools.cityCount; i++) a[i] = set.has(cities[i].id) ? 1 : 0;
+      pools.grant.needsUpdate = true;
     }
 
     /* --- skylines: compact downtown blocks that rise in the Cities stage --- */
@@ -544,11 +602,23 @@
       return { pts: pts, mat: m };
     }
 
+    /* The moon's direction in the world: where it hangs beside the globe on the opening view (upper right).
+     * It stays there, so it drifts as the globe turns and hides when the Earth is in front of it. */
+    var MOON_DIR = (function () {
+      var c = new THREE.PerspectiveCamera(30, 1, 1, 1e8), f = geo.enu(24, 18), p = geo.ecef(24, 18), k = 1 + 2.9e7 / R;
+      c.position.set(p.x * k, p.y * k, p.z * k);
+      c.up.set(f.n.x, f.n.y, f.n.z);
+      c.lookAt(0, 0, 0);
+      c.updateMatrixWorld(true);
+      return new THREE.Vector3(0.21, 0.135, -1).normalize().transformDirection(c.matrixWorld);
+    })();
+
     var moon = buildMoon();
     function buildMoon() {
       var g = track(new THREE.SphereGeometry(1, 64, 40));
       var m = track(new THREE.ShaderMaterial({
-        uniforms: { uMoon: { value: v3(C.moon) }, uMoonDark: { value: v3(C.moonDark) }, uLight: { value: new THREE.Vector3(-0.35, 0.45, 0.82).normalize() }, uAmt: { value: 1 }, uRim: { value: v3(C.rim) } },
+        // lit by the same key light as the globe (view space), so its bright side matches the Earth's
+        uniforms: { uMoon: { value: v3(C.moon) }, uMoonDark: { value: v3(C.moonDark) }, uLight: landUniforms.uLightView, uAmt: { value: 1 }, uRim: { value: v3(C.rim) } },
         vertexShader: [
           'varying vec3 vN; varying vec3 vObj; varying vec3 vViewPos;',
           'void main() { vN = normalize(normalMatrix * normal); vObj = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vViewPos = mv.xyz; gl_Position = projectionMatrix * mv; }'
@@ -633,6 +703,11 @@
       pools.mat.uniforms.uTwinkle.value = view.reducedMotion ? 0 : 1;
       pools.mesh.visible = span > 110e3;
 
+      // highways from above: in under 3,000 km, out as the town's own roads arrive (130 -> 80 km)
+      var roadAmt = (1 - smooth(1500e3, 3000e3, span)) * smooth(80e3, 140e3, span) * view.landReady;
+      if (!roadLines && roadAmt > 0.001) roadLines = buildRoadLines();
+      if (roadLines) { roadLines.lines.visible = roadAmt > 0.001; roadLines.mat.uniforms.uAmt.value = roadAmt * 0.2; }
+
       // skylines: hidden on the globe, rise 2,200 -> 1,000 km, retract 160 -> 60 km (gone before the street web)
       var rise = (1 - smooth(1000e3, 2200e3, span)) * smooth(60e3, 160e3, span);
       sky.mesh.visible = rise > 0.003;
@@ -640,7 +715,7 @@
       sky.mat.uniforms.uScale.value = Math.pow(geo.clamp(span / 150e3, 1, 16), 0.75);
 
       // ground patch around the target, in the target's own frame
-      var pa = 1 - smooth(60e3, 130e3, span);
+      var pa = 1 - smooth(450e3, 900e3, span);
       patch.visible = pa > 0.002;
       if (patch.visible) {
         var f = geo.enu(view.lat, view.lon), c = geo.ecef(view.lat, view.lon);
@@ -652,7 +727,7 @@
         );
         patchGroup.matrix.copy(tmpM);
         patchGroup.matrixWorldNeedsUpdate = true;
-        var L = geo.clamp(span * 2.8, 400, 420e3);
+        var L = geo.clamp(span * 2.8, 400, 2600e3);
         patchUniforms.uL.value = L;
         patchUniforms.uUp.value.set(f.u.x, f.u.y, f.u.z);
         patchUniforms.uE.value.set(f.e.x, f.e.y, f.e.z);
@@ -683,17 +758,17 @@
       stars.mat.uniforms.uDpr.value = view.dpr;
       stars.mat.uniforms.uAmt.value = skyAmt;
       stars.mat.uniforms.uTwinkle.value = view.reducedMotion ? 0 : 1;
-      // stars drift a touch with the globe so the sky is not a painted backdrop
-      stars.pts.rotation.y = -view.lon * geo.D2R * 0.08;
-      stars.pts.rotation.x = view.lat * geo.D2R * 0.05;
+      // the sky turns with the camera: stars and moon sit at fixed directions in the world, so spinning the
+      // globe sweeps them across the view and the Earth can pass in front of the moon
+      skyCam.quaternion.copy(camera.quaternion);
+      skyCam.updateMatrixWorld(true);
       var aspect = camera.aspect, tanV = Math.tan(camera.fov * geo.D2R / 2);
-      var mz = -60, mx = tanV * Math.max(aspect, 0.75) * 60 * 0.62, my = tanV * 60 * 0.5;
       var moonR = tanV * 60 * 0.07 / Math.max(1, 1 / aspect);
       bgMat.uniforms.uAspect.value = aspect;
-      moon.mesh.position.set(mx, my, mz);
+      moon.mesh.position.copy(MOON_DIR).multiplyScalar(60);
       moon.mesh.scale.setScalar(moonR);
-      moon.mesh.rotation.y = 0.4;
-      moon.halo.position.set(mx, my, mz - moonR * 1.2);
+      moon.halo.position.copy(MOON_DIR).multiplyScalar(60 + moonR * 1.2);
+      moon.halo.quaternion.copy(skyCam.quaternion);
       moon.halo.scale.setScalar(moonR * 3.4);
       moon.mat.uniforms.uAmt.value = skyAmt;
       moon.haloMat.uniforms.uAmt.value = skyAmt;
@@ -713,6 +788,7 @@
       skyCam: skyCam,
       update: update,
       setLand: setLand,
+      setGranted: setGranted,
       landUniforms: landUniforms,
       dispose: dispose,
       track: track

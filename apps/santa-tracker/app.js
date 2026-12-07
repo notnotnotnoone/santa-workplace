@@ -1,34 +1,23 @@
+/* Santa Tracker: the Practice Flight, the delivery half of the shared world.
+ * The class votes for any city (a live "Top picks" board ranks them); Santa races there over the same Earth as
+ * Wishlist Globe, dives into the real city, a bundle bursts into hundreds of mini presents, the city's wish
+ * lights turn gold, and five wishes get stamped "Approved". Logic: flight-logic.js. Sleigh + drop: overlay.js.
+ * The Earth itself (globe, cities, streets, houses) comes from core/world (window.NoelWorld). */
 (() => {
+  const APP_ID = 'santa-tracker';
   const assetBase = new URL('.', document.currentScript.src);
-  const epoch = Date.UTC(2026, 11, 24, 10);
-  const duration = 1440;
-  const minuteMs = 60000;
-  const radians = Math.PI / 180;
-  const degrees = 1 / radians;
-  const houseScale = 0.84;
-  const sleighScale = 0.97;
-  const maxGapFill = 0.83;
-  const detailedMarkerMin = 21;
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  const wrap = lon => ((lon + 180) % 360 + 360) % 360 - 180;
   const scripts = new Map();
-  let cachedPlate;
-  let globeSurface;
-  const sleighBody = new Path2D('M-12 -3 L-7 -1 L8 -1 Q13 -1 13 3 L10 7 L-10 7 Q-14 4 -12 -3Z');
-  const runners = new Path2D('M-14 8 Q-13 11 -8 11 H9 Q14 11 15 7 M-7 7 V11 M7 7 V11');
-  const deerBody = new Path2D('M-6 -2 Q-3 -5 2 -3 L5 -4 L6 -7 Q9 -9 11 -6 L10 -4 H8 L6 0 Q5 2 1 2 L-4 1Z');
-  const deerLegs = new Path2D('M-4 0 L-6 4 L-9 3 M-1 1 L0 5 L3 5 M4 0 L6 3 L9 2 M6 -7 L5 -11 M7 -8 L8 -12 M8 -10 L10 -12');
-  const santa = {
-    coat: new Path2D('M-5 -3 Q-5 -9 -1 -12 Q1 -13 4 -10 L4 -7 Q7 -5 9 -5 L9 -3 H5 L2 -5 L3 -1 H-5Z'),
-    leg: new Path2D('M-5 -1 Q-2 -3 2 -2 L6 0 L8 4 L5 5 L3 1 H-4Z'),
-    face: new Path2D('M-2.8 -16.5 Q-0.3 -19.2 2.9 -17 L3.5 -15 L4.5 -14 L3.4 -13.5 Q3.5 -11.2 0.1 -11.4 L-2.8 -13Z'),
-    beard: new Path2D('M-2.1 -14.3 Q-1.3 -13.2 0.2 -13.3 Q1.8 -14.1 3.7 -13.8 L3.1 -11.4 L1.3 -8.8 L-0.4 -9.7 Q-2.9 -10.8 -2.1 -14.3Z'),
-    hat: new Path2D('M-3.4 -16.1 Q-3.5 -19.3 -1.7 -20.6 Q-0.3 -21.2 1.5 -19.8 Q3.2 -18.5 3.2 -17 Q0.6 -17.5 -2.3 -16.4 L-4.8 -18.4 L-6 -18.4 Q-5.2 -19.4 -4.2 -19.3Z'),
-    trim: new Path2D('M-3.4 -16.1 Q-0.5 -17.9 3.2 -17 M4.7 -3.7 L5.4 -5.2 M-5 -1 L1.7 -1'),
-    mitten: new Path2D('M8 -5.2 Q10.7 -5.8 11 -4.5 Q10.3 -2.9 8 -3.6Z')
-  };
-  const houseWalls = new Path2D('M-8 -3 H8 V8 H-8Z');
-  const houseRoof = new Path2D('M-10 -2 L0 -12 L10 -2 L8 -1 L0 -8 L-8 -1Z');
+  const INK = ['night', 'gold', 'text', 'crimson', 'deer', 'house', 'coat', 'coat-shadow', 'skin', 'fur', 'leather', 'timber',
+    'roof', 'stone', 'ice', 'snow', 'pine', 'aurora', 'aurora-high'];
+  const FILES = ['models.js', 'flight-logic.js', 'copy.js', 'overlay.js', 'sound.js'];
+  const RING = 2 * Math.PI * 26;
+  const D2R = Math.PI / 180;
+  const VFOV = 30;
+  const SPAN_GLOBE = 14e6;
+  const SPAN_STREETS = 640;
+  const PITCH_KEYS = [[7.3, 0], [6.2, 0], [5.18, 17], [4.18, 25], [3.18, 32], [2.18, 40], [1.4, 49], [0.7, 53]];
+  const BOARD_ROWS = 5;
+  const STAMP_TIMES = [0, 2.5, 3.0, 3.5, 4.0]; // seconds into the stamps phase
 
   function loadScript(file) {
     if (!scripts.has(file)) {
@@ -38,1038 +27,684 @@
         script.onload = () => { script.remove(); resolve(); };
         script.onerror = () => { script.remove(); reject(new Error(`Missing ${file}`)); };
         document.head.append(script);
-      }).catch(error => {
-        scripts.delete(file);
-        throw error;
-      });
+      }).catch(error => { scripts.delete(file); throw error; });
       scripts.set(file, pending);
     }
     return scripts.get(file);
   }
 
-  function loadAtlas() {
-    return Promise.all([loadScript('atlas-data.js'), loadScript('route-data.js'), loadScript('models.js')])
-      .then(() => ({ geometry: santaTrackerAtlas, route: santaTrackerRoute }));
-  }
+  const devcrowd = /[?&]devcrowd=1(&|$)/.test(window.location.search);
+  const loadOwn = () => FILES.concat(devcrowd ? ['crowd.js'] : []).reduce((chain, file) => chain.then(() => loadScript(file)), Promise.resolve());
+  const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const clamp01 = x => Math.min(1, Math.max(0, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const lerpLog = (a, b, t) => Math.exp(lerp(Math.log(a), Math.log(b), t));
+  const formatInt = n => Math.round(n).toLocaleString('en-US');
+  const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const angleDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-  function vector(lat, lon) {
-    const a = lat * radians;
-    const b = lon * radians;
-    return [Math.cos(a) * Math.cos(b), Math.cos(a) * Math.sin(b), Math.sin(a)];
-  }
+  const WISH_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.7 4.3 4.6.3-3.6 2.9 1.2 4.5L8 11l-3.9 2.5 1.2-4.5L1.7 6.1l4.6-.3z"/></svg>';
 
-  function arc(from, to) {
-    const a = vector(from.lat, from.lon);
-    const b = vector(to.lat, to.lon);
-    const angle = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
-    const sine = Math.sin(angle);
-    const pointAt = fraction => {
-      const s = Math.sin((1 - fraction) * angle) / sine;
-      const t = Math.sin(fraction * angle) / sine;
-      const x = s * a[0] + t * b[0];
-      const y = s * a[1] + t * b[1];
-      const z = s * a[2] + t * b[2];
-      return { lat: Math.atan2(z, Math.hypot(x, y)) * degrees, lon: Math.atan2(y, x) * degrees };
-    };
-    return { pointAt, angle };
-  }
-
-  function makeFlight(cities, cycle) {
-    // A deterministic shuffle of the daily starting point keeps offline viewers in sync.
-    let seed = Math.imul(cycle ^ 0x9e3779b9, 0x85ebca6b);
-    seed = Math.imul(seed ^ (seed >>> 13), 0xc2b2ae35);
-    const first = ((seed ^ (seed >>> 16)) >>> 0) % cities.length;
-    const ordered = cities.slice(first).concat(cities.slice(0, first));
-    const legs = ordered.slice(0, -1).map((city, index) => arc(city, ordered[index + 1]));
-    const weights = legs.map(leg => Math.max(4, leg.angle * degrees));
-    const total = weights.reduce((sum, weight) => sum + weight, 0);
-    let covered = 0;
-    const stops = ordered.map((city, index) => {
-      const minute = covered * (duration - 4) / total;
-      covered += weights[index] ?? 0;
-      return { ...city, minute };
-    });
-    const track = legs.flatMap(({ pointAt }) => Array.from({ length: 9 }, (_, index) => pointAt(index / 9)));
-    track.push(stops.at(-1));
-    return { stops, track, legs, byId: new Map(stops.map(stop => [stop.id, stop])) };
-  }
-
-  function sunAt(timestamp) {
-    const date = new Date(timestamp);
-    const day = (timestamp - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000;
-    const year = (Date.UTC(date.getUTCFullYear() + 1, 0, 1) - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000;
-    const g = 2 * Math.PI / year * (day - 0.5);
-    // NOAA fractional-year approximation: https://gml.noaa.gov/grad/solcalc/solareqns.PDF
-    const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g)
-      - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g)
-      - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
-    const correction = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g)
-      - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
-    return { decl, lon: 180 - ((timestamp % 86400000) / 60000 + correction) / 4 };
-  }
-
-  function darkAt(place, sun) {
-    const lat = place.lat * radians;
-    return Math.sin(lat) * Math.sin(sun.decl)
-      + Math.cos(lat) * Math.cos(sun.decl) * Math.cos((place.lon - sun.lon) * radians) < 0;
-  }
-
-  function sphereVector(lat, lon) {
-    const a = lat * radians;
-    const b = lon * radians;
-    return [Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)];
-  }
-
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-  function globeAxes(lat, lon) {
-    const angle = lon * radians;
-    const lift = lat * radians;
-    return {
-      front: sphereVector(lat, lon),
-      east: [Math.cos(angle), 0, -Math.sin(angle)],
-      north: [-Math.sin(lift) * Math.sin(angle), Math.cos(lift), -Math.sin(lift) * Math.cos(angle)]
-    };
-  }
-
-  function atlasTexture(renderer, plate) {
-    const texture = new THREE.CanvasTexture(plate);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.magFilter = THREE.LinearFilter;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    return texture;
-  }
-
-  function getGlobe(plate, ink) {
-    if (globeSurface !== undefined) return globeSurface;
-    const surface = document.createElement('canvas');
-    surface.className = 'atlas-world';
-    surface.setAttribute('aria-hidden', 'true');
-    const gl = surface.getContext('webgl2', { antialias: true });
-    if (!gl || typeof THREE === 'undefined') return (globeSurface = null);
-    const renderer = new THREE.WebGLRenderer({ canvas: surface, context: gl, antialias: true });
-    renderer.setClearColor(ink.night);
-    const uniforms = {
-      atlas: { value: atlasTexture(renderer, plate) },
-      sunlight: { value: new THREE.Vector3() },
-      facing: { value: new THREE.Vector3() },
-      midnight: { value: new THREE.Color(ink.night) },
-      atmosphere: { value: new THREE.Color(ink.coast) }
-    };
-    const material = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: `
-        varying vec3 positionOnGlobe;
-        void main() {
-          positionOnGlobe = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: `
-        uniform sampler2D atlas;
-        uniform vec3 sunlight;
-        uniform vec3 facing;
-        uniform vec3 midnight;
-        uniform vec3 atmosphere;
-        varying vec3 positionOnGlobe;
-        void main() {
-          vec3 normal = normalize(positionOnGlobe);
-          vec2 location = vec2(0.5 + atan(normal.x, normal.z) / 6.2831853,
-                               0.5 + asin(clamp(normal.y, -1.0, 1.0)) / 3.14159265);
-          vec3 surface = texture2D(atlas, location).rgb;
-          float day = smoothstep(-0.12, 0.14, dot(normal, sunlight));
-          float side = 1.0 - max(0.0, dot(normal, facing));
-          vec3 night = mix(surface * 0.51, midnight, 0.48);
-          vec3 color = mix(night, surface, day) * (1.0 - side * 0.39);
-          color += atmosphere * pow(side, 3.0) * (0.24 + day * 0.18);
-          gl_FragColor = vec4(color, 1.0);
-          #include <colorspace_fragment>
-        }`
-    });
-    const scene = new THREE.Scene();
-    scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), material));
-    const models = createSantaTrackerModels(ink);
-    const key = new THREE.DirectionalLight(ink.text, 2.15);
-    scene.add(models.team, models.house, key, new THREE.HemisphereLight(ink.fur, ink.night, 1.45));
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-    const teamExtent = new THREE.Box3().setFromObject(models.team).getSize(new THREE.Vector3()).length();
-    globeSurface = { surface, renderer, camera, scene, uniforms, models, teamExtent, key, last: null, lost: false, detailed: false };
-    // Reuse the one context and its fixed geometry across Desk opens.
-    return globeSurface;
-  }
-
-  function chartPlate(geometry, ink, width = 3600) {
-    const plate = document.createElement('canvas');
-    plate.width = width;
-    plate.height = width / 2;
-    const paint = plate.getContext('2d');
-    if (!paint) return null;
-    paint.fillStyle = ink.ocean;
-    paint.fillRect(0, 0, plate.width, plate.height);
-    paint.save();
-    paint.scale(width / 360, width / 360);
-    const outline = (target, line, close) => {
-      target.moveTo(180 + line[0] / 100, 90 - line[1] / 100);
-      for (let i = 2; i < line.length; i += 2) target.lineTo(180 + line[i] / 100, 90 - line[i + 1] / 100);
-      if (close) target.closePath();
-    };
-    paint.fillStyle = ink.land;
-    paint.strokeStyle = ink.border;
-    paint.lineWidth = 0.055;
-    for (const polygon of geometry.countries) {
-      const path = new Path2D();
-      for (const ring of polygon) outline(path, ring, true);
-      paint.fill(path, 'evenodd');
-      paint.stroke(path);
-    }
-    paint.strokeStyle = ink.coast;
-    paint.lineWidth = 0.105;
-    const coast = new Path2D();
-    for (const line of geometry.coast) outline(coast, line, false);
-    paint.stroke(coast);
-    const grid = new Path2D();
-    for (let x = 0; x <= 360; x += 15) {
-      grid.moveTo(x, 0);
-      grid.lineTo(x, 180);
-    }
-    for (let y = 15; y < 180; y += 15) {
-      grid.moveTo(0, y);
-      grid.lineTo(360, y);
-    }
-    paint.globalAlpha = 0.35;
-    paint.strokeStyle = ink.graticule;
-    paint.lineWidth = 0.09;
-    paint.stroke(grid);
-    paint.restore();
-    return plate;
-  }
-
-  const places = [
-    ['ARCTIC OCEAN', 77, -28], ['NORTH AMERICA', 48, -106], ['SOUTH AMERICA', -14, -58],
-    ['EUROPE', 55, 20], ['AFRICA', 10, 19], ['ASIA', 52, 87], ['AUSTRALIA', -25, 132],
-    ['ATLANTIC OCEAN', 12, -41], ['PACIFIC OCEAN', 27, -156], ['INDIAN OCEAN', -25, 79],
-    ['SOUTHERN OCEAN', -58, 160]
-  ];
-
-  function mountAtlas(root, ctx, { geometry, route }) {
-    root.innerHTML = `
-      <canvas class="atlas-map" tabindex="0" role="img" aria-label="Animated world flight map" aria-describedby="atlas-control-hint"></canvas>
-      <div class="atlas-legend" aria-hidden="true"><span></span> Nightfall <span></span> Flight route</div>
-      <div class="atlas-map-tools" aria-label="Map controls">
-        <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
-        <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
-      </div>
-      <div class="atlas-panel">
-        <section class="atlas-city" aria-label="City dispatch" hidden>
-          <div><h2 data-city></h2><p data-note></p><p data-eta></p></div>
-          <button type="button" data-watch>Watch city</button>
+  function overlayMarkup(copy) {
+    return `
+      <canvas class="flight-world" role="img" aria-label="Santa's practice flight over the night-time Earth"></canvas>
+      <div class="flight-fade" aria-hidden="true"></div>
+      <div class="flight-overlay">
+        <header class="flight-banner">
+          <p class="flight-kicker">${copy.kicker}</p>
+          <p class="flight-countdown" data-countdown></p>
+        </header>
+        <div class="flight-counter" aria-live="off">
+          <p class="flight-counter-value" data-presents>0</p>
+          <p class="flight-counter-label">${copy.delivered}</p>
+        </div>
+        <aside class="flight-board" data-board hidden aria-live="polite">
+          <div class="flight-board-head">
+            <svg class="flight-ring" viewBox="0 0 60 60" aria-hidden="true">
+              <circle cx="30" cy="30" r="26" class="flight-ring-track"></circle>
+              <circle cx="30" cy="30" r="26" class="flight-ring-fill" data-ring></circle>
+              <text x="30" y="31" data-seconds>15</text>
+            </svg>
+            <div>
+              <h2 class="flight-question">${copy.vote}</h2>
+              <p class="flight-hint" data-hint></p>
+            </div>
+          </div>
+          <p class="flight-board-title">${copy.topPicks}</p>
+          <ol class="flight-rows" data-rows></ol>
+          <p class="flight-board-empty" data-empty></p>
+        </aside>
+        <section class="flight-status" data-status hidden>
+          <p class="flight-status-main" data-status-main></p>
+          <p class="flight-status-sub" data-status-sub></p>
         </section>
-        <section class="atlas-flight" aria-label="Flight controls">
-          <div class="atlas-readouts">
-            <div><p>Current leg</p><strong data-leg></strong></div>
-            <div><p data-date>Atlas time</p><strong data-utc></strong></div>
-            <div><p>Local time</p><strong data-local></strong></div>
-          </div>
-          <div class="atlas-choices">
-            <select aria-label="Route city" data-select><option value="">Route cities</option></select>
-            <button type="button" data-follow aria-pressed="true">Follow Santa</button>
-          </div>
-          <div class="atlas-history">
-            <button type="button" data-now aria-pressed="true" hidden>Go Live</button>
-            <input type="range" min="0" max="0" step="1" aria-label="Flight history">
-            <span class="atlas-clock-mode" data-mode>Live</span>
-          </div>
-        </section>
-      </div>
-      <span class="atlas-sr" id="atlas-control-hint">Drag or use arrows to pan. Scroll or use plus and minus to zoom.</span>`;
+        <section class="flight-stamps" data-stamps aria-live="polite"></section>
+      </div>`;
+  }
 
-    const canvas = root.querySelector('canvas');
-    const controls = root.querySelector('.atlas-panel');
-    const slider = controls.querySelector('input');
-    const goLive = controls.querySelector('[data-now]');
-    const mode = controls.querySelector('[data-mode]');
-    const flightDate = root.querySelector('[data-date]');
-    const follow = controls.querySelector('[data-follow]');
-    const select = controls.querySelector('[data-select]');
-    const watch = controls.querySelector('[data-watch]');
-    const cityPanel = controls.querySelector('.atlas-city');
-    const cityName = controls.querySelector('[data-city]');
-    const cityNote = controls.querySelector('[data-note]');
-    const eta = controls.querySelector('[data-eta]');
-    const leg = controls.querySelector('[data-leg]');
-    const utc = controls.querySelector('[data-utc]');
-    const local = controls.querySelector('[data-local]');
-    const ink = Object.fromEntries(['ocean', 'land', 'border', 'coast', 'graticule', 'night', 'gold', 'text', 'shade', 'crimson', 'deer', 'house', 'coat', 'coat-shadow', 'skin', 'fur', 'leather', 'timber', 'roof', 'stone', 'ice']
-      .map(name => [name, ctx.token(`--atlas-${name}`)]));
-    const serif = ctx.token('--font-display');
-    const plate = cachedPlate ??= chartPlate(geometry, ink);
-    const globe = getGlobe(plate, ink);
-    if (globe) {
-      globe.lost = globe.renderer.getContext().isContextLost();
-      root.prepend(globe.surface);
+  function mountFlight(root, ctx, WORLD) {
+    const L = santaTrackerLogic;
+    const copy = santaTrackerCopy;
+    const geo = WORLD.geo, places = WORLD.places;
+    const reduced = Boolean(ctx.env.reducedMotion);
+    const ink = Object.fromEntries(INK.map(name => [name, ctx.token(`--atlas-${name}`)]));
+    places.init();
+    root.innerHTML = overlayMarkup(copy);
+    const $ = selector => root.querySelector(selector);
+    const ui = {
+      canvas: $('canvas'), fade: $('.flight-fade'), countdown: $('[data-countdown]'), presents: $('[data-presents]'),
+      board: $('[data-board]'), ring: $('[data-ring]'), seconds: $('[data-seconds]'), hint: $('[data-hint]'),
+      rows: $('[data-rows]'), empty: $('[data-empty]'), stamps: $('[data-stamps]'),
+      status: $('[data-status]'), statusMain: $('[data-status-main]'), statusSub: $('[data-status-sub]')
+    };
+    ui.ring.style.strokeDasharray = RING;
+
+    /* ------------------------------------------------------------ the shared Earth */
+
+    const colors = Object.assign({}, WORLD.palette);
+    const renderer = new THREE.WebGLRenderer({ canvas: ui.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setClearColor(new THREE.Color(colors.nightDeep), 1);
+    renderer.autoClear = false;
+    const camera = new THREE.PerspectiveCamera(VFOV, 1, 1, 1e8);
+    const earth = WORLD.Earth({ colors });
+    const town = WORLD.Town ? WORLD.Town({ colors, scene: earth.scene, landUniforms: earth.landUniforms, reducedMotion: reduced }) : null;
+    const overlay = createSantaTrackerOverlay({ scene: earth.scene, geo, ink, reducedMotion: reduced });
+    const sound = createSantaTrackerSound(ctx.audio);
+    ctx.cleanup(() => sound.dispose());
+
+    let alive = true;
+    let landShown = geo.land.ready ? 1 : 0, landFade = landShown;
+    if (geo.land.ready) earth.setLand(geo.land);
+    else {
+      const job = geo.land.buildAsync(preview => { if (alive) { earth.setLand(preview); landShown = 1; } });
+      job.promise.then(land => { if (alive) { earth.setLand(land); landShown = 1; } }, () => {});
     }
-    const paint = canvas.getContext('2d', { alpha: Boolean(globe) });
-    const cities = route.map(([name, lat, lon, zone, note], id) => {
-      const format = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-      return { name, lat, lon, note, format, id };
+    ctx.cleanup(() => {
+      alive = false;
+      overlay.dispose();
+      if (town) town.dispose();
+      earth.dispose();
+      places.trim();
+      renderer.dispose();
+      renderer.forceContextLoss();
     });
-    const pole = { id: cities.length, name: 'North Pole', lat: 90, lon: 0, note: 'Santa’s house at 90° N in the Arctic Ocean.' };
-    const placesToSelect = [...cities, pole];
-    select.add(new Option(pole.name, String(pole.id)));
-    for (const city of [...cities].sort((a, b) => a.name.localeCompare(b.name))) {
-      select.add(new Option(city.name, String(city.id)));
-    }
-    const dateFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
-    const dateLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-    const seen = new Set();
-    const reduced = ctx.env.reducedMotion;
-    const view = { width: 0, height: 0, ratio: 1, lon: 151, lat: -6, zoom: globe ? 0.99 : 1.32, offsetY: 0, poleFrame: false };
-    let axes;
-    let cycle = null;
-    let cycleStart = 0;
-    let flight;
-    let liveMinute = 0;
-    let minute = 0;
-    let viewingLive = true;
-    let following = true;
-    let selected = -1;
-    let pinned = -1;
-    let pinnedAt = 0;
-    let lastNotificationCheck = Date.now();
-    let pulse = null;
-    let drag = null;
-    let needsPaint = true;
-    let snapCamera = true;
-    let lastMinute = -1;
-    let lastLeg = -1;
-    let labelLeg = -1;
-    let labelOrder = [];
 
-    const scale = () => Math.min(view.width / 320, view.height / 144) * view.zoom;
-    const radius = () => Math.min(view.width, view.height) * 0.485 * view.zoom;
-    const hasGlobe = () => globe && !globe.lost;
-    const globeCenterY = () => view.poleFrame
-      ? view.height * 0.43 + radius() * Math.cos(view.lat * radians)
-      : view.height / 2 + view.offsetY;
-    const tempOrientation = globe ? {
-      forward: new THREE.Vector3(), up: new THREE.Vector3(), side: new THREE.Vector3(),
-      current: new THREE.Vector3(), previous: new THREE.Vector3(), transform: new THREE.Matrix4()
-    } : null;
-    function project(point, altitude = 1) {
-      if (!hasGlobe()) {
-        return { x: view.width / 2 + wrap(point.lon - view.lon) * scale(), y: view.height / 2 - (point.lat - view.lat) * scale() };
+    /* ------------------------------------------------------------ camera (same model as Wishlist Globe) */
+
+    let W = 1, H = 1, dprCap = Math.min(window.devicePixelRatio || 1, 1.75), dpr = dprCap;
+    let viewShift = 0; // projection shift (px) so the globe sits left of the Top picks board
+    const cam = { lat: 54, lon: 0, span: reduced ? SPAN_GLOBE : SPAN_GLOBE * 1.35, heading: 0, pitch: null };
+    const view = {
+      lat: 0, lon: 0, span: 1, pitch: 0, w: 1, h: 1, dpr: 1, mpp: 1, landReady: 0, landFine: 0, reducedMotion: reduced,
+      cam: new THREE.Vector3(), target: new THREE.Vector3(), dist: 1, alt: 1, stage: 0, t: 0,
+      rays: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+    };
+    const NDC_CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const cornerTmp = new THREE.Vector3();
+    const T = { x: 0, y: 0, z: 0 };
+
+    function pitchFor(span) {
+      const l = Math.log(span) / Math.LN10;
+      if (l >= PITCH_KEYS[0][0]) return PITCH_KEYS[0][1];
+      for (let i = 0; i < PITCH_KEYS.length - 1; i++) {
+        const a = PITCH_KEYS[i], b = PITCH_KEYS[i + 1];
+        if (l <= a[0] && l >= b[0]) return a[1] + (b[1] - a[1]) * (a[0] - l) / (a[0] - b[0]);
       }
-      const world = point.vector ??= sphereVector(point.lat, point.lon);
-      return {
-        x: view.width / 2 + dot(axes.east, world) * radius() * altitude,
-        y: globeCenterY() - dot(axes.north, world) * radius() * altitude,
-        hidden: dot(axes.front, world) < 0
-      };
-    }
-    const visible = ({ x, y, hidden }, pad = 0) => !hidden && x > -pad && x < view.width + pad && y > -pad && y < view.height + pad;
-
-    function legAt(time) {
-      const next = flight.stops.findIndex(stop => stop.minute > time);
-      return next < 0 ? flight.stops.length - 1 : Math.max(0, next - 1);
+      return PITCH_KEYS[PITCH_KEYS.length - 1][1];
     }
 
-    function flightAt(time) {
-      const { stops, legs } = flight;
-      const index = legAt(time);
-      if (!legs[index]) return { point: stops[index], index };
-      const elapsed = time - stops[index].minute;
-      const legMinutes = stops[index + 1].minute - stops[index].minute;
-      const departure = Math.min(5, legMinutes * 0.26);
-      const departureDistance = departure / legMinutes * 0.16;
-      const fraction = elapsed < departure
-        ? departureDistance * (elapsed / departure)
-        : departureDistance + (1 - departureDistance) * (elapsed - departure) / (legMinutes - departure);
-      return { point: legs[index].pointAt(clamp(fraction, 0, 1)), index };
-    }
-
-    function updateReadouts() {
-      const rounded = Math.floor(minute);
-      const legIndex = legAt(minute);
-      const latest = String(Math.floor(liveMinute));
-      if (slider.max !== latest) slider.max = latest;
-      if (slider.value !== String(rounded)) slider.value = String(rounded);
-      if (rounded !== lastMinute || legIndex !== lastLeg) {
-        const { stops } = flight;
-        const date = new Date(cycleStart + rounded * minuteMs);
-        if (legIndex !== lastLeg) {
-          const next = stops[legIndex + 1];
-          leg.textContent = next ? `${stops[legIndex].name} → ${next.name}` : stops[legIndex].name;
-          leg.title = leg.textContent;
-          lastLeg = legIndex;
-        }
-        local.textContent = stops[legIndex].format.format(date);
-        if (rounded !== lastMinute) {
-          lastMinute = rounded;
-          utc.textContent = `${date.toISOString().slice(11, 16)} UTC`;
-          flightDate.textContent = dateLabel.format(date).toUpperCase();
-          slider.setAttribute('aria-valuetext', `${dateFormat.format(date)}, ${utc.textContent}`);
-        }
-      }
-      if (pinned >= 0 && selected === pinned) {
-        const remaining = Math.ceil(flight.byId.get(pinned).minute - minute);
-        const value = remaining <= 0 ? 'Arrived' : `ETA ${Math.floor(remaining / 60)}h ${String(remaining % 60).padStart(2, '0')}m`;
-        if (eta.textContent !== value) eta.textContent = value;
-      }
-    }
-
-    function showLive(value) {
-      viewingLive = value;
-      if (value && document.activeElement === goLive) slider.focus();
-      goLive.hidden = value;
-      goLive.setAttribute('aria-pressed', String(value));
-      mode.textContent = value ? 'Live' : 'History';
-      mode.dataset.live = String(value);
-    }
-
-    function syncClock(now = Date.now()) {
-      const dayMs = duration * minuteMs;
-      const day = Math.floor((now - epoch) / dayMs);
-      const changed = day !== cycle;
-      if (changed) {
-        cycle = day;
-        cycleStart = epoch + day * dayMs;
-        flight = makeFlight(cities, day);
-        seen.clear();
-        pulse = null;
-        lastMinute = -1;
-        lastLeg = -1;
-        labelLeg = -1;
-        snapCamera = following;
-        showLive(true);
-      }
-      liveMinute = (now - cycleStart) / minuteMs;
-      if (viewingLive) minute = liveMinute;
-      else minute = Math.min(minute, liveMinute);
-      return changed;
-    }
-
-    function setFollowing(value) {
-      following = value;
-      if (value) {
-        view.offsetY = 0;
-        view.poleFrame = false;
-      }
-      snapCamera = value;
-      follow.setAttribute('aria-pressed', String(value));
-      needsPaint = true;
-    }
-
-    function chooseCity(index) {
-      selected = index;
-      select.value = index < 0 ? '' : String(index);
-      cityPanel.hidden = index < 0;
-      if (index >= 0) {
-        const place = placesToSelect[index];
-        cityName.textContent = place.name;
-        cityNote.textContent = place.note;
-        watch.hidden = index === pole.id;
-        watch.textContent = index === pinned ? 'Unwatch city' : 'Watch city';
-      }
-      eta.textContent = '';
-      updateReadouts();
-      needsPaint = true;
-    }
-
-    function zoomAt(direction, x, y) {
-      if (!view.width || !view.height) return;
-      const round = hasGlobe();
-      const oldScale = round ? radius() : scale();
-      const dx = x - view.width / 2;
-      const dy = (round ? globeCenterY() : view.height / 2) - y;
-      view.zoom = clamp(view.zoom * (direction > 0 ? 1.18 : 1 / 1.18), round ? 0.74 : 0.85, round ? 3.8 : 4.5);
-      if (!following && round && !view.poleFrame) {
-        const u = dx / oldScale;
-        const v = dy / oldScale;
-        const newU = dx / radius();
-        const newV = dy / radius();
-        if (u * u + v * v < 1 && newU * newU + newV * newV < 1) {
-          const { east, north, front } = globeAxes(view.lat, view.lon);
-          const depth = Math.sqrt(1 - u * u - v * v);
-          const world = front.map((point, i) => point * depth + east[i] * u + north[i] * v);
-          aimAtZoomPoint(world, newU, newV);
-        }
-      } else if (!following && !round) {
-        const delta = 1 / oldScale - 1 / scale();
-        view.lon = wrap(view.lon + dx * delta);
-        view.lat = clamp(view.lat + dy * delta, -75, 75);
-      }
-      snapCamera = following;
-      needsPaint = true;
-    }
-
-    function aimAtZoomPoint(world, u, v) {
-      const lon = Math.atan2(world[0], world[2]) * degrees;
-      const horizontal = Math.hypot(world[0], world[2]);
-      if (horizontal < 1e-8 || Math.abs(u) > horizontal) return;
-      const delta = Math.asin(u / horizontal) * degrees;
-      const front = Math.cos((lon - view.lon) * radians) >= 0;
-      const nextLon = wrap(lon - (front ? delta : 180 - delta));
-      const along = horizontal * Math.cos((lon - nextLon) * radians);
-      const vertical = Math.hypot(world[1], along);
-      if (vertical < 1e-8 || Math.abs(v) > vertical) return;
-      const nextLat = (Math.atan2(world[1], along) - Math.asin(v / vertical)) * degrees;
-      // Near a pole or the limb, fall back to center zoom instead of flipping the camera.
-      if (Math.abs(nextLat) > 82 || Math.abs(nextLat - view.lat) > 40 || Math.abs(wrap(nextLon - view.lon)) > 45) return;
-      view.lon = nextLon;
-      view.lat = nextLat;
-    }
-
-    function resizeGlobe() {
-      if (!hasGlobe()) return;
-      globe.renderer.setPixelRatio(view.ratio);
-      globe.renderer.setSize(Math.max(1, view.width), Math.max(1, view.height), false);
-      globe.last = null;
-    }
-
-    function markerBudget(index) {
-      const leg = Math.min(index, flight.legs.length - 1);
-      const from = project(flight.stops[leg]);
-      const to = project(flight.stops[leg + 1]);
-      const round = hasGlobe();
-      if (round && (from.hidden || to.hidden)) return maxGapFill * radius() * 2 * Math.sin(flight.legs[leg].angle / 2);
-      const dx = Math.abs(from.x - to.x);
-      const dy = to.y - from.y;
-      return maxGapFill * Math.hypot(round ? dx : Math.min(dx, 360 * scale() - dx), dy);
-    }
-
-    function placeModels(point, index, budget, lift) {
-      const { models, key } = globe;
-      const { forward, up, side, current, previous, transform } = tempOrientation;
-      current.set(...sphereVector(point.lat, point.lon));
-      const earlier = flightAt(clamp(minute - 0.65, 0, duration)).point;
-      const later = flightAt(clamp(minute + 0.65, 0, duration)).point;
-      forward.set(...sphereVector(later.lat, later.lon)).sub(previous.set(...sphereVector(earlier.lat, earlier.lon)));
-      if (forward.lengthSq() < 1e-12) {
-        const next = flight.legs[index]?.pointAt(0.09);
-        if (next) forward.set(...sphereVector(next.lat, next.lon)).sub(current);
-        else {
-          const arrival = flight.legs.at(-1).pointAt(0.91);
-          forward.copy(current).sub(previous.set(...sphereVector(arrival.lat, arrival.lon)));
-        }
-      }
-      forward.addScaledVector(current, -forward.dot(current)).normalize();
-      side.crossVectors(forward, current).normalize();
-      up.copy(current).addScaledVector(side, 0.70);
-      side.crossVectors(forward, up).normalize();
-      up.crossVectors(side, forward).normalize();
-      transform.makeBasis(forward, up, side);
-      models.team.quaternion.setFromRotationMatrix(transform);
-      models.team.position.copy(current).multiplyScalar(1.027)
-        .addScaledVector(previous.set(...axes.north), lift / radius());
-      const pixelsPerUnit = radius() * globe.teamExtent;
-      const teamScale = Math.min(0.035 * sleighScale / Math.pow(view.zoom, 0.28), budget / pixelsPerUnit);
-      models.team.visible = teamScale * pixelsPerUnit >= detailedMarkerMin;
-      models.team.scale.setScalar(teamScale);
-      models.house.position.set(0, 1.006, 0);
-      models.house.scale.setScalar(0.05 * houseScale);
-      models.house.rotation.y = 0.48;
-      key.position.set(...axes.front).multiplyScalar(5).addScaledVector(up.set(...axes.north), 3).addScaledVector(side.set(...axes.east), -3);
-    }
-
-    function drawGlobe(sun, point, index, budget, lift, animationStep) {
-      paint.clearRect(0, 0, view.width, view.height);
-      const previous = globe.last;
-      if (previous && Math.abs(wrap(previous.lon - view.lon)) < 0.025 && Math.abs(previous.lat - view.lat) < 0.025
-        && previous.zoom === view.zoom && Math.abs(wrap(previous.sun - sun.lon)) < 0.05
-        && Math.abs(previous.minute - minute) < 0.02 && previous.centerY === globeCenterY()
-        && previous.leg === index && Math.abs(previous.budget - budget) < 0.25
-        && previous.animationStep === animationStep) return;
-      const { renderer, camera, scene, uniforms } = globe;
-      if (view.zoom >= 1.7 && !globe.detailed) {
-        globe.detailed = true;
-        const maxWidth = Math.min(6400, renderer.capabilities.maxTextureSize);
-        if (maxWidth > plate.width) {
-          try {
-            const detailedPlate = chartPlate(geometry, ink, maxWidth);
-            if (detailedPlate) {
-              const oldTexture = uniforms.atlas.value;
-              uniforms.atlas.value = atlasTexture(renderer, detailedPlate);
-              oldTexture.dispose();
-            }
-          } catch {
-            // The original atlas still works if the browser cannot allocate a larger canvas.
-          }
-        }
-      }
-      const r = radius();
-      camera.left = -view.width / (2 * r);
-      camera.right = -camera.left;
-      camera.top = globeCenterY() / r;
-      camera.bottom = camera.top - view.height / r;
-      camera.position.set(...axes.front).multiplyScalar(3);
-      camera.lookAt(0, 0, 0);
+    function applyCamera() {
+      const span = cam.span, aspect = W / H;
+      const pitch = (cam.pitch === null ? pitchFor(span) : cam.pitch) * D2R;
+      const tanV = Math.tan(VFOV * D2R / 2), tanMin = aspect >= 1 ? tanV : tanV * aspect;
+      const d = span / (2 * tanMin);
+      geo.ecef(cam.lat, cam.lon, T);
+      const f = geo.enu(cam.lat, cam.lon), sp = Math.sin(pitch), cp = Math.cos(pitch);
+      const ch = Math.cos(cam.heading), sh = Math.sin(cam.heading);
+      const fn = { x: f.n.x * ch - f.e.x * sh, y: f.n.y * ch - f.e.y * sh, z: f.n.z * ch - f.e.z * sh };
+      const cx = T.x + d * (f.u.x * cp - fn.x * sp), cy = T.y + d * (f.u.y * cp - fn.y * sp), cz = T.z + d * (f.u.z * cp - fn.z * sp);
+      camera.position.set(cx, cy, cz);
+      camera.up.set(fn.x * cp + f.u.x * sp, fn.y * cp + f.u.y * sp, fn.z * cp + f.u.z * sp);
+      camera.lookAt(T.x, T.y, T.z);
+      const r = Math.sqrt(cx * cx + cy * cy + cz * cz), alt = Math.max(0.5, r - geo.R);
+      const horizon = Math.sqrt(alt * (2 * geo.R + alt));
+      camera.near = Math.max(0.25, Math.min(alt * 0.3, d * 0.4));
+      camera.far = horizon * 1.35 + (span > 30e3 ? geo.R * 1.15 : 0) + d;
+      camera.aspect = aspect;
+      camera.fov = VFOV;
+      if (Math.abs(viewShift) > 0.5) camera.setViewOffset(W, H, viewShift, 0, W, H);
+      else camera.clearViewOffset();
       camera.updateProjectionMatrix();
-      uniforms.facing.value.set(...axes.front);
-      uniforms.sunlight.value.set(...sphereVector(sun.decl * degrees, sun.lon));
-      placeModels(point, index, budget, lift);
-      renderer.render(scene, camera);
-      globe.last = { lon: view.lon, lat: view.lat, zoom: view.zoom, sun: sun.lon, minute, centerY: globeCenterY(), leg: index, budget, animationStep };
+      camera.updateMatrixWorld(true);
+      for (let i = 0; i < 4; i++) {
+        cornerTmp.set(NDC_CORNERS[i][0], NDC_CORNERS[i][1], 0.5).unproject(camera);
+        view.rays[i].copy(cornerTmp).sub(camera.position).normalize();
+      }
+      view.lat = cam.lat; view.lon = cam.lon; view.span = span; view.pitch = pitch;
+      view.w = W; view.h = H; view.dpr = dpr; view.mpp = span / Math.min(W, H);
+      view.cam.set(cx, cy, cz); view.target.set(T.x, T.y, T.z); view.dist = d; view.alt = alt;
+      view.landReady = landFade; view.landFine = geo.land.ready ? 1 : 0;
+      view.stage = span > 2e6 ? 0 : span > 150e3 ? 1 : span > 15e3 ? 2 : span > 60 ? 3 : 4;
     }
 
-    function drawBase() {
-      const unit = scale();
-      const top = project({ lat: 90, lon: view.lon }).y;
-      const x = view.width / 2 + (-180 - view.lon) * unit;
-      const tileWidth = 360 * unit;
-      paint.fillStyle = ink.ocean;
-      paint.fillRect(0, 0, view.width, view.height);
-      const first = x + Math.floor(-x / tileWidth) * tileWidth;
-      for (let left = first; left < view.width; left += tileWidth) {
-        paint.drawImage(plate, left, top, tileWidth + 0.45, 180 * unit);
-      }
+    /* Ease the camera toward a framing (used outside the scripted flight and dive). */
+    function easeCamera(target, dt, rate) {
+      const k = reduced ? 1 : 1 - Math.exp(-dt * rate);
+      cam.lat += (target.lat - cam.lat) * k;
+      cam.lon = geo.wrapLon(cam.lon + geo.wrapLon(target.lon - cam.lon) * k);
+      cam.span = Math.exp(Math.log(cam.span) + (Math.log(target.span) - Math.log(cam.span)) * k);
+      cam.heading += angleDiff(cam.heading, target.heading || 0) * k;
+      const pNow = cam.pitch === null ? pitchFor(cam.span) : cam.pitch;
+      const pTo = target.pitch === null || target.pitch === undefined ? pitchFor(cam.span) : target.pitch;
+      const p = pNow + (pTo - pNow) * k;
+      cam.pitch = Math.abs(p - pitchFor(cam.span)) < 0.05 && (target.pitch === null || target.pitch === undefined) ? null : p;
     }
 
-    function drawNight(sun) {
-      const unit = scale();
-      const edge = new Path2D();
-      for (let x = 0; x <= view.width + 5; x += 5) {
-        const lon = view.lon + (x - view.width / 2) / unit;
-        const latitude = Math.atan(-Math.cos((lon - sun.lon) * radians) / Math.tan(sun.decl)) * degrees;
-        const y = view.height / 2 - (latitude - view.lat) * unit;
-        if (x === 0) edge.moveTo(x, y);
-        else edge.lineTo(x, y);
-      }
-      paint.strokeStyle = ink.gold;
-      paint.globalAlpha = 0.22;
-      paint.lineWidth = 1;
-      paint.stroke(edge);
-      const darkEdge = sun.decl < 0 ? -1 : view.height + 1;
-      edge.lineTo(view.width + 5, darkEdge);
-      edge.lineTo(0, darkEdge);
-      edge.closePath();
-      paint.fillStyle = ink.night;
-      paint.globalAlpha = 0.76;
-      paint.fill(edge);
-      paint.globalAlpha = 1;
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    function groundAt(clientX, clientY) {
+      const rect = ui.canvas.getBoundingClientRect();
+      if (!rect.width) return null;
+      ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const o = ray.ray.origin, dv = ray.ray.direction;
+      const b = o.x * dv.x + o.y * dv.y + o.z * dv.z;
+      const c = o.x * o.x + o.y * o.y + o.z * o.z - geo.R * geo.R;
+      const disc = b * b - c;
+      if (disc < 0) return null;
+      const t = -b - Math.sqrt(disc);
+      return t < 0 ? null : geo.latLonOf(o.x + dv.x * t, o.y + dv.y * t, o.z + dv.z * t);
     }
 
-    function drawTrack(points, color, width, alpha) {
-      paint.beginPath();
-      let previous;
-      for (const point of points) {
-        const here = project(point);
-        if (here.hidden) { previous = null; continue; }
-        if (!previous || (!hasGlobe() && Math.abs(here.x - previous.x) > 180 * scale())) paint.moveTo(here.x, here.y);
-        else paint.lineTo(here.x, here.y);
-        previous = here;
-      }
-      paint.strokeStyle = color;
-      paint.lineWidth = width;
-      paint.globalAlpha = alpha;
-      paint.stroke();
-      paint.globalAlpha = 1;
+    function bearing(a, b) {
+      const p1 = a.lat * D2R, p2 = b.lat * D2R, dl = geo.wrapLon(b.lon - a.lon) * D2R;
+      return Math.atan2(Math.sin(dl) * Math.cos(p2), Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl));
     }
 
-    function drawLabels(sun, activeIndex) {
-      paint.textBaseline = 'middle';
-      paint.textAlign = 'center';
-      paint.font = `600 ${Math.max(9, Math.min(13, 8 + view.zoom))}px ${serif}`;
-      for (const [name, lat, lon] of places) {
-        const location = { lat, lon };
-        const p = project(location);
-        if (!visible(p, 40)) continue;
-        paint.fillStyle = darkAt(location, sun) || name.includes('OCEAN') ? ink.text : ink.shade;
-        paint.globalAlpha = 0.62;
-        paint.fillText(name, p.x, p.y);
-      }
-      paint.globalAlpha = 1;
-      paint.textAlign = 'left';
-      paint.font = `600 12px ${serif}`;
-      const occupied = [];
-      if (labelLeg !== activeIndex) {
-        labelLeg = activeIndex;
-        labelOrder = flight.stops.map((stop, index) => ({ stop, index }))
-          .sort((a, b) => Math.abs(a.index - activeIndex) - Math.abs(b.index - activeIndex));
-      }
-      for (const { stop, index } of labelOrder) {
-        const p = project(stop);
-        if (!visible(p, 12)) continue;
-        const night = darkAt(stop, sun);
-        if (night) {
-          const glow = paint.createRadialGradient(p.x, p.y, 1, p.x, p.y, 12);
-          glow.addColorStop(0, ink.gold);
-          glow.addColorStop(1, 'transparent');
-          paint.fillStyle = glow;
-          paint.globalAlpha = 0.52;
-          paint.fillRect(p.x - 12, p.y - 12, 24, 24);
-          paint.globalAlpha = 1;
-        }
-        paint.beginPath();
-        paint.arc(p.x, p.y, stop.id === pinned ? 4 : 2.4, 0, 2 * Math.PI);
-        paint.fillStyle = night || stop.id === pinned ? ink.gold : ink.shade;
-        paint.fill();
-        const important = stop.id === selected || stop.id === pinned || index === activeIndex + 1;
-        if (!important && view.zoom < 1.8 && Math.abs(index - activeIndex) > 7 && index % 3 !== 0) continue;
-        const label = { x: p.x + 8, y: p.y - 7, w: paint.measureText(stop.name).width };
-        if (!important && occupied.some(other => Math.abs(other.y - label.y) < 15
-          && label.x < other.x + other.w + 6 && other.x < label.x + label.w + 6)) continue;
-        occupied.push(label);
-        paint.lineWidth = 2.6;
-        paint.strokeStyle = night ? ink.night : ink.land;
-        paint.strokeText(stop.name, label.x, label.y);
-        paint.fillStyle = night ? ink.text : ink.shade;
-        paint.fillText(stop.name, label.x, label.y);
-      }
+    /* A point along the great circle from a to b (t 0..1). */
+    const ga = new THREE.Vector3(), gb = new THREE.Vector3(), gp = new THREE.Vector3();
+    function alongRoute(a, b, t) {
+      overlay.ecef(a.lat, a.lon, 0, ga).normalize();
+      overlay.ecef(b.lat, b.lon, 0, gb).normalize();
+      const w = Math.acos(Math.min(1, Math.max(-1, ga.dot(gb))));
+      if (w < 1e-6) return { lat: a.lat, lon: a.lon };
+      gp.copy(ga).multiplyScalar(Math.sin((1 - t) * w)).addScaledVector(gb, Math.sin(t * w)).divideScalar(Math.sin(w));
+      return geo.latLonOf(gp.x * geo.R, gp.y * geo.R, gp.z * geo.R);
     }
 
-    function drawSanta() {
-      paint.fillStyle = ink.leather;
-      paint.fill(santa.leg);
-      const wool = paint.createLinearGradient(-5, -2, 3, -11);
-      wool.addColorStop(0, ink['coat-shadow']);
-      wool.addColorStop(1, ink.coat);
-      paint.fillStyle = wool;
-      paint.fill(santa.coat);
-      paint.fillStyle = ink.leather;
-      paint.fill(santa.mitten);
-      paint.lineWidth = 0.65;
-      paint.strokeStyle = ink['coat-shadow'];
-      paint.beginPath();
-      paint.moveTo(-1.8, -9.7);
-      paint.quadraticCurveTo(-1.2, -7, 2, -5);
-      paint.stroke();
+    /* ------------------------------------------------------------ wishes and delivered cities */
 
-      paint.fillStyle = ink.skin;
-      paint.fill(santa.face);
-      paint.fillStyle = ink.fur;
-      paint.fill(santa.beard);
-      paint.fillStyle = ink.coat;
-      paint.fill(santa.hat);
-      paint.strokeStyle = ink.fur;
-      paint.lineWidth = 1.05;
-      paint.stroke(santa.trim);
-      paint.fillStyle = ink.fur;
-      paint.beginPath();
-      paint.arc(-6, -18.4, 1.05, 0, Math.PI * 2);
-      paint.fill();
-      paint.fillStyle = ink.leather;
-      paint.fillRect(2.2, -15.7, 0.65, 0.48);
+    const cities = places.cities();
+    const cityById = new Map(cities.map(c => [c.id, c]));
+    const pretend = places.pretendWishesAll();
+    let live = [];
+    let liveCounts = {};
+    function readLive(list) {
+      live = (Array.isArray(list) ? list : []).map(w => {
+        const c = places.cityFor(w.city, w.lat, w.lon, 400);
+        return c ? Object.assign({}, w, { city: c.id, cityName: c.name }) : w;
+      }).filter(w => cityById.has(w.city));
+      liveCounts = {};
+      live.forEach(w => { liveCounts[w.city] = (liveCounts[w.city] || 0) + 1; });
     }
+    readLive(ctx.state.get('wishes.live'));
+    ctx.state.watch('wishes.live', readLive);
 
-    function drawBeacon(point, time, budget, lift) {
-      const marker = project(point, hasGlobe() ? 1.018 : 1);
-      marker.y -= lift;
-      if (!visible(marker, 52)) return;
-      const ahead = flightAt(clamp(minute + 0.6, 0, duration)).point;
-      const behind = flightAt(clamp(minute - 0.6, 0, duration)).point;
-      const head = project(ahead);
-      const tail = project(behind);
-      if (!reduced) {
-        for (let index = 17; index > 0; index--) {
-          const older = flightAt(Math.max(0, minute - index * 0.95)).point;
-          const newer = flightAt(Math.max(0, minute - (index - 1) * 0.95)).point;
-          drawTrack([older, newer], ink.gold, 1.1 + (18 - index) * 0.13, (18 - index) / 24);
-        }
-      }
-      const round = hasGlobe();
-      const size = Math.min(sleighScale * clamp(0.95 + Math.log2(view.zoom) * 0.12, 0.8, 1.22), budget / 68);
-      if (round ? !globe.models.team.visible : size * 68 < detailedMarkerMin) {
-        const dotRadius = Math.min(3, budget / 2);
-        if (dotRadius > 0.2) {
-          paint.fillStyle = ink.gold;
-          paint.beginPath();
-          paint.arc(marker.x, marker.y, dotRadius, 0, Math.PI * 2);
-          paint.fill();
-        }
-        return;
-      }
-      if (round) return;
-      const headingX = head.x - tail.x;
-      const headingY = head.y - tail.y;
-      const direction = wrap(ahead.lon - behind.lon) < 0 ? -1 : 1;
-      const pitch = clamp(Math.atan2(headingY * direction, Math.abs(headingX)), -0.44, 0.44);
-      paint.save();
-      paint.translate(marker.x, marker.y);
-      paint.rotate(pitch);
-      paint.scale(size * direction, size);
-      paint.lineCap = 'round';
-      paint.lineJoin = 'round';
-
-      paint.strokeStyle = ink.gold;
-      paint.lineWidth = 0.7;
-      paint.beginPath();
-      paint.moveTo(10, 0);
-      paint.lineTo(36, -7);
-      paint.moveTo(10, 2);
-      paint.lineTo(36, 6);
-      paint.stroke();
-      for (const [x, y] of [[21, -6], [21, 6], [35, -6], [35, 6]]) {
-        paint.save();
-        paint.translate(x, y);
-        paint.fillStyle = ink.deer;
-        paint.fill(deerBody);
-        paint.strokeStyle = ink.deer;
-        paint.lineWidth = 1.1;
-        paint.stroke(deerLegs);
-        paint.restore();
-      }
-
-      paint.fillStyle = ink.deer;
-      paint.beginPath();
-      paint.ellipse(-8, -5, 4.5, 5, -0.3, 0, Math.PI * 2);
-      paint.fill();
-      drawSanta();
-
-      paint.shadowColor = ink.gold;
-      paint.shadowBlur = reduced || !viewingLive ? 8 : 9 + 2 * Math.sin(time / 380);
-      paint.fillStyle = ink.crimson;
-      paint.fill(sleighBody);
-      paint.strokeStyle = ink.gold;
-      paint.lineWidth = 1.2;
-      paint.stroke(sleighBody);
-      paint.shadowBlur = 0;
-      paint.stroke(runners);
-      paint.restore();
-    }
-
-    function drawHouse() {
-      const position = project(pole);
-      if (!visible(position, 22)) return;
-      paint.save();
-      paint.translate(position.x, position.y);
-      paint.lineJoin = 'round';
-      if (!hasGlobe()) {
-        paint.save();
-        paint.scale(houseScale, houseScale);
-        paint.lineWidth = 1.1;
-        paint.strokeStyle = ink.gold;
-        paint.fillStyle = ink.house;
-        paint.fill(houseWalls);
-        paint.stroke(houseWalls);
-        paint.fillStyle = ink.text;
-        paint.fill(houseRoof);
-        paint.fillStyle = ink.gold;
-        paint.fillRect(-5, 1, 3, 3);
-        paint.fillRect(3, 1, 3, 3);
-        paint.fillStyle = ink.night;
-        paint.fillRect(-1.3, 3.6, 2.6, 4.4);
-        paint.restore();
-      }
-      const offset = hasGlobe() ? 12 + radius() * 0.074 * houseScale : 23;
-      paint.textAlign = 'center';
-      paint.textBaseline = 'middle';
-      paint.font = `600 13px ${serif}`;
-      paint.strokeStyle = ink.night;
-      paint.lineWidth = 3;
-      paint.strokeText(pole.name, 0, -offset);
-      paint.fillStyle = ink.gold;
-      paint.fillText(pole.name, 0, -offset);
-      paint.restore();
-    }
-
-    function drawArrival(time) {
-      if (!pulse) return;
-      const age = (time - pulse.time) / 1700;
-      if (age >= 1) { pulse = null; return; }
-      const p = project(flight.byId.get(pulse.id));
-      if (p.hidden) return;
-      paint.beginPath();
-      paint.arc(p.x, p.y, 6 + age * 28, 0, 2 * Math.PI);
-      paint.globalAlpha = 1 - age;
-      paint.strokeStyle = ink.gold;
-      paint.lineWidth = 2;
-      paint.stroke();
-      paint.globalAlpha = 1;
-    }
-
-    function render(time, dt) {
-      if (!view.width || !view.height) return;
-      const { point, index } = flightAt(minute);
-      const round = hasGlobe();
-      if (following) {
-        const weight = snapCamera || reduced || !viewingLive ? 1 : Math.min(1, 0.08 + dt * 4);
-        const offset = Math.min(view.height * 0.1, 68) / scale();
-        const targetLat = clamp(round ? point.lat * 0.82 : point.lat - offset, -85, 85);
-        const targetLon = round ? point.lon - 8 : point.lon;
-        view.lon = wrap(view.lon + wrap(targetLon - view.lon) * weight);
-        view.lat += (targetLat - view.lat) * weight;
-        snapCamera = false;
-      }
-      paint.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
-      const sun = sunAt(cycleStart + minute * minuteMs);
-      if (round) axes = globeAxes(view.lat, view.lon);
-      const budget = markerBudget(index);
-      const moving = viewingLive && !reduced;
-      const lift = moving ? Math.sin(time * 0.0031) * Math.min(3.5, budget * 0.065) : 0;
-      const animationStep = moving && budget >= detailedMarkerMin ? Math.floor(time / 80) : -1;
-      if (round) drawGlobe(sun, point, index, budget, lift, animationStep);
-      else {
-        drawBase();
-        drawNight(sun);
-      }
-      paint.setLineDash([3, 5]);
-      drawTrack(flight.track, ink.gold, 1, 0.43);
-      paint.setLineDash([]);
-      drawLabels(sun, index);
-      drawHouse();
-      drawBeacon(point, time, budget, lift);
-      drawArrival(time);
-    }
-
-    function pan(dx, dy) {
-      if (!view.width || !view.height) return;
-      if (view.poleFrame) {
-        view.offsetY = globeCenterY() - view.height / 2;
-        view.poleFrame = false;
-      }
-      setFollowing(false);
-      const unit = hasGlobe() ? radius() * radians : scale();
-      view.lon = wrap(view.lon - dx / unit);
-      view.lat = clamp(view.lat + dy / unit, -82, 82);
-      needsPaint = true;
-    }
-
-    ctx.on(canvas, 'pointerdown', event => {
-      if (event.button !== 0) return;
-      canvas.setPointerCapture(event.pointerId);
-      drag = { x: event.clientX, y: event.clientY, moved: false };
+    const granted = new Set((ctx.state.get('tracker.delivered') || []).map(d => d.city));
+    earth.setGranted(granted);
+    ctx.state.watch('tracker.delivered', list => {
+      granted.clear();
+      (list || []).forEach(d => granted.add(d.city));
+      earth.setGranted(granted);
     });
-    ctx.on(canvas, 'pointermove', event => {
-      if (!drag) return;
-      const dx = event.clientX - drag.x;
-      const dy = event.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) < 3) return;
-      pan(dx, dy);
-      drag = { x: event.clientX, y: event.clientY, moved: true };
-    });
-    ctx.on(canvas, 'pointerup', event => {
-      if (drag && !drag.moved && (!hasGlobe() || axes)) {
-        const bounds = canvas.getBoundingClientRect();
-        let closest = Infinity;
-        let index = -1;
-        placesToSelect.forEach(stop => {
-          const pos = project(stop);
-          if (pos.hidden) return;
-          const distance = Math.hypot(event.clientX - bounds.left - pos.x, event.clientY - bounds.top - pos.y);
-          const hit = stop.id === pole.id && hasGlobe() ? Math.max(20, radius() * 0.055) : 13;
-          if (distance < hit && distance < closest) { closest = distance; index = stop.id; }
-        });
-        if (index >= 0) chooseCity(index);
-      }
-      drag = null;
-    });
-    ctx.on(canvas, 'lostpointercapture', () => { drag = null; });
-    ctx.on(canvas, 'wheel', event => {
-      event.preventDefault();
-      const bounds = canvas.getBoundingClientRect();
-      if (event.deltaY) {
-        setFollowing(false);
-        zoomAt(-event.deltaY, event.clientX - bounds.left, event.clientY - bounds.top);
-      }
-    }, { passive: false });
-    ctx.on(canvas, 'keydown', event => {
-      const moves = { ArrowUp: [0, 36], ArrowDown: [0, -36], ArrowLeft: [36, 0], ArrowRight: [-36, 0] };
-      if (moves[event.key]) pan(...moves[event.key]);
-      else if (['+', '=', '-'].includes(event.key)) zoomAt(event.key === '-' ? -1 : 1, view.width / 2, view.height / 2);
-      else return;
-      event.preventDefault();
-    });
-    for (const button of root.querySelectorAll('[data-zoom]')) {
-      ctx.on(button, 'click', () => zoomAt(Number(button.dataset.zoom), view.width / 2, view.height / 2));
+
+    function deliver(city, round) {
+      const prev = ctx.state.get('tracker.delivered') || [];
+      if (prev.some(d => d.city === city.id)) return;
+      ctx.state.set('tracker.delivered', [...prev, { city: city.id, lat: city.lat, lon: city.lon, at: Date.now(), round }]);
     }
-    ctx.on(follow, 'click', () => setFollowing(!following));
-    ctx.on(goLive, 'click', () => {
-      showLive(true);
-      syncClock();
-      snapCamera = following;
-      updateReadouts();
-      needsPaint = true;
-    });
-    ctx.on(slider, 'input', () => {
-      const requested = Number(slider.value);
-      syncClock();
-      showLive(requested >= Math.floor(liveMinute));
-      minute = viewingLive ? liveMinute : clamp(requested, 0, liveMinute);
-      pulse = null;
-      snapCamera = following;
-      updateReadouts();
-      needsPaint = true;
-    });
-    ctx.on(select, 'change', () => {
-      const index = select.value === '' ? -1 : Number(select.value);
-      if (index === pole.id) {
-        setFollowing(false);
-        if (hasGlobe()) {
-          view.zoom = Math.max(1.45, view.zoom);
-          view.lon = 0;
-          view.lat = 58;
-          view.poleFrame = true;
-        } else view.lat = 82;
+
+    const wishesNear = city => {
+      const own = live.filter(w => w.city === city.id);
+      return own.length ? own.concat(places.pretendWishes(city.id)) : places.pretendWishes(city.id);
+    };
+
+    /* ------------------------------------------------------------ state */
+
+    const state = {
+      director: null, tally: null, current: L.NORTH_POLE, destination: null,
+      presenterPick: null, presents: 0, shownPresents: 0, phones: 0, boostTaps: [], lastSeconds: -1,
+      flightKm: 0, route: null, heading: 0, burstDone: false, lastDrop: 0, trail: [], quality: 2,
+      cities, cityById, overlay, ui, copy, ctx
+    };
+    const countdownText = () => copy.banner(L.countdown(new Date()));
+    ui.countdown.textContent = countdownText();
+    ctx.interval(() => { ui.countdown.textContent = countdownText(); }, 60000);
+
+    function emitHint(phase, payload) {
+      ctx.events.emit('stage:mode-hint', { appId: APP_ID, phase, payload });
+    }
+
+    function showStatus(main, sub) {
+      ui.status.hidden = !main;
+      ui.statusMain.textContent = main || '';
+      ui.statusSub.textContent = sub || '';
+    }
+
+    /* ------------------------------------------------------------ Top picks board */
+
+    const rowEls = new Map(); // city id -> { el, bar, count, share }
+
+    function boardRows() {
+      const rows = state.tally.leaders(BOARD_ROWS).filter(r => r.score > 0);
+      const pick = state.presenterPick;
+      if (pick && !rows.some(r => r.id === pick)) {
+        if (rows.length >= BOARD_ROWS) rows.pop();
+        rows.push({ id: pick, votes: 0, score: 0 });
       }
-      chooseCity(index);
-    });
-    ctx.on(watch, 'click', () => {
-      pinned = pinned === selected ? -1 : selected;
-      pinnedAt = Date.now();
-      chooseCity(selected);
-    });
-    if (globe) {
-      ctx.on(globe.surface, 'webglcontextlost', event => {
-        event.preventDefault();
-        globe.lost = true;
-        globe.last = null;
-        needsPaint = true;
+      return rows;
+    }
+
+    function renderBoard(dt) {
+      const rows = boardRows();
+      const best = Math.max(1, ...rows.map(r => r.score));
+      const keep = new Set(rows.map(r => r.id));
+      rowEls.forEach((row, id) => {
+        if (keep.has(id) || row.leaving) return;
+        row.leaving = true;
+        row.el.classList.add('is-leaving');
+        ctx.timeout(() => { row.el.remove(); if (rowEls.get(id) === row) rowEls.delete(id); }, 320);
       });
-      ctx.on(globe.surface, 'webglcontextrestored', () => {
-        globe.lost = false;
-        resizeGlobe();
-        snapCamera = following;
-        needsPaint = true;
+      rows.forEach((r, i) => {
+        let row = rowEls.get(r.id);
+        if (row && row.leaving) { row.el.remove(); rowEls.delete(r.id); row = null; }
+        if (!row) {
+          const city = cityById.get(r.id);
+          const el = document.createElement('li');
+          el.className = 'flight-row';
+          el.innerHTML = `<span class="flight-row-name">${escapeHtml(city.name)}</span>`
+            + `<span class="flight-row-wish" title="${escapeHtml(copy.headStart)}">${WISH_ICON}</span>`
+            + '<span class="flight-row-count"></span><span class="flight-row-bar"><span></span></span>';
+          ui.rows.append(el);
+          row = { el, bar: el.querySelector('.flight-row-bar span'), count: el.querySelector('.flight-row-count'), share: 0 };
+          rowEls.set(r.id, row);
+        }
+        row.el.style.setProperty('--i', i);
+        row.el.classList.toggle('is-leader', i === 0 && r.score > 0);
+        row.el.classList.toggle('is-picked', r.id === state.presenterPick);
+        row.el.classList.toggle('has-wishes', (liveCounts[r.id] || 0) > 0);
+        row.share += (r.score / best - row.share) * (1 - Math.exp(-dt * 8));
+        row.bar.style.transform = `scaleX(${row.share.toFixed(4)})`;
+        const label = r.votes ? String(r.votes) : '';
+        if (row.count.textContent !== label) row.count.textContent = label;
+      });
+      ui.empty.hidden = rows.length > 0;
+      overlay.setBeacons(rows.slice(0, 3).map(r => cityById.get(r.id)));
+    }
+
+    function clearBoard() {
+      ui.rows.replaceChildren();
+      rowEls.clear();
+      overlay.setBeacons([]);
+    }
+
+    /* ------------------------------------------------------------ Approved stamps */
+
+    let stampCards = [];
+
+    function buildStamps(city) {
+      const five = L.bestFive(city.id, cities, live, pretend);
+      ui.stamps.replaceChildren();
+      stampCards = five.map((w, i) => {
+        const el = document.createElement('article');
+        el.className = 'flight-wish';
+        el.style.setProperty('--i', i);
+        const name = w.pretend ? copy.kidIn(w.cityName || (cityById.get(w.city) || {}).name || city.name) : w.username;
+        const initial = escapeHtml(String(name || '?').trim().charAt(0).toUpperCase());
+        const avatar = w.avatar && /^data:image\//.test(w.avatar)
+          ? `<img class="flight-wish-avatar" src="${escapeHtml(w.avatar)}" alt="">`
+          : `<span class="flight-wish-avatar" aria-hidden="true">${initial}</span>`;
+        el.innerHTML = `${avatar}<p class="flight-wish-name">${escapeHtml(name)}</p>`
+          + `<p class="flight-wish-text">${escapeHtml(w.text)}</p>`
+          + `<p class="flight-approved">${copy.approved}</p>`;
+        ui.stamps.append(el);
+        return { el, at: STAMP_TIMES[i], shown: false, stamped: false };
       });
     }
+
+    function updateStamps(seconds) {
+      stampCards.forEach((card, i) => {
+        if (!card.shown && seconds >= card.at) { card.shown = true; card.el.classList.add('is-in'); }
+        const stampAt = card.at + (i === 0 ? 0.7 : 0.18);
+        if (!card.stamped && seconds >= stampAt) { card.stamped = true; card.el.classList.add('is-stamped'); sound.thunk(i === 0); }
+      });
+    }
+
+    function clearStamps() {
+      const old = stampCards;
+      stampCards = [];
+      old.forEach(card => card.el.classList.add('is-out'));
+      ctx.timeout(() => old.forEach(card => card.el.remove()), 700);
+    }
+
+    /* ------------------------------------------------------------ phases */
+
+    function voteCityIds() {
+      return cities.filter(c => c.id !== state.current.id).map(c => c.id);
+    }
+
+    function enterPhase(phase, round) {
+      root.dataset.phase = phase;
+      const s = state;
+      if (phase === 'intro') {
+        showStatus(copy.intro, copy.introSub);
+        emitHint('intro', { round });
+      } else if (phase === 'vote') {
+        overlay.endDrop();
+        clearStamps();
+        if (s.destination) { s.current = s.destination; s.destination = null; }
+        const ids = voteCityIds();
+        s.tally = L.createOpenTally(ids, liveCounts);
+        s.presenterPick = null;
+        s.lastSeconds = -1;
+        s.trail.length = 0;
+        overlay.trail.visible = false;
+        overlay.sleighState.visible = true;
+        clearBoard();
+        ui.board.hidden = false;
+        showStatus('', '');
+        emitHint('vote', { round, cities: ids.map(id => ({ id, name: cityById.get(id).name, wishes: liveCounts[id] || 0 })) });
+      } else if (phase === 'lock') {
+        const winnerId = s.tally.winner(Math.random, s.presenterPick);
+        s.destination = cityById.get(winnerId);
+        ui.board.hidden = true;
+        overlay.setBeacons([s.destination]);
+        s.flightKm = L.distanceKm(s.current, s.destination);
+        s.director.setFlightSeconds(L.flightSecondsFor(s.flightKm));
+        showStatus(copy.locked(s.destination.name), '');
+        sound.chime();
+        emitHint('lock', { round, to: { id: s.destination.id, name: s.destination.name } });
+      } else if (phase === 'fly') {
+        clearBoard();
+        s.route = { from: { lat: s.current.lat, lon: s.current.lon }, to: s.destination, startSpan: cam.span, startHeading: cam.heading };
+        s.trail.length = 0;
+        overlay.trail.visible = true;
+        sound.whoosh();
+        showStatus(copy.flying(s.destination.name), copy.togo(Math.round(s.flightKm)));
+        emitHint('fly', { round, to: { id: s.destination.id, name: s.destination.name } });
+      } else if (phase === 'drop') {
+        s.burstDone = false;
+        s.popped = false;
+        s.dropFrom = { span: cam.span, heading: cam.heading, pitch: cam.pitch === null ? pitchFor(cam.span) : cam.pitch };
+        overlay.beginDrop(s.destination, wishesNear(s.destination), s.quality);
+        showStatus(copy.arrived(s.destination.name), copy.arrivedSub);
+        emitHint('drop', { round });
+      } else if (phase === 'stamps') {
+        finishDrop(); // the presenter may have skipped the drop: the city is still delivered
+        showStatus('', '');
+        buildStamps(s.destination);
+        emitHint('stamps', { round });
+      }
+      for (const hook of phaseHooks) hook(phase, round);
+    }
+    const phaseHooks = [];
+
+    /* The bundle bursts: presents counter, sparkle, sound, and the city is delivered (once per drop). */
+    function finishDrop() {
+      if (state.burstDone || !state.destination) return;
+      state.burstDone = true;
+      state.presents += 180000 + Math.round(Math.random() * 120000);
+      sound.burst();
+      const at = overlay.ecef(state.destination.lat, state.destination.lon, 60);
+      for (let i = 0; i < (state.quality ? 90 : 40); i++) overlay.sparkle.emit(at, 70, 1.4);
+      deliver(state.destination, state.director.round);
+    }
+
+    /* ------------------------------------------------------------ input */
+
+    ctx.on(ui.canvas, 'click', event => {
+      if (!state.director || state.director.phase !== 'vote') return;
+      const at = groundAt(event.clientX, event.clientY);
+      if (!at) return;
+      const city = places.cityFor(null, at.lat, at.lon, 400);
+      if (!city || city.id === state.current.id) return;
+      state.presenterPick = city.id;
+    });
+    ctx.on(window, 'keydown', event => {
+      const t = event.target;
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (t && t.tagName === 'BUTTON' && event.key === 'Enter') return; // Enter presses the focused button instead
+      if (t && t !== document.body && t !== document.documentElement && !root.contains(t)) return; // typing in another App
+      if (event.key === 'Enter') state.director.closeVote();
+      else if (event.key === 'n' || event.key === 'N') state.director.skip();
+    });
+    ctx.events.on('stage:status', ({ active, connectedCount } = {}) => { state.phones = active ? connectedCount || 0 : 0; });
+    ctx.events.on('stage:tracker-vote', ({ kind, choice, userId } = {}) => {
+      if (kind === 'boost') { if (state.director.phase === 'fly') { state.boostTaps.push(performance.now()); sound.boost(); } return; }
+      if (state.director.phase === 'vote' && state.tally) state.tally.vote(userId, choice);
+    });
+
+    /* ------------------------------------------------------------ layout */
+
     ctx.onResize(({ width, height }) => {
-      view.width = width;
-      view.height = height;
-      view.ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.max(1, Math.round(width * view.ratio));
-      canvas.height = Math.max(1, Math.round(height * view.ratio));
-      resizeGlobe();
-      snapCamera = following;
-      needsPaint = true;
+      W = Math.max(1, Math.round(width));
+      H = Math.max(1, Math.round(height));
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
     });
-    syncClock();
-    updateReadouts();
-    ctx.frame((dt, time) => {
-      const now = Date.now();
-      const restarted = syncClock(now);
-      const watched = flight.byId.get(pinned);
-      if (watched) {
-        const arrival = cycleStart + watched.minute * minuteMs;
-        if (lastNotificationCheck < arrival && pinnedAt <= arrival && now >= arrival && !seen.has(pinned)) {
-          seen.add(pinned);
-          if (!reduced && viewingLive) pulse = { id: pinned, time };
-          ctx.events.emit('desk:notify', { title: `Arrival · ${watched.name}`, body: 'The flight has reached your watched stop.' });
+
+    const governor = L.createGovernor({ levels: 3 });
+    function setQuality(q) {
+      if (q === state.quality) return;
+      state.quality = q;
+      dpr = Math.min(dprCap, [1, 1.25, 1.75][q]);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
+    }
+
+    /* ------------------------------------------------------------ camera direction per phase */
+
+    const globeFraming = city => ({ lat: Math.max(-50, Math.min(58, city.lat * 0.65)), lon: city.lon, span: SPAN_GLOBE, heading: 0, pitch: null });
+    const sleighPos = new THREE.Vector3(), sleighNext = new THREE.Vector3();
+
+    function directFlight(p, dt) {
+      const r = state.route, e = easeInOut(p);
+      const here = alongRoute(r.from, r.to, e);
+      const ahead = alongRoute(r.from, r.to, Math.min(1, e + 0.002));
+      const brg = e < 0.998 ? bearing(here, ahead) : state.heading ? -state.heading : 0;
+      const km = state.flightKm;
+      const cruise = Math.max(1.4e6, Math.min(4.2e6, km * 1000 * 0.38));
+      let span;
+      if (p < 0.22) span = lerpLog(r.startSpan, cruise, easeInOut(p / 0.22));
+      else if (p > 0.72) span = lerpLog(cruise, 260e3, easeInOut((p - 0.72) / 0.28));
+      else span = cruise;
+      const chase = easeInOut(clamp01(p / 0.22));
+      const wantHeading = -brg;
+      state.heading = r.startHeading + angleDiff(r.startHeading, wantHeading) * chase;
+      if (p > 0.22) state.heading += angleDiff(state.heading, wantHeading) * (1 - Math.exp(-dt * 4));
+      cam.lat = here.lat; cam.lon = here.lon; cam.span = span; cam.heading = state.heading;
+      cam.pitch = lerp(pitchFor(span), 52, chase);
+      applyCamera();
+      // The sleigh rides a little above the camera's aim point, high enough never to clip the globe.
+      const alt = Math.max(700 + km * 1000 * 0.02 * Math.sin(Math.PI * e), view.dist * 0.03);
+      overlay.ecef(here.lat, here.lon, alt, sleighPos);
+      overlay.ecef(ahead.lat, ahead.lon, alt, sleighNext);
+      const s = overlay.sleighState;
+      s.pos.copy(sleighPos);
+      s.up.copy(sleighPos).normalize();
+      if (sleighNext.distanceToSquared(sleighPos) > 1) s.forward.copy(sleighNext).sub(sleighPos).normalize();
+      s.screen = 0.1;
+      return e;
+    }
+
+    function directDrop(p) {
+      const city = state.destination, from = state.dropFrom;
+      const dive = clamp01(p / 0.32);
+      const k = reduced ? (p < 0.08 ? 0 : 1) : easeInOut(dive);
+      cam.lat = city.lat; cam.lon = city.lon;
+      cam.span = lerpLog(from.span, SPAN_STREETS, k) * (1 - 0.12 * clamp01((p - 0.32) / 0.68));
+      cam.heading = from.heading + (reduced ? 0 : p * 0.55);
+      cam.pitch = lerp(from.pitch, 40, k);
+      applyCamera();
+      // Santa sweeps over the rooftops and away; the bundle drops from under him.
+      const s = overlay.sleighState;
+      const ch = Math.cos(from.heading), sh = Math.sin(from.heading);
+      const f = geo.enu(city.lat, city.lon);
+      const ahead = { x: f.n.x * ch - f.e.x * sh, y: f.n.y * ch - f.e.y * sh, z: f.n.z * ch - f.e.z * sh };
+      const along = -260 + p * 2600;
+      overlay.ecef(city.lat, city.lon, 420, sleighPos);
+      sleighPos.x += ahead.x * along; sleighPos.y += ahead.y * along; sleighPos.z += ahead.z * along;
+      s.pos.copy(sleighPos);
+      s.up.set(f.u.x, f.u.y, f.u.z);
+      s.forward.set(ahead.x, ahead.y, ahead.z);
+      s.screen = 0.05;
+      s.visible = p < 0.6;
+    }
+
+    /* ------------------------------------------------------------ loop */
+
+    state.director = L.createDirector({ onPhase: enterPhase });
+    state.enterPhase = enterPhase;
+    state.phaseHooks = phaseHooks;
+    if (devcrowd && typeof mountSantaTrackerCrowd === 'function') {
+      mountSantaTrackerCrowd(root, ctx, state);
+    }
+    root.__st = {
+      phase: () => state.director.phase,
+      view: () => ({ lat: cam.lat, lon: cam.lon, span: cam.span, landReady: landFade }),
+      vote: (userId, cityId) => state.tally && state.tally.vote(userId, cityId),
+      pick: cityId => { if (cityById.has(cityId)) state.presenterPick = cityId; },
+      seek: seconds => state.director.update(seconds), // jump ahead inside the current phase (screenshot script)
+      debug: () => ({ overlay, camera, view, cam })
+    };
+    ctx.cleanup(() => { delete root.__st; });
+
+    let time = 0;
+    const trailPos = overlay.trailGeometry.attributes.position;
+    ctx.frame(dt => {
+      dt = Math.min(dt, 0.1);
+      time += dt;
+      setQuality(governor.sample(dt));
+      if (landShown && landFade < 1) landFade = Math.min(1, landFade + dt / (reduced ? 0.01 : 1.4));
+
+      const now = performance.now();
+      while (state.boostTaps.length && now - state.boostTaps[0] > 1000) state.boostTaps.shift();
+      const boost = L.boostMultiplier(state.boostTaps.length);
+      state.boost = boost;
+      state.director.update(dt, boost);
+      const { phase, progress } = state.director;
+      let fade = 0;
+      const shiftTo = !ui.board.hidden && W > 700 ? Math.min(W * 0.17, 300) : 0;
+      viewShift += (shiftTo - viewShift) * (reduced ? 1 : 1 - Math.exp(-dt * 3));
+
+      if (phase === 'intro' || phase === 'vote' || phase === 'lock') {
+        let target = globeFraming(state.current);
+        if (phase === 'vote' && state.tally) {
+          // The globe leans toward the leading city as votes come in, so the race shows on the Earth too.
+          const lead = state.tally.leaders(1)[0];
+          const leader = lead && lead.score > 0 ? cityById.get(lead.id) : state.presenterPick && cityById.get(state.presenterPick);
+          if (leader) target = globeFraming(alongRoute(state.current, leader, 0.55));
         }
+        if (phase === 'lock' && state.destination) {
+          const mid = alongRoute(state.current, state.destination, 0.5);
+          target = { lat: mid.lat, lon: mid.lon, span: Math.max(4e6, Math.min(16e6, state.flightKm * 1000 * 1.8)), heading: 0, pitch: null };
+        }
+        if (reduced && phase === 'vote' && cam.span < 1e6) {
+          // Reduced motion: cut back to the globe under a fade instead of pulling out.
+          fade = 1 - clamp01(progress / 0.06);
+          if (progress > 0.02) easeCamera(target, dt, 99);
+        } else easeCamera(target, dt, phase === 'vote' && cam.span < 3e6 ? 1.1 : 2.2);
+        applyCamera();
+        // Santa waits at the current stop.
+        overlay.ecef(state.current.lat, state.current.lon, view.dist * 0.03, sleighPos);
+        const s = overlay.sleighState;
+        s.pos.copy(sleighPos);
+        s.up.copy(sleighPos).normalize();
+        s.forward.set(0, 0, 1).cross(s.up);
+        if (s.forward.lengthSq() < 1e-6) s.forward.set(1, 0, 0);
+        s.forward.normalize();
+        s.screen = 0.06;
+        s.visible = cam.span > 1e6;
+        if (phase === 'vote') updateVoteUi(dt);
+      } else if (phase === 'fly') {
+        const e = directFlight(progress, dt);
+        state.presents += dt * (1800 + 9000 * boost * Math.sin(Math.PI * progress));
+        // Presents tumble off the sleigh along the way.
+        state.lastDrop += dt * boost;
+        if (state.lastDrop > 0.11) {
+          state.lastDrop = 0;
+          overlay.dropPresent(sleighPos, overlay.sleighState.forward, view.dist * 0.006);
+        }
+        state.trail.push(sleighPos.clone());
+        if (state.trail.length > 200) state.trail.shift();
+        state.trail.forEach((p, i) => trailPos.setXYZ(i, p.x, p.y, p.z));
+        trailPos.needsUpdate = true;
+        overlay.trailGeometry.setDrawRange(0, state.trail.length);
+        const km = Math.max(0, Math.round(state.flightKm * (1 - e) / 10) * 10);
+        ui.statusSub.textContent = copy.togo(km);
+      } else if (phase === 'drop') {
+        overlay.trail.visible = false;
+        directDrop(progress);
+        if (!state.popped && progress >= 0.32) { state.popped = true; sound.pop(); }
+        if (overlay.playDrop(progress)) finishDrop();
+        // Reduced motion: fade out, cut to the streets, and hold the fade while the town builds.
+        if (reduced) fade = progress < 0.06 ? progress / 0.06 : progress < 0.2 ? 1 : Math.max(0, 1 - (progress - 0.2) / 0.08);
+      } else if (phase === 'stamps') {
+        cam.heading += reduced ? 0 : dt * 0.07;
+        applyCamera();
+        overlay.playDrop(1);
+        updateStamps(progress * L.TIMINGS.stamps);
       }
-      lastNotificationCheck = now;
-      if (viewingLive || restarted || needsPaint || pulse) {
-        render(time, dt);
-        needsPaint = false;
-      }
-      updateReadouts();
+
+      ui.fade.style.opacity = fade ? fade.toFixed(3) : '';
+      state.shownPresents += (state.presents - state.shownPresents) * (1 - Math.exp(-dt * 4));
+      const shown = formatInt(state.shownPresents);
+      if (ui.presents.textContent !== shown) ui.presents.textContent = shown;
+
+      earth.update(view, camera, time, dt);
+      if (town) town.update(view, camera, time, dt);
+      overlay.update(camera, time, dt, { flying: phase === 'fly', boost, quality: state.quality });
+      renderer.clear();
+      renderer.render(earth.skyScene, earth.skyCam);
+      renderer.clearDepth();
+      renderer.render(earth.scene, camera);
     });
+
+    function updateVoteUi(dt) {
+      const remaining = (1 - state.director.progress) * L.TIMINGS.vote;
+      const seconds = Math.ceil(remaining);
+      if (seconds !== state.lastSeconds) {
+        if (state.lastSeconds !== -1 && seconds <= 5 && seconds > 0) sound.tick(seconds === 1);
+        state.lastSeconds = seconds;
+        ui.seconds.textContent = String(seconds);
+      }
+      ui.ring.style.strokeDashoffset = String(RING * state.director.progress);
+      const phones = state.phones > 0;
+      root.classList.toggle('has-phones', phones);
+      ui.hint.textContent = phones ? copy.voteHintPhones : copy.voteHintOffline;
+      ui.empty.textContent = phones ? copy.noVotesYet : copy.clickToPick;
+      renderBoard(dt);
+    }
   }
 
   NOEL.registerApp({
     id: 'santa-tracker',
     mount(root, ctx) {
       const assets = new EventTarget();
+      root.innerHTML = '<p class="flight-error" aria-live="polite"></p>';
       ctx.on(assets, 'ready', event => {
         try {
           if (event.detail.error) throw event.detail.error;
-          mountAtlas(root, ctx, event.detail.data);
+          mountFlight(root, ctx, event.detail.world);
         } catch (error) {
-          root.innerHTML = '<p class="atlas-error" role="alert">The flight atlas could not open. Reopen Santa Tracker to try again.</p>';
+          root.innerHTML = '<p class="flight-error" role="alert">The practice flight could not take off. Reopen Santa Tracker to try again.</p>';
           console.error(error);
         }
       });
-      const ready = detail => assets.dispatchEvent(new CustomEvent('ready', { detail }));
-      loadAtlas().then(data => ready({ data }), error => ready({ error }));
+      Promise.all([window.NoelWorld.load(), loadOwn()])
+        .then(([world]) => assets.dispatchEvent(new CustomEvent('ready', { detail: { world } })),
+          error => assets.dispatchEvent(new CustomEvent('ready', { detail: { error } })));
     }
   });
 })();

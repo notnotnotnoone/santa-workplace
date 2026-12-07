@@ -1,4 +1,4 @@
-/* apps/wishlist-globe/geo.js: maths and land for the Wishlist Globe (classic script, offline).
+/* core/world/geo.js: maths and land for the Wishlist Globe (classic script, offline).
  *
  * World frame: ECEF metres, y = north pole, longitude 0 at +z, 90E at +x (matches Three.js y-up).
  * Land: Natural Earth rings (data-world.js) rasterised into a 2048x1024 mask, turned into a signed distance
@@ -10,7 +10,7 @@
   'use strict';
 
   var root = typeof window !== 'undefined' ? window : globalThis;
-  var NWG = root.NoelWishlistGlobe = root.NoelWishlistGlobe || {};
+  var NWG = root.NoelWorld = root.NoelWorld || {};
   if (NWG.geo) return;
 
   var R = 6371000;
@@ -424,7 +424,7 @@
   function sdfKm(lat, lon) {
     if (!land.ready) {
       // only the tests build synchronously; the App waits for the worker (a main-thread build would freeze it)
-      if (!warnedSync && root.console) { warnedSync = true; console.warn('[wishlist-globe] land read before it was ready: building on the main thread'); }
+      if (!warnedSync && root.console) { warnedSync = true; console.warn('[world] land read before it was ready: building on the main thread'); }
       buildSync();
     }
     var W = land.W, H = land.H, DEG = 360 / W;
