@@ -163,41 +163,40 @@
           var p = P[n.product];
           var models = p.models.map(function (m) { return [m[0], n.product]; });
           return [
-            { title: 'Explore All ' + n.label, big: true, links: models.map(function (m) { return { label: m[0], go: 'product', id: m[1] }; })
-              .concat([{ label: 'Compare ' + n.label, go: 'product', id: n.product }]) },
-            { title: 'Shop ' + n.label, links: [{ label: 'Shop ' + n.label, go: 'buy', id: n.product }, { label: n.label + ' Accessories', go: 'buy', id: 'carrot-pro' }, { label: 'Claus Trade-In' }, { label: 'Financing' }] },
-            { title: 'More from ' + n.label, links: [{ label: n.label + ' Support' }, { label: 'ClausCare+' }, { label: 'Claus Intelligence' }] }
+            { title: 'Explore ' + n.label, big: true, links: models.map(function (m) { return { label: m[0], go: 'product', id: m[1] }; }) },
+            { title: 'Shop ' + n.label, links: [{ label: 'Learn about ' + p.name, go: 'product', id: n.product }, { label: 'Buy ' + p.name, go: 'buy', id: n.product }, { label: 'Carrot Pro', go: 'product', id: 'carrot-pro' }] }
           ];
+        }
+        function quickLinksHtml() {
+          return C.quickLinks.map(function (q) {
+            return '<a data-go="product" data-id="' + esc(q[1]) + '">' + esc(q[0]) + '</a>';
+          }).join('');
         }
         function flyColumns(key) {
           if (key === 'search') {
             return '<div class="sf-fly__col sf-fly__item" style="flex:1">' +
               '<label class="sf-fly__search">' + I.searchBig + '<input type="search" placeholder="Search ' + esc(C.brand.toLowerCase()) + '" aria-label="Search"></label>' +
-              '<p class="sf-fly__title">Quick Links</p><div class="sf-fly__results">' +
-              C.quickLinks.map(function (q) { return '<a data-q="' + esc(q) + '">' + esc(q) + '</a>'; }).join('') + '</div></div>';
+              '<p class="sf-fly__title">Quick Links</p><div class="sf-fly__results">' + quickLinksHtml() + '</div></div>';
           }
           if (key === 'bag') {
             var body;
             if (!bag.length) {
-              body = '<p class="sf-fly__col--big sf-fly__item" style="font-family:var(--sf-font-display);font-size:24px;font-weight:600;margin-bottom:12px">' + esc(C.bag.flyEmpty) + '</p>';
+              body = '<p class="sf-fly__col--big sf-fly__item" style="font-family:var(--sf-font-display);font-size:24px;font-weight:600;margin-bottom:12px">' + esc(C.bag.flyEmpty) + '</p>' +
+                '<div class="sf-fly__bagbtn sf-fly__item"><a class="sf-btn sf-btn--sm" data-go="home">Browse Claus</a></div>';
             } else {
               body = '<div class="sf-fly__item">' + bag.slice(0, 3).map(function (l) {
                 return '<div class="sf-fly__bagitem">' + ph(l.img || '', '', 'sf-ph--tint', ' data-fin="' + esc(l.fin) + '"') +
-                  '<div><b>' + esc(l.name) + '</b><span>' + esc(l.model) + ' · ' + esc(l.finName) + (l.qty > 1 ? ' · ×' + l.qty : '') + '</span></div></div>';
+                  '<div><b>' + esc(l.name) + '</b><span>' + esc(l.model) + (l.qty > 1 ? ' · ×' + l.qty : '') + '</span></div></div>';
               }).join('') + '<div class="sf-fly__bagbtn"><a class="sf-btn sf-btn--sm" data-go="bag">Review Bag</a></div></div>';
             }
-            return '<div class="sf-fly__col sf-fly__col--bag" style="flex:1">' + body +
-              '<p class="sf-fly__title sf-fly__item">My Profile</p>' +
-              C.bag.profile.map(function (t, i) { return '<a class="sf-fly__item"' + (i === 0 ? ' data-go="bag"' : '') + '>' + esc(t) + '</a>'; }).join('') + '</div>';
+            return '<div class="sf-fly__col sf-fly__col--bag" style="flex:1">' + body + '</div>';
           }
           var n = C.nav[key];
-          var cols = n.product ? productFly(n) : n.columns.map(function (c) {
-            return { title: c.title, big: c.big, links: c.links.map(function (l) { return { label: l }; }) };
-          });
+          var cols = productFly(n);
           return cols.map(function (c) {
             return '<div class="sf-fly__col' + (c.big ? ' sf-fly__col--big' : '') + '"><p class="sf-fly__title sf-fly__item">' + esc(c.title) + '</p>' +
               c.links.map(function (l) {
-                return '<a class="sf-fly__item"' + (l.go ? ' data-go="' + l.go + '" data-id="' + esc(l.id) + '"' : '') + '>' + esc(l.label) + '</a>';
+                return '<a class="sf-fly__item" data-go="' + l.go + '" data-id="' + esc(l.id) + '">' + esc(l.label) + '</a>';
               }).join('') + '</div>';
           }).join('');
         }
@@ -246,7 +245,7 @@
           q = q.trim().toLowerCase();
           if (!q) {
             title.textContent = 'Quick Links';
-            box.innerHTML = C.quickLinks.map(function (t) { return '<a>' + esc(t) + '</a>'; }).join('');
+            box.innerHTML = quickLinksHtml();
           } else {
             var hits = Object.keys(P).filter(function (id) { return P[id].name.toLowerCase().indexOf(q) !== -1 || P[id].tagline.toLowerCase().indexOf(q) !== -1; });
             title.textContent = hits.length ? 'Suggested Links' : 'No results';
@@ -389,7 +388,7 @@
             ph(s.img, '1250 × 703', 'sf-ph--tint', ' data-fin="' + esc(s.tint) + '"') +
             '<span class="sf-slide__label">' + esc(s.label) + '</span>' +
             '<span class="sf-slide__big">' + esc(s.title) + '</span>' +
-            '<div class="sf-slide__caption"><a class="sf-btn sf-btn--neutral">' + esc(s.cta) + '</a><p class="sf-slide__note">' + esc(s.note) + '</p></div></div>';
+            '<div class="sf-slide__caption"><a class="sf-btn sf-btn--neutral" data-go="product" data-id="orbitcam-4k">' + esc(s.cta) + '</a><p class="sf-slide__note">' + esc(s.note) + '</p></div></div>';
         }
         function galleryHtml() {
           var slides = '';
@@ -398,7 +397,7 @@
             var dark = s.tint === 'night' || s.tint === 'ember' || s.tint === 'pine';
             return '<div class="sf-shelf__card' + (dark ? ' is-dark' : '') + '">' + ph(s.img, '420 × 236', 'sf-ph--tint', ' data-fin="' + esc(s.tint) + '"') +
               '<span class="sf-slide__label">' + esc(s.label) + '</span><b>' + esc(s.title) + '</b>' +
-              '<a class="sf-btn sf-btn--neutral sf-btn--xs">' + esc(s.cta) + '</a></div>';
+              '<a class="sf-btn sf-btn--neutral sf-btn--xs" data-go="product" data-id="orbitcam-4k">' + esc(s.cta) + '</a></div>';
           }).join('');
           return '<section class="sf-gallery"><h2 class="sf-gallery__title">' + esc(C.gallery.title) + '</h2>' +
             '<div class="sf-gallery__track">' + slides + '</div>' +
@@ -479,7 +478,6 @@
           var p = P[id];
           return '<div class="sf-ln"><div class="sf-ln__inner"><a class="sf-ln__name" data-go="product" data-id="' + id + '">' + esc(p.name) + '</a>' +
             '<div class="sf-ln__links"><a class="' + (active === 'overview' ? 'is-current' : '') + '" data-go="product" data-id="' + id + '">Overview</a>' +
-            '<a>Tech Specs</a><a>Compare</a>' +
             (active === 'buy' ? '' : '<a class="sf-btn sf-btn--xs" data-go="buy" data-id="' + id + '">Buy</a>') + '</div></div></div>';
         }
         function productView(id) {
@@ -755,20 +753,23 @@
         /* ---------------------------------------------------------- footer */
         function footer() {
           var notes = view.name === 'home'
-            ? '<ol class="sf-footer__notes" style="list-style:none">' + C.footnotes.map(function (f, i) {
-                return i < 2 ? '<li>' + (i + 1) + '. ' + esc(f) + '</li>' : '<p>' + esc(f) + '</p>';
+            ? '<ol class="sf-footer__notes" style="list-style:none">' + C.footnotes.map(function (f) {
+                return '<p>' + esc(f) + '</p>';
               }).join('') + '</ol>' : '';
           var here = view.name === 'home' ? '' : '<span>' + esc(view.name === 'bag' || view.name === 'done' ? 'Bag' : P[view.id].name) + '</span>';
+          var ids = Object.keys(P);
           return '<footer class="sf-footer"><div class="sf-footer__inner">' + notes +
             '<div class="sf-footer__crumbs"><a data-go="home" aria-label="Home">' + I.logo.replace('viewBox="0 0 16 44"', 'viewBox="0 14 16 16" style="width:14px;height:14px"') + '</a>' +
             (here ? I.crumb + here : '') + '</div>' +
-            '<div class="sf-footer__dir">' + C.footer.map(function (col) {
-              return '<div class="sf-footer__col">' + col.map(function (s) {
-                return '<section><h3>' + esc(s.title) + '</h3>' + s.links.map(function (l) { return '<a>' + esc(l) + '</a>'; }).join('') + '</section>';
-              }).join('') + '</div>';
-            }).join('') + '</div>' +
+            '<div class="sf-footer__dir">' +
+              '<div class="sf-footer__col"><section><h3>Explore</h3>' + ids.slice(0, 5).map(function (id) { return '<a data-go="product" data-id="' + id + '">' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>More Gear</h3>' + ids.slice(5).map(function (id) { return '<a data-go="product" data-id="' + id + '">' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>Buy Direct</h3>' + ids.slice(0, 5).map(function (id) { return '<a data-go="buy" data-id="' + id + '">Buy ' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>More to Buy</h3>' + ids.slice(5).map(function (id) { return '<a data-go="buy" data-id="' + id + '">Buy ' + esc(P[id].name) + '</a>'; }).join('') + '</section></div>' +
+              '<div class="sf-footer__col"><section><h3>Your Order</h3><a data-go="bag">Review Bag</a><a data-go="home">Store Home</a></section></div>' +
+            '</div>' +
             '<p class="sf-footer__more">' + esc(C.footerMore) + '</p>' +
-            '<div class="sf-footer__legal"><span>' + esc(C.legal[0]) + '</span>' + C.legal.slice(1).map(function (l) { return '<a>' + esc(l) + '</a>'; }).join('') +
+            '<div class="sf-footer__legal"><span>' + esc(C.legal[0]) + '</span>' +
             '<span class="sf-footer__region">' + esc(C.region) + '</span></div></div></footer>';
         }
 
