@@ -163,18 +163,26 @@ reading files, writing code, a helper agent writing data, check runs, a browser 
 and a reviewer helper agent at the end.
 
 **Honesty rules for this act:**
-- The human answered one setup question at ~17:01 UTC. The stopwatch starts **after** that answer,
-  so `HUMAN TOUCHES: 0` is literally true for everything shown.
+- The agent asked one setup question at 17:01 UTC and the human answered it at **17:06 UTC**
+  (17:06:19; this spec first said ~17:01, which was the question, not the answer). The stopwatch starts
+  at the agent's next step **after** that answer (17:06:29) and stops when the final
+  `npm run check -- --app wishlist-globe` printed PASS (18:51:55), so `HUMAN TOUCHES: 0` is literally
+  true for everything shown.
 - Every check run in that session passed (`npm run check` never failed). So the "red crash" beat
-  uses a **real failure that did happen**: a file-not-found error the agent hit while testing
-  (around 18:16 and again in the browser at ~18:46), which it then fixed and re-checked. The beat
-  must not show a fake `npm run check FAIL`. The terminal line shown is the real command and the
-  real error text. (Confirm during extraction that this error was really followed by a fix and a
-  passing re-check. If not, use whichever real failure-then-fix the log does show, for example a
-  problem the reviewer helper raised that the agent then fixed.)
+  uses a **real failure that did happen**, and must not show a fake `npm run check FAIL`.
+  *As built (after extraction):* the beat is a shader that would not compile in the agent's own browser
+  test at 18:00 UTC (`'uL' : undeclared identifier`). The agent added the missing line in `earth.js`;
+  the re-run surfaced a second one (`'uSnow'`), fixed in `town.js`; the 18:13 tour then rendered every
+  view with no shader errors. The file-not-found error this spec first named was **not used**: the log
+  shows it was never fixed (the agent judged it harmless, an asset from another unmerged app), so it
+  fails the "followed by a fix and a passing re-check" test.
 - The stopwatch, steps and minutes in the final receipt come from the extracted session
   (`act3-session.js`), starting after the human's answer, so they will be slightly smaller than the
   `longestAutonomousRun` highlight. Receipts shows both and says why they differ. (Builder's call.)
+  *As built:* the receipt reads **105 min · 353 steps** (319 tool calls by the agent + 34 by its
+  helper agents) against the highlight's 116 active min · 391 calls, which run from the opening prompt
+  (16:58) to the next human message and also count the setup question and the checks after PASS. Both
+  are in Receipts (Swarm group), with that reason.
 - The raw log is on Jeremy's computer (`~/.claude/projects/…wishlist-globe/7a23a963….jsonl`,
   confirmed present).
 - The event script is extracted once from the local log into `apps/sprint-telemetry/act3-session.js`
@@ -191,10 +199,15 @@ HUD: ticking stopwatch (`00:00` → real duration), `HUMAN TOUCHES: 0`, big bott
    pulses; red-marker circle on the cause; rewrite; re-run passes.
 5. **Browser vision:** a browser viewport inside the POV shows the real Wishlist Globe (a fresh
    still capture of the shipped app, saved as an image file in the app folder; builder's call); a viewfinder focuses →
-   `VISUAL CHECK: OK`.
-6. **Split-screen coworker:** vision splits; `SUB-AGENT: REVIEWER` slides in, scans, stamps
-   `APPROVED` → emerald `ALL CHECKS PASSED` → HUD melts to the quiet receipt
-   `1 PROMPT · XX MIN · YYY STEPS · 0 HUMAN TOUCHES`, numbers from the real session.
+   `VISUAL CHECK: OK`. *As built:* the beat is the agent's real look at 18:13 UTC: it opened and judged
+   the screenshots from its own headless-browser tour. (Its 18:46 try in the built-in browser did not
+   show the app, so it is not used.)
+6. **Split-screen coworker:** vision splits; `SUB-AGENT: REVIEWER` slides in and scans → the real final
+   check PASS → emerald `ALL CHECKS PASSED` → HUD melts to the quiet receipt
+   `1 PROMPT · 105 MIN · 353 STEPS · 0 HUMAN TOUCHES`, numbers from the real session.
+   *As built:* the reviewer is shown being sent (18:47) and reading, with **no `APPROVED` stamp**: its
+   real verdict ("Ready to merge? With fixes.") arrived at 18:59, after the window closed, and asked
+   for fixes, so an approval would be invented.
 
 ### Act IV: "The Starting Lineup & The 4 Directors"
 
