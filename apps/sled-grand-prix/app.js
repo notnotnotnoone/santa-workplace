@@ -509,6 +509,7 @@
         f.t -= dt;
         if (f.t <= 0) { f.el.classList.remove('is-on'); return; }
         var at = world ? world.project(g) : { x: root.clientWidth * (0.1 + race.sleds[g].progress * 0.8), y: root.clientHeight * 0.5, visible: true };
+        f.el.style.visibility = at.visible ? '' : 'hidden';
         f.el.style.transform = 'translate(' + Math.round(at.x + 34) + 'px,' + Math.round(at.y - 70) + 'px)';
       });
     });

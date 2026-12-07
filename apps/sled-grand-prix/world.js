@@ -30,6 +30,13 @@
     return base + bump1 + bump2;
   }
   function zOf(p) { return START_Z + Math.max(0, Math.min(1, p)) * RUN; }
+
+  var SQUEEZE_FROM = 36, SQUEEZE_MAX = 60;
+  function squeeze(d) {
+    if (d <= SQUEEZE_FROM) return d;
+    var room = SQUEEZE_MAX - SQUEEZE_FROM;
+    return SQUEEZE_FROM + room * (1 - Math.exp(-(d - SQUEEZE_FROM) / room));
+  }
   function laneX(i, z) { return trackCenterX(z) + (i - 1.5) * LANE; }
   function headingAt(z) { return Math.atan2(trackCenterX(z + 1) - trackCenterX(z - 1), 2); }
   function damp(a, b, rate, dt) { return a + (b - a) * (1 - Math.exp(-rate * dt)); }
@@ -541,9 +548,13 @@
         clock += dt;
         auroraMat.uniforms.uTime.value = reduced ? 0 : clock;
 
+        // Broadcast squeeze: the gap behind the leader is drawn true up to SQUEEZE_FROM, then eased so it never
+        // passes SQUEEZE_MAX, so a grade far behind (or with no phones) stays in the shot. Order is kept.
+        var leadZ = -Infinity;
+        GRADES.forEach(function (g) { leadZ = Math.max(leadZ, zOf(view.sleds[g].progress)); });
         GRADES.forEach(function (g) {
           var s = sleds[g], sled = view.sleds[g];
-          s.z = zOf(sled.progress);
+          s.z = leadZ - squeeze(leadZ - zOf(sled.progress));
           s.x = laneX(s.index, s.z);
           s.y = trackSlopeY(s.z) + 0.15;
           s.group.position.set(s.x, s.y, s.z);
