@@ -1,10 +1,10 @@
-/* apps/wishlist-globe/data-world.js: the land for the Wishlist Globe (classic script, offline).
+/* core/world/data-world.js: the land for the Wishlist Globe (classic script, offline).
  * Natural Earth 1:110m Admin 0 countries. Public domain (naturalearthdata.com).
  * Source: https://github.com/nvkelso/natural-earth-vector (taken from apps/santa-tracker/atlas-data.js on app/santa-tracker).
  * Each ring stores alternating longitude and latitude in hundredths of a degree. Fill with the even-odd rule.
  */
-window.NoelWishlistGlobe = window.NoelWishlistGlobe || {};
-window.NoelWishlistGlobe.WORLD = { rings: [
+window.NoelWorld = window.NoelWorld || {};
+window.NoelWorld.WORLD = { rings: [
 [18000,-1607,18000,-1656,17936,-1680,17873,-1701,17860,-1664,17910,-1643,17941,-1638],
 [17813,-1750,17837,-1734,17872,-1763,17855,-1815,17793,-1829,17738,-1816,17729,-1772,17767,-1738],
 [-17979,-1602,-17992,-1650,-18000,-1656,-18000,-1607],

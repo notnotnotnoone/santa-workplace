@@ -2,15 +2,14 @@
  *
  * A warm, still globe at twilight. Scroll from 16,000 km down to a kid's 5 m doorstep: city lights, little
  * skylines, glowing clusters of kids that bloom apart, streets, cozy houses, and one wish list per kid.
- * This file owns the camera, input, flights, HUD, wish card and sound. The rest lives next to it:
- *   geo.js (maths + land), places.js (every kid), earth.js (globe, sky, ground), town.js (streets + houses),
- *   bloom.js (the 2D orb overlay). Data: data-world.js, data-places.js, data-wishes.js.
+ * This file owns the camera, input, flights, HUD, wish card and sound; bloom.js next to it is the 2D orb overlay.
+ * The Earth itself (globe, sky, cities, streets, houses, kids and pretend wishes) is the shared world in
+ * core/world/ (window.NoelWorld), which Santa Tracker shows too.
  */
 (function () {
   'use strict';
 
   var BASE = 'apps/wishlist-globe/';
-  var FILES = ['data-world.js', 'geo.js', 'data-places.js', 'data-wishes.js', 'places.js', 'earth.js', 'town.js', 'bloom.js'];
   var D2R = Math.PI / 180;
   var VFOV = 30;
   var SPAN_MIN = 5, SPAN_MAX = 18e6, SPAN_START = 15.5e6;
@@ -32,21 +31,17 @@
   var loading = null;
   function loadScripts() {
     if (loading) return loading;
-    loading = FILES.reduce(function (p, f) {
-      return p.then(function () {
-        return new Promise(function (resolve, reject) {
-          var s = document.createElement('script');
-          s.src = BASE + f;
-          s.onload = function () {
-            // start painting the continents in a worker as soon as the land code is here
-            if (f === 'geo.js') { var g = window.NoelWishlistGlobe && window.NoelWishlistGlobe.geo; if (g && !g.land.ready) g.land.buildAsync(); }
-            resolve();
-          };
-          s.onerror = function () { reject(new Error('Wishlist Globe could not load ' + f)); };
-          document.head.appendChild(s);
-        });
+    loading = window.NoelWorld.load().then(function () {
+      var own = window.NoelWishlistGlobe;
+      if (own && own.Bloom) return null;
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = BASE + 'bloom.js';
+        s.onload = function () { resolve(); };
+        s.onerror = function () { reject(new Error('Wishlist Globe could not load bloom.js')); };
+        document.head.appendChild(s);
       });
-    }, Promise.resolve());
+    });
     loading.catch(function () { loading = null; });
     return loading;
   }
@@ -61,7 +56,9 @@
       spark: '<path d="M10 2.5v4M10 13.5v4M2.5 10h4M13.5 10h4M5 5l2.3 2.3M12.7 12.7L15 15M15 5l-2.3 2.3M7.3 12.7L5 15"/>',
       up: '<path d="M10 15.5V4.5M5.5 9L10 4.5 14.5 9"/>',
       plus: '<path d="M10 4.5v11M4.5 10h11"/>',
-      minus: '<path d="M4.5 10h11"/>'
+      minus: '<path d="M4.5 10h11"/>',
+      plane: '<path d="M17.5 2.5L2.5 9l5.6 2.3L17.5 2.5zM8.1 11.3l1.6 6.2 2.4-3.9M17.5 2.5l-5.4 11.1-4-2.3"/>',
+      check: '<path d="M4.5 10.5l3.6 3.6 7.4-8.2"/>'
     }[name];
     return '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
   }
@@ -81,7 +78,7 @@
         '<div class="wg-brand-mark">' + icon('globe') + '</div>' +
         '<div class="wg-brand-text">' +
           '<h1 class="wg-title">Wishlist Globe</h1>' +
-          '<p class="wg-tally"><span class="wg-tally-granted">0</span> granted <span class="wg-dot" aria-hidden="true"></span> <span class="wg-tally-read">0</span> of 150 letters read</p>' +
+          '<p class="wg-tally"><span class="wg-tally-granted">0</span> sent to Santa <span class="wg-dot" aria-hidden="true"></span> <span class="wg-tally-read">0</span> of 150 handwritten letters read</p>' +
         '</div>' +
       '</header>' +
       '<nav class="wg-alti" aria-label="Zoom">' +
@@ -119,6 +116,7 @@
             '<button type="button" class="wg-card-close" aria-label="Close the letter">' + icon('close') + '</button>' +
           '</div>' +
           '<h2 class="wg-card-name"><span class="wg-card-first"></span><span class="wg-card-age"></span></h2>' +
+          '<p class="wg-granted" aria-hidden="true"><span>Granted</span></p>' +
           '<div class="wg-letter">' +
             '<p class="wg-letter-open"></p>' +
             '<ol class="wg-letter-list"></ol>' +
@@ -126,7 +124,7 @@
             '<p class="wg-letter-sign"></p>' +
           '</div>' +
           '<div class="wg-card-actions">' +
-            '<button type="button" class="wg-grant" aria-pressed="false">' + icon('star') + '<span>Grant wish</span></button>' +
+            '<button type="button" class="wg-grant" aria-pressed="false"><i class="wg-grant-icon">' + icon('plane') + '</i><span>Send wish to Santa</span></button>' +
             '<button type="button" class="wg-doorstep">' + icon('door') + '<span>Doorstep</span></button>' +
           '</div>' +
           '<p class="wg-card-meta"></p>' +
@@ -162,30 +160,14 @@
   /* ------------------------------------------------------------------ the app */
 
   function start(root, ctx) {
-    var NWG = window.NoelWishlistGlobe, geo = NWG.geo, places = NWG.places;
+    var WORLD = window.NoelWorld, geo = WORLD.geo, places = WORLD.places, Bloom = window.NoelWishlistGlobe.Bloom;
     var reduced = !!ctx.env.reducedMotion;
     var $ = function (sel) { return root.querySelector(sel); };
 
     places.init();
 
-    /* palette from app.css */
-    function tok(name, fallback) { return ctx.token('--wg-' + name) || fallback; }
-    var colors = {};
-    ['oceanDeep:ocean-deep', 'ocean:ocean', 'shelf:shelf', 'coast:coast', 'sand:sand', 'sage:sage', 'deepSage:deep-sage',
-      'ochre:ochre', 'terra:terra', 'tundra:tundra', 'ice:ice', 'key:key', 'shade:shade', 'glint:glint', 'rim:rim',
-      'amber:amber', 'gold:gold', 'window:window', 'skyWall:sky-wall', 'skyWall2:sky-wall-2', 'skyRoof:sky-roof',
-      'star:star', 'starCool:star-cool', 'moon:moon', 'moonDark:moon-dark', 'moonGlow:moon-glow', 'field:field',
-      'field2:field-2', 'hedge:hedge', 'asphalt:asphalt', 'yard:yard', 'yard2:yard-2', 'path:path', 'lamp:lamp',
-      'wall1:wall-1', 'wall2:wall-2', 'wall3:wall-3', 'wall4:wall-4', 'wall5:wall-5', 'wall6:wall-6',
-      'roof1:roof-1', 'roof2:roof-2', 'roof3:roof-3', 'roof4:roof-4', 'door1:door-1', 'door2:door-2', 'door3:door-3',
-      'door4:door-4', 'trim:trim', 'leaf:leaf', 'leaf2:leaf-2', 'trunk:trunk', 'snow:snow', 'fog:fog', 'orb:orb',
-      'orbCore:orb-core', 'orbInk:orb-ink', 'filament:filament', 'spark:spark', 'starGold:star-gold', 'label:label',
-      'wreath:wreath', 'bulb1:bulb-1', 'bulb2:bulb-2', 'bulb3:bulb-3', 'night:night', 'nightDeep:night-deep', 'nightWarm:night-warm',
-      'snowDusk:snow-dusk', 'snowLit:snow-lit', 'snowYard:snow-yard', 'labelShadow:label-shadow'
-    ].forEach(function (pair) {
-      var k = pair.split(':');
-      colors[k[0]] = tok(k[1], '#888888');
-    });
+    /* the world's colours come from the shared palette (core/world/palette.js) */
+    var colors = Object.assign({}, WORLD.palette);
 
     /* ------------------------------------------------------------ renderer */
     var glCanvas = $('.wg-gl'), overlayCanvas = $('.wg-overlay'), stageEl = $('.wg-stage');
@@ -196,9 +178,9 @@
     renderer.setPixelRatio(dpr);
 
     var camera = new THREE.PerspectiveCamera(VFOV, 1, 1, 1e8);
-    var earth = NWG.Earth({ colors: colors });
-    var town = NWG.Town ? NWG.Town({ colors: colors, scene: earth.scene, landUniforms: earth.landUniforms, reducedMotion: reduced }) : null;
-    var bloom = NWG.Bloom ? NWG.Bloom({ canvas: overlayCanvas, colors: colors, reducedMotion: reduced }) : null;
+    var earth = WORLD.Earth({ colors: colors });
+    var town = WORLD.Town ? WORLD.Town({ colors: colors, scene: earth.scene, landUniforms: earth.landUniforms, reducedMotion: reduced }) : null;
+    var bloom = Bloom ? Bloom({ canvas: overlayCanvas, colors: colors, reducedMotion: reduced }) : null;
 
     var W = 1, H = 1;
 
@@ -242,7 +224,9 @@
     }
 
     /* ------------------------------------------------------------ camera state */
-    var cam = { lat: 24, lon: 18, span: reduced ? SPAN_START : SPAN_START * 1.35 };
+    // heading: which way the camera faces on the ground (radians, counter-clockwise from north), so a doorstep
+    // view can look straight at a house's front door. Zoomed out it eases back to north-up.
+    var cam = { lat: 24, lon: 18, span: reduced ? SPAN_START : SPAN_START * 1.35, heading: 0 };
     var zoomLog = Math.log(SPAN_START);   // wheel target (log span)
     var zoomAnchor = null;                // { lat, lon } kept under the cursor while zooming
     var flight = null;
@@ -277,12 +261,14 @@
       var d = span / (2 * tanMin);
       geo.ecef(cam.lat, cam.lon, T);
       var f = geo.enu(cam.lat, cam.lon), sp = Math.sin(pitch), cp = Math.cos(pitch);
+      var ch = Math.cos(cam.heading), sh = Math.sin(cam.heading);
+      var fn = { x: f.n.x * ch - f.e.x * sh, y: f.n.y * ch - f.e.y * sh, z: f.n.z * ch - f.e.z * sh }; // the way we face
       // at the doorstep, look at the middle of the door rather than the mat
       var lift = 1.15 * (1 - geo.smoothstep(5.5, 16, span));
       T.x += f.u.x * lift; T.y += f.u.y * lift; T.z += f.u.z * lift;
-      var cx = T.x + d * (f.u.x * cp - f.n.x * sp), cy = T.y + d * (f.u.y * cp - f.n.y * sp), cz = T.z + d * (f.u.z * cp - f.n.z * sp);
+      var cx = T.x + d * (f.u.x * cp - fn.x * sp), cy = T.y + d * (f.u.y * cp - fn.y * sp), cz = T.z + d * (f.u.z * cp - fn.z * sp);
       camera.position.set(cx, cy, cz);
-      camera.up.set(f.n.x * cp + f.u.x * sp, f.n.y * cp + f.u.y * sp, f.n.z * cp + f.u.z * sp);
+      camera.up.set(fn.x * cp + f.u.x * sp, fn.y * cp + f.u.y * sp, fn.z * cp + f.u.z * sp);
       camera.lookAt(T.x, T.y, T.z);
       var r = Math.sqrt(cx * cx + cy * cy + cz * cz), alt = Math.max(0.5, r - geo.R);
       var horizon = Math.sqrt(alt * (2 * geo.R + alt));
@@ -339,10 +325,15 @@
       return { lat: p2 / D2R, lon: geo.wrapLon(l2 / D2R) };
     }
 
-    function clampLat(lat) { return Math.max(-84, Math.min(84, lat)); }
+    function clampLat(lat) { return Math.max(-84, Math.min(89.985, lat)); } // the North Pole village is reachable
 
-    function panBy(east, north) {
+    /* Pan by metres to the screen's right and up (turned by the camera heading into east/north). */
+    function panBy(right, up) {
+      var ch = Math.cos(cam.heading), sh = Math.sin(cam.heading);
+      var east = right * ch - up * sh, north = right * sh + up * ch;
       var ll = geo.offsetLatLon(cam.lat, cam.lon, east, north);
+      // never slide over the top of the pole: the view would flip round
+      if (cam.lat > 80 && Math.abs(geo.wrapLon(ll.lon - cam.lon)) > 90) ll = geo.offsetLatLon(cam.lat, cam.lon, east, Math.min(0, north));
       cam.lat = clampLat(ll.lat); cam.lon = geo.wrapLon(ll.lon);
     }
 
@@ -358,8 +349,10 @@
       opts = opts || {};
       cancelFlight();
       inertia.e = inertia.n = 0;
-      var from = { lat: cam.lat, lon: cam.lon, span: cam.span };
+      var from = { lat: cam.lat, lon: cam.lon, span: cam.span, heading: cam.heading };
       span = clampSpan(span);
+      var heading = opts.heading !== undefined ? opts.heading : (span > 3000 ? 0 : cam.heading);
+      var dh = Math.atan2(Math.sin(heading - from.heading), Math.cos(heading - from.heading)); // the short way round
       var bd = bearingDist(from.lat, from.lon, lat, lon);
       var la = Math.log(from.span), lb = Math.log(span);
       var peak = Math.max(from.span, span, bd.dist * 1.6);
@@ -375,7 +368,7 @@
       }
       for (var j = 0; j <= N; j++) cum[j] /= cum[N];
       flight = {
-        from: from, to: { lat: lat, lon: lon, span: span }, bd: bd, la: la, lb: lb, P1: P1, cum: cum, N: N,
+        from: from, to: { lat: lat, lon: lon, span: span, heading: from.heading + dh }, dh: dh, bd: bd, la: la, lb: lb, P1: P1, cum: cum, N: N,
         start: performance.now(), dur: dur, onDone: opts.onDone || null, onCancel: opts.onCancel || null
       };
       zoomLog = lb; zoomAnchor = null;
@@ -390,9 +383,10 @@
       var s = i0 >= f.N ? 1 : f.cum[i0] + (f.cum[i0 + 1] - f.cum[i0]) * fr;
       var p = f.bd.dist > 0.01 ? destination(f.from.lat, f.from.lon, f.bd.brg, f.bd.dist * s) : f.to;
       cam.lat = p.lat; cam.lon = p.lon; cam.span = Math.exp(ls);
+      cam.heading = f.from.heading + f.dh * u;
       zoomLog = ls;
       if (x >= 1) {
-        cam.lat = f.to.lat; cam.lon = f.to.lon; cam.span = f.to.span; zoomLog = Math.log(f.to.span);
+        cam.lat = f.to.lat; cam.lon = f.to.lon; cam.span = f.to.span; cam.heading = Math.atan2(Math.sin(f.to.heading), Math.cos(f.to.heading)); zoomLog = Math.log(f.to.span);
         var done = f.onDone; flight = null;
         if (done) done();
       }
@@ -402,6 +396,7 @@
     function onFirstMove() { root.classList.add('has-moved'); }
 
     ctx.on(stageEl, 'pointerdown', function (e) {
+      if (sending) { skipSend(); return; }
       if (e.button !== 0) return;
       cancelFlight();
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: 0, t: performance.now(), ve: 0, vn: 0 };
@@ -450,6 +445,7 @@
 
     ctx.on(stageEl, 'wheel', function (e) {
       e.preventDefault();
+      if (sending) { skipSend(); return; }
       cancelFlight();
       inertia.e = inertia.n = 0;
       var dy = e.deltaY * (e.deltaMode === 1 ? 18 : (e.deltaMode === 2 ? 400 : 1));
@@ -475,6 +471,7 @@
     ctx.on(window, 'keydown', function (e) {
       if (e.defaultPrevented || !ownsKeys()) return;
       if (e.key === 'Escape') {
+        if (sending) { e.preventDefault(); skipSend(); return; }
         if (placesOpen) { e.preventDefault(); setPlaces(false); ribbon.focus(); return; }
         if (selected) { e.preventDefault(); closeCard(); return; }
         return;
@@ -529,7 +526,8 @@
     }
 
     function tipText(item) {
-      if (item.leaf) return item.name + (store.stars[item.id] ? ', wish granted' : '') + ' · ' + item.place;
+      if (item.workshop) return "Santa's Workshop: where the wishes go";
+      if (item.leaf) return item.name + (store.stars[item.id] ? ', sent to Santa' : '') + (isKidGranted(item) ? ', Granted' : '') + ' · ' + item.place;
       if (item.depth === 0) return item.city.name + ': ' + item.count.toLocaleString('en-US') + ' wish lists';
       return item.count.toLocaleString('en-US') + ' wish lists in ' + item.city.name;
     }
@@ -544,12 +542,19 @@
       var hit = bloom ? bloom.hit(px, py) : null;
       if (!hit) return;
       var item = hit.item;
+      if (item.workshop) { goWorkshop(); return; }
       if (item.leaf) { selectKid(item, true); return; }
       // fly in until the cluster blooms (bloom.js splits at its own pixel size)
       var ll = places.latLonOf(item);
       var target = bloom.splitSpan(item, W, H) * 0.62;
       flyTo(ll.lat, ll.lon, Math.max(target, 40), { duration: reduced ? 0.7 : undefined });
       blip(560 + Math.min(6, item.depth) * 60, 0.05);
+    }
+
+    /* Where the camera looks to see a kid's house: just in front of it, facing its front door. */
+    function frontOf(kid) {
+      var h = places.houseOf(kid), ll = places.houseSpot(kid, 0, -h.d * 0.15);
+      return { lat: ll.lat, lon: ll.lon, heading: h.rot || 0 };
     }
 
     /* ------------------------------------------------------------ wish card */
@@ -566,10 +571,9 @@
       updateTally();
       chime([659.25, 987.77], 0.045, 0.5);
       if (fly) {
-        var h = places.houseOf(kid), fr = kid.frame;
-        var ll = places.localToLatLon(fr, h.x, h.y - h.d * 0.15);
+        var ll = frontOf(kid);
         var near = geo.greatCircleKm(cam.lat, cam.lon, ll.lat, ll.lon) * 1000 < 30 && cam.span < 60;
-        if (!near) flyTo(ll.lat, ll.lon, HOUSE_SPAN);
+        if (!near) flyTo(ll.lat, ll.lon, HOUSE_SPAN, { heading: ll.heading });
       }
     }
 
@@ -587,8 +591,9 @@
       });
       $('.wg-letter-note').textContent = w.note ? 'P.S. ' + w.note.replace(/^P\.?S\.?\s*/i, '') : '';
       $('.wg-letter-sign').textContent = w.signoff + ' ' + kid.name;
-      $('.wg-card-meta').textContent = w.kind === 'curated' ? 'Hand-written letter ' + (w.index + 1) + ' of 150' : 'Letter from the big pile (151 and up)';
+      $('.wg-card-meta').textContent = w.kind === 'curated' ? 'Handwritten letter ' + (w.index + 1) + ' of 150' : (w.kind === 'elf' ? 'A letter from the workshop' : 'A letter from ' + (kid.placeLine || kid.place));
       syncGrant(kid);
+      syncGranted(kid);
       var paper = $('.wg-card-paper');
       paper.classList.remove('is-new'); void paper.offsetWidth; paper.classList.add('is-new');
     }
@@ -598,7 +603,9 @@
       var b = $('.wg-grant');
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.classList.toggle('is-on', on);
-      b.querySelector('span').textContent = on ? 'Wish granted' : 'Grant wish';
+      b.disabled = on; // a wish that has flown to the workshop cannot be called back
+      b.querySelector('.wg-grant-icon').innerHTML = icon(on ? 'check' : 'plane');
+      b.querySelector('span').textContent = on ? 'Sent to Santa' : 'Send wish to Santa';
     }
 
     function closeCard() {
@@ -611,27 +618,151 @@
     }
 
     ctx.on($('.wg-card-close'), 'click', closeCard);
-    ctx.on($('.wg-grant'), 'click', function () {
-      if (!selected) return;
-      var on = places.toggleStar(store, selected);
+    ctx.on($('.wg-grant'), 'click', function () { sendWish(); });
+
+    /* ------------------------------------------------------------ send a wish to Santa: the paper airplane */
+    /* One click: the letter folds into a paper airplane that lifts off the roof. The camera pulls back to watch
+     * it arc over the globe to Santa's Workshop, the workshop glows up, and the camera flies back to the kid.
+     * About five seconds; any click or Escape skips straight back. */
+    var sending = null;
+    var UP = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Vector3();
+
+    function sendWish() {
+      if (!selected || sending || store.stars[selected.id]) return;
+      var kid = selected;
+      places.toggleStar(store, kid);
       save();
-      syncGrant(selected);
-      updateTally();
-      if (bloom) bloom.grant(selected.id, on);
-      if (on) {
-        chime([783.99, 987.77, 1174.66, 1567.98], 0.05, 0.9);
-        var n = Object.keys(store.stars).length;
-        if (n === 5 || n === 15 || n === 40) {
-          ctx.events.emit('desk:notify', { title: n + ' wishes granted', body: 'Golden stars are lighting up the Wishlist Globe.' });
+      syncGrant(kid);
+      chime([523.25, 659.25, 783.99], 0.04, 0.6);
+      var h = places.houseOf(kid), P = places.northPole();
+      var from = { lat: cam.lat, lon: cam.lon, span: cam.span, heading: cam.heading };
+      var D = geo.greatCircleKm(kid.lat, kid.lon, P.lat, P.lon) * 1000;
+      var bd = bearingDist(kid.lat, kid.lon, P.lat, P.lon), mid = destination(kid.lat, kid.lon, bd.brg, bd.dist * 0.5);
+      var house = places.worldOf(kid, 0, {});
+      A.set(house.x, house.y, house.z).normalize();
+      var end = bloom ? bloom.workshopAt() : places.localToWorld(P.frame, 0, 0, 20, {});
+      B.set(end.x, end.y, end.z).normalize();
+      sending = {
+        kid: kid, from: from, D: D, roof: h.wallH + h.roofH + 1.2, phase: 'up', t0: now(), tc: 0, landed: false,
+        endR: Math.sqrt(end.x * end.x + end.y * end.y + end.z * end.z), plane: { x: 0, y: 0, z: 0, trail: [], a: 1 }, alt0: 0
+      };
+      root.classList.add('is-sending');
+      onFirstMove();
+      if (reduced) { landWish(); finishSend(); return; }
+      flyTo(mid.lat, mid.lon, Math.max(2.4e6, Math.min(16.5e6, D * 1.45)), {
+        duration: 1.7, heading: 0,
+        onDone: function () { if (sending) { sending.phase = 'cross'; sending.tc = now(); } }
+      });
+    }
+
+    function now() { return performance.now() / 1000; }
+
+    /* Where the airplane is this frame (world metres), and its sparkle trail. */
+    function stepSend() {
+      var S = sending, pl = S.plane, alt;
+      if (S.phase === 'up') {
+        // it rises off the roof as the camera pulls back, so it stays in view
+        alt = S.roof + cam.span * 0.14;
+        S.alt0 = alt;
+        Q.copy(A);
+      } else if (S.phase === 'cross') {
+        var x = Math.min(1, (now() - S.tc) / 1.8), u = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+        var om = Math.acos(Math.max(-1, Math.min(1, A.dot(B)))), so = Math.sin(om) || 1;
+        Q.copy(A).multiplyScalar(Math.sin((1 - u) * om) / so).addScaledVector(B, Math.sin(u * om) / so).normalize();
+        alt = S.alt0 * (1 - u) + (S.endR - geo.R) * u + S.D * 0.1 * Math.sin(Math.PI * u);
+        if (x >= 1 && !S.landed) {
+          landWish();
+          S.phase = 'hold'; S.th = now();
         }
-      } else blip(440, 0.035);
-    });
+      } else {
+        Q.copy(B); alt = S.endR - geo.R;
+        pl.a = Math.max(0, pl.a - 0.05);
+        if (S.phase === 'hold' && now() - S.th > 0.55) {
+          S.phase = 'back';
+          var f = S.from;
+          flyTo(f.lat, f.lon, f.span, { duration: 1.7, heading: f.heading, onDone: finishSend });
+        }
+      }
+      var r = geo.R + alt;
+      pl.x = Q.x * r; pl.y = Q.y * r; pl.z = Q.z * r;
+      if (S.phase !== 'hold' && S.phase !== 'back') {
+        pl.trail.push([pl.x, pl.y, pl.z]);
+        if (pl.trail.length > 28) pl.trail.shift();
+      } else if (pl.trail.length) pl.trail.shift();
+    }
+
+    /* The airplane reaches the workshop: it glows up, a chime, and the count ticks. */
+    function landWish() {
+      if (!sending || sending.landed) return;
+      sending.landed = true;
+      if (bloom) bloom.workshopPulse();
+      updateTally();
+      chime([783.99, 987.77, 1174.66, 1567.98], 0.05, 0.9);
+      var n = Object.keys(store.stars).length;
+      if (n === 5 || n === 15 || n === 40) {
+        ctx.events.emit('desk:notify', { title: n + ' wishes sent to Santa', body: 'Paper airplanes are landing at the workshop.' });
+      }
+    }
+
+    function finishSend() {
+      if (!sending) return;
+      var kid = sending.kid;
+      sending = null;
+      root.classList.remove('is-sending');
+      if (selected && selected.id === kid.id) {
+        syncGrant(kid);
+        var paper = $('.wg-card-paper');
+        paper.classList.remove('is-new'); void paper.offsetWidth; paper.classList.add('is-new');
+      }
+      if (bloom) bloom.grant(kid.id, true);
+    }
+
+    /* Any click, scroll or Escape during the trip: land it and go straight back. */
+    function skipSend() {
+      if (!sending) return;
+      var f = sending.from;
+      flight = null;
+      landWish();
+      cam.lat = f.lat; cam.lon = f.lon; cam.span = f.span; cam.heading = f.heading; zoomLog = Math.log(f.span);
+      finishSend();
+    }
+
     ctx.on($('.wg-doorstep'), 'click', function () {
       if (!selected) return;
       var h = places.houseOf(selected);
-      var ll = places.localToLatLon(selected.frame, h.doorX, h.doorY - 0.6);
-      flyTo(ll.lat, ll.lon, DOOR_SPAN, { duration: 1.6 });
+      var ll = places.houseSpot(selected, h.doorX - h.x, -h.d / 2 - 0.6);
+      flyTo(ll.lat, ll.lon, DOOR_SPAN, { duration: 1.6, heading: h.rot || 0 });
     });
+
+    /* ------------------------------------------------------------ Granted: cities Santa Tracker delivered to */
+    var granted = new Set(), grantedPoints = [];
+    function readDelivered(list) {
+      var next = new Set(), pts = [];
+      (Array.isArray(list) ? list : []).forEach(function (d) {
+        if (!d || typeof d !== 'object') return;
+        var lat = +d.lat, lon = +d.lon;
+        if (isFinite(lat) && isFinite(lon)) pts.push([lat, lon]);
+        var c = places.cityFor(d.city, lat, lon, 80);
+        if (c) next.add(c.id);
+      });
+      granted = next; grantedPoints = pts;
+      earth.setGranted(granted);
+      if (selected) syncGranted(selected);
+    }
+    function isKidGranted(kid) {
+      if (kid.city) return granted.has(kid.city.id);
+      for (var i = 0; i < grantedPoints.length; i++) {
+        if (geo.greatCircleKm(kid.lat, kid.lon, grantedPoints[i][0], grantedPoints[i][1]) < 80) return true;
+      }
+      return false;
+    }
+    function syncGranted(kid) {
+      var on = isKidGranted(kid);
+      cardEl.classList.toggle('is-granted', on);
+      $('.wg-granted').setAttribute('aria-hidden', on ? 'false' : 'true');
+    }
+    readDelivered(ctx.state.get('tracker.delivered'));
+    ctx.state.watch('tracker.delivered', function (now) { readDelivered(now); });
 
     function updateTally() {
       $('.wg-tally-granted').textContent = Object.keys(store.stars).length;
@@ -667,25 +798,26 @@
       var kid = randomKid();
       if (!kid) return;
       closeCard();
-      var h = places.houseOf(kid), ll = places.localToLatLon(kid.frame, h.x, h.y - h.d * 0.15);
+      var ll = frontOf(kid);
       onFirstMove();
       blip(523.25, 0.04);
-      flyTo(ll.lat, ll.lon, HOUSE_SPAN, { onDone: function () { selectKid(kid, false); } });
+      flyTo(ll.lat, ll.lon, HOUSE_SPAN, { heading: ll.heading, onDone: function () { selectKid(kid, false); } });
     });
 
     /* ------------------------------------------------------------ places menu */
     var placesOpen = false, placesEl = $('.wg-places'), ribbon = $('.wg-ribbon');
     function fmtKids(n) { return n >= 1000 ? Math.round(n / 1000) + 'K' : String(n); }
     var listEl = $('.wg-places-list');
-    (NWG.PLACES.presets || []).forEach(function (p) {
+    (WORLD.PLACES.presets || []).forEach(function (p) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'wg-place';
       b.setAttribute('role', 'menuitem');
       var sub = '';
       // read the raw data here: setting a city up needs the land, which is still being built in the worker
-      if (p.kind === 'city') { var c = NWG.PLACES.cities.filter(function (x) { return x.id === p.ref; })[0]; sub = c ? fmtKids(c.kids) + ' wish lists' : ''; }
+      if (p.kind === 'city') { var c = WORLD.PLACES.cities.filter(function (x) { return x.id === p.ref; })[0]; sub = c ? fmtKids(c.kids) + ' wish lists' : ''; }
       else if (p.kind === 'region') sub = 'Farms and countryside';
+      else if (p.kind === 'workshop') sub = 'Where the wishes go';
       else sub = 'The whole Earth';
       b.innerHTML = '<span class="wg-place-name"></span><span class="wg-place-sub"></span>';
       b.querySelector('.wg-place-name').textContent = p.label;
@@ -703,9 +835,19 @@
     ctx.on(ribbon, 'click', function (e) { e.stopPropagation(); setPlaces(!placesOpen); });
     ctx.on($('.wg-preview'), 'change', function (e) { preview = !!e.target.checked; });
 
+    /* Fly to Santa's village: stand on the plaza looking north at the toy factory. */
+    function goWorkshop() {
+      onFirstMove();
+      closeCard();
+      var P = places.northPole(), ll = places.localToLatLon(P.frame, 0, -6);
+      blip(587.33, 0.045);
+      flyTo(ll.lat, ll.lon, 150, { heading: 0 });
+    }
+
     function goPreset(p) {
       onFirstMove();
       closeCard();
+      if (p.kind === 'workshop') { goWorkshop(); return; }
       if (p.kind === 'globe') { flyTo(cam.lat > 60 ? 30 : cam.lat, cam.lon, SPAN_START); return; }
       if (!geo.land.ready) return;
       if (p.kind === 'city') {
@@ -719,8 +861,8 @@
         if (dd < bd) { bd = dd; best = k; }
       });
       if (!best) { flyTo(at[0], at[1], 30e3); return; }
-      var h = places.houseOf(best), lh = places.localToLatLon(best.frame, h.x, h.y - h.d * 0.15);
-      flyTo(lh.lat, lh.lon, 95);
+      var lh = frontOf(best);
+      flyTo(lh.lat, lh.lon, 95, { heading: lh.heading });
     }
 
     /* ------------------------------------------------------------ altimeter */
@@ -734,7 +876,7 @@
       b.style.top = ((1 - spanToFrac(mid)) * 100).toFixed(2) + '%';
       ctx.on(b, 'click', function () {
         onFirstMove();
-        if (s.id === 'doorstep' && selected) { var h = places.houseOf(selected), ll = places.localToLatLon(selected.frame, h.x, h.y - h.d * 0.15); flyTo(ll.lat, ll.lon, HOUSE_SPAN); return; }
+        if (s.id === 'doorstep' && selected) { var ll = frontOf(selected); flyTo(ll.lat, ll.lon, HOUSE_SPAN, { heading: ll.heading }); return; }
         flyTo(cam.lat, cam.lon, s.fly, { duration: 1.4 });
       });
     });
@@ -790,6 +932,7 @@
 
     function whereName() {
       if (cam.span > 2.5e6) return 'Earth, seen from the North Pole post office';
+      if (cam.lat > 88.5) return "Santa's Workshop, North Pole";
       var best = null, bd = Infinity;
       places.cities().forEach(function (c) {
         var d = geo.greatCircleKm(cam.lat, cam.lon, c.lat, c.lon);
@@ -878,6 +1021,7 @@
       }
 
       if (flight) stepFlight();
+      if (sending) stepSend();
       else {
         // wheel / slider zoom, about the cursor's ground point
         var cur = Math.log(cam.span), k = 1 - Math.exp(-dt * (reduced ? 30 : 11));
@@ -891,6 +1035,11 @@
           }
           cam.span = clampSpan(Math.exp(next));
         }
+        // zoomed out, the camera turns back to north-up
+        if (cam.heading && cam.span > 2500) {
+          cam.heading *= Math.exp(-dt * 3 * geo.smoothstep(2500, 9000, cam.span));
+          if (Math.abs(cam.heading) < 1e-4) cam.heading = 0;
+        }
         if (inertia.e || inertia.n) {
           panBy(inertia.e * dt, inertia.n * dt);
           var decay = Math.exp(-dt / 0.32);
@@ -900,7 +1049,7 @@
       }
 
       // the card takes the right side: shift the picture so the house sits in the free space
-      viewShiftTarget = selected && W > 760 ? Math.min(220, W * 0.17) : 0;
+      viewShiftTarget = selected && !sending && W > 760 ? Math.min(220, W * 0.17) : 0;
       viewShift += (viewShiftTarget - viewShift) * (1 - Math.exp(-dt * 6));
 
       applyCamera();
@@ -913,7 +1062,7 @@
       renderer.render(earth.scene, camera);
 
       if (bloom) {
-        bloom.update(view, camera, t, dt, { stars: store.stars, landReady: geo.land.ready && landFade > 0.5 });
+        bloom.update(view, camera, t, dt, { stars: store.stars, granted: granted, plane: sending ? sending.plane : null, landReady: geo.land.ready && landFade > 0.5 });
         if (hover) {
           var again = bloom.locate(hover.item.id);
           if (again) { hover.x = again.x; hover.y = again.y; hover.r = again.r; positionTip(); }
@@ -942,13 +1091,17 @@
       set: function (lat, lon, span) { cancelFlight(); introT = 1; cam.lat = lat; cam.lon = lon; cam.span = clampSpan(span); zoomLog = Math.log(cam.span); zoomAnchor = null; root.classList.add('has-moved'); },
       fly: function (lat, lon, span) { introT = 1; flyTo(lat, lon, span); },
       flying: function () { return !!flight; },
-      preset: function (id) { var p = (NWG.PLACES.presets || []).filter(function (x) { return x.id === id; })[0]; if (p) goPreset(p); },
+      preset: function (id) { var p = (WORLD.PLACES.presets || []).filter(function (x) { return x.id === id; })[0]; if (p) goPreset(p); },
       kid: function (id) { var k = places.kidById(id); if (k) selectKid(k, true); return !!k; },
       randomKid: function () { var k = randomKid(); if (k) { introT = 1; selectKid(k, true); } return k && k.id; },
       selected: function () { return selected && selected.id; },
+      send: function () { sendWish(); return !!sending; },
+      sending: function () { return sending ? sending.phase : null; },
+      workshop: function () { goWorkshop(); },
       hits: function () { return bloom ? bloom.debug() : null; },
       town: function () { return town ? town.debug() : null; },
-      landReady: function () { return geo.land.ready; }
+      landReady: function () { return geo.land.ready; },
+      delivered: function (list) { readDelivered(list); return Array.from(granted); } // preview 'tracker.delivered' without the Tracker
     };
     ctx.cleanup(function () { delete root.__wg; });
   }

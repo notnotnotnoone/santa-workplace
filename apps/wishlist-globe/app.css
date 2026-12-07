@@ -1,79 +1,10 @@
 /* apps/wishlist-globe/app.css: North Pole Wishlist Globe. Cozy golden twilight, the inside of a wishlist book. */
 
 .app-wishlist-globe {
-  /* ---- palette: the only place raw colours live ---- */
+  /* ---- palette: the only place raw colours live (the globe's own colours live in core/world/palette.js) ---- */
   --wg-night: #16111f;
   --wg-night-deep: #0a0710;
   --wg-night-warm: #2c1c27;
-  --wg-ocean-deep: #132431;
-  --wg-ocean: #1d3646;
-  --wg-shelf: #2f5c67;
-  --wg-coast: #f3ddb0;
-  --wg-sand: #d8b989;
-  --wg-sage: #939c6b;
-  --wg-deep-sage: #6b7c51;
-  --wg-ochre: #cbab6c;
-  --wg-terra: #b98259;
-  --wg-tundra: #ab9e88;
-  --wg-ice: #f1e8da;
-  --wg-key: #fff1d8;
-  --wg-shade: #3c3258;
-  --wg-glint: #ffd9a1;
-  --wg-rim: #f4b468;
-  --wg-amber: #ffaa52;
-  --wg-gold: #ffdc8f;
-  --wg-window: #ffc266;
-  --wg-sky-wall: #6c5350;
-  --wg-sky-wall-2: #8b6b5b;
-  --wg-sky-roof: #3a2e3b;
-  --wg-star: #fff0d3;
-  --wg-star-cool: #cdc7ec;
-  --wg-moon: #f5e7c9;
-  --wg-moon-dark: #b8a78b;
-  --wg-moon-glow: #f7c98b;
-  --wg-field: #b89a5b;
-  --wg-field-2: #7c8a56;
-  --wg-hedge: #4c573a;
-  --wg-asphalt: #3a3240;
-  --wg-yard: #5d6b43;
-  --wg-yard-2: #74804f;
-  --wg-path: #b6a48d;
-  --wg-lamp: #ffc879;
-  --wg-wall-1: #c98e6a;
-  --wg-wall-2: #e7d3b1;
-  --wg-wall-3: #a0ad8b;
-  --wg-wall-4: #d7a35d;
-  --wg-wall-5: #a8604d;
-  --wg-wall-6: #a3b2b6;
-  --wg-roof-1: #4a3b43;
-  --wg-roof-2: #7b4a3a;
-  --wg-roof-3: #3d4550;
-  --wg-roof-4: #6b5948;
-  --wg-door-1: #7a2f2a;
-  --wg-door-2: #2e4c49;
-  --wg-door-3: #39406a;
-  --wg-door-4: #6b4a2b;
-  --wg-trim: #f6ead4;
-  --wg-leaf: #4d6a45;
-  --wg-leaf-2: #6c7f4e;
-  --wg-trunk: #5a4033;
-  --wg-snow: #f4f1ee;
-  --wg-snow-dusk: #808fcc;
-  --wg-snow-lit: #cccce8;
-  --wg-snow-yard: #9eabeb;
-  --wg-label-shadow: rgba(0, 0, 0, 0.62);
-  --wg-fog: #2b2337;
-  --wg-orb: #ffbd5c;
-  --wg-orb-core: #fff4d4;
-  --wg-orb-ink: #2c1d11;
-  --wg-filament: #ffd37b;
-  --wg-spark: #ffd98b;
-  --wg-star-gold: #ffe28d;
-  --wg-label: #f7e8c9;
-  --wg-wreath: #3e6a47;
-  --wg-bulb-1: #ffcf6b;
-  --wg-bulb-2: #ff9b5a;
-  --wg-bulb-3: #fff2ca;
 
   --wg-ink: #f7ead2;
   --wg-ink-dim: rgba(247, 234, 210, 0.64);
@@ -863,3 +794,61 @@
 
 .app-wishlist-globe .wg-brand { transition: opacity 220ms var(--wg-ease); }
 .app-wishlist-globe.is-short.has-card .wg-brand { opacity: 0; }
+
+/* ---- Granted: Santa Tracker delivered to this kid's city. A gold ink stamp lands on the letter. ---- */
+.app-wishlist-globe .wg-granted {
+  position: absolute;
+  top: 58px;
+  right: 18px;
+  margin: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(-12deg) scale(1.6);
+  transition: opacity 160ms var(--wg-ease), transform 320ms var(--wg-ease);
+  z-index: 2;
+}
+
+.app-wishlist-globe .wg-granted span {
+  display: block;
+  padding: 5px 12px 4px;
+  border: 2.5px solid var(--wg-gold-ui-deep);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--wg-paper), inset 0 0 0 3px var(--wg-gold-ui-deep);
+  font-family: var(--wg-serif);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--wg-gold-ui-deep);
+  mix-blend-mode: multiply;
+}
+
+.app-wishlist-globe .wg-card.is-granted .wg-granted {
+  opacity: 0.88;
+  transform: rotate(-12deg) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-wishlist-globe .wg-granted { transition: opacity 160ms linear; transform: rotate(-12deg); }
+}
+
+/* ---- Send wish to Santa: the button, and the letter folding away as the paper airplane takes off ---- */
+.app-wishlist-globe .wg-grant-icon { display: inline-flex; font-style: normal; }
+.app-wishlist-globe .wg-grant:disabled { cursor: default; }
+.app-wishlist-globe .wg-grant:disabled:active { transform: none; }
+.app-wishlist-globe .wg-grant.is-on svg { fill: none; transform: none; }
+
+@keyframes wg-fold {
+  0% { opacity: 1; transform: none; }
+  40% { opacity: 1; transform: perspective(700px) rotateX(58deg) scale(0.72); }
+  100% { opacity: 0; transform: perspective(700px) translateY(-180px) rotateX(70deg) rotateZ(-24deg) scale(0.12); }
+}
+
+.app-wishlist-globe.is-sending .wg-card { pointer-events: none; }
+.app-wishlist-globe.is-sending .wg-card-paper { animation: wg-fold 620ms var(--wg-ease-in-out) forwards; }
+.app-wishlist-globe.is-sending .wg-bottom,
+.app-wishlist-globe.is-sending .wg-where { opacity: 0; pointer-events: none; transition: opacity 200ms var(--wg-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-wishlist-globe.is-sending .wg-card-paper { animation: none; }
+}
