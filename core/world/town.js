@@ -803,6 +803,111 @@
       L.houses.commit(mb); L.roofs.commit(m); L.chimneys.commit(m); L.trees.commit(nt); L.porch.commit(np);
     }
 
+    /* ------------------------------------------------------------ roads: highways, country roads, farm lanes */
+
+    var roads = null;
+    var RW = [16, 7, 3.4], RK = [0, 0, 3];       // ribbon width (m) and ground kind: highway, country road, lane
+    function roadLayer(lat, lon) {
+      var fr = places.frameAt(lat, lon), group = new THREE.Group();
+      group.matrixAutoUpdate = false;
+      group.matrix.set(fr.e.x, fr.n.x, fr.u.x, fr.c.x, fr.e.y, fr.n.y, fr.u.y, fr.c.y, fr.e.z, fr.n.z, fr.u.z, fr.c.z, 0, 0, 0, 1);
+      group.matrixWorldNeedsUpdate = true;
+      var cu = cityUniforms(fr), gm = groundMaterial(cu), lm = lampMaterial(cu);
+      var R = {
+        lat: lat, lon: lon, fr: fr, group: group, gm: gm, lm: lm, key: '',
+        ground: growable(QUAD, { aRect: 4, aInfo: 4, aQa: 4, aQb: 4 }, gm, 3),
+        lamps: growable(null, { position: 3, aInfo: 2 }, lm, 9, true)
+      };
+      group.add(R.ground.mesh); group.add(R.lamps.mesh);
+      scene.add(group);
+      return R;
+    }
+    function disposeRoads() {
+      if (!roads) return;
+      scene.remove(roads.group); roads.ground.dispose(); roads.lamps.dispose(); roads.gm.dispose(); roads.lm.dispose();
+      roads = null;
+    }
+
+    var RP = { x: 0, y: 0, z: 0 }, RX = [], RY = [];
+    function updateRoads(view) {
+      var span = view.span, mpp = span / Math.min(Wpx, Hpx);
+      var radius = Math.min(60e3, span * 1.6 + 1500);
+      var snap = 0.1, aLat = Math.round(view.lat / snap) * snap, aLon = geo.wrapLon(Math.round(view.lon / snap) * snap);
+      if (!roads || roads.lat !== aLat || roads.lon !== aLon) { disposeRoads(); roads = roadLayer(aLat, aLon); }
+      var step = radius / 111e3 * 0.2;
+      var key = Math.round(view.lat / step) + ',' + Math.round(view.lon / step) + ',' + Math.round(Math.log(span) * 5) + ',' + (heroKid ? 1 : 0);
+      roads.group.visible = true;
+      roads.lm.uniforms.uDpr.value = view.dpr; roads.lm.uniforms.uFocal.value = focal; roads.lm.uniforms.uMin.value = 1.2;
+      roads.gm.uniforms.uSpan.value = span;
+      if (key === roads.key) return;
+      roads.key = key;
+      var fr = roads.fr, dLat = radius * 1.2 / 111e3, dLon = dLat / Math.max(0.15, Math.cos(view.lat * geo.D2R));
+      var list = places.roadsIn(view.lat - dLat, view.lat + dLat, geo.wrapLon(view.lon - dLon), geo.wrapLon(view.lon + dLon));
+      var T = view.target, tx = (T.x - fr.c.x) * fr.e.x + (T.y - fr.c.y) * fr.e.y + (T.z - fr.c.z) * fr.e.z;
+      var ty = (T.x - fr.c.x) * fr.n.x + (T.y - fr.c.y) * fr.n.y + (T.z - fr.c.z) * fr.n.z, lim = radius * 1.25;
+      var nG = 0, nL = 0;
+      roads.ground.ensure(4096); roads.lamps.ensure(1024);
+      var A = roads.ground.arrays(), LA = roads.lamps.arrays();
+      var lampSp = Math.max(70, mpp * 10);
+      var cityList = places.cities();
+      function quad(x0, y0, x1, y1, w0x, w0y, w1x, w1y, kind, len, w) {
+        if ((nG + 1) * 4 > A.aRect.length) { roads.ground.ensure(nG * 2 + 64); A = roads.ground.arrays(); }
+        var o = nG * 4;
+        A.aRect[o] = 0; A.aRect[o + 1] = 0; A.aRect[o + 2] = len; A.aRect[o + 3] = w;
+        A.aInfo[o] = kind; A.aInfo[o + 1] = 0; A.aInfo[o + 2] = 0; A.aInfo[o + 3] = 0;
+        A.aQa[o] = x0 - w0x; A.aQa[o + 1] = y0 - w0y; A.aQa[o + 2] = x1 - w1x; A.aQa[o + 3] = y1 - w1y;
+        A.aQb[o] = x1 + w1x; A.aQb[o + 1] = y1 + w1y; A.aQb[o + 2] = x0 + w0x; A.aQb[o + 3] = y0 + w0y;
+        nG++;
+      }
+      function lamp(x, y, bright) {
+        if (nL >= 6000) return;
+        if ((nL + 1) * 3 > LA.position.length) { roads.lamps.ensure(nL * 2 + 64); LA = roads.lamps.arrays(); }
+        LA.position[nL * 3] = x; LA.position[nL * 3 + 1] = y; LA.position[nL * 3 + 2] = 5.5;
+        LA.aInfo[nL * 2] = 8; LA.aInfo[nL * 2 + 1] = bright; nL++;
+      }
+      for (var r = 0; r < list.length; r++) {
+        var rd = list[r], kind = rd.kind;
+        if (kind === 2 && span > 30e3) continue;      // lanes only once the farms are near
+        if (kind === 1 && span > 95e3) continue;
+        var w = Math.max(RW[kind], mpp * (kind === 0 ? 1.6 : 1.1)), pts = rd.pts, n = pts.length / 2, m = 0;
+        var ca = rd.a ? places.city(rd.a) : null, cb = rd.b ? places.city(rd.b) : null;
+        // project to the layer's plane, dropping points far from the view and (for highways) inside the cities
+        for (var i = 0; i < n; i++) {
+          var la = pts[2 * i], lo = pts[2 * i + 1];
+          if ((ca && geo.greatCircleKm(la, lo, ca.lat, ca.lon) < ca.rcKm * 0.85) || (cb && geo.greatCircleKm(la, lo, cb.lat, cb.lon) < cb.rcKm * 0.85)) { RX[m] = NaN; RY[m++] = NaN; continue; }
+          geo.ecef(la, lo, RP);
+          var dx = RP.x - fr.c.x, dy = RP.y - fr.c.y, dz = RP.z - fr.c.z;
+          var x = dx * fr.e.x + dy * fr.e.y + dz * fr.e.z, y = dx * fr.n.x + dy * fr.n.y + dz * fr.n.z;
+          if (Math.abs(x - tx) > lim || Math.abs(y - ty) > lim) { RX[m] = NaN; RY[m++] = NaN; continue; }
+          RX[m] = x; RY[m++] = y;
+        }
+        var acc = 0;
+        for (i = 0; i + 1 < m; i++) {
+          var x0 = RX[i], y0 = RY[i], x1 = RX[i + 1], y1 = RY[i + 1];
+          if (x0 !== x0 || x1 !== x1) continue;
+          var sx = x1 - x0, sy = y1 - y0, len = Math.sqrt(sx * sx + sy * sy) || 1;
+          // join normals: averaged with the neighbouring segments so the ribbon bends without gaps
+          var nx0 = -sy / len, ny0 = sx / len, nx1 = nx0, ny1 = ny0;
+          if (i > 0 && RX[i - 1] === RX[i - 1]) { var px = x0 - RX[i - 1], py = y0 - RY[i - 1], pl = Math.sqrt(px * px + py * py) || 1; nx0 += -py / pl; ny0 += px / pl; var l0 = Math.sqrt(nx0 * nx0 + ny0 * ny0) || 1; nx0 /= l0; ny0 /= l0; }
+          if (i + 2 < m && RX[i + 2] === RX[i + 2]) { var qx = RX[i + 2] - x1, qy = RY[i + 2] - y1, ql = Math.sqrt(qx * qx + qy * qy) || 1; nx1 += -qy / ql; ny1 += qx / ql; var l1 = Math.sqrt(nx1 * nx1 + ny1 * ny1) || 1; nx1 /= l1; ny1 /= l1; }
+          var hw = w / 2;
+          quad(x0, y0, x1, y1, nx0 * hw, ny0 * hw, nx1 * hw, ny1 * hw, RK[kind], len, w);
+          if (kind === 0) { // lamps along both sides of the highway, on a fixed spacing
+            var first = Math.ceil(acc / lampSp) * lampSp;
+            for (var dd = first; dd < acc + len; dd += lampSp) {
+              var f = (dd - acc) / len, lx = x0 + sx * f, ly = y0 + sy * f;
+              if (Math.abs(lx - tx) > radius || Math.abs(ly - ty) > radius) continue;
+              lamp(lx - (sy / len) * (hw + 1.5), ly + (sx / len) * (hw + 1.5), 0.8);
+              lamp(lx + (sy / len) * (hw + 1.5), ly - (sx / len) * (hw + 1.5), 0.8);
+            }
+          }
+          acc += len;
+        }
+      }
+      roads.ground.commit(nG); roads.lamps.commit(nL);
+      roads.stats = { roads: list.length, pieces: nG, lamps: nL };
+    }
+
     /* ------------------------------------------------------------ farms (rural kids) */
 
     var farms = new Map();
@@ -837,15 +942,17 @@
       F.hero = !showHouse;
       F.ground.ensure(4);
       var A = F.ground.arrays();
-      function rect(i, x0, y0, x1, y1, kind) { var o = i * 4; A.aRect[o] = x0; A.aRect[o + 1] = y0; A.aRect[o + 2] = x1; A.aRect[o + 3] = y1; A.aInfo[o] = kind; A.aInfo[o + 1] = 0; A.aInfo[o + 2] = 3; A.aInfo[o + 3] = 0; }
-      rect(0, h.doorX - 1.4, -60, h.doorX + 1.4, h.doorY - 0.3, 3);   // farm track to the door
-      rect(1, -90, -64, 90, -58, 0);                                    // the country road
-      F.ground.commit(2);
-      var bx = h.x + 22 + r() * 6, by = h.y + 10 + r() * 6;
+      function rect(i, x0, y0, x1, y1, kind, rot) { var o = i * 4; A.aRect[o] = x0; A.aRect[o + 1] = y0; A.aRect[o + 2] = x1; A.aRect[o + 3] = y1; A.aInfo[o] = kind; A.aInfo[o + 1] = rot || 0; A.aInfo[o + 2] = 3; A.aInfo[o + 3] = 0; }
+      // the farm track from the door to where the lane starts (places.lanePt), turned with the house
+      var tc = housePt(h, h.doorX - h.x, -h.d / 2 - 5.4);
+      rect(0, tc.x - 1.4, tc.y - 5.2, tc.x + 1.4, tc.y + 5.2, 3, h.rot);
+      F.ground.commit(1);
+      var bxo = 22 + r() * 6, byo = 10 + r() * 6, bp = housePt(h, bxo, byo), bx = bp.x, by = bp.y;
       var items = [
-        { x: h.x, y: h.y, w: h.w, d: h.d, wallH: h.wallH, roofH: h.roofH, door: h.doorX - h.x, body: h.body, doorC: h.door, roof: h.roof, chim: h.chimney ? h.chimneyX : 0, house: true },
-        { x: bx, y: by, w: 11, d: 15, wallH: 4.4, roofH: 3.6, door: 0, body: 4, doorC: 3, roof: 1, chim: 0 } // the barn
+        { x: h.x, y: h.y, w: h.w, d: h.d, wallH: h.wallH, roofH: h.roofH, door: h.doorX - h.x, body: h.body, doorC: h.door, roof: h.roof, chim: h.chimney ? h.chimneyX : 0, house: true, rot: h.rot },
+        { x: bx, y: by, w: 11, d: 15, wallH: 4.4, roofH: 3.6, door: 0, body: 4, doorC: 3, roof: 1, chim: 0, rot: h.rot } // the barn
       ];
+      if (!h.barn) items.length = 1;   // suburb homes have no barn
       var counts = { houses: 0, roofs: 0, chimneys: 0 };
       ['houses', 'roofs', 'chimneys'].forEach(function (key) { F[key].ensure(items.length); });
       items.forEach(function (it, i) {
@@ -864,7 +971,10 @@
       // warm light spilling onto the yard from the porch and the barn
       F.pools.ensure(3);
       var PO = F.pools.arrays();
-      [[h.doorX, h.doorY - 3, 9, 0.9], [h.x, h.y - h.d / 2 - 2, 12, 0.45], [bx, by - 8.5, 8, 0.55]].forEach(function (p, i) {
+      var lp1 = housePt(h, h.doorX - h.x, -h.d / 2 - 3), l1 = [lp1.x, lp1.y, 9, 0.9];
+      var lp2 = housePt(h, 0, -h.d / 2 - 2), l2 = [lp2.x, lp2.y, 12, 0.45];
+      var lp3 = housePt(h, bxo, byo - 8.5), l3 = [lp3.x, lp3.y, 8, h.barn ? 0.55 : 0];
+      [l1, l2, l3].forEach(function (p, i) {
         PO.aRect[i * 4] = p[0] - p[2]; PO.aRect[i * 4 + 1] = p[1] - p[2]; PO.aRect[i * 4 + 2] = p[0] + p[2]; PO.aRect[i * 4 + 3] = p[1] + p[2];
         PO.aInfo[i * 4] = p[3]; PO.aInfo[i * 4 + 1] = 0; PO.aInfo[i * 4 + 2] = 0; PO.aInfo[i * 4 + 3] = 0;
       });
@@ -880,7 +990,8 @@
       F.trees.commit(nt);
       F.porch.ensure(2);
       var PA = F.porch.arrays();
-      PA.position[0] = h.doorX; PA.position[1] = h.doorY - 0.35; PA.position[2] = 2.45; PA.aInfo[0] = 1.2; PA.aInfo[1] = 1;
+      var pl = housePt(h, h.doorX - h.x, -h.d / 2 - 0.35);
+      PA.position[0] = pl.x; PA.position[1] = pl.y; PA.position[2] = 2.45; PA.aInfo[0] = 1.2; PA.aInfo[1] = 1;
       F.porch.commit(showHouse ? 1 : 0);
     }
 
@@ -1278,6 +1389,10 @@
         if (t - F.lastUsed > 6) { disposeFarm(F); farms.delete(id); }
       });
 
+      // the road network around the view
+      if (amt > 0.001 && geo.land.ready && view.lat < 80) updateRoads(view);
+      else if (roads) roads.group.visible = false;
+
       // Santa's village, when the camera is near the pole
       var nearPole = amt > 0.001 && span < 60e3 && view.lat > 88;
       if (nearPole) {
@@ -1313,6 +1428,7 @@
       farms.forEach(disposeFarm); farms.clear();
       disposeVillage();
       disposeHero();
+      disposeRoads();
       disposables.forEach(function (d) { if (d && d.dispose) d.dispose(); });
       disposables.length = 0;
     }
@@ -1320,6 +1436,7 @@
     function debug() {
       var o = {};
       layers.forEach(function (L, id) { if (L.group.visible) o[id] = Object.assign({ houses: L.houses.geo.instanceCount, lamps: L.lamps.geo.drawRange.count }, L.stats); });
+      if (roads && roads.group.visible) o.roads = roads.stats;
       return o;
     }
 

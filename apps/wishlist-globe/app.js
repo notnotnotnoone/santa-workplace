@@ -591,7 +591,7 @@
       });
       $('.wg-letter-note').textContent = w.note ? 'P.S. ' + w.note.replace(/^P\.?S\.?\s*/i, '') : '';
       $('.wg-letter-sign').textContent = w.signoff + ' ' + kid.name;
-      $('.wg-card-meta').textContent = w.kind === 'curated' ? 'Handwritten letter ' + (w.index + 1) + ' of 150' : (w.kind === 'elf' ? 'A letter from the workshop' : 'A letter from ' + kid.place);
+      $('.wg-card-meta').textContent = w.kind === 'curated' ? 'Handwritten letter ' + (w.index + 1) + ' of 150' : (w.kind === 'elf' ? 'A letter from the workshop' : 'A letter from ' + (kid.placeLine || kid.place));
       syncGrant(kid);
       syncGranted(kid);
       var paper = $('.wg-card-paper');

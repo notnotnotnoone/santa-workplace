@@ -4,7 +4,8 @@
  * centre) holds all its kids and splits into 2-7 children per tier (300K, 100K, 50K, 20K, 5K, 2K, 350, 50),
  * with exact counts and cuts placed by land capacity, so nobody lives in the sea. The gaps between sibling
  * rectangles are the streets. Rectangles of <= 60 kids hold the houses themselves, in east-west rows facing
- * south. Rural kids are scattered on land inside hand-drawn regions, a few per quarter-degree cell.
+ * south, then the whole city is bent rounder (see "the bend"). Countryside kids spread over all inhabited land,
+ * thickest in the suburbs (see "the countryside").
  * Same ids, same places, every reload: everything is seeded from ids.
  */
 (function () {
@@ -405,67 +406,315 @@
     return kid;
   }
 
-  /* ------------------------------------------------------------------ rural */
+  /* ------------------------------------------------------------------ the countryside
+   * Outside the cities people spread like a fried egg: thickest in the suburbs just past a city's edge, thinning
+   * through farmland into scattered homesteads over all the inhabited land. Each quarter-degree cell gets its
+   * expected number of kids from one smooth density (city suburbs + farming regions + a thin floor everywhere)
+   * and places them where that density is highest. Rough, not census data. Same kids every reload. */
+  var FLOOR = 0.7, MAX_CELL = 110, cityGrid = null;
 
-  function ruralCell(region, i, j) {
-    var key = region.id + '/' + i + '.' + j;
+  function cityGridInit() {
+    cityGrid = {};
+    for (var i = 0; i < cities.length; i++) {
+      var c = cities[i];
+      c.rcKm = Math.sqrt(c.kids * LOT_W * ROW_D) / 2000 * 1.3;     // about where the (bent) city ends
+      var key = Math.floor(c.lat / 4) + ':' + Math.floor(c.lon / 4);
+      (cityGrid[key] = cityGrid[key] || []).push(c);
+    }
+  }
+
+  function citiesNear(lat, lon, fn) {
+    if (!cityGrid) cityGridInit();
+    var a = Math.floor(lat / 4), b = Math.floor(lon / 4);
+    for (var i = a - 1; i <= a + 1; i++) {
+      for (var j = b - 1; j <= b + 1; j++) {
+        var jj = ((j + 45) % 90 + 90) % 90 - 45, l = cityGrid[i + ':' + jj];
+        if (l) for (var k = 0; k < l.length; k++) fn(l[k]);
+      }
+    }
+  }
+
+  function softBox(bx, lat, lon, feather) {
+    var dLat = Math.min(lat - bx[0], bx[1] - lat), dLon = Math.min(lon - bx[2], bx[3] - lon) * Math.cos(lat * geo.D2R);
+    return geo.smoothstep(-feather, feather, Math.min(dLat, dLon));
+  }
+
+  /* Expected kids per quarter-degree cell at one spot (ignores the sea; 0 inside a city's own streets).
+   * info, when given, learns the strongest farming region and the nearest city. */
+  function density(lat, lon, info) {
+    if (lat < -56 || lat > 72) return 0;
+    var d = FLOOR * (1 - geo.smoothstep(62, 72, lat)), inside = false;
+    for (var r = 0; r < regions.length; r++) {
+      var sb = softBox(regions[r].box, lat, lon, 0.6);
+      if (sb > 0) {
+        d += regions[r].density * 3.2 * sb;
+        if (info && sb > info.regS) { info.region = regions[r]; info.regS = sb; }
+      }
+    }
+    citiesNear(lat, lon, function (c) {
+      var km = geo.greatCircleKm(lat, lon, c.lat, c.lon);
+      if (km < c.rcKm * 1.08) inside = true;
+      d += 70 * Math.sqrt(c.kids / 50000) * Math.exp(-Math.max(0, km - c.rcKm) / (0.9 * c.rcKm + 10));
+      if (info && km < info.km) { info.city = c; info.km = km; }
+    });
+    return inside ? 0 : d;
+  }
+
+  function nearestCity(lat, lon) {
+    var best = null, bd = Infinity;
+    for (var i = 0; i < cities.length; i++) {
+      var d = geo.greatCircleKm(lat, lon, cities[i].lat, cities[i].lon);
+      if (d < bd) { bd = d; best = cities[i]; }
+    }
+    return { city: best, km: bd };
+  }
+
+  /* A countryside kid. place is a town name a letter can mention; placeLine is how the card introduces it. */
+  function makeRural(id, lat, lon, info) {
+    var hit = kidCache.get(id);
+    if (hit) return hit;
+    var reg = info.region && info.regS > 0.5 ? info.region : null;
+    var c = info.city, km = info.km;
+    if (!c) { var nc = nearestCity(lat, lon); c = nc.city; km = nc.km; }
+    var suburb = !reg && km < c.rcKm * 2 + 22;
+    var src = reg ? { names: reg.names, name: reg.name, country: reg.country } : { names: c.names, name: c.name, country: c.country };
+    var kid = makeKid(id, null, src, 0, 0, 64, 64, lat, lon);
+    kid.region = reg;
+    kid.near = c.id;
+    kid.suburb = suburb;
+    kid.placeLine = reg ? reg.name : (suburb ? c.name : (km < 400 ? 'the countryside near ' + c.name : 'far outside ' + c.name));
+    return kid;
+  }
+
+  function ruralCell(i, j) {
+    var key = i + '.' + j;
     var hit = ruralCache.get(key);
     if (hit) return hit;
-    var rnd = geo.rng(geo.hash('rural:' + key)), d = region.density, n = 0, out = [];
-    if (rnd() < d * 0.62) n++;
-    if (rnd() < d * 0.28) n++;
-    if (rnd() < d * 0.1) n++;
-    for (var k = 0; k < n; k++) {
-      for (var attempt = 0; attempt < 5; attempt++) {
-        var lat = i * RURAL_CELL + (0.08 + 0.84 * rnd()) * RURAL_CELL;
-        var lon = j * RURAL_CELL + (0.08 + 0.84 * rnd()) * RURAL_CELL;
-        var b = region.box;
-        if (lat < b[0] || lat > b[1] || lon < b[2] || lon > b[3]) continue;
-        if (geo.land.sdfKm(lat, lon) < 1.5) continue;
-        if (nearCity(lat, lon)) continue;
-        out.push(makeKid('rural/' + key + '#' + k, null, region, 0, 0, 64, 64, lat, lon));
-        break;
+    var out = [], q = RURAL_CELL, la0 = i * q, lo0 = j * q, rnd = geo.rng(geo.hash('rural:' + key));
+    var ds = [density(la0 + q * 0.25, lo0 + q * 0.25), density(la0 + q * 0.75, lo0 + q * 0.25),
+              density(la0 + q * 0.25, lo0 + q * 0.75), density(la0 + q * 0.75, lo0 + q * 0.75)];
+    var dmax = Math.max(ds[0], ds[1], ds[2], ds[3]);
+    if (dmax > 0) {
+      var land = 0, pts = [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75], [0.5, 0.5]];
+      for (var p = 0; p < 5; p++) if (geo.land.sdfKm(la0 + q * pts[p][0], lo0 + q * pts[p][1]) > 0.5) land++;
+      var lam = (ds[0] + ds[1] + ds[2] + ds[3]) / 4 * Math.max(land / 5, 0.12);
+      var n = Math.min(MAX_CELL, Math.floor(lam) + (rnd() < lam - Math.floor(lam) ? 1 : 0));
+      for (var k = 0; k < n; k++) {
+        for (var attempt = 0; attempt < 8; attempt++) {
+          var lat = la0 + (0.03 + 0.94 * rnd()) * q, lon = lo0 + (0.03 + 0.94 * rnd()) * q;
+          var info = { region: null, regS: 0, city: null, km: Infinity };
+          var dd = density(lat, lon, info);
+          if (dd <= 0 || rnd() * dmax * 1.15 > dd) continue;
+          if (geo.land.sdfKm(lat, lon) < 1.2) continue;
+          var clash = false;
+          for (var o = 0; o < out.length && !clash; o++) clash = Math.abs(out[o].lat - lat) < 0.003 && Math.abs(out[o].lon - lon) < 0.004;
+          if (clash) continue;
+          out.push(makeRural('rural/' + key + '#' + out.length, lat, lon, info));
+          break;
+        }
       }
+      laneTree(out, la0 + q / 2, lo0 + q / 2);
     }
     if (ruralCache.size > 30000) ruralCache.clear();
     ruralCache.set(key, out);
     return out;
   }
 
-  function nearCity(lat, lon) {
-    for (var c = 0; c < cities.length; c++) {
-      var city = cities[c];
-      if (Math.abs(city.lat - lat) > 1.5) continue;
-      // from the data only, so rural kids never depend on which cities were set up first
-      var r = Math.sqrt(city.kids * LOT_W * ROW_D * 2.6) / 1000 + 6;
-      if (geo.greatCircleKm(lat, lon, city.lat, city.lon) < r) return true;
+  /* Who each countryside kid's lane runs to: the kid nearest the cell's middle is the hub (where the country
+   * roads meet); everyone else joins the nearest kid that is already closer to the hub, so the lanes form one
+   * tree. Each house turns to face its lane. */
+  function laneTree(list, cLat, cLon) {
+    if (!list.length || list.every(function (k) { return k.laneDone; })) return;
+    var cosL = Math.cos(cLat * geo.D2R);
+    function d2(a, b) { var dn = a.lat - b.lat, de = (a.lon - b.lon) * cosL; return dn * dn + de * de; }
+    var hub = list[0], best = Infinity, i, k;
+    for (i = 0; i < list.length; i++) {
+      var dc = (list[i].lat - cLat) * (list[i].lat - cLat) + (list[i].lon - cLon) * (list[i].lon - cLon) * cosL * cosL;
+      if (dc < best) { best = dc; hub = list[i]; }
     }
-    return false;
+    var order = list.slice().sort(function (a, b) { return d2(a, hub) - d2(b, hub); });
+    for (i = 0; i < order.length; i++) {
+      var kid = order[i], parent = null, pd = Infinity;
+      for (k = 0; k < i; k++) { var dd = d2(kid, order[k]); if (dd < pd) { pd = dd; parent = order[k]; } }
+      kid.hub = i === 0; kid.parent = parent; kid.laneDone = true;
+      var to = parent || { lat: cLat, lon: cLon };
+      var dE = (to.lon - kid.lon) * cosL, dN = to.lat - kid.lat;
+      if (!kid.house) kid.rot = dE * dE + dN * dN > 1e-12 ? Math.atan2(dE, -dN) : (kid.seed % 628) / 100;
+    }
   }
 
-  /* All rural kids inside a lat/lon box (the box can cross the antimeridian when lonMin > lonMax). */
-  function ruralIn(latMin, latMax, lonMin, lonMax, limit) {
-    var out = [];
-    limit = limit || 4000;
-    for (var r = 0; r < regions.length; r++) {
-      var reg = regions[r], b = reg.box;
-      if (b[1] < latMin || b[0] > latMax) continue;
-      var spans = lonMin <= lonMax ? [[lonMin, lonMax]] : [[lonMin, 180], [-180, lonMax]];
-      for (var s = 0; s < spans.length; s++) {
-        var lo0 = Math.max(b[2], spans[s][0]), lo1 = Math.min(b[3], spans[s][1]);
-        if (lo0 > lo1) continue;
-        var la0 = Math.max(b[0], latMin), la1 = Math.min(b[1], latMax);
-        for (var i = Math.floor(la0 / RURAL_CELL); i <= Math.floor(la1 / RURAL_CELL); i++) {
-          for (var j = Math.floor(lo0 / RURAL_CELL); j <= Math.floor(lo1 / RURAL_CELL); j++) {
-            var kids = ruralCell(reg, i, j);
-            for (var k = 0; k < kids.length; k++) {
-              var kd = kids[k];
-              if (kd.lat >= latMin && kd.lat <= latMax) out.push(kd);
-            }
-            if (out.length >= limit) return out;
+  /* ------------------------------------------------------------------ roads
+   * Everything connects: highways run between neighbouring cities over land, country roads link the hubs of
+   * neighbouring countryside cells (and run into the nearest city), and every farmhouse has a lane to its
+   * neighbour on the way to the hub. Roads are lat/lon polylines with a gentle, seeded curve:
+   * { kind: 0 highway | 1 country road | 2 lane, pts: [lat, lon, lat, lon, ...] }. */
+  var highways = null, cellRoadCache = new Map();
+
+  function curvy(a0, o0, a1, o1, seed, amp, step, out) {
+    var fr = frameAt(a0, o0), B = geo.ecef(a1, o1);
+    var dx = B.x - fr.c.x, dy = B.y - fr.c.y, dz = B.z - fr.c.z;
+    var bx = dx * fr.e.x + dy * fr.e.y + dz * fr.e.z, by = dx * fr.n.x + dy * fr.n.y + dz * fr.n.z;
+    var bz = dx * fr.u.x + dy * fr.u.y + dz * fr.u.z, sc = 6371000 / (6371000 + bz);   // onto the plane along B's radius
+    bx *= sc; by *= sc;
+    var L = Math.sqrt(bx * bx + by * by) || 1, n = Math.max(1, Math.min(400, Math.ceil(L / step)));
+    var px = -by / L, py = bx / L, r = geo.rng(seed);
+    var c1 = (r() - 0.5) * 2 * amp, c2 = (r() - 0.5) * amp, p2 = r() * 6.283, c3 = (r() - 0.5) * amp * 0.5, p3 = r() * 6.283;
+    for (var i = 0; i <= n; i++) {
+      var t = i / n, env = Math.sin(Math.PI * t);
+      var off = L * env * (c1 + c2 * Math.sin(2 * Math.PI * t + p2) + c3 * Math.sin(5 * Math.PI * t + p3));
+      var ll = localToLatLon(fr, bx * t + px * off, by * t + py * off);
+      out.push(ll.lat, ll.lon);
+    }
+    return out;
+  }
+
+  function road(kind, pts) {
+    var la0 = Infinity, la1 = -Infinity, lo0 = Infinity, lo1 = -Infinity;
+    for (var i = 0; i < pts.length; i += 2) {
+      if (pts[i] < la0) la0 = pts[i]; if (pts[i] > la1) la1 = pts[i];
+      if (pts[i + 1] < lo0) lo0 = pts[i + 1]; if (pts[i + 1] > lo1) lo1 = pts[i + 1];
+    }
+    return { kind: kind, pts: pts, la0: la0, la1: la1, lo0: lo0, lo1: lo1, wrap: lo1 - lo0 > 180 };
+  }
+
+  function wetShare(pts) {
+    var wet = 0, m = pts.length / 2;
+    for (var q = 0; q < m; q++) if (geo.land.sdfKm(pts[2 * q], pts[2 * q + 1]) < 0) wet++;
+    return wet / m;
+  }
+
+  /* Highways: each city to its three nearest neighbours (within 1100 km), when the way is over land. */
+  function buildHighways() {
+    if (highways) return highways;
+    if (!geo.land.ready) return [];
+    highways = [];
+    var seen = {};
+    for (var i = 0; i < cities.length; i++) {
+      var c = cities[i], near = [];
+      for (var j = 0; j < cities.length; j++) {
+        if (j === i) continue;
+        var km = geo.greatCircleKm(c.lat, c.lon, cities[j].lat, cities[j].lon);
+        if (km < 1100) near.push([km, j]);
+      }
+      near.sort(function (a, b) { return a[0] - b[0]; });
+      for (var k = 0, made = 0; k < near.length && made < 3; k++) {
+        var o = near[k][1], key = Math.min(i, o) + ':' + Math.max(i, o);
+        if (seen[key]) { if (seen[key] === 2) made++; continue; }
+        var d = cities[o], pts = curvy(c.lat, c.lon, d.lat, d.lon, geo.hash('hw:' + key), 0.045, 4000, []);
+        var ok = wetShare(pts) <= 0.05;
+        seen[key] = ok ? 2 : 1;
+        if (!ok) continue;
+        made++;
+        var hw = road(0, pts); hw.a = c.id; hw.b = d.id;
+        highways.push(hw);
+      }
+    }
+    return highways;
+  }
+
+  /* Where a countryside kid's lane starts: the end of the farm track, in front of the door. */
+  function lanePt(kid) {
+    var h = houseOf(kid);
+    return houseSpot(kid, h.doorX - h.x, -h.d / 2 - 10);
+  }
+
+  function cellRoads(i, j) {
+    var key = i + '.' + j, hit = cellRoadCache.get(key);
+    if (hit) return hit;
+    var out = [], kids = ruralCell(i, j), k;
+    if (kids.length) {
+      var hub = null;
+      for (k = 0; k < kids.length; k++) {
+        var kd = kids[k];
+        if (kd.hub) hub = kd;
+        if (!kd.parent) continue;
+        var A = lanePt(kd), B = lanePt(kd.parent);
+        out.push(road(2, curvy(A.lat, A.lon, B.lat, B.lon, kd.seed, 0.09, 110, [])));
+      }
+      if (hub) {
+        var H = lanePt(hub);
+        // country roads to the next cells north and east (skipping up to two empty cells), each pair once
+        [[1, 0], [0, 1]].forEach(function (dir) {
+          for (var st = 1; st <= 3; st++) {
+            var nk = ruralCell(i + dir[0] * st, j + dir[1] * st), nh = null;
+            for (var m = 0; m < nk.length; m++) if (nk[m].hub) nh = nk[m];
+            if (!nh) continue;
+            var N = lanePt(nh), pts = curvy(H.lat, H.lon, N.lat, N.lon, geo.hash('cr:' + key + ':' + dir), 0.07, 350, []);
+            if (wetShare(pts) <= 0.08) out.push(road(1, pts));
+            break;
           }
+        });
+        // and into the nearest city, when one is close
+        var best = null, bk = Infinity;
+        citiesNear(hub.lat, hub.lon, function (c) {
+          var km = geo.greatCircleKm(hub.lat, hub.lon, c.lat, c.lon);
+          if (km - c.rcKm < bk) { bk = km - c.rcKm; best = c; }
+        });
+        if (best && bk < 45) {
+          var km2 = geo.greatCircleKm(hub.lat, hub.lon, best.lat, best.lon), t = 1 - best.rcKm * 0.85 / km2;
+          var eLat = hub.lat + (best.lat - hub.lat) * t, eLon = hub.lon + geo.wrapLon(best.lon - hub.lon) * t;
+          var cp = curvy(H.lat, H.lon, eLat, eLon, geo.hash('cc:' + key), 0.05, 350, []);
+          if (wetShare(cp) <= 0.08) out.push(road(1, cp));
         }
       }
+    }
+    if (cellRoadCache.size > 8000) cellRoadCache.clear();
+    cellRoadCache.set(key, out);
+    return out;
+  }
+
+  /* Every road touching a lat/lon box: highways, plus the country roads and lanes of the cells inside it. */
+  function roadsIn(latMin, latMax, lonMin, lonMax) {
+    var out = [], hw = buildHighways(), i;
+    var spans = lonMin <= lonMax ? [[lonMin, lonMax]] : [[lonMin, 180], [-180, lonMax]];
+    function hits(r) {
+      if (r.la1 < latMin || r.la0 > latMax) return false;
+      if (r.wrap) return true;
+      for (var q = 0; q < spans.length; q++) if (!(r.lo1 < spans[q][0] || r.lo0 > spans[q][1])) return true;
+      return false;
+    }
+    for (i = 0; i < hw.length; i++) if (hits(hw[i])) out.push(hw[i]);
+    if (!geo.land.ready) return out;
+    var a0 = Math.max(-56, latMin), a1 = Math.min(72, latMax), cells = 0;
+    for (var s2 = 0; s2 < spans.length; s2++) {
+      for (var ci = Math.floor(a0 / RURAL_CELL) - 1; ci <= Math.floor(a1 / RURAL_CELL); ci++) {
+        for (var cj = Math.floor(spans[s2][0] / RURAL_CELL) - 1; cj <= Math.floor(Math.min(spans[s2][1], 179.999) / RURAL_CELL); cj++) {
+          if (++cells > 400) return out;
+          var rs = cellRoads(ci, cj);
+          for (var k = 0; k < rs.length; k++) if (hits(rs[k])) out.push(rs[k]);
+        }
+      }
+    }
+    return out;
+  }
+
+  /* All countryside kids inside a lat/lon box (the box can cross the antimeridian when lonMin > lonMax),
+   * nearest cells to the box's middle first, so a limit keeps the closest. */
+  function ruralIn(latMin, latMax, lonMin, lonMax, limit) {
+    var out = [], cells = [];
+    limit = limit || 4000;
+    latMin = Math.max(latMin, -56); latMax = Math.min(latMax, 72);
+    if (latMin > latMax) return out;
+    var spans = lonMin <= lonMax ? [[lonMin, lonMax]] : [[lonMin, 180], [-180, lonMax]];
+    var mLat = (latMin + latMax) / 2, mLon = lonMin <= lonMax ? (lonMin + lonMax) / 2 : geo.wrapLon((lonMin + lonMax + 360) / 2);
+    var cosM = Math.max(0.15, Math.cos(mLat * geo.D2R));
+    for (var s = 0; s < spans.length; s++) {
+      for (var i = Math.floor(latMin / RURAL_CELL); i <= Math.floor(latMax / RURAL_CELL); i++) {
+        for (var j = Math.floor(spans[s][0] / RURAL_CELL); j <= Math.floor(Math.min(spans[s][1], 179.999) / RURAL_CELL); j++) {
+          var dl = (i + 0.5) * RURAL_CELL - mLat, dn = geo.wrapLon((j + 0.5) * RURAL_CELL - mLon) * cosM;
+          cells.push([dl * dl + dn * dn, i, j]);
+        }
+      }
+    }
+    if (cells.length > 6000) cells.length = 6000;   // a box this big is a far view: the nearest part is plenty
+    cells.sort(function (a, b) { return a[0] - b[0]; });
+    for (var c = 0; c < cells.length; c++) {
+      var kids = ruralCell(cells[c][1], cells[c][2]);
+      for (var k = 0; k < kids.length; k++) {
+        var kd = kids[k];
+        if (kd.lat >= latMin && kd.lat <= latMax) out.push(kd);
+      }
+      if (out.length >= limit) return out;
     }
     return out;
   }
@@ -529,10 +778,8 @@
     init();
     var m;
     if ((m = /^elf\/(\d+)$/.exec(id))) return northPole().elves[+m[1]] || null;
-    if ((m = /^rural\/([a-z0-9-]+)\/(-?\d+)\.(-?\d+)#(\d+)$/.exec(id))) {
-      var reg = regionById[m[1]];
-      if (!reg) return null;
-      var list = ruralCell(reg, +m[2], +m[3]);
+    if ((m = /^rural\/(-?\d+)\.(-?\d+)#(\d+)$/.exec(id))) {
+      var list = ruralCell(+m[1], +m[2]);
       for (var q = 0; q < list.length; q++) if (list[q].id === id) return list[q];
       return null;
     }
@@ -651,7 +898,7 @@
       chimney: r() < 0.65, chimneyX: (r() - 0.5) * w * 0.5,
       doorX: x + doorOff, doorY: y - d / 2,
       porch: rural || r() < 0.55,
-      tree: r(), barn: rural
+      tree: r(), barn: rural && !kid.suburb
     };
     return kid.house;
   }
@@ -857,7 +1104,7 @@
   /* ------------------------------------------------------------------ exports */
 
   /* Drop the big per-visit caches (the App calls this on close); everything regenerates the same. */
-  function trim() { nodeCache.clear(); kidCache.clear(); ruralCache.clear(); pole = null; }
+  function trim() { nodeCache.clear(); kidCache.clear(); ruralCache.clear(); cellRoadCache.clear(); pole = null; }
 
   NWG.places = {
     TIERS: TIERS, LEAF_MAX: LEAF_MAX, CURATED: CURATED, RURAL_CELL: RURAL_CELL,
@@ -893,6 +1140,9 @@
     nameFor: nameFor,
     pretendWishes: pretendWishes,
     pretendWishesAll: pretendWishesAll,
-    cityFor: cityFor
+    cityFor: cityFor,
+    roadsIn: function (a, b, c, d) { init(); return roadsIn(a, b, c, d); },
+    highways: function () { init(); return buildHighways(); },
+    lanePt: lanePt
   };
 })();
