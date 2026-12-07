@@ -108,23 +108,65 @@
       '</div>' +
     '</div>';
 
+  /*
+   * Put-down safety. Core's ctx.cleanup callbacks do not run today (core/noel.js guards them with `alive`,
+   * which dispose() clears first), so this app keeps its own list and runs it from unmount(), which core
+   * calls after dispose(). Each callback is still handed to ctx.cleanup too and runs at most once, so
+   * nothing changes when core is fixed.
+   */
+  var mountedDowns = null;
+  function withOwnCleanup(ctx, downs) {
+    var c = Object.create(ctx);
+    Object.defineProperty(c, 'cleanup', {
+      value: function (fn) {
+        var done = false;
+        var once = function () { if (!done) { done = true; fn(); } };
+        downs.push(once);
+        ctx.cleanup(once);
+      }
+    });
+    return c;
+  }
+
   NOEL.registerApp({
     id: APP_ID,
-    mount: function (root, ctx) {
+    mount: function (root, coreCtx) {
       var devcrowd = /[?&]devcrowd=1(&|$)/.test(window.location.search);
+      var downs = mountedDowns = [];
+      var ctx = withOwnCleanup(coreCtx, downs);
       root.innerHTML = MARKUP;
       var alive = true;
       ctx.cleanup(function () { alive = false; });
 
+      // Listen for Stage Mode from the first moment (Core may send it right as the app opens, before the
+      // files below finish loading); boot() takes over once it is ready.
+      var stage = { seen: false, active: false, apply: null };
+      ctx.events.on('stage:status', function (p) {
+        if (!p) return;
+        stage.seen = true;
+        stage.active = !!p.active;
+        if (stage.apply) stage.apply(stage.active);
+      });
+
       var files = ['race.js', 'world.js', 'sound.js', 'remote.js'];
       if (devcrowd) files.push('devcrowd.js');
       Promise.all(files.map(function (f) { return loadScript(BASE + f); })).then(function () {
-        if (alive && window.__NOEL_SGP_RACE && window.__NOEL_SGP_SOUND) boot(root, ctx, devcrowd);
+        if (alive && window.__NOEL_SGP_RACE && window.__NOEL_SGP_SOUND) boot(root, ctx, devcrowd, stage);
       });
+    },
+    unmount: function () {
+      var downs = mountedDowns;
+      mountedDowns = null;
+      if (!downs) return;
+      var firstError = null;
+      downs.splice(0).reverse().forEach(function (fn) {
+        try { fn(); } catch (e) { if (!firstError) firstError = e; }
+      });
+      if (firstError) throw firstError;
     }
   });
 
-  function boot(root, ctx, devcrowd) {
+  function boot(root, ctx, devcrowd, stage) {
     var $ = function (s) { return root.querySelector(s); };
     var $$ = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
     var R = window.__NOEL_SGP_RACE;
@@ -303,21 +345,23 @@
     }
     ctx.interval(function () { if (live && race.phase !== 'finished') emitHint(); }, 1000);
 
-    ctx.events.on('stage:status', function (p) { if (p) setLive(!!p.active); });
     ctx.events.on('stage:reveal', function (p) {
       if (!p || p.appId !== APP_ID || !live) return;
       if (race.phase === 'lobby') startRace();
       else if (race.phase === 'finished') race.reset();
     });
+    // A phone message only counts while live. It switches to live by itself only when no Stage status has
+    // arrived since the app opened (opened mid-show); once Stage Mode is turned off, it stays off.
+    function fromPhone(p) {
+      if (!p || R.GRADES.indexOf(p.grade) === -1 || typeof p.userId !== 'string' || !p.userId) return false;
+      if (!live && !stage.seen) setLive(true);
+      return live;
+    }
     ctx.events.on('stage:sled-reins', function (p) {
-      if (!p) return;
-      setLive(true);
-      race.reins(p.userId, p.grade, p.rhythm);
+      if (fromPhone(p)) race.reins(p.userId, p.grade, p.rhythm);
     });
     ctx.events.on('stage:sled-action', function (p) {
-      if (!p) return;
-      setLive(true);
-      race.vote(p.userId, p.grade, p.action);
+      if (fromPhone(p)) race.vote(p.userId, p.grade, p.action);
     });
 
     /* ---------- Solo input ---------- */
@@ -518,6 +562,9 @@
     if (devcrowd) root.__sgp = { world: function () { return world; }, race: function () { return race; } };
     root.setAttribute('data-mode', 'solo');
     show('start');
+    stage.apply = setLive;
+    ctx.cleanup(function () { stage.apply = null; });
+    if (stage.seen) setLive(stage.active);
     if (devcrowd && window.__NOEL_SGP_DEVCROWD) {
       window.__NOEL_SGP_DEVCROWD.mount(root, ctx, {
         appId: APP_ID,
