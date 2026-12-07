@@ -127,13 +127,13 @@
             <span class="cs-brand-sub">${D.COPY.subtitle}</span>
           </div>
           <div class="cs-clock" data-clock>
-            <span class="cs-clock-label" data-clock-label>SESSION 1 · OPEN</span>
+            <span class="cs-clock-label" data-clock-label>Session 1 · open</span>
             <span class="cs-clock-time" data-clock-time>05:00</span>
             <span class="cs-clock-bar"><span data-clock-bar></span></span>
           </div>
           <div class="cs-ribbon-right">
             <span class="cs-traders">${icon('people')}<b data-traders>10</b> ${D.COPY.tradersLabel}</span>
-            <button class="cs-chip" data-auto type="button" title="Spotlight follows the busiest ticker">${icon('auto')}<span>AUTO</span></button>
+            <button class="cs-chip" data-auto type="button" title="Spotlight follows the busiest ticker">${icon('auto')}<span>Auto</span></button>
             <button class="cs-chip cs-chip-icon" data-mute type="button" aria-label="Sound"></button>
           </div>
         </header>
@@ -175,7 +175,7 @@
                 <button type="button" data-zoom="3m" class="is-on">3m</button>
                 <button type="button" data-zoom="all">ALL</button>
               </div>
-              <button type="button" class="cs-pro" data-pro aria-pressed="false">PRO</button>
+              <button type="button" class="cs-pro" data-pro aria-pressed="false">Pro</button>
               <div class="cs-pro-tools" data-pro-tools>
                 <div class="cs-seg" data-group="ind">
                   ${['EMA', 'BOLL', 'VWAP', 'VOL', 'RSI', 'MACD'].map(n => `<button type="button" data-ind="${n}">${n}</button>`).join('')}
@@ -217,7 +217,7 @@
                       <div class="cs-seg cs-sizes" data-group="size" data-sizes="pct">
                         <button type="button" data-size="0.25">25%</button>
                         <button type="button" data-size="0.5" class="is-on">50%</button>
-                        <button type="button" data-size="1">ALL IN</button>
+                        <button type="button" data-size="1">All in</button>
                       </div>
                       <div class="cs-seg cs-sizes" data-group="usd" data-sizes="usd" hidden>
                         <button type="button" data-usd="500">$500</button>
@@ -226,8 +226,8 @@
                         <label class="cs-amount"><span>$</span><input type="text" inputmode="decimal" data-usd-input placeholder="Other" aria-label="Custom dollar amount"></label>
                       </div>
                     </div>
-                    <button type="button" class="cs-go cs-buy" data-buy-btn><span class="cs-go-main">BUY <span data-t-label></span></span><span class="cs-go-sub" data-buy-sub></span><kbd>B</kbd></button>
-                    <button type="button" class="cs-go cs-sell" data-sell-btn><span class="cs-go-main">SELL <span data-t-label></span></span><span class="cs-go-sub" data-sell-sub></span><kbd>S</kbd></button>
+                    <button type="button" class="cs-go cs-buy" data-buy-btn><span class="cs-go-main">Buy <span data-t-label></span></span><span class="cs-go-sub" data-buy-sub></span><kbd>B</kbd></button>
+                    <button type="button" class="cs-go cs-sell" data-sell-btn><span class="cs-go-main">Sell <span data-t-label></span></span><span class="cs-go-sub" data-sell-sub></span><kbd>S</kbd></button>
                   </div>
                   <div class="cs-adv" data-adv hidden>
                     <div class="cs-adv-row">
@@ -257,8 +257,8 @@
                 <div class="cs-pane" data-pane="options" hidden>
                   <div class="cs-row cs-row-wrap">
                     <div class="cs-seg cs-dir" data-group="dir">
-                      <button type="button" data-dir="call" class="is-on is-up">${icon('up')}CALL</button>
-                      <button type="button" data-dir="put" class="is-down">${icon('down')}PUT</button>
+                      <button type="button" data-dir="call" class="is-on is-up">${icon('up')}Call</button>
+                      <button type="button" data-dir="put" class="is-down">${icon('down')}Put</button>
                     </div>
                     <div class="cs-seg" data-group="lev">
                       <button type="button" data-lev="2">2x</button>
@@ -270,7 +270,7 @@
                       <button type="button" data-stake="1500" class="is-on">$1,500</button>
                       <button type="button" data-stake="0.25">25%</button>
                       <button type="button" data-stake="0.5">50%</button>
-                      <button type="button" data-stake="1">ALL IN</button>
+                      <button type="button" data-stake="1">All in</button>
                       <label class="cs-amount"><span>$</span><input type="text" inputmode="decimal" data-stake-input placeholder="Other" aria-label="Custom stake"></label>
                     </div>
                   </div>
@@ -307,7 +307,7 @@
 
           <aside class="cs-rail">
             <section class="cs-watch">
-              <h2 class="cs-rail-title">Watchlist <span data-spot-mode>AUTO SPOTLIGHT</span></h2>
+              <h2 class="cs-rail-title">Watchlist <span data-spot-mode>Auto spotlight</span></h2>
               <ol class="cs-watch-list" data-watch>
                 ${IDS.map(id => `
                   <li><button type="button" class="cs-watch-row" data-row="${id}">
@@ -405,9 +405,9 @@
     function setAuto(on) {
       ui.auto = on;
       el.auto.classList.toggle('is-locked', !on);
-      el.auto.innerHTML = on ? `${icon('auto')}<span>AUTO</span>` : `${icon('lock')}<span>LOCKED</span>`;
+      el.auto.innerHTML = on ? `${icon('auto')}<span>Auto</span>` : `${icon('lock')}<span>Locked</span>`;
       el.auto.title = on ? 'Spotlight follows the busiest ticker' : 'Spotlight is locked. Click to follow the busiest ticker again';
-      el.spotMode.textContent = on ? 'AUTO SPOTLIGHT' : 'LOCKED';
+      el.spotMode.textContent = on ? 'Auto spotlight' : 'Locked';
       if (on) ui.lastSwitch = -99;
     }
 
@@ -524,7 +524,7 @@
       if (ev.type === 'option-open' && ev.contract.trader === D.YOU.id) {
         sound.fill(ev.contract.dir === 'call' ? 'buy' : 'sell');
         const o = ev.contract;
-        toast(`${icon(o.dir === 'call' ? 'up' : 'down')}<span>Opened <b>${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'}</b> · ${money(o.stake, 0)} for ${o.secs}s</span>`, o.dir === 'call' ? 'up' : 'down');
+        toast(`${icon(o.dir === 'call' ? 'up' : 'down')}<span>Opened <b>${o.lev}x ${o.ticker} ${o.dir}</b> · ${money(o.stake, 0)} for ${o.secs}s</span>`, o.dir === 'call' ? 'up' : 'down');
         return;
       }
       if (ev.type === 'option-settle' && ev.contract.trader === D.YOU.id) {
@@ -532,10 +532,7 @@
         const net = o.payout - o.stake;
         if (o.status === 'liquidated') {
           sound.liquidation();
-          toast(`${icon('skull')}<span><b>Liquidated.</b> ${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'} lost ${money(o.stake, 0)}</span>`, 'down');
-          el.floor.classList.remove('is-bust');
-          void el.floor.offsetWidth;
-          if (!reduced) el.floor.classList.add('is-bust');
+          toast(`${icon('skull')}<span><b>Liquidated</b> ${o.lev}x ${o.ticker} ${o.dir} lost ${money(o.stake, 0)}</span>`, 'down');
         } else {
           if (net > 0) sound.payday();
           toast(`${icon(net >= 0 ? 'up' : 'down')}<span>${o.status === 'cashed' ? 'Cashed out' : o.status === 'target' ? 'Take-profit hit' : o.status === 'stopped' ? 'Cut loss' : 'Settled'} <b>${o.lev}x ${o.ticker}</b> · ${signedMoney(net)}</span>`, net >= 0 ? 'up' : 'down');
@@ -816,9 +813,9 @@
           }
           slots.push(`<div class="cs-contract" data-c="${o.id}">
             <span class="cs-contract-ring" data-ring></span>
-            <span class="cs-contract-id"><b>${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'}</b><span>${money(o.stake, 0)} at ${money(o.entry)}${o.tp ? ` · TP +${o.tp * 100}%` : ''}${o.sl ? ` · cut -${o.sl * 100}%` : ''}</span></span>
+            <span class="cs-contract-id"><b>${o.lev}x ${o.ticker} ${o.dir}</b><span>${money(o.stake, 0)} at ${money(o.entry)}${o.tp ? ` · TP +${o.tp * 100}%` : ''}${o.sl ? ` · cut -${o.sl * 100}%` : ''}</span></span>
             <span class="cs-contract-pnl" data-cpnl></span>
-            ${o.status === 'open' ? `<button type="button" class="cs-cashout" data-cashout="${o.id}">CASH OUT <b data-cval></b></button>` : `<span class="cs-contract-done">${({ liquidated: 'LIQUIDATED', cashed: 'CASHED', target: 'TARGET HIT', stopped: 'CUT LOSS' }[o.status] || 'SETTLED')}</span>`}
+            ${o.status === 'open' ? `<button type="button" class="cs-cashout" data-cashout="${o.id}">Cash out <b data-cval></b></button>` : `<span class="cs-contract-done">${({ liquidated: 'Liquidated', cashed: 'Cashed', target: 'Target hit', stopped: 'Cut loss' }[o.status] || 'Settled')}</span>`}
           </div>`);
         }
         el.contracts.innerHTML = `<p class="cs-label">Your contracts</p>${slots.join('')}`;
@@ -843,7 +840,7 @@
       if (!me) return;
       const worth = engine.netWorth(D.YOU.id);
       const ret = worth / D.START_CASH - 1;
-      el.worth.textContent = money(worth);
+      el.worth.textContent = money(worth, 0);
       el.pnl.className = `cs-pnl is-${tone(ret)}`;
       el.pnl.textContent = `${signedMoney(worth - D.START_CASH)} · ${pct(ret)}`;
       el.cash.textContent = money(me.cash, 0);
@@ -866,8 +863,8 @@
       el.sellBtn.disabled = closed || !h;
 
       const stake = stakeAmount();
-      const dirWord = ui.dir === 'call' ? 'CALL' : 'PUT';
-      el.openLabel.innerHTML = `OPEN ${ui.lev}x ${ui.spot} ${dirWord}`;
+      const dirWord = ui.dir;
+      el.openLabel.innerHTML = `Open ${ui.lev}x ${ui.spot} ${dirWord}`;
       el.openSub.textContent = stake >= 1 ? `${money(stake, 0)} stake · ${ui.secs}s · ${ui.dir === 'call' ? 'wins if it rises' : 'wins if it falls'} · bust at ${(95 / ui.lev).toFixed(1)}% against` : 'no cash';
       el.openBtn.classList.toggle('is-put', ui.dir === 'put');
       const open = engine.contracts(D.YOU.id).filter(o => o.status === 'open').length;
@@ -893,7 +890,7 @@
       if (key === ordersKey) return;
       ordersKey = key;
       el.orders.innerHTML = list.length
-        ? list.map(o => `<span class="cs-order is-${o.side === 'buy' ? 'up' : 'down'}"><b>${o.side === 'buy' ? 'BUY' : 'SELL'} ${o.ticker}</b> ${o.side === 'buy' ? '&le;' : '&ge;'} ${money(o.price)} · ${sizeText(o)}<button type="button" data-cancel-order="${o.id}" aria-label="Cancel order">&times;</button></span>`).join('')
+        ? list.map(o => `<span class="cs-order is-${o.side === 'buy' ? 'up' : 'down'}"><b>${o.side === 'buy' ? 'Buy' : 'Sell'} ${o.ticker}</b> ${o.side === 'buy' ? '&le;' : '&ge;'} ${money(o.price)} · ${sizeText(o)}<button type="button" data-cancel-order="${o.id}" aria-label="Cancel order">&times;</button></span>`).join('')
         : '<span class="cs-adv-note">No resting orders. They fill on their own when the price gets there.</span>';
     }
 
@@ -901,7 +898,7 @@
       const c = engine.clock();
       el.floor.dataset.phase = c.phase;
       if (c.free) {
-        el.clockLabel.textContent = 'NO CLOCK';
+        el.clockLabel.textContent = 'No clock';
         el.clockTime.textContent = D.COPY.freeTrade;
         el.clockBar.style.width = '100%';
         return;
@@ -910,7 +907,7 @@
       const mm = String(Math.floor(left / 60)).padStart(2, '0');
       const ss = String(left % 60).padStart(2, '0');
       el.clockTime.textContent = c.phase === 'closed' ? D.COPY.closed : `${mm}:${ss}`;
-      el.clockLabel.textContent = c.phase === 'power' ? `SESSION ${c.number} · ${D.COPY.powerHour}` : c.phase === 'closed' ? `SESSION ${c.number} · CLOSED` : `SESSION ${c.number} · OPEN`;
+      el.clockLabel.textContent = c.phase === 'power' ? `Session ${c.number} · ${D.COPY.powerHour}` : c.phase === 'closed' ? `Session ${c.number} · closed` : `Session ${c.number} · open`;
       el.clockBar.style.width = `${(c.left / D.SESSION_SECONDS * 100).toFixed(2)}%`;
     }
 
