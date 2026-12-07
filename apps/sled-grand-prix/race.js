@@ -24,6 +24,7 @@
   var END_AFTER_FIRST = 8;
   var MAX_RACE = 45;
   var MAX_DT = 0.1;
+  var CPU = { skillMin: 0.55, skillSpan: 0.25, wobble: 0.15, help: 0.15, behindBy: 0.04 };
 
   function isGrade(g) { return GRADES.indexOf(g) !== -1; }
   function isAction(a) { return ACTIONS.indexOf(a) !== -1; }
@@ -51,6 +52,15 @@
       phones[g] = {};
       race.sleds[g] = { rhythm: 0 };
     });
+    var rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+    // Solo only: the three grades the player isn't racing are run by the computer.
+    var cpu = {};
+    if (race.mode === 'solo') {
+      GRADES.forEach(function (g) {
+        if (g === race.playerGrade) return;
+        cpu[g] = { skill: CPU.skillMin + rng() * CPU.skillSpan, wobble: 0, nextWobble: 0 };
+      });
+    }
     var snowballs = [];  // { from, to, landAt }
     var firstFinishAt = null;
     var finishedCount = 0;
@@ -233,7 +243,26 @@
       return out;
     };
 
+    function cpuRhythm(g) {
+      var c = cpu[g];
+      var player = race.sleds[race.playerGrade];
+      var behind = player && player.progress - race.sleds[g].progress > CPU.behindBy;
+      return Math.max(0, Math.min(1, c.skill + c.wobble + (behind ? CPU.help : 0)));
+    }
+
+    function cpuVotes() {
+      var leader = race.standings()[0];
+      Object.keys(cpu).forEach(function (g) {
+        var r = rng();
+        var a = g === leader ? (r < 0.4 ? 'shield' : 'boost') : (r < 0.45 ? 'sabotage' : (r < 0.9 ? 'boost' : 'shield'));
+        race.vote('cpu-' + g, g, a);
+      });
+    }
+
+    race.computerSkill = function (grade) { return cpu[grade] ? cpu[grade].skill : 0; };
+
     race.targetRhythm = function (grade) {
+      if (cpu[grade]) return cpuRhythm(grade);
       var list = heard(grade);
       if (!list.length) return 0;
       var sum = list.reduce(function (acc, p) { return acc + p.rhythm; }, 0);
@@ -264,6 +293,12 @@
       var out = [];
       dt = Math.max(0, Math.min(MAX_DT, dt || 0));
       race.time += dt;
+      Object.keys(cpu).forEach(function (g) {
+        var c = cpu[g];
+        if (race.time < c.nextWobble) return;
+        c.wobble = (rng() * 2 - 1) * CPU.wobble; // the believable mistakes
+        c.nextWobble = race.time + 1;
+      });
       GRADES.forEach(function (g) {
         var s = race.sleds[g];
         s.rhythm += (race.targetRhythm(g) - s.rhythm) * Math.min(1, dt / SMOOTH);
@@ -281,6 +316,7 @@
         move(dt, out);
         if (race.raceTime >= nextLock - EPS) {
           nextLock += VOTE_EVERY;
+          cpuVotes();
           lockVotes(out);
         }
         maybeEnd(out);
