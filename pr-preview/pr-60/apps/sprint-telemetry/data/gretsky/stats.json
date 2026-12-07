@@ -1,0 +1,1118 @@
+{
+  "schemaVersion": "1.1.0",
+  "contributorId": "gretsky",
+  "contributorName": "Gretsky",
+  "exportedAt": "2026-12-06T17:16:02.691Z",
+  "migratedAt": "2026-12-06T18:19:10.191Z",
+  "migratedFrom": "telemetry/exports/zefa77.json",
+  "needsRerun": true,
+  "rerunReasons": [
+    "Antigravity steps with no model tag were dropped by the old tracker; only a re-run can recover them.",
+    "Typed-word counts may still include pasted text and app-added messages; a re-run counts only what was typed.",
+    "Hands-off runs and the per-minute burn timeline need the original logs."
+  ],
+  "sessionCount": 11,
+  "sessions": [
+    {
+      "id": "1d2b18ff-e772-4634-8a52-820f7a909007",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Pull Latest GitHub Version",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-06T17:11:24.000Z",
+      "end": "2026-12-06T17:14:07.000Z",
+      "workingTurns": [
+        [
+          "2026-12-06T17:11:24.000Z",
+          "2026-12-06T17:12:10.000Z"
+        ],
+        [
+          "2026-12-06T17:13:36.000Z",
+          "2026-12-06T17:14:07.000Z"
+        ]
+      ],
+      "computeHours": 0.021388888888888888,
+      "primaryModel": "gemini-4-hydrogen-medium",
+      "models": {
+        "gemini-4-hydrogen-medium": {
+          "tokens": {
+            "input": 64243,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 155874,
+            "output": 1626,
+            "thinking": 0
+          },
+          "costUSD": 0.116048,
+          "pricingBasis": "family-tier"
+        }
+      },
+      "totalTokens": 221743,
+      "costUSD": 0.116048,
+      "toolCounts": {
+        "reading": 0,
+        "editing": 0,
+        "terminal": 7,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 1
+      },
+      "toolTotal": 8,
+      "toolEventsHourly": {
+        "2026-12-06T17:00:00.000Z": {
+          "reading": 0,
+          "editing": 0,
+          "terminal": 7,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 1
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 0,
+      "commandsRun": 7,
+      "humanWordsTyped": 77,
+      "humanTimestamps": [
+        "2026-12-06T17:11:24.000Z",
+        "2026-12-06T17:13:36.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "4ab66a6c-652a-47ec-b176-ac23295781be",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "App UI Design Improvement",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-05T23:40:13.000Z",
+      "end": "2026-12-06T16:09:11.000Z",
+      "workingTurns": [
+        [
+          "2026-12-05T23:40:13.000Z",
+          "2026-12-05T23:41:08.000Z"
+        ],
+        [
+          "2026-12-05T23:44:56.000Z",
+          "2026-12-05T23:57:06.000Z"
+        ],
+        [
+          "2026-12-05T23:58:10.000Z",
+          "2026-12-05T23:59:09.000Z"
+        ],
+        [
+          "2026-12-06T00:00:43.000Z",
+          "2026-12-06T00:01:07.000Z"
+        ],
+        [
+          "2026-12-06T00:02:09.000Z",
+          "2026-12-06T00:02:34.000Z"
+        ],
+        [
+          "2026-12-06T16:08:59.000Z",
+          "2026-12-06T16:09:14.000Z"
+        ]
+      ],
+      "computeHours": 0.25222222222222224,
+      "primaryModel": "gemini-4-neon-medium",
+      "models": {
+        "gemini-4-neon-medium": {
+          "tokens": {
+            "input": 438523,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 3774475,
+            "output": 42803,
+            "thinking": 0
+          },
+          "costUSD": 1.447993125,
+          "pricingBasis": "exact"
+        }
+      },
+      "totalTokens": 4255801,
+      "costUSD": 1.447993125,
+      "toolCounts": {
+        "reading": 15,
+        "editing": 5,
+        "terminal": 8,
+        "browser": 0,
+        "git": 0,
+        "subagent": 2,
+        "other": 7
+      },
+      "toolTotal": 37,
+      "toolEventsHourly": {
+        "2026-12-05T23:00:00.000Z": {
+          "reading": 15,
+          "editing": 5,
+          "terminal": 5,
+          "browser": 0,
+          "git": 0,
+          "subagent": 2,
+          "other": 6
+        },
+        "2026-12-06T00:00:00.000Z": {
+          "reading": 0,
+          "editing": 0,
+          "terminal": 2,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 1
+        },
+        "2026-12-06T16:00:00.000Z": {
+          "reading": 0,
+          "editing": 0,
+          "terminal": 1,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
+        }
+      },
+      "fileEdits": {
+        "/apps/wishlist-globe/app.css\"": {
+          "gemini-4-neon-medium": 2
+        },
+        "/apps/wishlist-globe/app.js\"": {
+          "gemini-4-neon-medium": 3
+        }
+      },
+      "filesReadCount": 15,
+      "commandsRun": 8,
+      "humanWordsTyped": 771,
+      "humanTimestamps": [
+        "2026-12-05T23:40:13.000Z",
+        "2026-12-05T23:44:56.000Z",
+        "2026-12-05T23:58:10.000Z",
+        "2026-12-06T00:00:43.000Z",
+        "2026-12-06T00:02:09.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "9e1ce3da-98d0-4f2f-a721-2e5456735edc",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Create New Folder Neichie",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-06T02:05:13.000Z",
+      "end": "2026-12-06T02:05:56.000Z",
+      "workingTurns": [
+        [
+          "2026-12-06T02:05:13.000Z",
+          "2026-12-06T02:05:28.000Z"
+        ],
+        [
+          "2026-12-06T02:05:50.000Z",
+          "2026-12-06T02:06:05.000Z"
+        ]
+      ],
+      "computeHours": 0.008333333333333333,
+      "primaryModel": "gemini-4-hydrogen-medium",
+      "models": {
+        "gemini-4-hydrogen-medium": {
+          "tokens": {
+            "input": 30883,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 79602,
+            "output": 715,
+            "thinking": 0
+          },
+          "costUSD": 0.055704,
+          "pricingBasis": "family-tier"
+        }
+      },
+      "totalTokens": 111200,
+      "costUSD": 0.055704,
+      "toolCounts": {
+        "reading": 0,
+        "editing": 0,
+        "terminal": 3,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 0
+      },
+      "toolTotal": 3,
+      "toolEventsHourly": {
+        "2026-12-06T02:00:00.000Z": {
+          "reading": 0,
+          "editing": 0,
+          "terminal": 3,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 0,
+      "commandsRun": 3,
+      "humanWordsTyped": 88,
+      "humanTimestamps": [
+        "2026-12-06T02:05:13.000Z",
+        "2026-12-06T02:05:50.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "a1f7906c-be64-4a00-a249-0c3eca53eb79",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Futuristic City Planet Redesign",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-06T01:11:01.000Z",
+      "end": "2026-12-06T02:03:53.000Z",
+      "workingTurns": [
+        [
+          "2026-12-06T01:11:01.000Z",
+          "2026-12-06T01:21:17.000Z"
+        ],
+        [
+          "2026-12-06T01:22:21.000Z",
+          "2026-12-06T01:28:36.000Z"
+        ],
+        [
+          "2026-12-06T01:32:22.000Z",
+          "2026-12-06T01:37:23.000Z"
+        ],
+        [
+          "2026-12-06T01:42:46.000Z",
+          "2026-12-06T01:43:01.000Z"
+        ],
+        [
+          "2026-12-06T01:44:10.000Z",
+          "2026-12-06T01:44:42.000Z"
+        ],
+        [
+          "2026-12-06T01:45:43.000Z",
+          "2026-12-06T01:45:58.000Z"
+        ],
+        [
+          "2026-12-06T01:47:15.000Z",
+          "2026-12-06T01:48:19.000Z"
+        ],
+        [
+          "2026-12-06T02:03:52.000Z",
+          "2026-12-06T02:04:07.000Z"
+        ]
+      ],
+      "computeHours": 0.39805555555555555,
+      "primaryModel": "gemini-4-hydrogen-medium",
+      "models": {
+        "gemini-4-hydrogen-medium": {
+          "tokens": {
+            "input": 374627,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 6364325,
+            "output": 53825,
+            "thinking": 0
+          },
+          "costUSD": 1.802074375,
+          "pricingBasis": "family-tier"
+        }
+      },
+      "totalTokens": 6792777,
+      "costUSD": 1.802074375,
+      "toolCounts": {
+        "reading": 22,
+        "editing": 11,
+        "terminal": 20,
+        "browser": 1,
+        "git": 0,
+        "subagent": 1,
+        "other": 31
+      },
+      "toolTotal": 86,
+      "toolEventsHourly": {
+        "2026-12-06T01:00:00.000Z": {
+          "reading": 22,
+          "editing": 11,
+          "terminal": 20,
+          "browser": 1,
+          "git": 0,
+          "subagent": 1,
+          "other": 31
+        }
+      },
+      "fileEdits": {
+        "/apps/wishlist-globe/app.css\"": {
+          "gemini-4-hydrogen-medium": 4
+        },
+        "/apps/wishlist-globe/app.js\"": {
+          "gemini-4-hydrogen-medium": 7
+        }
+      },
+      "filesReadCount": 22,
+      "commandsRun": 20,
+      "humanWordsTyped": 221,
+      "humanTimestamps": [
+        "2026-12-06T01:11:01.000Z",
+        "2026-12-06T01:22:21.000Z",
+        "2026-12-06T01:32:22.000Z",
+        "2026-12-06T01:42:46.000Z",
+        "2026-12-06T01:44:10.000Z",
+        "2026-12-06T01:45:43.000Z",
+        "2026-12-06T01:47:15.000Z",
+        "2026-12-06T02:03:52.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "f1bb4b10-fe2c-4185-a01d-e0dcec0cda71",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": null,
+      "subagentName": "browser",
+      "subagentType": "browser",
+      "isSubagent": true,
+      "parentSessionId": "a1f7906c-be64-4a00-a249-0c3eca53eb79",
+      "start": "2026-12-06T01:32:28.000Z",
+      "end": "2026-12-06T01:34:13.000Z",
+      "workingTurns": [
+        [
+          "2026-12-06T01:32:28.000Z",
+          "2026-12-06T01:34:13.000Z"
+        ]
+      ],
+      "computeHours": 0.029166666666666667,
+      "primaryModel": "gemini-4-hydrogen-tiered-high",
+      "models": {
+        "gemini-4-hydrogen-tiered-high": {
+          "tokens": {
+            "input": 81005,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 354697,
+            "output": 5196,
+            "thinking": 0
+          },
+          "costUSD": 0.197553375,
+          "pricingBasis": "family-tier"
+        }
+      },
+      "totalTokens": 440898,
+      "costUSD": 0.197553375,
+      "toolCounts": {
+        "reading": 0,
+        "editing": 0,
+        "terminal": 0,
+        "browser": 7,
+        "git": 0,
+        "subagent": 1,
+        "other": 0
+      },
+      "toolTotal": 8,
+      "toolEventsHourly": {
+        "2026-12-06T01:00:00.000Z": {
+          "reading": 0,
+          "editing": 0,
+          "terminal": 0,
+          "browser": 7,
+          "git": 0,
+          "subagent": 1,
+          "other": 0
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 0,
+      "commandsRun": 0,
+      "humanWordsTyped": 0,
+      "humanTimestamps": [],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "f31983a0-b7da-4f24-a2fd-5617ba671e46",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Wishlist Globe Page Redesign",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-06T00:08:22.000Z",
+      "end": "2026-12-06T01:04:43.000Z",
+      "workingTurns": [
+        [
+          "2026-12-06T00:08:22.000Z",
+          "2026-12-06T00:09:22.000Z"
+        ],
+        [
+          "2026-12-06T00:10:00.000Z",
+          "2026-12-06T00:23:43.000Z"
+        ],
+        [
+          "2026-12-06T00:29:26.000Z",
+          "2026-12-06T00:30:06.000Z"
+        ],
+        [
+          "2026-12-06T00:31:21.000Z",
+          "2026-12-06T00:31:36.000Z"
+        ],
+        [
+          "2026-12-06T00:33:59.000Z",
+          "2026-12-06T00:34:14.000Z"
+        ],
+        [
+          "2026-12-06T00:35:22.000Z",
+          "2026-12-06T00:35:37.000Z"
+        ],
+        [
+          "2026-12-06T00:35:52.000Z",
+          "2026-12-06T00:46:09.000Z"
+        ],
+        [
+          "2026-12-06T00:51:26.000Z",
+          "2026-12-06T00:51:41.000Z"
+        ],
+        [
+          "2026-12-06T00:58:36.000Z",
+          "2026-12-06T01:04:43.000Z"
+        ]
+      ],
+      "computeHours": 0.5463888888888889,
+      "primaryModel": "gemini-4-neon-medium",
+      "models": {
+        "gemini-4-neon-medium": {
+          "tokens": {
+            "input": 292408,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 7267580,
+            "output": 66313,
+            "thinking": 0
+          },
+          "costUSD": 1.9370875,
+          "pricingBasis": "exact"
+        }
+      },
+      "totalTokens": 7626301,
+      "costUSD": 1.9370875,
+      "toolCounts": {
+        "reading": 26,
+        "editing": 10,
+        "terminal": 10,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 35
+      },
+      "toolTotal": 81,
+      "toolEventsHourly": {
+        "2026-12-06T00:00:00.000Z": {
+          "reading": 24,
+          "editing": 9,
+          "terminal": 9,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 29
+        },
+        "2026-12-06T01:00:00.000Z": {
+          "reading": 2,
+          "editing": 1,
+          "terminal": 1,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 6
+        }
+      },
+      "fileEdits": {
+        "/apps/wishlist-globe/app.css\"": {
+          "gemini-4-neon-medium": 4
+        },
+        "/apps/wishlist-globe/app.js\"": {
+          "gemini-4-neon-medium": 6
+        }
+      },
+      "filesReadCount": 26,
+      "commandsRun": 10,
+      "humanWordsTyped": 1033,
+      "humanTimestamps": [
+        "2026-12-06T00:08:22.000Z",
+        "2026-12-06T00:10:00.000Z",
+        "2026-12-06T00:29:26.000Z",
+        "2026-12-06T00:31:21.000Z",
+        "2026-12-06T00:33:59.000Z",
+        "2026-12-06T00:35:22.000Z",
+        "2026-12-06T00:35:52.000Z",
+        "2026-12-06T00:51:26.000Z",
+        "2026-12-06T00:58:36.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "c444c292-561c-4d5f-a206-54344f15ef76",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": null,
+      "subagentName": "browser",
+      "subagentType": "browser",
+      "isSubagent": true,
+      "parentSessionId": "4ab66a6c-652a-47ec-b176-ac23295781be",
+      "start": "2026-12-05T23:58:18.000Z",
+      "end": "2026-12-05T23:59:08.000Z",
+      "workingTurns": [
+        [
+          "2026-12-05T23:58:18.000Z",
+          "2026-12-05T23:59:08.000Z"
+        ]
+      ],
+      "computeHours": 0.013888888888888888,
+      "primaryModel": "gemini-4-hydrogen-tiered-high",
+      "models": {
+        "gemini-4-hydrogen-tiered-high": {
+          "tokens": {
+            "input": 27474,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 72144,
+            "output": 3342,
+            "thinking": 0
+          },
+          "costUSD": 0.0767805,
+          "pricingBasis": "family-tier"
+        }
+      },
+      "totalTokens": 102960,
+      "costUSD": 0.0767805,
+      "toolCounts": {
+        "reading": 0,
+        "editing": 0,
+        "terminal": 0,
+        "browser": 3,
+        "git": 0,
+        "subagent": 2,
+        "other": 0
+      },
+      "toolTotal": 5,
+      "toolEventsHourly": {
+        "2026-12-05T23:00:00.000Z": {
+          "reading": 0,
+          "editing": 0,
+          "terminal": 0,
+          "browser": 3,
+          "git": 0,
+          "subagent": 2,
+          "other": 0
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 0,
+      "commandsRun": 0,
+      "humanWordsTyped": 0,
+      "humanTimestamps": [],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "83422ace-9d63-47d0-be3c-6ff0aeb6a42c",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Idea Rejected By Daniel",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-05T21:59:16.000Z",
+      "end": "2026-12-05T23:36:47.000Z",
+      "workingTurns": [
+        [
+          "2026-12-05T21:59:16.000Z",
+          "2026-12-05T22:02:22.000Z"
+        ],
+        [
+          "2026-12-05T22:03:40.000Z",
+          "2026-12-05T22:03:57.000Z"
+        ],
+        [
+          "2026-12-05T22:07:31.000Z",
+          "2026-12-05T22:07:46.000Z"
+        ],
+        [
+          "2026-12-05T22:09:07.000Z",
+          "2026-12-05T22:09:33.000Z"
+        ],
+        [
+          "2026-12-05T22:12:06.000Z",
+          "2026-12-05T22:12:21.000Z"
+        ],
+        [
+          "2026-12-05T22:12:42.000Z",
+          "2026-12-05T22:13:05.000Z"
+        ],
+        [
+          "2026-12-05T22:15:47.000Z",
+          "2026-12-05T22:16:02.000Z"
+        ],
+        [
+          "2026-12-05T22:18:43.000Z",
+          "2026-12-05T22:18:59.000Z"
+        ],
+        [
+          "2026-12-05T22:19:59.000Z",
+          "2026-12-05T22:20:14.000Z"
+        ],
+        [
+          "2026-12-05T22:23:44.000Z",
+          "2026-12-05T22:23:59.000Z"
+        ],
+        [
+          "2026-12-05T22:25:27.000Z",
+          "2026-12-05T22:25:42.000Z"
+        ],
+        [
+          "2026-12-05T22:27:03.000Z",
+          "2026-12-05T22:41:12.000Z"
+        ],
+        [
+          "2026-12-05T23:07:08.000Z",
+          "2026-12-05T23:07:23.000Z"
+        ],
+        [
+          "2026-12-05T23:09:30.000Z",
+          "2026-12-05T23:20:53.000Z"
+        ],
+        [
+          "2026-12-05T23:36:34.000Z",
+          "2026-12-05T23:36:49.000Z"
+        ]
+      ],
+      "computeHours": 0.5333333333333333,
+      "primaryModel": "gemini-4-neon-medium",
+      "models": {
+        "gemini-4-neon-medium": {
+          "tokens": {
+            "input": 636384,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 7657424,
+            "output": 92519,
+            "thinking": 0
+          },
+          "costUSD": 2.677848,
+          "pricingBasis": "exact"
+        }
+      },
+      "totalTokens": 8386327,
+      "costUSD": 2.677848,
+      "toolCounts": {
+        "reading": 22,
+        "editing": 9,
+        "terminal": 32,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 34
+      },
+      "toolTotal": 97,
+      "toolEventsHourly": {
+        "2026-12-05T21:00:00.000Z": {
+          "reading": 2,
+          "editing": 0,
+          "terminal": 3,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
+        },
+        "2026-12-05T22:00:00.000Z": {
+          "reading": 16,
+          "editing": 4,
+          "terminal": 24,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 19
+        },
+        "2026-12-05T23:00:00.000Z": {
+          "reading": 4,
+          "editing": 5,
+          "terminal": 5,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 15
+        }
+      },
+      "fileEdits": {
+        "/core/manifest.js\"": {
+          "gemini-4-neon-medium": 1
+        },
+        "/apps/wishlist-globe/app.css\"": {
+          "gemini-4-neon-medium": 3
+        },
+        "/apps/wishlist-globe/app.js\"": {
+          "gemini-4-neon-medium": 5
+        }
+      },
+      "filesReadCount": 22,
+      "commandsRun": 32,
+      "humanWordsTyped": 846,
+      "humanTimestamps": [
+        "2026-12-05T21:59:16.000Z",
+        "2026-12-05T22:03:40.000Z",
+        "2026-12-05T22:07:31.000Z",
+        "2026-12-05T22:09:07.000Z",
+        "2026-12-05T22:12:06.000Z",
+        "2026-12-05T22:12:42.000Z",
+        "2026-12-05T22:15:47.000Z",
+        "2026-12-05T22:18:43.000Z",
+        "2026-12-05T22:19:59.000Z",
+        "2026-12-05T22:23:44.000Z",
+        "2026-12-05T22:25:27.000Z",
+        "2026-12-05T22:27:03.000Z",
+        "2026-12-05T23:07:08.000Z",
+        "2026-12-05T23:09:30.000Z",
+        "2026-12-05T23:36:34.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "5d137a8b-f1aa-4528-8ff6-518a35dcfce8",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Download Claude Code Prompter Skill",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-05T22:58:38.000Z",
+      "end": "2026-12-05T23:00:45.000Z",
+      "workingTurns": [
+        [
+          "2026-12-05T22:58:38.000Z",
+          "2026-12-05T23:00:45.000Z"
+        ]
+      ],
+      "computeHours": 0.035277777777777776,
+      "primaryModel": "gemini-4-neon-medium",
+      "models": {
+        "gemini-4-neon-medium": {
+          "tokens": {
+            "input": 47780,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 231845,
+            "output": 2235,
+            "thinking": 0
+          },
+          "costUSD": 0.111055625,
+          "pricingBasis": "exact"
+        }
+      },
+      "totalTokens": 281860,
+      "costUSD": 0.111055625,
+      "toolCounts": {
+        "reading": 3,
+        "editing": 0,
+        "terminal": 5,
+        "browser": 1,
+        "git": 0,
+        "subagent": 0,
+        "other": 0
+      },
+      "toolTotal": 9,
+      "toolEventsHourly": {
+        "2026-12-05T22:00:00.000Z": {
+          "reading": 2,
+          "editing": 0,
+          "terminal": 5,
+          "browser": 1,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
+        },
+        "2026-12-05T23:00:00.000Z": {
+          "reading": 1,
+          "editing": 0,
+          "terminal": 0,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 3,
+      "commandsRun": 5,
+      "humanWordsTyped": 76,
+      "humanTimestamps": [
+        "2026-12-05T22:58:38.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "1ef74527-7874-4890-a015-50744a4405ce",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Contributing Guidelines and Readme Analysis",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-05T19:04:20.000Z",
+      "end": "2026-12-05T20:17:32.000Z",
+      "workingTurns": [
+        [
+          "2026-12-05T19:04:20.000Z",
+          "2026-12-05T19:04:35.000Z"
+        ],
+        [
+          "2026-12-05T19:10:29.000Z",
+          "2026-12-05T19:14:38.000Z"
+        ],
+        [
+          "2026-12-05T19:18:46.000Z",
+          "2026-12-05T19:19:27.000Z"
+        ],
+        [
+          "2026-12-05T19:20:28.000Z",
+          "2026-12-05T19:23:00.000Z"
+        ],
+        [
+          "2026-12-05T19:23:58.000Z",
+          "2026-12-05T19:26:28.000Z"
+        ],
+        [
+          "2026-12-05T19:33:17.000Z",
+          "2026-12-05T19:33:58.000Z"
+        ],
+        [
+          "2026-12-05T19:41:20.000Z",
+          "2026-12-05T19:41:35.000Z"
+        ],
+        [
+          "2026-12-05T19:49:26.000Z",
+          "2026-12-05T19:49:41.000Z"
+        ],
+        [
+          "2026-12-05T19:50:48.000Z",
+          "2026-12-05T19:51:03.000Z"
+        ],
+        [
+          "2026-12-05T19:51:23.000Z",
+          "2026-12-05T19:52:12.000Z"
+        ],
+        [
+          "2026-12-05T20:13:58.000Z",
+          "2026-12-05T20:14:50.000Z"
+        ],
+        [
+          "2026-12-05T20:15:54.000Z",
+          "2026-12-05T20:16:09.000Z"
+        ],
+        [
+          "2026-12-05T20:17:31.000Z",
+          "2026-12-05T20:17:46.000Z"
+        ]
+      ],
+      "computeHours": 0.2288888888888889,
+      "primaryModel": "gemini-4-neon-medium",
+      "models": {
+        "gemini-4-neon-medium": {
+          "tokens": {
+            "input": 202740,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 2098164,
+            "output": 19628,
+            "thinking": 0
+          },
+          "costUSD": 0.7119755,
+          "pricingBasis": "exact"
+        }
+      },
+      "totalTokens": 2320532,
+      "costUSD": 0.7119755,
+      "toolCounts": {
+        "reading": 12,
+        "editing": 1,
+        "terminal": 20,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 4
+      },
+      "toolTotal": 37,
+      "toolEventsHourly": {
+        "2026-12-05T19:00:00.000Z": {
+          "reading": 10,
+          "editing": 1,
+          "terminal": 18,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 4
+        },
+        "2026-12-05T20:00:00.000Z": {
+          "reading": 2,
+          "editing": 0,
+          "terminal": 2,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
+        }
+      },
+      "fileEdits": {
+        "\"C:/Users/gretz/.gemini/antigravity/brain/1ef74527-7874-4890-a015-50744a4405ce/scratch/issue-wax-seal.md\"": {
+          "gemini-4-neon-medium": 1
+        }
+      },
+      "filesReadCount": 12,
+      "commandsRun": 20,
+      "humanWordsTyped": 716,
+      "humanTimestamps": [
+        "2026-12-05T19:04:20.000Z",
+        "2026-12-05T19:10:29.000Z",
+        "2026-12-05T19:18:46.000Z",
+        "2026-12-05T19:20:28.000Z",
+        "2026-12-05T19:23:58.000Z",
+        "2026-12-05T19:33:17.000Z",
+        "2026-12-05T19:41:20.000Z",
+        "2026-12-05T19:49:26.000Z",
+        "2026-12-05T19:50:48.000Z",
+        "2026-12-05T19:51:23.000Z",
+        "2026-12-05T20:13:58.000Z",
+        "2026-12-05T20:15:54.000Z",
+        "2026-12-05T20:17:31.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    },
+    {
+      "id": "dcbfca0c-7807-4828-86dd-da9ed280d099",
+      "source": "antigravity",
+      "workspaceLabel": "projects/santa-workplace",
+      "title": "Project Classification Inquiry",
+      "subagentName": null,
+      "subagentType": null,
+      "isSubagent": false,
+      "parentSessionId": null,
+      "start": "2026-12-05T18:53:34.000Z",
+      "end": "2026-12-05T18:59:32.000Z",
+      "workingTurns": [
+        [
+          "2026-12-05T18:53:34.000Z",
+          "2026-12-05T18:53:49.000Z"
+        ],
+        [
+          "2026-12-05T18:54:42.000Z",
+          "2026-12-05T18:54:57.000Z"
+        ],
+        [
+          "2026-12-05T18:55:21.000Z",
+          "2026-12-05T18:55:50.000Z"
+        ],
+        [
+          "2026-12-05T18:57:59.000Z",
+          "2026-12-05T18:58:14.000Z"
+        ],
+        [
+          "2026-12-05T18:59:14.000Z",
+          "2026-12-05T18:59:32.000Z"
+        ]
+      ],
+      "computeHours": 0.025555555555555557,
+      "primaryModel": "gemini-4-hydrogen-medium",
+      "models": {
+        "gemini-4-hydrogen-medium": {
+          "tokens": {
+            "input": 53721,
+            "cacheWrite": 0,
+            "cacheWrite1h": 0,
+            "cacheRead": 311247,
+            "output": 5455,
+            "thinking": 0
+          },
+          "costUSD": 0.160607125,
+          "pricingBasis": "family-tier"
+        }
+      },
+      "totalTokens": 370423,
+      "costUSD": 0.160607125,
+      "toolCounts": {
+        "reading": 6,
+        "editing": 0,
+        "terminal": 4,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 0
+      },
+      "toolTotal": 10,
+      "toolEventsHourly": {
+        "2026-12-05T18:00:00.000Z": {
+          "reading": 6,
+          "editing": 0,
+          "terminal": 4,
+          "browser": 0,
+          "git": 0,
+          "subagent": 0,
+          "other": 0
+        }
+      },
+      "fileEdits": {},
+      "filesReadCount": 6,
+      "commandsRun": 4,
+      "humanWordsTyped": 206,
+      "humanTimestamps": [
+        "2026-12-05T18:53:34.000Z",
+        "2026-12-05T18:54:42.000Z",
+        "2026-12-05T18:55:21.000Z",
+        "2026-12-05T18:57:59.000Z",
+        "2026-12-05T18:59:14.000Z"
+      ],
+      "costIncludesSubagents": false,
+      "tokenBuckets": {},
+      "autonomousRuns": [],
+      "includedInParent": false
+    }
+  ]
+}
