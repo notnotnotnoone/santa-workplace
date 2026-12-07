@@ -7,7 +7,7 @@
  *
  *   NOEL.audio.master <- desk <- room   (the room tone: wind and a faint fire crackle)
  *                             <- sfx    (small desk sounds: lift, ink, thump)
- *                             <- music  (the boombox's carols, later)
+ *                             <- music  <- pan <- the carol player (carols.js), switched on by the boombox
  *
  * `desk` is what picking up an App fades out (over half a second) and putting it down brings back; Apps' own sound
  * goes straight to the master and is untouched. If an App is already open at the first gesture (a deep link, or the
@@ -19,7 +19,13 @@
  * fades the one before it out over 10 ms first, so a fast sweep across the desk never stacks. Silent before the first
  * gesture, while an App is open, on phones and under mute. The hooks: feel.js (ink, when a hover starts inking),
  * pickup.js (lift as a pick-up starts, thump as the landing settles), inspect.js (lift on open, thump once lowered).
- * Phones stay silent here (no room tone, no desk sounds).
+ * Music: the boombox (boombox.js) is the one music source. Switching it on makes one carol player (once) on the music
+ * bus; on/off play and stop it, next skips, the knob sets the level. While it plays the room tone ducks to half over
+ * 0.8 s. On the desk it plays at volume x 0.6, panned toward where the boombox stands in the resting view (its screen x,
+ * -1..1, x 0.6); while it is Inspected, centred at full volume. Picking up an App pauses the carol at its beat (with the
+ * desk's fade); putting it down carries on from there. group.userData.playing makes its speaker cones pulse.
+ * Phones stay silent here (no room tone, no desk sounds) until the boombox is switched on, which starts the context
+ * and the music only.
  * Classic script; loaded after the other core/desk3d/ files. enable() runs from desk3d.js mount.
  */
 (function () {
@@ -36,7 +42,12 @@
     crackleBand: 2200, // Hz: bandpass centre for the crackle
     crackleQ: 1.2,
     crackleRate: 3,  // clicks per second, on average
-    crackleDecay: 0.004 // s: each click's decaying burst
+    crackleDecay: 0.004, // s: each click's decaying burst
+    duck: 0.5,       // the room bus's share while a carol plays
+    duckTime: 0.8,   // s: the duck's ramp, down and back
+    musicDesk: 0.6,  // the music's level on the desk (x the boombox volume); full while Inspected
+    musicPan: 0.6,   // how far toward the boombox's side of the screen the music pans on the desk
+    musicMove: 0.3   // s: level and pan glide this long when the boombox is lifted or put back, or the knob turns
   };
   /* The desk sounds: ZzFX parameter lists (volume, randomness, frequency, attack, sustain, release, shape, ...). */
   var SFX = {
@@ -62,6 +73,16 @@
   var buffers = null;     // desk sound name -> AudioBuffer, built at the first gesture
   var voice = null;       // the desk sound playing now: { src, gain }
   var last = null;        // the last desk sound played (for the check)
+  var sceneApi = null;
+  var listening = false;  // the boombox and Inspect are being watched
+  var boomboxMesh = null; // the boombox Object (objectsReady), if the roster has one
+  var player = null;      // the one carol player, made the first time the boombox is switched on
+  var panner = null;      // StereoPannerNode between the player and the music bus (null where unsupported)
+  var musicOn = false;    // the boombox is on
+  var volume = 0.6;       // the boombox's volume knob (0..1)
+  var track = 0;          // the boombox's track counter, to spot a press of next
+  var heldBoombox = false; // the boombox is being Inspected
+  var spot = null;        // THREE.Vector3: where the boombox stands, for the pan (reused)
 
   function isPhone() {
     var mm = window.matchMedia;
@@ -69,8 +90,19 @@
     return !!(NOEL.fullscreen && NOEL.fullscreen.isPhone && NOEL.fullscreen.isPhone()) || coarseOnly;
   }
 
-  function enable(sceneApi) {
+  function enable(scene) {
+    sceneApi = scene;
     phone = isPhone();
+    if (!listening) {
+      listening = true;
+      if (NOEL.desk3d.boombox) {
+        var b = NOEL.desk3d.boombox.state();
+        volume = b.volume;
+        track = b.track;
+        NOEL.desk3d.boombox.onChange(onBoombox);
+      }
+      scene.onFrame(watchInspect);
+    }
     if (phone || armed || started) return; // decision 6: phones get no room tone or desk sounds
     armed = true;
     GESTURES.forEach(function (t) { window.addEventListener(t, onGesture, true); });
@@ -107,6 +139,7 @@
   }
 
   function build() {
+    if (bus) return;
     ac = NOEL.audio.context();
     bus = {
       desk: ac.createGain(),
@@ -117,12 +150,25 @@
     bus.desk.gain.value = paused ? 0 : 1;
     bus.room.gain.value = 0; // fades in when the room tone starts
     bus.sfx.gain.value = SFX.level;
+    bus.music.gain.value = volume * SOUND.musicDesk;
     bus.room.connect(bus.desk);
     bus.sfx.connect(bus.desk);
     bus.music.connect(bus.desk);
     bus.desk.connect(NOEL.audio.master);
     started = true;
     if (!phone) buildBuffers();
+  }
+
+  /* The buses now, whatever the first gesture is doing (the boombox's on press, on phones too). False if no sound. */
+  function ensure() {
+    if (bus) return true;
+    try {
+      build();
+    } catch (err) {
+      console.warn('[NOEL] desk sound unavailable', err && err.message);
+      return false;
+    }
+    return true;
   }
 
   /* The desk sounds' buffers, once. Without ZzFX (vendor/zzfx) the desk simply has no small sounds. */
@@ -227,7 +273,99 @@
     var g = bus.room.gain;
     g.cancelScheduledValues(now);
     g.setValueAtTime(0, now);
-    g.linearRampToValueAtTime(SOUND.room, now + SOUND.fadeIn);
+    g.linearRampToValueAtTime(roomLevel(), now + SOUND.fadeIn);
+  }
+
+  /* The room bus's level: ducked to half while a carol plays. */
+  function roomLevel() { return SOUND.room * (musicOn ? SOUND.duck : 1); }
+
+  function duck() {
+    if (!bus || !roomOn) return; // a room tone yet to start fades in to the right level by itself
+    glide(bus.room.gain, roomLevel(), SOUND.duckTime);
+  }
+
+  /* Ramps a param from wherever it is now to `to` over `seconds`. */
+  function glide(param, to, seconds) {
+    var now = ac.currentTime;
+    param.cancelScheduledValues(now);
+    param.setValueAtTime(param.value, now);
+    param.linearRampToValueAtTime(to, now + seconds);
+  }
+
+  /* ------------------------------------------------------------------ the boombox's music */
+
+  /* desk3d.js, once the Objects exist: where the boombox stands (for the pan), and its group (for the cones). */
+  function objectsReady(objects) {
+    boomboxMesh = objects.byId('boombox') || null;
+    if (boomboxMesh) spot = boomboxMesh.position.clone(); // on its Spot now, in scene space
+  }
+
+  /* The pan from the boombox's resting screen x (-1 left .. 1 right), x SOUND.musicPan. Rare (not per frame). */
+  function restingPan() {
+    if (!spot || !sceneApi) return 0;
+    var v = spot.clone().project(sceneApi.restCamera());
+    return Math.max(-1, Math.min(1, v.x)) * SOUND.musicPan;
+  }
+
+  /* Level and pan: full and centred while Inspected, quieter and to its side on the desk. */
+  function applyMusic(seconds) {
+    if (!bus) return;
+    var t = seconds === undefined ? SOUND.musicMove : seconds;
+    glide(bus.music.gain, volume * (heldBoombox ? 1 : SOUND.musicDesk), t);
+    if (panner) glide(panner.pan, heldBoombox ? 0 : restingPan(), t);
+  }
+
+  function makePlayer() {
+    if (player) return true;
+    if (!NOEL.desk3d.carols || !ensure()) return false;
+    var out = bus.music;
+    if (typeof ac.createStereoPanner === 'function') {
+      panner = ac.createStereoPanner();
+      panner.connect(bus.music);
+      out = panner;
+    }
+    player = NOEL.desk3d.carols.createPlayer(ac, out);
+    NOEL.desk3d.carols.player = player; // the one player, for anyone (the check) who wants its position
+    applyMusic(0);
+    return true;
+  }
+
+  function setPlaying(on) {
+    if (boomboxMesh) boomboxMesh.userData.playing = on; // the cones pulse (boombox.js)
+  }
+
+  /* The boombox's controls changed (boombox.js): on/off, next, volume. */
+  function onBoombox(st) {
+    var skipped = st.track !== track;
+    var first = false; // this press made the player and started it on the boombox's (already current) track
+    track = st.track;
+    if (st.volume !== volume) {
+      volume = st.volume;
+      applyMusic();
+    }
+    if (st.on && !musicOn) {
+      first = !player;
+      if (!makePlayer()) return;
+      musicOn = true;
+      if (first) player.play(st.track); else player.play(); // the first time from the boombox's track, then its own
+      if (paused) player.pause(); // (an App can't be open while its keys are pressed, but never play under one)
+      setPlaying(true);
+      duck();
+    } else if (!st.on && musicOn) {
+      musicOn = false;
+      player.stop();
+      setPlaying(false);
+      duck();
+    }
+    if (skipped && player && !first) player.next(); // while off it only moves the player's track on
+  }
+
+  /* A scene frame: has the boombox just been lifted into Inspect, or started back to the desk? Allocates nothing. */
+  function watchInspect() {
+    var held = NOEL.desk3d.inspect ? NOEL.desk3d.inspect.current() === 'boombox' : false;
+    if (held === heldBoombox) return;
+    heldBoombox = held;
+    applyMusic();
   }
 
   /* Brown noise (integrated white noise), normalised to a peak of 1, with the loop seam smoothed out. */
@@ -284,13 +422,15 @@
   function pause() {
     paused = true;
     rampDesk(0);
+    if (player) player.pause(); // at its beat (carols.js); resume() carries on from there
   }
 
   /* The App was put down: bring the desk back, and start the room tone if it was waiting for this. */
   function resume() {
     paused = false;
     rampDesk(1);
-    if (bus && !roomOn) startRoom();
+    if (player && musicOn) player.resume();
+    if (bus && !roomOn && !phone) startRoom(); // phones: the boombox may have made the buses, but no room tone
   }
 
   function state() {
@@ -300,7 +440,18 @@
       paused: paused,
       phone: phone,
       voices: voice ? 1 : 0, // desk sounds playing on sfx now (one voice, never more)
-      last: last             // the last desk sound played, or null
+      last: last,            // the last desk sound played, or null
+      music: {
+        on: musicOn,
+        playing: !!player && player.playing(),
+        position: player ? player.position() : null, // { track, beat }
+        level: bus ? bus.music.gain.value : 0,
+        pan: panner ? panner.pan.value : 0,
+        held: heldBoombox
+      },
+      scheduled: player ? player._debug.scheduled : 0, // carol notes scheduled since the last play()
+      lastTick: player ? player._debug.lastTick : null,
+      jumpClock: function (seconds) { if (player) player._debug.jumpClock(seconds); } // pretend the tab slept
     };
   }
 
@@ -309,6 +460,7 @@
     SFX: SFX,
     enable: enable,
     play: play,
+    objectsReady: objectsReady,
     buses: function () { return bus; },
     pause: pause,
     resume: resume,

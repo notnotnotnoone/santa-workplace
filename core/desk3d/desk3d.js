@@ -93,6 +93,7 @@
       NOEL.desk3d.enableKeyboard(scene, objects);
       NOEL.desk3d.feel.enable(scene, objects);
       NOEL.desk3d.enablePickup(scene, objects);
+      NOEL.desk3d.sound.objectsReady(objects); // the boombox's place (the music's pan) and its cones
       NOEL.desk3d.opening.objectsReady(objects); // the roll call can follow the lamp
     }).catch(function (e) { console.error('[NOEL]', e); });
     // The lamp clicks on (a deep link skips it, boot.js). It waits for the Objects above, so it starts after them.

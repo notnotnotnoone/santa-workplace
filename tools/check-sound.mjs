@@ -5,6 +5,9 @@
  * fades the desk's sound out over half a second; putting it down brings it back.
  * No tone under an App: when the first gesture lands on an App (a #app deep link), the room tone stays silent until
  * the App is put down.
+ * Carols: the boombox's play key starts a carol and ducks the room tone; it keeps playing, quieter and panned, once
+ * put down; an App pauses it at its beat and it carries on from there without doubled notes; a 10 s clock jump never
+ * schedules more than 0.25 s of music in a tick.
  * Desk sounds: a hover inks with a scratch, Inspect lifts with a whoosh and lands with a thump; a fast sweep across
  * every Object never has more than one desk sound playing.
  *
@@ -145,6 +148,138 @@ export async function runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watch
     if (v.max > 1) fail('Desk sounds never stack', `${v.max} desk sounds played at once while sweeping (${v.frames} frames sampled)`);
     const last = await page.evaluate(() => NOEL.desk3d._debug.sound().last);
     if (last !== 'ink') fail('Desk sounds never stack', `sweeping across the Objects made no ink sound (last: ${last})`);
+  });
+
+  /* Carols: helpers to reach the boombox on the real roster, Inspect it and press its play key. */
+  const boomboxReady = async (page, until) => {
+    await page.keyboard.press('Shift'); // the first gesture
+    await until(() => NOEL.desk3d._debug.opening() === 'done' && NOEL.desk3d._debug.objects().some((o) => o.id === 'boombox'));
+    return until(() => NOEL.desk3d._debug.sound().started);
+  };
+  const inspectBoombox = async (page, until) => {
+    const pt = await page.evaluate(() => NOEL.desk3d._debug.screenPoint('boombox'));
+    await page.mouse.click(pt.x, pt.y);
+    return until(() => NOEL.desk3d._debug.inspect().settled && NOEL.desk3d._debug.inspect().id === 'boombox');
+  };
+  const pressPlay = async (page) => {
+    const p = await page.evaluate(() => NOEL.desk3d.inspect.partPoint('play', [0, 0, 0]));
+    if (!p) throw new Error('the boombox has no play key');
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.down();
+    await sleep(80);
+    await page.mouse.up();
+  };
+  const putDown = async (page, until) => {
+    await page.keyboard.press('Escape');
+    return until(() => !NOEL.desk3d._debug.inspect().open && NOEL.desk3d._debug.inspect().deskShown);
+  };
+
+  await pass('Carols', '?desk=3d', async (page, until) => {
+    const where = 'Carols';
+    if (!(await boomboxReady(page, until))) { fail(where, 'sound never started after a key'); return; }
+    if (!(await inspectBoombox(page, until))) { fail(where, 'the boombox never finished lifting'); return; }
+    await pressPlay(page);
+    const playing = await until(() => NOEL.desk3d.carols.player && NOEL.desk3d.carols.player.position().beat > 0);
+    if (!playing) { fail(where, `pressing play started no carol (${JSON.stringify(await snd(page))})`); return; }
+    const ducked = await until((room) => Math.abs(NOEL.desk3d.sound.buses().room.gain.value - room * 0.5) < 0.004, SOUND_ROOM);
+    if (!ducked) fail(where, `the room tone did not duck to half while the carol plays (${JSON.stringify(await snd(page))})`);
+    // Inspected: centred, at the knob's full volume (level and pan glide there).
+    const centred = await until(() => {
+      const m = NOEL.desk3d._debug.sound().music;
+      return m.held && Math.abs(m.level - NOEL.desk3d.boombox.state().volume) < 0.02 && Math.abs(m.pan) < 0.02;
+    });
+    if (!centred) fail(where, `while Inspected the carol should be centred at full volume (${JSON.stringify(await snd(page))})`);
+    const cones = await page.evaluate(() => NOEL.desk3d._debug.group('boombox').userData.playing);
+    if (cones !== true) fail(where, 'the boombox does not know it is playing (its cones would not pulse)');
+
+    if (!(await putDown(page, until))) { fail(where, 'Escape did not put the boombox back'); return; }
+    const onDesk = await until(() => {
+      const m = NOEL.desk3d._debug.sound().music;
+      const v = NOEL.desk3d.boombox.state().volume;
+      return m.playing && !m.held && Math.abs(m.level - v * 0.6) < 0.02;
+    });
+    if (!onDesk) fail(where, `the carol should keep playing quietly from the boombox once it is put down (${JSON.stringify(await snd(page))})`);
+    const pan = await page.evaluate(() => NOEL.desk3d._debug.sound().music.pan);
+    if (!(Math.abs(pan) <= 0.6 + 1e-6)) fail(where, `the music's pan on the desk is out of range: ${pan}`);
+
+    if (!(await inspectBoombox(page, until))) { fail(where, 'the boombox never lifted the second time'); return; }
+    await pressPlay(page);
+    const stopped = await until((room) => !NOEL.desk3d.carols.player.playing()
+      && Math.abs(NOEL.desk3d.sound.buses().room.gain.value - room) < 0.004, SOUND_ROOM);
+    if (!stopped) fail(where, `pressing play again should stop the carol and bring the room tone back (${JSON.stringify(await snd(page))})`);
+    await putDown(page, until);
+  });
+
+  await pass('Carol survives an App', '?desk=3d', async (page, until) => {
+    const where = 'Carol survives an App';
+    if (!(await boomboxReady(page, until))) { fail(where, 'sound never started after a key'); return; }
+    if (!(await inspectBoombox(page, until))) { fail(where, 'the boombox never finished lifting'); return; }
+    await pressPlay(page);
+    if (!(await until(() => NOEL.desk3d.carols.player && NOEL.desk3d.carols.player.position().beat > 0.5))) {
+      fail(where, 'pressing play started no carol'); return;
+    }
+    await putDown(page, until);
+    await page.evaluate((id) => NOEL.open(id), firstApp);
+    if (!(await until((id) => NOEL.isRunning(id) && NOEL.desk3d._debug.sound().paused, firstApp))) { fail(where, `${firstApp} did not open`); return; }
+    const p1 = await page.evaluate(() => NOEL.desk3d.carols.player.position());
+    await sleep(1000);
+    const p2 = await page.evaluate(() => NOEL.desk3d.carols.player.position());
+    if (p1.track !== p2.track || p1.beat !== p2.beat) fail(where, `the carol moved on under the App: ${JSON.stringify(p1)} -> ${JSON.stringify(p2)}`);
+
+    await page.keyboard.press('Escape');
+    if (!(await until((id) => !NOEL.isRunning(id), firstApp))) { fail(where, 'Escape did not put the App down'); return; }
+    const start = await page.evaluate(() => ({ s: NOEL.desk3d._debug.sound().scheduled, p: NOEL.desk3d.carols.player.position() }));
+    if (!(await until((b) => NOEL.desk3d.carols.player.position().beat > b, start.p.beat))) {
+      fail(where, 'the carol did not carry on after the App was put down'); return;
+    }
+    if (start.p.beat < p2.beat - 1e-6) fail(where, `the carol went back to beat ${start.p.beat}; it paused at ${p2.beat}`);
+    await sleep(2000);
+    // Only one note per event: the notes scheduled since resuming match the carol's events in the beats covered.
+    const r = await page.evaluate((s0) => {
+      const pl = NOEL.desk3d.carols.player;
+      const pos = pl.position();
+      const carol = NOEL.desk3d.carols.list[pos.track];
+      const ahead = (0.12 + 0.25) * carol.bpm / 60; // the lookahead and one tick's cap, in beats
+      const count = (notes, from, to) => {
+        let beat = 0;
+        let n = 0;
+        for (const [midi, len] of notes) { if (midi !== null && beat >= from - 1e-6 && beat < to) n++; beat += len; }
+        return n;
+      };
+      return {
+        got: NOEL.desk3d._debug.sound().scheduled - s0.s,
+        max: count(carol.notes, s0.p.beat, pos.beat + ahead) + count(carol.bass || [], s0.p.beat, pos.beat + ahead),
+        sameTrack: pos.track === s0.p.track
+      };
+    }, start);
+    if (r.sameTrack && r.got > r.max + 2) fail(where, `${r.got} notes were scheduled after resuming; the carol has only ${r.max} there (notes doubled?)`);
+  });
+
+  await pass('No burst after hidden', '?desk=3d', async (page, until) => {
+    const where = 'No burst after hidden';
+    if (!(await boomboxReady(page, until))) { fail(where, 'sound never started after a key'); return; }
+    if (!(await inspectBoombox(page, until))) { fail(where, 'the boombox never finished lifting'); return; }
+    await pressPlay(page);
+    if (!(await until(() => NOEL.desk3d.carols.player && NOEL.desk3d.carols.player.position().beat > 0)))  {
+      fail(where, 'pressing play started no carol'); return;
+    }
+    // Fake a 10 s clock jump, then watch the ticks that follow: each schedules at most 0.25 s of music.
+    const ticks = await page.evaluate(() => new Promise((resolve) => {
+      const seen = [];
+      let lastSeen = NOEL.desk3d._debug.sound().lastTick;
+      NOEL.desk3d._debug.sound().jumpClock(10);
+      const id = setInterval(() => {
+        const t = NOEL.desk3d._debug.sound().lastTick;
+        if (t && t !== lastSeen) { lastSeen = t; seen.push({ span: t.to - t.from, notes: t.notes, resynced: t.resynced }); }
+        if (seen.length >= 4) { clearInterval(id); resolve(seen); }
+      }, 5);
+      setTimeout(() => { clearInterval(id); resolve(seen); }, 5000);
+    }));
+    if (!ticks.length) { fail(where, 'no scheduler tick ran after the clock jump'); return; }
+    if (!ticks[0].resynced) fail(where, `the first tick after a 10 s jump did not resync (${JSON.stringify(ticks[0])})`);
+    const worst = Math.max(...ticks.map((t) => t.span));
+    if (worst > 0.25 + 1e-6) fail(where, `a tick after the jump scheduled ${worst.toFixed(3)} s of music (max 0.25)`);
+    await putDown(page, until);
   });
 }
 
