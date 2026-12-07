@@ -166,13 +166,22 @@
       wallBottom = offY + rowsN * wp;
       sparks = list;
       wallSize = Math.max(2, wp * 0.74);
+      wallPitch = wp; wallTop = offY; wallOffX = offX; wallRows = rowsN;
       hourSize = hSize;
+      /* every cell of the finished wall, drawn once, for the replay's "still to come" ghosts */
+      ghost.width = canvas.width; ghost.height = canvas.height;
+      var gg = ghost.getContext('2d'), gh = wallSize / 2;
+      gg.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gg.clearRect(0, 0, W, H);
+      gg.fillStyle = col['st-ink-3'];
+      list.forEach(function (sp) { gg.fillRect(sp.wx - gh, sp.wy - gh, wallSize, wallSize); });
     }
-    var wallSize = 4, hourSize = 3, dayMarks = [], wallBottom = 0;
+    var wallSize = 4, hourSize = 3, dayMarks = [], wallBottom = 0, wallPitch = 4, wallTop = 0, wallOffX = 0, wallRows = 1;
+    var ghost = document.createElement('canvas');
 
-    /* draw(time, target, still): target is the visible canvas while things move, or the cached
-       still image once the wall has settled; still drops the per-spark shimmer. */
-    function draw(time, g, still) {
+    /* draw(time, target): target is the visible canvas while things move, or the cached still
+       image once the wall has settled (the sparkle pass adds the life back on top of that). */
+    function draw(time, g) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
       var cutoff = M.start + (M.end - M.start) * reveal;
@@ -204,6 +213,30 @@
       var m = L.easeInOutCubic(morph);
       var size = mode === 'wall' ? L.lerp(hourSize, wallSize, m) : L.lerp(wallSize, hourSize, m);
       var half = size / 2;
+      /* during a replay on the wall, the actions still to come wait as faint empty cells, so the
+         whole wall is there from the start and visibly fills; a gold edge marks "now" */
+      var replayWall = reveal < 1 && mode === 'wall' && morph >= 1;
+      var edge = -1;
+      if (replayWall) {
+        /* sparks are in time order: find the last one shown, then paint the cached ghost wall from
+           the next column on, plus the unfilled cells of the column in progress */
+        var lo = 0, hi = sparks.length - 1;
+        edge = -1;
+        while (lo <= hi) { var mid = (lo + hi) >> 1; if (sparks[mid].t <= cutoff) { edge = mid; lo = mid + 1; } else hi = mid - 1; }
+        var ec = edge >= 0 ? Math.floor(edge / wallRows) : -1;
+        var gx0 = Math.max(0, wallOffX + (ec + 1) * wallPitch);
+        g.globalAlpha = 0.07;
+        if (gx0 < W) g.drawImage(ghost, Math.round(gx0 * dpr), 0, ghost.width - Math.round(gx0 * dpr), ghost.height, Math.round(gx0 * dpr) / dpr, 0, W - Math.round(gx0 * dpr) / dpr, H);
+        g.fillStyle = col['st-ink-3'];
+        for (var gj = edge + 1; gj < sparks.length && Math.floor(gj / wallRows) === ec; gj++) {
+          g.fillRect(sparks[gj].wx - half, sparks[gj].wy - half, size, size);
+        }
+        g.globalAlpha = 1;
+      }
+      /* Sparks are gathered into one path per kind and filled once each (a handful of draw calls
+         instead of thousands); only the few fresh ones at a replay's leading edge are drawn singly. */
+      var body = {}, halo = {}, fresh = [];
+      KINDS.forEach(function (k) { body[k.key] = new Path2D(); halo[k.key] = new Path2D(); });
       for (var i = 0; i < sparks.length; i++) {
         var s = sparks[i];
         if (s.t > cutoff) continue;
@@ -213,21 +246,39 @@
         var lag = (i / sparks.length) * 0.35;
         var mm = morph >= 1 ? 1 : L.easeInOutCubic(L.clamp((morph - lag) / 0.65, 0, 1));
         s.x = L.lerp(fx, tx, mm); s.y = L.lerp(fy, ty, mm);
-        var on = !active || active === s.k;
-        var age = (cutoff - s.t) / HOUR;
-        var fresh = reveal < 1 ? L.clamp(1 - age * 1.5, 0, 1) : 0;
-        g.globalAlpha = on ? (still ? 0.9 : 0.82 + 0.18 * Math.sin(time * 1.7 + s.tw)) : 0.09;
-        g.fillStyle = kc[s.k];
-        var sz = size * (1 + fresh * 0.8);
-        g.fillRect(s.x - sz / 2, s.y - sz / 2, sz, sz);
-        if (on && (s.k === 'browser' || fresh > 0.4)) {
-          g.globalAlpha = (on ? 0.25 : 0.05) + fresh * 0.3;
-          g.fillRect(s.x - half * 1.7, s.y - half * 1.7, half * 3.4, half * 3.4);
+        var fr = reveal < 1 ? L.clamp(1 - ((cutoff - s.t) / HOUR) * 1.5, 0, 1) : 0;
+        if (fr > 0) { fresh.push(s, fr); continue; }
+        if (!body[s.k]) continue;
+        body[s.k].rect(s.x - half, s.y - half, size, size);
+        if (s.k === 'browser') halo[s.k].rect(s.x - half * 1.7, s.y - half * 1.7, half * 3.4, half * 3.4);
+      }
+      KINDS.forEach(function (k) {
+        var on = !active || active === k.key;
+        g.fillStyle = kc[k.key];
+        g.globalAlpha = on ? 0.9 : 0.09;
+        g.fill(body[k.key]);
+        if (on) { g.globalAlpha = 0.25; g.fill(halo[k.key]); }
+      });
+      for (var fi = 0; fi < fresh.length; fi += 2) {
+        var fs = fresh[fi], fv = fresh[fi + 1], fon = !active || active === fs.k;
+        var sz = size * (1 + fv * 0.8);
+        g.fillStyle = kc[fs.k];
+        g.globalAlpha = fon ? 0.9 : 0.09;
+        g.fillRect(fs.x - sz / 2, fs.y - sz / 2, sz, sz);
+        if (fon && (fs.k === 'browser' || fv > 0.4)) {
+          g.globalAlpha = 0.25 + fv * 0.3;
+          g.fillRect(fs.x - half * 1.7, fs.y - half * 1.7, half * 3.4, half * 3.4);
         }
       }
       g.globalAlpha = 1;
+      if (replayWall && edge >= 0 && edge < sparks.length - 1) {
+        var ex = Math.round(sparks[edge].wx + wallPitch / 2) + 0.5;
+        g.strokeStyle = col['st-gold']; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(ex, wallTop - 6); g.lineTo(ex, wallBottom + 2); g.stroke();
+        g.lineWidth = 1;
+      }
       /* during a replay, a big running count waits in the empty space ahead of the wall */
-      if (reveal < 1 && mode === 'wall' && morph >= 1) {
+      if (replayWall) {
         var fade = L.clamp((1 - reveal) * 4, 0, 1);
         var big = Math.round(L.clamp(H * 0.3, 48, 96));
         g.globalAlpha = fade;
