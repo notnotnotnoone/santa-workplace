@@ -69,7 +69,10 @@
     leather: '#7a3d24',  // the Apps' Objects (objects.js): the atlas's boards
     land: '#9cb48a',     // the atlas's soft green land
     screen: '#173a33',   // the laptop's and the stock monitor's screens: they glow a little (PRESET)
-    phosphor: '#8ff0a8'  // the stock monitor's price line: glows
+    phosphor: '#8ff0a8', // the stock monitor's price line: glows
+    bondi: '#2a9ca6',    // ClausBook's bubbly computer: its teal shell, speakers, keyboard rim and mouse
+    frost: '#dde7ea',    // its frosted-white belly and keyboard
+    desktop: '#3f9a6c'   // its screen: a bright green desktop that glows a little
   };
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
@@ -82,6 +85,9 @@
     fur: { roughness: 1, sheen: 0.9, sheenColor: '#ffffff', sheenRoughness: 0.75 },     // fluff catches the light at its edges
     glove: { roughness: 1, sheen: 0.25, sheenColor: '#ffffff', sheenRoughness: 0.8 },  // matte knit
     screen: { roughness: 0.25, emissive: '#0f3a30', emissiveIntensity: 0.7 },
+    bondi: { roughness: 0.3, sheen: 0.6, sheenColor: '#9ff3ff', sheenRoughness: 0.4 }, // glossy see-through-looking plastic
+    frost: { roughness: 0.35 },
+    desktop: { roughness: 0.25, emissive: '#2f8a5c', emissiveIntensity: 0.55 },
     phosphor: { roughness: 0.5, emissive: '#5fd982', emissiveIntensity: 0.9 },
     brass: { roughness: 0.45, metalness: 0.12 },
     gold: { roughness: 0.45, metalness: 0.12 }
