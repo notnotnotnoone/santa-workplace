@@ -6,6 +6,7 @@
  *     build(THREE, materials) { ... return { group, parts: { knob: mesh } }; }, // metres; ~Spot-sized
  *     parts: { knob: { playable: true, onPress(e), onDrag(e), onRelease(e) } },
  *     best: [x, y, z],      // optional: the angle it is held at (radians), instead of the default tilt
+ *     still: true,          // optional: a drag on its body doesn't turn it (it stays at `best`)
  *     frame(dt, t, inst) { ... } // runs only while the Object is Inspected; inst is { group, parts }
  *     settle(inst) { ... }  // optional: called as it is put back on its Spot; finish anything still easing
  *
@@ -17,7 +18,7 @@
  * { part: mesh, group, dx, dy, local } (dx, dy: pointer movement in CSS px since the last event; local: where the
  * part was first pressed, in the part's own space). A part that sits over another should set
  * `mesh.raycast = function () {}` so presses reach the one beneath. Handlers run only
- * for parts marked playable; dragging anywhere else on the Object turns it over.
+ * for parts marked playable; dragging anywhere else on the Object turns it over (unless it is `still`).
  * `materials.get(name)` returns a shared material named after a NOEL.desk3d.PLACEHOLDER colour.
  */
 (function () {
@@ -37,7 +38,7 @@
     for (var name in parts) {
       if (typeof parts[name].playable !== 'boolean') return error(id, 'part "' + name + '" needs playable: true or false');
     }
-    defs[id] = { build: def.build, parts: parts, frame: def.frame || null, best: def.best || null, settle: def.settle || null };
+    defs[id] = { build: def.build, parts: parts, frame: def.frame || null, best: def.best || null, still: !!def.still, settle: def.settle || null };
   }
 
   /*
