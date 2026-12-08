@@ -1,6 +1,12 @@
 # AGENTS.md
 
-> **Heads-up: the desk is being rebuilt as a 3D scene.** Read [docs/desk-concept.md](docs/desk-concept.md).
+> **Heads-up: Wonderville Foyer Pivot (2026-12-07) — READ [docs/foyer-pivot.md](docs/foyer-pivot.md).**
+> There is **NO Wonderville stage presentation** — Wonderville is **4 school Chromebooks in the Kay Meek Centre
+> foyer** (plus our extra laptop + mice). **Single-player walk-up on a Chromebook (~1366×648, zero lag spikes)** is
+> now the primary experience; online hotspot syncing + AI moderation flex are optional amplifiers, and phone/crowd
+> stage code is reserved strictly for the **in-class demo**.
+>
+> **3D desk note:** Read [docs/desk-concept.md](docs/desk-concept.md).
 > Apps must work **full screen at any size** (size from `ctx.onResize`, don't rely on the window frame or
 > manifest `size`). Preview the 3D desk at `index.html?desk=3d`. On the 3D desk, Escape puts your App down —
 > if your App uses Escape (including a native `<dialog>`), call `e.preventDefault()` in your
