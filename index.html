@@ -10,6 +10,23 @@
 </head>
 <body>
   <main id="desk" class="desk"></main>
+  <script>
+    /* Never a blank screen: if the OS hasn't booted 20 s from now (a script failed to load or threw: a half-updated
+       browser cache, an old browser), reload once as the classic desk. ?desk=3d or ?desk=classic: no retry. */
+    (function () {
+      var asked = new URLSearchParams(location.search).get('desk');
+      if (asked === '3d' || asked === 'classic') return;
+      setTimeout(function () {
+        if (document.documentElement.classList.contains('is-booted')) return;
+        try {
+          if (sessionStorage.getItem('noel.bootRetry')) return;
+          sessionStorage.setItem('noel.bootRetry', '1');
+          sessionStorage.setItem('noel.desk3dFailed', '1');
+        } catch (e) { return; }
+        location.replace(location.pathname + '?desk=classic' + location.hash);
+      }, 20000);
+    })();
+  </script>
 
   <!-- Classic scripts only: this must run from a double-clicked file. Order matters. -->
   <script src="vendor/three/three.js"></script>
