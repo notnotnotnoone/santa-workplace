@@ -65,7 +65,11 @@
     crumb: '#b07a45', // cookie crumbs (treats.js): each one shaded, some dark as chocolate
     coat: '#b4000f',  // Santa's sleeve (arm.js): crimson velvet, its folds baked deeper; a soft sheen (PRESET) lights them
     fur: '#f2f3f5',   // his shaggy fur cuff: a clean, cool white (grey between the tufts comes from the baked shading)
-    glove: '#e9eaec'  // his mittens: matte white knit (mittens always: never fingers)
+    glove: '#e9eaec', // his mittens: matte white knit (mittens always: never fingers)
+    leather: '#7a3d24',  // the Apps' Objects (objects.js): the atlas's boards
+    land: '#9cb48a',     // the atlas's soft green land
+    screen: '#173a33',   // the laptop's and the stock monitor's screens: they glow a little (PRESET)
+    phosphor: '#8ff0a8'  // the stock monitor's price line: glows
   };
 
   var ROUGHNESS = { placeholder: 1, decoration: 0.6 };
@@ -77,6 +81,8 @@
     coat: { roughness: 0.85, sheen: 1, sheenColor: '#ff3a46', sheenRoughness: 0.45 },  // velvet
     fur: { roughness: 1, sheen: 0.9, sheenColor: '#ffffff', sheenRoughness: 0.75 },     // fluff catches the light at its edges
     glove: { roughness: 1, sheen: 0.25, sheenColor: '#ffffff', sheenRoughness: 0.8 },  // matte knit
+    screen: { roughness: 0.25, emissive: '#0f3a30', emissiveIntensity: 0.7 },
+    phosphor: { roughness: 0.5, emissive: '#5fd982', emissiveIntensity: 0.9 },
     brass: { roughness: 0.45, metalness: 0.12 },
     gold: { roughness: 0.45, metalness: 0.12 }
   };
