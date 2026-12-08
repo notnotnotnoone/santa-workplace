@@ -29,6 +29,14 @@
 
   var TAP = { rings: [14, 26], directions: 8 }; // px around a tap that missed (touch only)
 
+  /* Hover listeners (the hands-off guide's tooltips, core/guide.js): fn(key, target) when the pointer moves onto
+     something you can use (key: a slot id, or 'piece:<name>'; target: its THREE object) and fn(null, null) when it leaves. */
+  var hoverFns = [];
+  var rectBox = null;
+  NOEL.desk3d.hover = {
+    on: function (fn) { hoverFns.push(fn); }
+  };
+
   function enablePicking(sceneApi, objectsApi) {
     var canvas = sceneApi.renderer.domElement;
     var raycaster = new THREE.Raycaster();
@@ -36,6 +44,7 @@
     var hits = [];
     var pointer = { x: 0, y: 0, inside: false, moved: false }; // the last hover position over the canvas
     var hovering = null; // what is under the pointer: a slot id (held for 'hover' in feel.js) or 'piece:<name>'
+    var hoverTarget = null; // the THREE object under the pointer, handed to the hover listeners
     var pressedBy = '';  // the pointerType of the last press on the canvas ('touch' makes taps forgiving)
     var TURNING = 1e-4; // radians: a head turn smaller than this since the last test doesn't re-test hover
     var tested = { yaw: 0, pitch: 0 };
@@ -69,7 +78,41 @@
         NOEL.desk3d.glow.hover(id, true); // brighter while the pointer is on it (glow.js)
       }
       canvas.style.cursor = id ? 'pointer' : '';
+      hoverFns.forEach(function (fn) {
+        try { fn(id, id ? hoverTarget : null); } catch (e) { console.error('[NOEL] hover listener threw', e); }
+      });
     }
+
+    /* The whole thing under a pointer: an Object's mesh, or the top group of a Decoration you can use. */
+    function targetOf(thing) {
+      if (!thing) return null;
+      if (thing.mesh) return thing.mesh;
+      var node = thing.hit;
+      while (node.parent && node.parent !== sceneApi.scene && node.parent.userData && node.parent.userData.decoration === thing.piece) node = node.parent;
+      return node;
+    }
+
+    /* Where an object is on screen right now, as a viewport rectangle in CSS px (or null while it is behind the camera). */
+    NOEL.desk3d.screenRect = function (object) {
+      if (!object) return null;
+      rectBox = rectBox || new THREE.Box3();
+      object.updateWorldMatrix(true, true);
+      rectBox.setFromObject(object);
+      if (rectBox.isEmpty()) return null;
+      var r = canvas.getBoundingClientRect();
+      var v = new THREE.Vector3();
+      var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      for (var i = 0; i < 8; i++) {
+        v.set(i & 1 ? rectBox.max.x : rectBox.min.x, i & 2 ? rectBox.max.y : rectBox.min.y, i & 4 ? rectBox.max.z : rectBox.min.z);
+        v.project(sceneApi.camera);
+        if (v.z > 1) return null;
+        var x = r.left + (v.x + 1) / 2 * r.width;
+        var y = r.top + (1 - v.y) / 2 * r.height;
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+      }
+      return { left: left, top: top, right: right, bottom: bottom };
+    };
 
     /* What is under a tap: the thing under the finger, or else the first found on the rings around it (see TAP). */
     function thingNear(clientX, clientY) {
@@ -100,7 +143,9 @@
       pointer.moved = false;
       tested.yaw = rot.y;
       tested.pitch = rot.x;
-      setHover(hoverKey(thingAt(pointer.x, pointer.y)));
+      var under = thingAt(pointer.x, pointer.y);
+      hoverTarget = targetOf(under);
+      setHover(hoverKey(under));
     });
 
     canvas.addEventListener('click', function (e) {
