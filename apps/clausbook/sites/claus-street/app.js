@@ -1,4 +1,5 @@
-/* Claus Street: the North Pole Stock Exchange, inside Santa's brass quote terminal. The walk-up floor: six live
+/* apps/clausbook/sites/claus-street/app.js: Claus Street (claus-street.np), the North Pole Stock Exchange, a Sleighfari site
+ * inside ClausBook (the brass quote terminal on the desk). The walk-up floor: six live
  * tickers trading against twelve elf desks and Auntie Cocoa, Insider Tips that hit YOUR wire before the elves hear
  * them, a TradingView-style hero chart, the Trade Dock (shares and 20-second leveraged options, all on hotkeys), a
  * live leaderboard, a player-generated news wire, and a five-minute bell-to-bell session. Market maths: engine.js.
@@ -6,7 +7,7 @@
 (() => {
   const assetBase = new URL('.', document.currentScript.src);
   const FILES = ['data.js', 'engine.js', 'bots.js', 'tips.js', 'chart.js', 'audio.js', 'replay-data.js'];
-  const VENDOR = '../../vendor/klinecharts/klinecharts.min.js';
+  const VENDOR = '../../../../vendor/klinecharts/klinecharts.min.js';
   const scripts = new Map();
 
   function loadScript(file, ready) {
@@ -71,8 +72,9 @@
 
   /* ------------------------------------------------------------------ the app */
 
-  NOEL.registerApp({
+  CLAUSBOOK.registerSite({
     id: 'claus-street',
+    className: 'app-claus-street',
     mount(root, ctx) {
       root.innerHTML = '<div class="cs-boot"><span class="cs-boot-dot"></span>Opening the floor</div>';
       let gone = false;

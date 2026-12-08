@@ -1,4 +1,4 @@
-// Unit tests for apps/claus-street/engine.js, bots.js and tips.js. Run: node --test tools/tests/claus-street-engine.test.mjs
+// Unit tests for apps/clausbook/sites/claus-street/engine.js, bots.js and tips.js. Run: node --test tools/tests/claus-street-engine.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ const sandbox = {};
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const file of ['data.js', 'engine.js', 'bots.js', 'tips.js']) {
-  vm.runInContext(fs.readFileSync(path.join(root, 'apps', 'claus-street', file), 'utf8'), sandbox, { filename: file });
+  vm.runInContext(fs.readFileSync(path.join(root, 'apps', 'clausbook', 'sites', 'claus-street', file), 'utf8'), sandbox, { filename: file });
 }
 const D = sandbox.CLAUS_STREET_DATA;
 
