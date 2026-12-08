@@ -313,6 +313,8 @@ export async function startLocalServer(opts = {}) {
 
     if (meta.role === 'presenter') {
       room.addPresenter(wrapper);
+    } else if (meta.role === 'foyer') {
+      room.addFoyer(wrapper, meta.url.searchParams.get('deviceId') || '');
     } else {
       const rawDeviceId = meta.url.searchParams.get('deviceId') || '';
       room.addPhone(wrapper, rawDeviceId);
