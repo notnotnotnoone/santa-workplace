@@ -117,7 +117,7 @@
 
     const ui = {
       spot: 'CRRT', auto: true, lastSwitch: 0,
-      tab: 'trade', size: 0.5, dir: 'call', lev: 5, stake: 1500,
+      tab: 'trade', size: 0.5, slev: 1, dir: 'call', lev: 5, stake: 1500,
       pro: false, type: 'candle', zoom: '3m', drawing: null,
       best: ctx.store.get('bestNetWorth', D.START_CASH),
       tipsSeen: 0, tipsRight: 0, tipSecond: -1
@@ -225,6 +225,7 @@
               </div>
 
               <div class="cs-ticket">
+                <p class="cs-keys" aria-label="Keyboard shortcuts"><span><kbd>1</kbd>&ndash;<kbd>6</kbd> ticker</span><span><kbd>B</kbd> buy / cover</span><span><kbd>S</kbd> sell / short</span><span><kbd>L</kbd> leverage</span><span><kbd>X</kbd> close</span><span><kbd>C</kbd><kbd>P</kbd> call / put</span></p>
                 <div class="cs-tabs" role="tablist">
                   <button type="button" role="tab" data-tab="trade" class="is-on">Trade</button>
                   <button type="button" role="tab" data-tab="options">Options <span class="cs-tab-tag">20s</span></button>
@@ -232,14 +233,24 @@
 
                 <div class="cs-pane" data-pane="trade">
                   <p class="cs-position" data-position></p>
+                  <div class="cs-row cs-lev-row">
+                    <span class="cs-lev-k">Leverage <kbd>L</kbd></span>
+                    <div class="cs-seg cs-slev" data-group="slev">
+                      <button type="button" data-slev="1" class="is-on">1x</button>
+                      <button type="button" data-slev="2">2x</button>
+                      <button type="button" data-slev="5">5x</button>
+                      <button type="button" data-slev="10">10x</button>
+                    </div>
+                    <span class="cs-lev-note" data-lev-note></span>
+                  </div>
                   <div class="cs-row">
                     <div class="cs-seg cs-sizes" data-group="size">
                       <button type="button" data-size="0.25">25%</button>
                       <button type="button" data-size="0.5" class="is-on">50%</button>
                       <button type="button" data-size="1">ALL IN</button>
                     </div>
-                    <button type="button" class="cs-go cs-buy" data-buy-btn><span class="cs-go-main">BUY <span data-t-label></span></span><span class="cs-go-sub" data-buy-sub></span><kbd>B</kbd></button>
-                    <button type="button" class="cs-go cs-sell" data-sell-btn><span class="cs-go-main">SELL <span data-t-label></span></span><span class="cs-go-sub" data-sell-sub></span><kbd>S</kbd></button>
+                    <button type="button" class="cs-go cs-buy" data-buy-btn><span class="cs-go-main"><span data-buy-word>BUY</span> <span data-t-label></span></span><span class="cs-go-sub" data-buy-sub></span><kbd>B</kbd></button>
+                    <button type="button" class="cs-go cs-sell" data-sell-btn><span class="cs-go-main"><span data-sell-word>SHORT</span> <span data-t-label></span></span><span class="cs-go-sub" data-sell-sub></span><kbd>S</kbd></button>
                   </div>
                 </div>
 
@@ -333,6 +344,7 @@
       buyPct: $('[data-buy]'), sellPct: $('[data-sell]'), pressure: $('[data-pressure]'),
       chart: $('[data-chart]'), pro: $('[data-pro]'), proTools: $('[data-pro-tools]'), drawHint: $('[data-draw-hint]'),
       worth: $('[data-worth]'), pnl: $('[data-pnl]'), cash: $('[data-cash]'), rank: $('[data-rank]'), best: $('[data-best]'),
+      levNote: $('[data-lev-note]'), buyWord: $('[data-buy-word]'), sellWord: $('[data-sell-word]'),
       position: $('[data-position]'), buyBtn: $('[data-buy-btn]'), sellBtn: $('[data-sell-btn]'), buySub: $('[data-buy-sub]'), sellSub: $('[data-sell-sub]'),
       openBtn: $('[data-open-btn]'), openLabel: $('[data-open-label]'), openSub: $('[data-open-sub]'),
       contracts: $('[data-contracts]'), wolves: $('[data-wolves]'), bags: $('[data-bags]'), youRow: $('[data-you-row]'),
@@ -571,8 +583,26 @@
         return;
       }
       if (ev.type === 'fill' && ev.trader === D.YOU.id) {
-        sound.fill(ev.side);
-        toast(`${icon(ev.side === 'buy' ? 'up' : 'down')}<span>${ev.side === 'buy' ? 'Bought' : 'Sold'} <b>${shares(ev.qty)} ${ev.ticker}</b> at <b>${money(ev.price)}</b> · ${money(ev.value, 0)}</span>`, ev.side === 'buy' ? 'up' : 'down');
+        const up = ev.side === 'buy' || ev.side === 'cover';
+        sound.fill(up ? 'buy' : 'sell');
+        const word = { buy: 'Bought', sell: 'Sold', short: 'Shorted', cover: 'Covered' }[ev.side] || 'Filled';
+        const levTag = ev.lev > 1 ? ` at ${ev.lev}x` : '';
+        const result = (ev.side === 'sell' || ev.side === 'cover') ? ` · <b class="is-${tone(ev.pnl)}">${signedMoney(ev.pnl)}</b>` : ` · ${money(ev.value, 0)}`;
+        toast(`${icon(up ? 'up' : 'down')}<span>${word} <b>${shares(ev.qty)} ${ev.ticker}</b>${levTag} at <b>${money(ev.price)}</b>${result}</span>`, up ? 'up' : 'down');
+        return;
+      }
+      if (ev.type === 'margin-call' && ev.trader === D.YOU.id) {
+        if (ui.lastCall !== ev.ticker) sound.fill('sell');
+        ui.lastCall = ev.ticker;
+        toast(`${icon('down')}<span><b>Margin call:</b> your ${ev.lev}x ${ev.side} on ${ev.ticker} is close to its liquidation price ${money(ev.liq)}. Close it with <kbd>X</kbd> or ride it.</span>`, 'warn');
+        return;
+      }
+      if (ev.type === 'liquidated' && ev.trader === D.YOU.id) {
+        sound.liquidation();
+        toast(`${icon('skull')}<span><b>Liquidated.</b> Your ${ev.lev}x ${ev.side} on ${ev.ticker} was closed by the floor${ev.back > 0 ? ` · ${money(ev.back, 0)} back` : ''}</span>`, 'down');
+        el.floor.classList.remove('is-bust');
+        void el.floor.offsetWidth;
+        if (!reduced) el.floor.classList.add('is-bust');
         return;
       }
       if (ev.type === 'option-open' && ev.contract.trader === D.YOU.id) {
@@ -614,7 +644,9 @@
 
     const REASON = {
       closed: 'The market is closed.', cooldown: 'Easy there. One order at a time.', cash: 'Not enough cash.',
-      shares: 'You have no shares to sell.', max: 'Two contracts at a time. Cash one out first.'
+      shares: 'You have no shares to sell.', max: 'Two contracts at a time. Cash one out first.',
+      noshort: 'You have no short to cover.', long: 'Sell your shares first, then you can short it.',
+      short: 'Cover your short first, then you can buy it.', leverage: 'Pick 1x, 2x, 5x or 10x.'
     };
 
     function refuse(r) {
@@ -624,8 +656,30 @@
 
     function claimSpot() { if (ui.auto) setAuto(false); }
 
-    function buy() { claimSpot(); refuse(engine.trade(D.YOU.id, { kind: 'buy', ticker: ui.spot, pct: ui.size })); renderDock(); }
-    function sell() { claimSpot(); refuse(engine.trade(D.YOU.id, { kind: 'sell', ticker: ui.spot, pct: ui.size })); renderDock(); }
+    function sideHeld() { const h = engine.trader(D.YOU.id).holdings[ui.spot]; return h ? (h.side || 'long') : null; }
+    /* B bets up: buy (or add to a long), or cover a short. S bets down: sell a long, or open (or add to) a short. */
+    function buy() {
+      claimSpot();
+      const kind = sideHeld() === 'short' ? 'cover' : 'buy';
+      refuse(engine.trade(D.YOU.id, { kind, ticker: ui.spot, pct: ui.size, lev: ui.slev }));
+      renderDock();
+    }
+    function sell() {
+      claimSpot();
+      const kind = sideHeld() === 'long' ? 'sell' : 'short';
+      refuse(engine.trade(D.YOU.id, { kind, ticker: ui.spot, pct: ui.size, lev: ui.slev }));
+      renderDock();
+    }
+    /* Closes the whole share position on this ticker. Returns false when there is none. */
+    function closeShares() {
+      const side = sideHeld();
+      if (!side) return false;
+      claimSpot();
+      refuse(engine.trade(D.YOU.id, { kind: side === 'short' ? 'cover' : 'sell', ticker: ui.spot, pct: 1 }));
+      renderDock();
+      return true;
+    }
+    function setSlev(v) { ui.slev = v; pickIn('slev', 'slev', String(v)); renderDock(); }
     function openOption() {
       claimSpot();
       refuse(engine.openOption(D.YOU.id, { ticker: ui.spot, dir: ui.dir, lev: ui.lev, stake: stakeAmount() }));
@@ -660,6 +714,8 @@
       if (b.hasAttribute('data-clear')) { cancelDrawing(); chart.clearDrawings(); return; }
       if (d.tab) { setTab(d.tab); return; }
       if (d.size) { ui.size = Number(d.size); pickIn('size', 'size', d.size); renderDock(); return; }
+      if (d.slev) { setSlev(Number(d.slev)); return; }
+      if (b.hasAttribute('data-close-pos')) { closeShares(); return; }
       if (d.dir) { setDir(d.dir); renderDock(); return; }
       if (d.lev) { ui.lev = Number(d.lev); pickIn('lev', 'lev', d.lev); renderDock(); return; }
       if (d.stake) { ui.stake = Number(d.stake); pickIn('stake', 'stake', d.stake); renderDock(); return; }
@@ -719,6 +775,12 @@
         punch(rows[id].row);
       } else if (k === 'b') { setTab('trade'); buy(); punch(el.buyBtn); }
       else if (k === 's') { setTab('trade'); sell(); punch(el.sellBtn); }
+      else if (k === 'l') {
+        setTab('trade');
+        const L = [1, 2, 5, 10];
+        setSlev(L[(L.indexOf(ui.slev) + 1) % L.length]);
+        punch(root.querySelector(`[data-slev="${ui.slev}"]`));
+      }
       else if (k === 'o') { setTab('options'); openOption(); punch(el.openBtn); }
       else if (k === 'c' || k === 'p') {
         setTab('options');
@@ -727,6 +789,7 @@
         punch(el.openBtn);
         punch(root.querySelector(`[data-dir="${ui.dir}"]`));
       } else if (k === 'x') {
+        if (ui.tab === 'trade' && closeShares()) return;
         const o = cashOutTarget();
         if (o) {
           punch(el.contracts.querySelector(`[data-cashout="${o.id}"]`));
@@ -877,17 +940,34 @@
       const closed = engine.clock().phase === 'closed';
       const h = me.holdings[ui.spot];
       const price = engine.price(ui.spot);
-      if (h) {
+      const pos = engine.position ? engine.position(D.YOU.id, ui.spot) : null;
+      const side = h ? (h.side || 'long') : null;
+      if (h && pos) {
+        const lev = pos.lev || 1;
+        const health = pos.health == null ? 1 : pos.health;
+        el.position.innerHTML =
+          `<span class="cs-side is-${side}">${side === 'short' ? 'SHORT' : 'LONG'}${lev > 1 ? ' ' + lev + 'x' : ''}</span>` +
+          `<b>${shares(pos.qty)} ${ui.spot}</b> · avg <b>${money(pos.avg)}</b> · <b class="is-${tone(pos.pnl)}">${signedMoney(pos.pnl)} (${pct(pos.ret, 1)})</b>` +
+          (pos.liq != null ? ` · liq <b class="cs-liq">${money(pos.liq)}</b><span class="cs-health${health < 0.35 ? ' is-low' : ''}"><i style="width:${(health * 100).toFixed(0)}%"></i></span>` : '') +
+          `<button type="button" class="cs-close-pos" data-close-pos>CLOSE <kbd>X</kbd></button>`;
+      } else if (h) {
         const gain = (price - h.avg) * h.qty;
         el.position.innerHTML = `You own <b>${shares(h.qty)} ${ui.spot}</b> · avg <b>${money(h.avg)}</b> · <b class="is-${tone(gain)}">${signedMoney(gain)} (${pct(price / h.avg - 1, 1)})</b>`;
       } else {
-        el.position.innerHTML = `<span class="cs-hint">${D.COPY.hintBuy}</span>`;
+        el.position.innerHTML = `<span class="cs-hint">BUY if you think ${ui.spot} goes up, SHORT if you think it goes down. Leverage multiplies the win and the risk.</span>`;
       }
-      const buyValue = me.cash * ui.size;
-      el.buySub.textContent = buyValue >= 1 ? money(buyValue, 0) : 'no cash';
-      el.sellSub.textContent = h ? money(h.qty * (ui.size >= 1 ? 1 : ui.size) * price, 0) : 'no shares';
-      el.buyBtn.disabled = closed || buyValue < 1;
-      el.sellBtn.disabled = closed || !h;
+      const lev = side ? (h.lev || 1) : ui.slev;
+      el.levNote.textContent = side
+        ? (lev > 1 ? `This position is ${lev}x` : 'This position is 1x')
+        : (ui.slev > 1 ? `Liquidated after a ${(90 / ui.slev).toFixed(0)}% move against you` : 'No borrowing, no liquidation');
+      const shareStake = me.cash * ui.size;
+      const part = ui.size >= 1 ? 1 : ui.size;
+      el.buyWord.textContent = side === 'short' ? 'COVER' : (side === 'long' ? 'BUY MORE' : 'BUY');
+      el.sellWord.textContent = side === 'long' ? 'SELL' : (side === 'short' ? 'SHORT MORE' : 'SHORT');
+      el.buySub.textContent = side === 'short' ? `close ${Math.round(part * 100)}%` : (shareStake >= 1 ? money(shareStake, 0) + (lev > 1 ? ` x${lev} = ${money(shareStake * lev, 0)}` : '') : 'no cash');
+      el.sellSub.textContent = side === 'long' ? money(h.qty * part * price, 0) : (shareStake >= 1 ? money(shareStake, 0) + (lev > 1 ? ` x${lev} = ${money(shareStake * lev, 0)}` : '') : 'no cash');
+      el.buyBtn.disabled = closed || (side !== 'short' && shareStake < 1);
+      el.sellBtn.disabled = closed || (side !== 'long' && shareStake < 1);
 
       const stake = stakeAmount();
       const dirWord = ui.dir === 'call' ? 'CALL' : 'PUT';
