@@ -62,7 +62,9 @@
     /* Sleddit */
     rg('cbg-sled', 0.5, 0.32, 0.7, [st(0, 'orange-1'), st(0.6, 'orange-2'), st(1, 'orange-3')]),
     /* Elfipedia */
-    rg('cbg-wiki', 0.42, 0.34, 0.7, [st(0, 'white'), st(0.7, 'snow-2'), st(1, 'chrome-3')])
+    rg('cbg-wiki', 0.42, 0.34, 0.7, [st(0, 'white'), st(0.7, 'snow-2'), st(1, 'chrome-3')]),
+    /* Claus Street */
+    lg('cbg-street', 0, 0, 0, 1, [st(0, 'chrome-4'), st(0.5, 'night-2'), st(1, 'night-1')])
   ].join('');
 
   var GLOSS_DOT = '<ellipse cx="64" cy="40" rx="40" ry="24" fill="url(#cbg-gloss)" opacity=".55"/>';
@@ -129,6 +131,16 @@
       '<path d="M64 8C93.8 8 118 32.2 118 62 104 54 96 40 96 26 86 30 82 22 78 10Z" ' + f('white') + ' opacity=".9"/>' +
       '<text x="64" y="80" text-anchor="middle" style="font:bold 50px Georgia,serif;fill:var(--cb-ink)">E</text>' +
       '<path d="M18 50a48 44 0 0 1 92 0C96 40 80 34 64 34S32 40 18 50Z" fill="url(#cbg-gloss)" opacity=".6"/>'),
+
+    sym('claus-street',
+      '<ellipse cx="64" cy="120" rx="46" ry="5" fill="url(#cbg-shadow)"/>' +
+      '<rect x="10" y="10" width="108" height="108" rx="26" fill="url(#cbg-street)"/>' +
+      '<rect x="10.5" y="10.5" width="107" height="107" rx="25.5" ' + s('white', 1, 0.35) + '/>' +
+      '<path d="M26 40H102M26 64H102M26 88H102" ' + s('chrome-4', 1.4, 0.55) + '/>' +
+      '<path d="M26 92 46 72 62 82 84 52 102 34" ' + s('emerald', 7) + ' stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M88 32H104V48" ' + s('emerald', 7) + ' stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="46" cy="72" r="4.6" ' + f('gold-1') + '/><circle cx="84" cy="52" r="4.6" ' + f('gold-1') + '/>' +
+      '<path d="M16 50a48 38 0 0 1 96 0C98 40 82 34 64 34S30 40 16 50Z" fill="url(#cbg-gloss)" opacity=".5"/>'),
 
     sym('notes',
       '<ellipse cx="64" cy="118" rx="44" ry="5" fill="url(#cbg-shadow)"/>' +
