@@ -30,6 +30,6 @@ NOEL.defineSlots([
   { id: 'sprint-telemetry', title: 'Workshop Telemetry', owner: 'daniel', kind: 'app', object: 'ticker', size: [1120, 720], blurb: 'The hackathon sprint unrolled into five live telemetry exhibits.', mobile: true },
   { id: 'santa-tracker', title: 'Santa Tracker', owner: 'kherion', kind: 'app', object: 'atlas', blurb: 'Help Santa test-fly his route: vote where he goes next.', mobile: false },
   { id: 'wishlist-globe', title: 'Wishlist Globe', owner: 'gretsky', kind: 'app', object: 'book', size: [1080, 700], blurb: "Zoom from the whole Earth down to one kid's doorstep, read their letter to Santa, and grant the wish.", mobile: false },
-  { id: 'clausbook', title: 'ClausBook', owner: 'daniel', kind: 'app', object: 'quote-terminal', blurb: "Santa's laptop: Claus OS X, the Sleighfari browser, every North Pole website, and the Claus Street stock exchange.", mobile: false },
+  { id: 'clausbook', title: 'ClausBook', owner: 'daniel', kind: 'app', spot: 'app5', object: 'quote-terminal', blurb: "Santa's laptop: Claus OS X, the Sleighfari browser, every North Pole website, and the Claus Street stock exchange.", mobile: false },
   { id: 'boombox', title: 'Boombox', owner: 'core', kind: 'gadget', spot: 'toy1', object: 'boombox', blurb: 'Plays carols for the whole desk.' }
 ]);

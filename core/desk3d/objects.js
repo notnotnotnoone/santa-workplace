@@ -85,10 +85,10 @@
   }
 
   /* Scales `model` evenly to fit inside w x h x d and stands it centred on its own origin. */
-  function fitModel(model, w, h, d) {
+  function fitModel(model, w, h, d, grow) {
     var box = new THREE.Box3().setFromObject(model);
     var size = box.getSize(new THREE.Vector3());
-    var s = Math.min(w / size.x, h / size.y, d / size.z, OBJECT.modelGrow);
+    var s = Math.min(w / size.x, h / size.y, d / size.z, grow || OBJECT.modelGrow);
     var centre = box.getCenter(new THREE.Vector3());
     model.scale.setScalar(s);
     model.position.set(-centre.x * s, -box.min.y * s, -centre.z * s);
@@ -101,7 +101,7 @@
    */
   function swapInModel(holder, stand, name, spot, h, slotId) {
     NOEL.desk3d.models.load(name).then(function (model) {
-      fitModel(model, spot.footprint[0], h * OBJECT.modelHeight, spot.footprint[1]);
+      fitModel(model, spot.footprint[0], h * (spot.modelHeight || OBJECT.modelHeight), spot.footprint[1], spot.modelGrow); // a Spot may allow a bigger model
       model.traverse(function (o) { o.userData.slotId = slotId; }); // a click on any part picks the Object
       var glowing = stand.userData.glowKey === slotId;
       holder.remove(stand);
