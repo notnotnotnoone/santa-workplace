@@ -1,4 +1,4 @@
-// Unit tests for apps/claus-street/engine.js and bots.js. Run: node --test tools/tests/claus-street-engine.test.mjs
+// Unit tests for apps/claus-street/engine.js, bots.js and tips.js. Run: node --test tools/tests/claus-street-engine.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const sandbox = {};
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const file of ['data.js', 'engine.js', 'bots.js']) {
+for (const file of ['data.js', 'engine.js', 'bots.js', 'tips.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'apps', 'claus-street', file), 'utf8'), sandbox, { filename: file });
 }
 const D = sandbox.CLAUS_STREET_DATA;
@@ -140,4 +140,35 @@ test('a full bot session stays sane and closes with a summary', () => {
   assert.equal(e.trader('you').cash, D.START_CASH);
   bots.dispose();
   assert.equal(e.traderCount(), 1);
+});
+
+test('an insider tip counts down, then moves its tickers the way the rumor points', () => {
+  const rng = seeded(5);
+  const e = sandbox.ClausStreetEngine.create({ data: D, rng, epoch: 0, depthScale: 1.8 });
+  e.addTrader({ id: 'you', name: 'You', handle: 'you' });
+  const bots = sandbox.ClausStreetBots.create(e, D, rng);
+  const tips = sandbox.ClausStreetTips.create(e, bots, D, rng, {});
+  let live = null;
+  const checked = [];
+  for (let i = 0; i < 1200 && checked.length < 4; i++) {
+    e.tick(0.1); bots.step(0.1); tips.step(0.1); e.drain();
+    for (const ev of tips.drain()) {
+      if (ev.type === 'tip') {
+        live = ev.tip;
+        assert.ok(['FLASH', 'RUMOR', 'WHISPER'].includes(live.tag));
+        assert.ok(live.total >= 6 && live.total <= 16);
+        if (checked.length === 0) assert.ok(live.lvl <= 4.5, 'the first tip of a session is an easy one');
+      }
+      if (ev.type === 'tip-public') {
+        const before = Object.fromEntries(ev.tip.moves.map(m => [m.t, e.price(m.t)]));
+        for (let k = 0; k < 30; k++) { e.tick(0.1); bots.step(0.1); tips.step(0.1); e.drain(); }
+        for (const m of ev.tip.moves) assert.ok(m.dir * Math.log(e.price(m.t) / before[m.t]) > 0.04, `${m.t} moved the right way`);
+        checked.push(ev.tip);
+      }
+    }
+  }
+  assert.ok(checked.length >= 3);
+  for (const r of D.RUMORS) assert.ok(D.TIP_SECONDS[r.lvl], `level ${r.lvl} has a head start`);
+  assert.equal(D.BOTS.length, 13);
+  assert.equal(D.BOTS.filter(b => b.grandma).length, 1);
 });

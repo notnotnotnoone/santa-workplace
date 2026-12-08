@@ -1,10 +1,11 @@
-/* Claus Street: the North Pole Stock Exchange, inside Santa's brass quote terminal. The offline judge floor:
- * six live tickers trading against ten North Pole desks, a TradingView-style hero chart, the judge's Trade
- * Dock (shares and 20-second leveraged options), a live leaderboard, a player-generated news wire, and a
- * five-minute bell-to-bell session. Market maths: engine.js. Bots: bots.js. Chart: chart.js. Sound: audio.js. */
+/* Claus Street: the North Pole Stock Exchange, inside Santa's brass quote terminal. The walk-up floor: six live
+ * tickers trading against twelve elf desks and Auntie Cocoa, Insider Tips that hit YOUR wire before the elves hear
+ * them, a TradingView-style hero chart, the Trade Dock (shares and 20-second leveraged options, all on hotkeys), a
+ * live leaderboard, a player-generated news wire, and a five-minute bell-to-bell session. Market maths: engine.js.
+ * Bots: bots.js. Tips: tips.js. Chart: chart.js. Sound: audio.js. */
 (() => {
   const assetBase = new URL('.', document.currentScript.src);
-  const FILES = ['data.js', 'engine.js', 'bots.js', 'chart.js', 'audio.js', 'replay-data.js'];
+  const FILES = ['data.js', 'engine.js', 'bots.js', 'tips.js', 'chart.js', 'audio.js', 'replay-data.js'];
   const VENDOR = '../../vendor/klinecharts/klinecharts.min.js';
   const scripts = new Map();
 
@@ -97,10 +98,15 @@
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     const rng = mulberry(seed);
     const epoch = Math.floor(Date.now() / 2000) * 2000;
-    const engine = window.ClausStreetEngine.create({ data: D, rng, epoch });
+    // depthScale 1.8: the elves' everyday orders ripple instead of rip, so the big moves come from Insider Tips.
+    const engine = window.ClausStreetEngine.create({ data: D, rng, epoch, depthScale: 1.8 });
     engine.addTrader({ id: D.YOU.id, name: D.YOU.name, handle: D.YOU.handle, desk: D.YOU.desk });
     const bots = window.ClausStreetBots.create(engine, D, rng);
     ctx.cleanup(() => bots.dispose());
+    const tips = window.ClausStreetTips.create(engine, bots, D, rng, {
+      bag: ctx.store.get('tipBag', null),
+      save: bag => ctx.store.set('tipBag', bag)
+    });
 
     const sound = window.ClausStreetAudio.create(ctx, ctx.store.get('muted', false));
     ctx.cleanup(() => sound.dispose());
@@ -113,7 +119,8 @@
       spot: 'CRRT', auto: true, lastSwitch: 0,
       tab: 'trade', size: 0.5, dir: 'call', lev: 5, stake: 1500,
       pro: false, type: 'candle', zoom: '3m', drawing: null,
-      best: ctx.store.get('bestNetWorth', D.START_CASH)
+      best: ctx.store.get('bestNetWorth', D.START_CASH),
+      tipsSeen: 0, tipsRight: 0, tipSecond: -1
     };
 
     root.innerHTML = `
@@ -188,7 +195,26 @@
               <span class="cs-tools-hint" data-draw-hint hidden>Click two points on the chart · Esc to cancel</span>
             </div>
 
-            <div class="cs-chart-well"><div class="cs-chart" data-chart></div><div class="cs-spot-flash" data-flash hidden></div><div class="cs-toasts" data-toasts aria-live="polite"></div></div>
+            <div class="cs-chart-well" data-well>
+              <div class="cs-chart" data-chart></div>
+              <div class="cs-spot-flash" data-flash hidden></div>
+              <div class="cs-tip" data-tip hidden aria-live="polite">
+                <div class="cs-tip-head">
+                  <span class="cs-tip-badge">${icon('signal')}<span>Insider Tip</span></span>
+                  <span class="cs-tip-tag" data-tip-tag></span>
+                  <span class="cs-tip-src" data-tip-src></span>
+                  <span class="cs-tip-only" data-tip-only>Only your desk has this</span>
+                </div>
+                <p class="cs-tip-text" data-tip-text></p>
+                <div class="cs-tip-foot" data-tip-foot>
+                  <span class="cs-tip-bar"><span data-tip-bar></span></span>
+                  <span class="cs-tip-count" data-tip-count></span>
+                </div>
+                <div class="cs-tip-result" data-tip-result hidden></div>
+                <p class="cs-tip-help" data-tip-help hidden>Which ticker is it about? Press <kbd>1</kbd>&ndash;<kbd>6</kbd> to pick it, then <kbd>C</kbd> to bet up or <kbd>P</kbd> to bet down.</p>
+              </div>
+              <div class="cs-toasts" data-toasts aria-live="polite"></div>
+            </div>
 
             <section class="cs-dock" data-dock>
               <div class="cs-wallet">
@@ -220,8 +246,8 @@
                 <div class="cs-pane" data-pane="options" hidden>
                   <div class="cs-row cs-row-wrap">
                     <div class="cs-seg cs-dir" data-group="dir">
-                      <button type="button" data-dir="call" class="is-on is-up">${icon('up')}CALL</button>
-                      <button type="button" data-dir="put" class="is-down">${icon('down')}PUT</button>
+                      <button type="button" data-dir="call" class="is-on is-up">${icon('up')}CALL<kbd>C</kbd></button>
+                      <button type="button" data-dir="put" class="is-down">${icon('down')}PUT<kbd>P</kbd></button>
                     </div>
                     <div class="cs-seg" data-group="lev">
                       <button type="button" data-lev="2">2x</button>
@@ -250,10 +276,10 @@
             <section class="cs-watch">
               <h2 class="cs-rail-title">Watchlist <span data-spot-mode>AUTO SPOTLIGHT</span></h2>
               <ol class="cs-watch-list" data-watch>
-                ${IDS.map(id => `
-                  <li><button type="button" class="cs-watch-row" data-row="${id}">
+                ${IDS.map((id, i) => `
+                  <li><button type="button" class="cs-watch-row" data-row="${id}" title="Press ${i + 1}">
                     ${emblem(id)}
-                    <span class="cs-watch-id"><b>${id}</b><span>${escapeHtml(DEF[id].name)}</span></span>
+                    <span class="cs-watch-id"><b>${id}<kbd>${i + 1}</kbd></b><span>${escapeHtml(DEF[id].name)}</span></span>
                     <svg class="cs-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path data-spark-fill></path><polyline data-spark></polyline></svg>
                     <span class="cs-watch-num"><b data-price></b><span class="cs-pill" data-change></span></span>
                   </button></li>`).join('')}
@@ -303,7 +329,10 @@
       openBtn: $('[data-open-btn]'), openLabel: $('[data-open-label]'), openSub: $('[data-open-sub]'),
       contracts: $('[data-contracts]'), wolves: $('[data-wolves]'), bags: $('[data-bags]'), youRow: $('[data-you-row]'),
       spotMode: $('[data-spot-mode]'), tape: $('[data-tape]'), toasts: $('[data-toasts]'),
-      summary: $('[data-summary]'), summaryGrid: $('[data-summary-grid]'), summaryYou: $('[data-summary-you]')
+      summary: $('[data-summary]'), summaryGrid: $('[data-summary-grid]'), summaryYou: $('[data-summary-you]'),
+      well: $('[data-well]'), tip: $('[data-tip]'), tipTag: $('[data-tip-tag]'), tipSrc: $('[data-tip-src]'), tipOnly: $('[data-tip-only]'),
+      tipText: $('[data-tip-text]'), tipFoot: $('[data-tip-foot]'), tipBar: $('[data-tip-bar]'), tipCount: $('[data-tip-count]'),
+      tipResult: $('[data-tip-result]'), tipHelp: $('[data-tip-help]')
     };
     const rows = Object.fromEntries(IDS.map(id => {
       const row = root.querySelector(`[data-row="${id}"]`);
@@ -397,7 +426,7 @@
 
     const tape = [];
     const TAPE_SPEED = 64;
-    const TAPE_ICON = { whale: 'whale', squeeze: 'fire', dump: 'down', liquidation: 'skull', leader: 'crown', session: 'bell', payday: 'up', print: null };
+    const TAPE_ICON = { whale: 'whale', squeeze: 'fire', dump: 'down', liquidation: 'skull', leader: 'crown', session: 'bell', payday: 'up', tip: 'signal', print: null };
 
     function headline(ev) {
       const n = document.createElement('span');
@@ -430,6 +459,88 @@
         if (t.x + t.w < 0) { t.n.remove(); tape.splice(i, 1); continue; }
         t.n.style.transform = `translateX(${t.x.toFixed(1)}px)`;
       }
+    }
+
+    /* ---------------------------------------------------------------- insider tips */
+
+    const arrow = dir => icon(dir > 0 ? 'up' : 'down');
+
+    /* Were you in before the elves? Right: an option or shares pointing the way the tip went. Wrong: pointing the
+     * other way. Out: nothing on those tickers. */
+    function readTip(tip) {
+      const me = engine.trader(D.YOU.id);
+      const open = engine.contracts(D.YOU.id).filter(o => o.status === 'open');
+      let right = false;
+      let wrong = false;
+      tip.moves.forEach(m => {
+        open.forEach(o => { if (o.ticker === m.t) { if ((o.dir === 'call') === (m.dir > 0)) right = true; else wrong = true; } });
+        if (me && me.holdings[m.t]) { if (m.dir > 0) right = true; else wrong = true; }
+      });
+      return right ? 'right' : wrong ? 'wrong' : 'out';
+    }
+
+    function showTip(tip) {
+      ui.tipSecond = -1;
+      el.tip.hidden = false;
+      el.tip.className = `cs-tip is-live is-${tip.tag.toLowerCase()}`;
+      void el.tip.offsetWidth;
+      el.tip.classList.add('is-in');
+      el.well.classList.add('has-tip');
+      el.tipTag.textContent = tip.tag;
+      el.tipSrc.textContent = tip.style;
+      el.tipOnly.textContent = 'Only your desk has this';
+      el.tipText.textContent = tip.text;
+      el.tipFoot.hidden = false;
+      el.tipResult.hidden = true;
+      el.tipHelp.hidden = ui.tipsSeen >= 2;
+      ui.tipsSeen++;
+      sound.tip();
+      renderTip(tip);
+    }
+
+    function renderTip(tip) {
+      el.tipBar.style.transform = `scaleX(${(tip.left / tip.total).toFixed(4)})`;
+      const sec = Math.ceil(tip.left);
+      if (sec === ui.tipSecond) return;
+      ui.tipSecond = sec;
+      el.tipCount.innerHTML = `Elves hear this in <b>${sec}s</b>&hellip;`;
+      el.tip.classList.toggle('is-hot', sec <= 3);
+      if (sec <= 3 && sec > 0) sound.tick();
+    }
+
+    function publicTip(tip) {
+      const verdict = readTip(tip);
+      if (verdict === 'right') ui.tipsRight++;
+      el.tip.classList.remove('is-live', 'is-hot');
+      el.tip.classList.add('is-public', `is-${verdict}`);
+      el.tipOnly.textContent = 'The elves heard it';
+      el.tipFoot.hidden = true;
+      el.tipHelp.hidden = true;
+      const chips = tip.moves.map(m => `<span class="cs-tip-chip is-${m.dir > 0 ? 'up' : 'down'}">${emblem(m.t)}<b>${m.t}</b>${arrow(m.dir)}<span>${m.dir > 0 ? 'UP' : 'DOWN'}</span></span>`).join('');
+      const said = { right: `${icon('check')}<span>You were in before the elves.</span>`, wrong: `${icon('skull')}<span>Wrong way. The floor went against you.</span>`, out: `<span>You sat this one out.</span>` }[verdict];
+      el.tipResult.innerHTML = `<span class="cs-tip-public">${icon('bell')}Public on the floor</span>${chips}<span class="cs-tip-verdict">${said}</span>`;
+      el.tipResult.hidden = false;
+      sound.hit();
+      if (verdict === 'right') sound.payday();
+      if (ui.auto) showTicker(tip.moves[0].t, false);
+      tip.moves.forEach(m => addBadge(m.t, 'TIP', m.dir > 0 ? 'up' : 'down'));
+      if (!reduced) {
+        el.floor.classList.remove('is-rip');
+        void el.floor.offsetWidth;
+        el.floor.classList.add('is-rip');
+      }
+    }
+
+    function hideTip() {
+      el.tip.classList.remove('is-in');
+      el.well.classList.remove('has-tip');
+      ctx.timeout(() => { if (!el.tip.classList.contains('is-in')) el.tip.hidden = true; }, 320);
+    }
+
+    function handleTip(ev) {
+      if (ev.type === 'tip') showTip(ev.tip);
+      else if (ev.type === 'tip-public') publicTip(ev.tip);
+      else if (ev.type === 'tip-done' || ev.type === 'tip-cancel') hideTip();
     }
 
     /* ---------------------------------------------------------------- events from the engine */
@@ -476,7 +587,7 @@
         return;
       }
       if (ev.type === 'session') {
-        if (ev.phase === 'open') { sound.bell(2); hideSummary(); }
+        if (ev.phase === 'open') { sound.bell(2); hideSummary(); tips.restart(); ui.tipsSeen = 0; ui.tipsRight = 0; }
         if (ev.phase === 'power') sound.bell(1);
         if (ev.phase === 'closed') { sound.bell(3); showSummary(ev.summary); }
         if (ev.phase === 'free') hideSummary();
@@ -539,7 +650,7 @@
       if (b.hasAttribute('data-clear')) { cancelDrawing(); chart.clearDrawings(); return; }
       if (d.tab) { setTab(d.tab); return; }
       if (d.size) { ui.size = Number(d.size); pickIn('size', 'size', d.size); renderDock(); return; }
-      if (d.dir) { ui.dir = d.dir; pickIn('dir', 'dir', d.dir); renderDock(); return; }
+      if (d.dir) { setDir(d.dir); renderDock(); return; }
       if (d.lev) { ui.lev = Number(d.lev); pickIn('lev', 'lev', d.lev); renderDock(); return; }
       if (d.stake) { ui.stake = Number(d.stake); pickIn('stake', 'stake', d.stake); renderDock(); return; }
       if (b === el.buyBtn) return buy();
@@ -566,19 +677,53 @@
       renderDock();
     }
 
+    /* A button the keyboard just pressed gets the same punch a click would, so hotkeys feel physical. */
+    function punch(node) {
+      if (!node || reduced) return;
+      node.classList.remove('is-kbd');
+      void node.offsetWidth;
+      node.classList.add('is-kbd');
+    }
+
+    function setDir(dir) { ui.dir = dir; pickIn('dir', 'dir', dir); }
+
+    /* X cashes out the contract on the ticker you are looking at, else the newest one. */
+    function cashOutTarget() {
+      const open = engine.contracts(D.YOU.id).filter(o => o.status === 'open');
+      return open.filter(o => o.ticker === ui.spot).pop() || open.pop() || null;
+    }
+
     ctx.on(window, 'keydown', e => {
       if (e.key === 'Escape') {
         if (ui.drawing) { e.preventDefault(); cancelDrawing(); }
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      const tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (!el.summary.hidden) return;
       const k = e.key.toLowerCase();
-      if (k === 'b') { setTab('trade'); buy(); }
-      else if (k === 's') { setTab('trade'); sell(); }
-      else if (k === 'o') { setTab('options'); openOption(); }
-      else if (k === 'arrowdown' || k === 'arrowup') {
+      if (k >= '1' && k <= '6' && k.length === 1) {
+        const id = IDS[Number(k) - 1];
+        showTicker(id, true);
+        punch(rows[id].row);
+      } else if (k === 'b') { setTab('trade'); buy(); punch(el.buyBtn); }
+      else if (k === 's') { setTab('trade'); sell(); punch(el.sellBtn); }
+      else if (k === 'o') { setTab('options'); openOption(); punch(el.openBtn); }
+      else if (k === 'c' || k === 'p') {
+        setTab('options');
+        setDir(k === 'c' ? 'call' : 'put');
+        openOption();
+        punch(el.openBtn);
+        punch(root.querySelector(`[data-dir="${ui.dir}"]`));
+      } else if (k === 'x') {
+        const o = cashOutTarget();
+        if (o) {
+          punch(el.contracts.querySelector(`[data-cashout="${o.id}"]`));
+          refuse(engine.cashOut(D.YOU.id, o.id));
+          renderDock();
+        }
+      } else if (k === 'arrowdown' || k === 'arrowup') {
         e.preventDefault();
         const i = IDS.indexOf(ui.spot);
         showTicker(IDS[(i + (k === 'arrowdown' ? 1 : IDS.length - 1)) % IDS.length], true);
@@ -672,11 +817,12 @@
     let contractsKey = null;
     function renderContracts() {
       const list = engine.contracts(D.YOU.id).filter(o => o.status === 'open' || engine.time() - o.closed < 3).slice(-2);
-      const key = list.map(o => o.id + o.status).join('|');
+      const key = list.map(o => o.id + o.status).join('|') + '|' + ui.spot;
       el.floor.classList.toggle('has-contracts', list.length > 0);
       if (key !== contractsKey) {
         contractsKey = key;
         const slots = [];
+        const target = cashOutTarget();
         for (let i = 0; i < 2; i++) {
           const o = list[i];
           if (!o) {
@@ -687,7 +833,7 @@
             <span class="cs-contract-ring" data-ring></span>
             <span class="cs-contract-id"><b>${o.lev}x ${o.ticker} ${o.dir === 'call' ? 'CALL' : 'PUT'}</b><span>${money(o.stake, 0)} at ${money(o.entry)}</span></span>
             <span class="cs-contract-pnl" data-cpnl></span>
-            ${o.status === 'open' ? `<button type="button" class="cs-cashout" data-cashout="${o.id}">CASH OUT <b data-cval></b></button>` : `<span class="cs-contract-done">${o.status === 'liquidated' ? 'LIQUIDATED' : o.status === 'cashed' ? 'CASHED' : 'SETTLED'}</span>`}
+            ${o.status === 'open' ? `<button type="button" class="cs-cashout" data-cashout="${o.id}">CASH OUT <b data-cval></b>${target && target.id === o.id ? '<kbd>X</kbd>' : ''}</button>` : `<span class="cs-contract-done">${o.status === 'liquidated' ? 'LIQUIDATED' : o.status === 'cashed' ? 'CASHED' : 'SETTLED'}</span>`}
           </div>`);
         }
         el.contracts.innerHTML = `<p class="cs-label">Your contracts</p>${slots.join('')}`;
@@ -789,7 +935,13 @@
         card('#1 Wolf of Claus Street', 'is-wolf', 'crown', `${avatar(s.wolf.handle, s.wolf.id === D.YOU.id)}${name(s.wolf)}`, money(s.wolf.worth, 0), pct(s.wolf.ret, 1)) +
         card('Biggest Bagholder', 'is-bag', 'skull', `${avatar(s.bagholder.handle, s.bagholder.id === D.YOU.id)}${name(s.bagholder)}`, money(s.bagholder.worth, 0), pct(s.bagholder.ret, 1)) +
         card('Wildest Mover', 'is-wild', 'fire', `${emblem(s.wild.ticker)}${escapeHtml(s.wild.name)}`, `${(s.wild.swing * 100).toFixed(1)}% swing`, `closed ${pct(s.wild.change, 1)}`);
-      el.summaryYou.innerHTML = `You finished <b>#${youAt + 1} of ${board.length}</b> at <b>${money(you.worth, 0)}</b> (<span class="is-${tone(you.ret)}">${pct(you.ret, 1)}</span>)${record ? ' · <b class="cs-record">New personal best</b>' : ` · Best <b>${money(ui.best, 0)}</b>`}`;
+      const cocoa = board.find(r => r.id === 'bot-cocoa');
+      const gap = cocoa ? you.worth - cocoa.worth : 0;
+      const grandma = !cocoa ? '' : gap >= 0
+        ? `<span class="cs-summary-line">${icon('knit')}<span>You beat Auntie Cocoa by <b>${money(gap, 0)}</b>. She is taking it well.</span></span>`
+        : `<span class="cs-summary-line is-roast">${icon('knit')}<span>Auntie Cocoa bought once and went to knit. She beat you by <b>${money(-gap, 0)}</b>.</span></span>`;
+      const tipsLine = ui.tipsSeen ? `<span class="cs-summary-line">${icon('signal')}<span>Insider tips you beat the elves on: <b>${ui.tipsRight} of ${ui.tipsSeen}</b></span></span>` : '';
+      el.summaryYou.innerHTML = `<span class="cs-summary-line"><span>You finished <b>#${youAt + 1} of ${board.length}</b> at <b>${money(you.worth, 0)}</b> (<span class="is-${tone(you.ret)}">${pct(you.ret, 1)}</span>)${record ? ' · <b class="cs-record">New personal best</b>' : ` · Best <b>${money(ui.best, 0)}</b>`}</span></span>${tipsLine}${grandma}`;
       el.summary.hidden = false;
     }
 
@@ -803,7 +955,11 @@
     ctx.frame(dt => {
       engine.tick(dt);
       bots.step(dt);
+      tips.step(dt);
+      tips.drain().forEach(handleTip);
       engine.drain().forEach(handle);
+      const live = tips.phase() === 'live' ? tips.current() : null;
+      if (live) renderTip(live);
 
       chartClock += dt;
       if (chartClock >= 0.1) {
@@ -849,6 +1005,7 @@
 
     ctx.onResize(({ width, height }) => {
       el.floor.classList.toggle('is-narrow', width < 1360);
+      el.floor.classList.toggle('is-mid', width < 1440); // a 1366px Chromebook squeezes the Open/High/Low row
       el.floor.classList.toggle('is-tight', width < 900);
       el.floor.classList.toggle('is-short', height < 700);
       if (chartReady) chart.resize();
