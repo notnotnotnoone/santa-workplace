@@ -1,8 +1,13 @@
 # Santa's Workplace — Constitution
 
-> **Heads-up: the desk is being rebuilt as a 3D scene (not built yet).** Read [docs/desk-concept.md](docs/desk-concept.md).
+> **Heads-up (2026-12-07): Wonderville Foyer Pivot is in effect.** Read [docs/foyer-pivot.md](docs/foyer-pivot.md).
+> There is **no** whole-school stage presentation at Wonderville — winning sites run on **school Chromebooks in the
+> Kay Meek Centre foyer** (plus our own laptop + mice). **Single-player walk-up on a Chromebook (~1366×648, zero
+> lag spikes)** is now the primary experience; live phone/crowd stage code is reserved for the **in-class demo**.
+>
+> **3D desk note:** Read [docs/desk-concept.md](docs/desk-concept.md).
 > Interim rule: **Apps go ahead, but must work full screen at any size** (no reliance on the window frame or the
-> manifest `size`). **Toys and Gadgets can be pitched, not built.** This notice is temporary. The **App design rules** in that doc are in effect now.
+> manifest `size`). **Toys and Gadgets can be pitched, not built.** The **App design rules** in that doc are in effect now.
 
 The law of this repo. Every human and every agent works under it. Distilled from the
 2026-12-04 meta-brainstorm (Daniel keeps the transcript locally in `docs/reference/`, which is not published)
@@ -14,13 +19,17 @@ and the grilling session that followed. Only Daniel amends it.
 
 ## 1. The mission
 
-- **Event:** school Christmas web competition. Judged first; the **top 8 present live in front of
-  the whole school**.
-- **Submission:** Tuesday **2026-12-08** (exact time TBD). The team is locked in for the weekend.
-- **Deliverable:** a plain folder of HTML/CSS/JS.
-- **Competition:** ~11 weeks of intro HTML/CSS. Almost nobody else uses JavaScript.
+- **Event:** 9th-grade CS Christmas web competition (sole judge: Mr. E). **Top 4 websites** (2 non-AI, **2 AI**)
+  are showcased at **Wonderville** (last Thursday before Christmas, Kay Meek Centre).
+- **Venue reality (amended 2026-12-07):** **No Wonderville stage presentation.** The 4 winners run on **school
+  Chromebooks on a table in the Kay Meek foyer** (Daniel is adding his own laptop + mice for multi-laptop traffic,
+  using a phone hotspot when available with offline as fallback). Live phone/crowd demos are reserved for our
+  **in-class CS presentation**. See [docs/foyer-pivot.md](docs/foyer-pivot.md).
+- **Submission:** Tuesday **2026-12-08**. Delivered as a plain offline folder of HTML/CSS/JS run straight from
+  disk (`file://`) on Mr. E's laptop.
+- **Competition:** intro HTML/CSS (flexbox + 2024 free-ChatGPT prompt demos).
 - **Product:** a virtual **Santa's computer**: a desk full of apps under the northern lights. Every app
-  should be good enough to win on its own, and the apps are connected to each other.
+  must shine **single-player on a school Chromebook** on its own, and connect together into one living world.
 
 ## 2. First principles
 
@@ -154,8 +163,9 @@ hosted URL.
   Otherwise phones get a polished "best on a laptop" card. No squeezed layouts.
 - **Deep links:** `index.html#app=<id>` opens an app directly, so a link or QR code can drop someone
   straight into one app.
-- **Audience phones are controllers, not viewers** (see §9): during the assembly they act on the big
-  screen; afterward the public site and repo let students explore on their own laptops.
+- **Audience phones are reserved for the in-class demo** (see §9): in the Wonderville foyer, visitors walk up
+  directly to Chromebooks/laptops solo (no phone scan required), while optional hotspot sync ties our foyer laptops
+  together asynchronously. Afterward, the hosted link lets students explore and sign back in at home.
 
 ## 8. Quality gates
 
@@ -169,21 +179,28 @@ hosted URL.
 - **Feature freeze:** before submission Daniel calls a freeze. After it, only fixes, polish, and testing on a slow
   laptop by double-clicking. Anything not merged is dropped from the submission.
 
-## 9. The stage (top 8)
+## 9. Foyer Kiosk & In-Class Stage (amended 2026-12-07)
 
-Built last. It only matters once the project is in the top 8.
+Wonderville is **foyer Chromebooks** (no main-stage presentation); live phone interactivity is reserved for the
+**in-class CS demo**.
 
-- **QR audience participation:** a static QR image in the folder points at a hosted controller page;
-  the OS connects to the realtime server when online.
-- **Fake-crowd fallback:** a hidden hotkey simulates the crowd if the auditorium Wi-Fi dies. No one
-  can tell.
-- **Choreographed demo:** zero dead air, readable from the back row.
+- **Single-player first (foyer + offline):** Every app must be genuinely fun for one stranger walking up alone with
+  no presenter. Offline mode (`file://`) stays 100% network-free and simply disables cross-laptop syncing.
+- **Optional foyer kiosk mode (`?kiosk=1`):** Friendly idle "Still here?" prompt + clean auto sign-out back to the
+  glowing desk so abandoned laptops stay magnetic without ever interrupting offline grading.
+- **Optional hotspot sync & live AI moderation flex:** When online in the foyer, laptops share live human wishes
+  (with explicit AI moderation + live AI Shield stats) and the All-Day Wolf of Wonderville leaderboard.
+- **In-class phone crowd mode (`stage-live`):** Keep declared `stage:*` hooks in `core/contract.js` intact so the
+  site can accept phone controller signals during the classroom presentation; phone UI work happens separately.
 
-## 10. Open questions
+## 10. Resolved & open questions
 
-- Public name of the product.
-- How judges actually open it (assume double-click until told otherwise).
-- When the top-8 presentation happens, and whether stage features must be in the submitted folder.
-- Any rubric checklist items (nav, form, about section...) to cover quietly.
-- Whether audience participation, libraries and AI tools are allowed. Questions drafted in
-  [docs/judges-email.md](docs/judges-email.md).
+- **Resolved (2026-12-07):**
+  - *Judging:* Offline folder opened directly on Mr. E's laptop (`file://`).
+  - *AI policy:* Explicitly allowed — 4 winners total (**2 non-AI, 2 AI**).
+  - *Wonderville format:* **4 school Chromebooks in the Kay Meek Centre foyer** (no stage presentation; last
+    Thursday before Christmas). See [docs/foyer-pivot.md](docs/foyer-pivot.md).
+- **Still open:**
+  - Public name of the product.
+  - Exact date of the in-class showcase & whether post-submission Wonderville polish is officially allowed (assumed
+    yes for the foyer laptops we help set up).
