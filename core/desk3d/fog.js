@@ -2,8 +2,10 @@
  * core/desk3d/fog.js: the foggy window and the tea towel that wipes it (Jeremy, Dec 8).
  * The window's glass is fogged over: a soft, uneven mist, thicker toward the bottom where the cold glass gathers it.
  * A folded tea towel lies beside the cookies, glowing like the other things you can use (glow.js, 'piece:towel').
- * Click it and Santa holds it up: it follows the pointer, and wherever the pointer crosses the window the fog wipes
- * away in a soft stroke. Click again (anywhere) or press Escape and the towel goes back to its place by the cookies.
+ * Click it and it lifts off the desk, shaking open into a cloth that follows the pointer. Over the window it presses
+ * flat on the glass and rubs the fog away, leaving a clear trail behind it (wrinkling as it rubs); off the window it
+ * floats back toward Santa, hanging softly. Click again (anywhere) or press Escape and it flies back to its place by
+ * the cookies, folding up as it lands.
  * The fog creeps back slowly: a wipe holds clear for FOG.hold seconds, then mists over again across FOG.regrow seconds,
  * so the next visitor has a fogged window to wipe too.
  * How: the fog is a canvas texture on a plane in the window opening (between the mullions). `base` is the full fog;
@@ -18,7 +20,7 @@
     alpha: 0.5,         // the mist's strength at mid-height
     bottom: 0.82,       // and at the bottom edge, where condensation gathers
     blotches: 90,       // soft uneven patches
-    brush: 0.11,        // metres: the towel's wipe radius on the glass
+    brush: 0.12,        // metres: the towel's wipe radius on the glass (about the opened cloth's size)
     hold: 8,            // seconds a wipe stays clear before it mists over
     regrow: 30,         // seconds to fog back over after that
     tick: 0.25          // seconds between regrow steps
@@ -27,23 +29,33 @@
     at: [-0.43, 0.75, 0.5],  // beside the cookies, on their left
     rotY: 0.35,
     size: [0.15, 0.016, 0.1], // folded: width, thickness, depth (metres)
-    held: 0.75,               // metres in front of the eyes while Santa holds it
-    ease: 0.06                // seconds: how quickly it catches up with the pointer
+    cloth: [0.32, 0.22],      // opened out: width, height (metres)
+    glass: 0.05,              // metres in front of the glass when pressed on it (clear of the frame)
+    float: 0.6,               // off the window, it floats this share of the way to the wall
+    ease: 0.05,               // seconds: how quickly it catches up with the pointer
+    press: 0.1,               // seconds: how quickly it presses on / lifts off the glass
+    open: 0.32,               // seconds to shake open on pick-up, and to fold up on the way back
+    back: 0.09                // seconds: how quickly it flies home when put down
   };
 
   var sceneApi = null;
   var canvas = null, ctx = null;      // the shown fog
   var base = null, mask = null, mctx = null;
   var texture = null, plane = null;
-  var towel = null;
+  var towel = null;                   // the folded towel on the desk
+  var cloth = null, flat = null;      // the opened cloth while it's out, and its flat vertex positions
   var holding = false;
+  var returning = false;              // flying home after being put down
+  var open = 0, press = 0, dist = 0;  // 0..1 opened out; 0..1 pressed on the glass; metres from the eye
+  var sway = 0, rub = 0;              // lean into the stroke; how much it's rubbing (wrinkles)
+  var prevX = 0, phase = 0;
   var pointer = { x: 0, y: 0, known: false };
   var last = null;                    // the last wipe point on the canvas (px), for a continuous stroke
   var since = 0;                      // seconds since the last wipe
   var tickAt = 0;
   var dirty = false;
   var win = null;                     // the window opening (room.js)
-  var ray = null, v = null, q = null, tilt = null, goal = null;
+  var ray = null, v = null, q = null, tilt = null, goal = null, homeQ = null, homeP = null, flatQ = null;
 
   function css(name) { return NOEL.desk3d.style.palette[name]; }
 
@@ -151,6 +163,41 @@
     towel.userData.decoration = 'towel';
     home();
     scene.add(towel);
+
+    var c = TOWEL.cloth;
+    var geo = new THREE.PlaneGeometry(c[0], c[1], 16, 12);
+    flat = Float32Array.from(geo.attributes.position.array);
+    cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: map, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }));
+    cloth.raycast = function () {}; // never blocks a click or a hover
+    cloth.visible = false;
+    cloth.renderOrder = 3;
+    scene.add(cloth);
+    homeQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), TOWEL.rotY)
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2)); // lying flat
+    homeP = new THREE.Vector3().fromArray(TOWEL.at);
+    homeP.y += TOWEL.size[1] * 2;
+  }
+
+  /* The cloth's shape: folded-size when closed; opened, it hangs with its sides curling toward Santa, and pressed on
+     the glass it lies flat with a few wrinkles bunching up as it rubs. */
+  function shapeCloth() {
+    var pos = cloth.geometry.attributes.position, a = pos.array;
+    var hw = TOWEL.cloth[0] / 2, hh = TOWEL.cloth[1] / 2;
+    var hang = 1 - press;
+    for (var i = 0; i < a.length; i += 3) {
+      var u = flat[i] / hw, w = flat[i + 1] / hh;
+      var z = hang * (0.045 * u * u + 0.03 * Math.max(0, -w) * Math.max(0, -w))  // curls toward Santa, bottom swings
+            + rub * 0.008 * Math.sin(u * 7 + phase) * (0.6 + 0.4 * Math.abs(w));  // wrinkles while rubbing
+      a[i] = flat[i];
+      a[i + 1] = flat[i + 1] - hang * 0.02 * u * u; // the loose corners droop
+      a[i + 2] = z * open;
+    }
+    pos.needsUpdate = true;
+    cloth.geometry.computeVertexNormals();
+    var s0 = TOWEL.size;
+    cloth.scale.set(
+      s0[0] / TOWEL.cloth[0] + (1 - s0[0] / TOWEL.cloth[0]) * open,
+      s0[2] / TOWEL.cloth[1] + (1 - s0[2] / TOWEL.cloth[1]) * open, 1);
   }
 
   function home() {
@@ -197,26 +244,47 @@
     dirty = true;
   }
 
+  function ease(dt, secs) { return dt ? 1 - Math.exp(-dt / secs) : 1; }
+
   function frame(dt) {
     since += dt;
     if (holding) {
-      if (NOEL.fullscreen.isOpen()) { drop(); return; }
+      if (NOEL.fullscreen.isOpen()) { drop(true); return; }
+      open = Math.min(1, open + dt / TOWEL.open);
       if (pointer.known) {
         pointerRay();
-        wipe();
-        goal.copy(ray.direction).multiplyScalar(TOWEL.held).add(ray.origin);
-        var k = 1 - Math.exp(-dt / TOWEL.ease);
-        var dx = goal.x - towel.position.x;
-        towel.position.lerp(goal, dt ? k : 1);
-        // Faces Santa, its stripes upright, and leans a little into the stroke.
-        q.copy(sceneApi.camera.quaternion);
-        tilt.setFromAxisAngle(v.set(1, 0, 0), Math.PI / 2);
-        q.multiply(tilt);
-        tilt.setFromAxisAngle(v.set(0, 1, 0), Math.max(-0.5, Math.min(0.5, dx * 12)));
-        q.multiply(tilt);
-        towel.quaternion.slerp(q, dt ? k : 1);
+        // Where the pointer meets the glass (just in front of it), and is that inside the window?
+        var t = ray.direction.z < 0 ? (win.z + TOWEL.glass - ray.origin.z) / ray.direction.z : 3;
+        var hx = ray.origin.x + ray.direction.x * t, hy = ray.origin.y + ray.direction.y * t;
+        var onGlass = ray.direction.z < 0 && hx > win.x[0] && hx < win.x[1] && hy > win.y[0] && hy < win.y[1];
+        press += ((onGlass && open > 0.6 ? 1 : 0) - press) * ease(dt, TOWEL.press);
+        var want = t * (TOWEL.float + (1 - TOWEL.float) * press);
+        dist = dist ? dist + (want - dist) * ease(dt, TOWEL.press) : want;
+        goal.copy(ray.direction).multiplyScalar(dist).add(ray.origin);
+        cloth.position.lerp(goal, ease(dt, TOWEL.ease));
+        if (press > 0.75) wipe(); else last = null;
+        // Faces Santa while floating, lies flat on the glass when pressed, and leans into the stroke.
+        var vx = dt ? (cloth.position.x - prevX) / dt : 0;
+        prevX = cloth.position.x;
+        sway += (Math.max(-0.35, Math.min(0.35, -vx * 0.25)) - sway) * ease(dt, 0.12);
+        var speed = Math.min(1, Math.abs(vx) * 0.8);
+        rub += (speed * press - rub) * ease(dt, 0.1);
+        phase += vx * dt * 40;
+        tilt.identity().slerp(sceneApi.camera.quaternion, 1 - press); // identity faces +z, straight out of the glass
+        tilt.multiply(q.setFromAxisAngle(v.set(0, 0, 1), sway));
+        cloth.quaternion.slerp(tilt, ease(dt, TOWEL.ease * 1.5));
       }
-    } else if (since > FOG.hold) { // mist creeps back over the wiped glass
+      shapeCloth();
+    } else if (returning) {
+      open = Math.max(0, open - dt / TOWEL.open);
+      press += (0 - press) * ease(dt, TOWEL.press);
+      rub = 0;
+      cloth.position.lerp(homeP, ease(dt, TOWEL.back));
+      cloth.quaternion.slerp(homeQ, ease(dt, TOWEL.back));
+      shapeCloth();
+      if (open === 0 && cloth.position.distanceTo(homeP) < 0.01) land();
+    }
+    if (!holding && since > FOG.hold) { // mist creeps back over the wiped glass
       tickAt += dt;
       if (tickAt >= FOG.tick) {
         tickAt = 0;
@@ -232,18 +300,37 @@
 
   function pick() {
     if (holding) { drop(); return true; }
+    if (!returning) { // lift it off the desk: swap the folded towel for the cloth, right where it lies
+      cloth.position.copy(homeP);
+      cloth.quaternion.copy(homeQ);
+      open = 0; press = 0; dist = 0;
+      towel.visible = false;
+      cloth.visible = true;
+    }
     holding = true;
+    returning = false;
     last = null;
+    prevX = cloth.position.x;
     NOEL.desk3d.sound.play('lift');
     if (NOEL.desk3d.glow) NOEL.desk3d.glow.quiet('piece:towel', true);
-    towel.children.forEach(function (m) { m.userData.decoration = null; }); // it can't be hovered while it's the cursor
+    towel.children.forEach(function (m) { m.userData.decoration = null; }); // it can't be hovered while it's out
     return true;
   }
 
-  function drop() {
+  /* Puts it down: it flies home and folds up (or, `now`, is simply back). */
+  function drop(now) {
     if (!holding) return;
     holding = false;
     last = null;
+    returning = true;
+    if (now) land();
+  }
+
+  function land() {
+    returning = false;
+    open = 0; press = 0;
+    cloth.visible = false;
+    towel.visible = true;
     home();
     towel.children.forEach(function (m) { m.userData.decoration = 'towel'; });
     if (NOEL.desk3d.glow) NOEL.desk3d.glow.quiet('piece:towel', false);
@@ -273,7 +360,7 @@
   NOEL.desk3d.fog = {
     enable: enable,
     holding: function () { return holding; },
-    drop: drop,
+    drop: function () { drop(); },
     /* For checking: the share of the window still fogged (0..1, sampled). */
     fogged: function () {
       var d = mctx.getImageData(0, 0, mask.width, mask.height).data, sum = 0, n = 0;
