@@ -23,7 +23,8 @@
   NOEL.desk3d.pieces = {
     add: function (name, use) { usable[name] = use; },
     has: function (name) { return typeof usable[name] === 'function'; },
-    use: function (name) { return typeof usable[name] === 'function' ? usable[name]() !== false : false; }
+    /* `hit`: the mesh clicked, so a piece with several copies on the desk (the candy canes) knows which one. */
+    use: function (name, hit) { return typeof usable[name] === 'function' ? usable[name](hit) !== false : false; }
   };
 
   var TAP = { rings: [14, 26], directions: 8 }; // px around a tap that missed (touch only)
@@ -51,7 +52,7 @@
       var data = hits[0].object.userData;
       var mesh = data.slotId ? objectsApi.byId(data.slotId) : null;
       if (mesh) return { mesh: mesh };
-      if (data.decoration && NOEL.desk3d.pieces.has(data.decoration)) return { piece: data.decoration };
+      if (data.decoration && NOEL.desk3d.pieces.has(data.decoration)) return { piece: data.decoration, hit: hits[0].object };
       return null;
     }
 
@@ -108,7 +109,7 @@
       var thing = touch ? thingNear(e.clientX, e.clientY) : thingAt(e.clientX, e.clientY);
       if (!thing) return;
       if (thing.piece) { // a Decoration you can use: the globe lifts, a snack comes to Santa's mouth
-        if (NOEL.desk3d.pieces.use(thing.piece)) setHover(null);
+        if (NOEL.desk3d.pieces.use(thing.piece, thing.hit)) setHover(null);
         return;
       }
       var mesh = thing.mesh;
