@@ -33,7 +33,7 @@
     if (loading) return loading;
     loading = window.NoelWorld.load().then(function () {
       var own = window.NoelWishlistGlobe || {};
-      return Promise.all([['Bloom', 'bloom.js'], ['Fold', 'fold.js']].map(function (f) {
+      return Promise.all([['Bloom', 'bloom.js'], ['Fold', 'fold.js'], ['Guestbook', 'guestbook.js']].map(function (f) {
         if (own[f[0]]) return null;
         return new Promise(function (resolve, reject) {
           var s = document.createElement('script');
@@ -561,12 +561,13 @@
 
     function hoverAt(px, py) {
       if (!bloom) return;
+      if (guestbook && guestbook.humanOnly()) { setHover(null); return; } // the built-in letters are faded out
       setHover(bloom.hit(px, py));
     }
 
     function clickAt(px, py) {
       if (placesOpen) { setPlaces(false); return; }
-      var hit = bloom ? bloom.hit(px, py) : null;
+      var hit = bloom && !(guestbook && guestbook.humanOnly()) ? bloom.hit(px, py) : null;
       if (!hit) return;
       var item = hit.item;
       if (item.workshop) { goWorkshop(); return; }
@@ -590,9 +591,17 @@
       selected = kid;
       if (town) town.setFocus(kid);
       if (bloom) bloom.setSelected(kid.id);
-      var w = places.wishFor(kid, store, { preview: preview });
-      save();
-      renderCard(kid, w);
+      // a visitor's wish (guestbook.js) lives in a real house but has its own letter, and is never "sent" again
+      root.classList.toggle('is-guest-card', !!kid.guest);
+      if (kid.guest) {
+        if (guestbook) guestbook.renderCard(kid);
+      } else {
+        var w = places.wishFor(kid, store, { preview: preview });
+        save();
+        renderCard(kid, w);
+        var oldMedal = $('.wg-card-medal');
+        if (oldMedal) oldMedal.remove();
+      }
       root.classList.add('has-card');
       cardEl.setAttribute('aria-hidden', 'false');
       updateTally();
@@ -646,7 +655,7 @@
       selected = null;
       if (town) town.setFocus(null);
       if (bloom) bloom.setSelected(null);
-      root.classList.remove('has-card');
+      root.classList.remove('has-card', 'is-guest-card');
       cardEl.setAttribute('aria-hidden', 'true');
     }
 
@@ -661,7 +670,7 @@
     var UP = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Vector3();
 
     function sendWish() {
-      if (!selected || sending || store.stars[selected.id]) return;
+      if (!selected || selected.guest || sending || store.stars[selected.id]) return;
       var kid = selected;
       places.toggleStar(store, kid);
       save();
@@ -1059,6 +1068,21 @@
       root.classList.toggle('is-short', H < 660);
     });
 
+    /* ------------------------------------------------------------ the foyer guestbook (guestbook.js) */
+    var Guestbook = window.NoelWishlistGlobe.Guestbook;
+    var guestbook = Guestbook ? Guestbook({
+      root: root, ctx: ctx, places: places, geo: geo,
+      flyTo: function (lat, lon, span, opts) { introT = 1; flyTo(lat, lon, span, opts); },
+      selectKid: selectKid,
+      closeCard: closeCard,
+      frontOf: frontOf,
+      span: function () { return cam.span; },
+      target: function () { return cam; },
+      chime: chime,
+      blip: blip,
+      onFirstMove: onFirstMove
+    }) : null;
+
     /* ------------------------------------------------------------ frame loop */
     var frameTimes = [], tPrev = 0;
     function adapt(dt) {
@@ -1142,6 +1166,7 @@
           else setHover(null);
         }
       }
+      if (guestbook) guestbook.frame(camera);
       updateHud(t);
       tPrev = t;
     });
@@ -1155,7 +1180,7 @@
       earth.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
-      root.classList.remove('has-card', 'has-places', 'has-moved', 'is-loading');
+      root.classList.remove('has-card', 'has-places', 'has-moved', 'is-loading', 'is-guest-card', 'is-human', 'is-composing', 'has-shield');
     });
 
     /* test hook for the scratch screenshot script (lives on this App's own root element) */
@@ -1174,7 +1199,8 @@
       hits: function () { return bloom ? bloom.debug() : null; },
       town: function () { return town ? town.debug() : null; },
       landReady: function () { return geo.land.ready; },
-      delivered: function (list) { readDelivered(list); return Array.from(granted); } // preview 'tracker.delivered' without the Tracker
+      delivered: function (list) { readDelivered(list); return Array.from(granted); }, // preview 'tracker.delivered' without the Tracker
+      guestbook: function () { return guestbook ? guestbook.debug() : null; }
     };
     ctx.cleanup(function () { delete root.__wg; });
   }

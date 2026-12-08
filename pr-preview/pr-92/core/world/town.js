@@ -1287,11 +1287,19 @@
       var mx = dx + 2.4, my = y0 - kid.lotD * 0.42 + 0.8;
       cyl(0.05, 0.05, 1.05, mx, my, 0, mTrunk, 6);
       box(0.32, 0.48, 0.3, mx, my, 1.05, mat(C.door3));
-      var label = nameTexture(kid.name);
-      var lg = new THREE.PlaneGeometry(0.46, 0.17); geos.push(lg);
+      // a visitor's own house (Wishlist Globe's guestbook: kid.guest) gets a big name board on the post, readable
+      // from the doorstep view; everyone else has the small plate on the mailbox
+      var guest = !!kid.guest;
+      var label = nameTexture(kid.name, guest);
+      var lw = guest ? 1.3 : 0.46, lh = guest ? 0.42 : 0.17, lz = guest ? 1.72 : 1.2;
+      if (guest) {
+        cyl(0.05, 0.05, 0.62, mx, my, 1.35, mTrunk, 6);
+        box(lw + 0.12, 0.07, lh + 0.12, mx, my - 0.02, lz - (lh + 0.12) / 2, mat(C.door3));
+      }
+      var lg = new THREE.PlaneGeometry(lw, lh); geos.push(lg);
       var lmat = new THREE.MeshBasicMaterial({ map: label, transparent: true }); mats.push(lmat);
       var lmesh = new THREE.Mesh(lg, lmat);
-      lmesh.rotation.x = Math.PI / 2; lmesh.position.set(mx, my - 0.25, 1.2); lmesh.renderOrder = 9; group.add(lmesh);
+      lmesh.rotation.x = Math.PI / 2; lmesh.position.set(mx, guest ? my - 0.065 : my - 0.25, lz); lmesh.renderOrder = 9; group.add(lmesh);
       // a decorated tree in the front garden, and a snowman when it is snowy
       var tx = dx + (dx < x0 ? 3.6 : -3.6);
       cyl(0.09, 0.09, 0.5, tx, front - 3.2, 0, mTrunk, 6);
@@ -1327,14 +1335,15 @@
       return { kid: kid, group: frameGroup, mats: mats, geos: geos, glowMat: gm, label: label };
     }
 
-    function nameTexture(name) {
+    function nameTexture(name, big) {
       var c = document.createElement('canvas');
-      c.width = 256; c.height = 96;
+      var cw = big ? 640 : 256, ch = big ? 208 : 96;
+      c.width = cw; c.height = ch;
       var x = c.getContext('2d');
-      x.fillStyle = C.trim; x.fillRect(0, 0, 256, 96);
-      x.fillStyle = C.door3; x.font = '600 52px "WG Caveat", "Segoe Print", cursive';
+      x.fillStyle = C.trim; x.fillRect(0, 0, cw, ch);
+      x.fillStyle = C.door3; x.font = '600 ' + (big ? 128 : 52) + 'px "WG Caveat", "Segoe Print", cursive';
       x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText(name, 128, 52, 236);
+      x.fillText(name, cw / 2, ch * 0.54, cw - 20);
       var t = new THREE.CanvasTexture(c);
       t.anisotropy = 4;
       return t;
@@ -1446,7 +1455,8 @@
 
       // the hand-built house for the kid being visited
       var wantHeroKid = focusKid && span < HERO_SPAN && amt > 0.001 ? focusKid : null;
-      if ((wantHeroKid && wantHeroKid.id) !== (heroKid && heroKid.id)) {
+      // a visitor's house (kid.guest) shares its kid's id, so the name decides too
+      if ((wantHeroKid && wantHeroKid.id) !== (heroKid && heroKid.id) || (wantHeroKid && wantHeroKid.name) !== (heroKid && heroKid.name)) {
         disposeHero();
         heroKid = wantHeroKid;
         if (heroKid) hero = buildHero(heroKid);
