@@ -110,7 +110,7 @@ window.STOREFRONT_COPY = {
       sizes: [['Standard 24 to 36 hr', 0], ['Extended 24 to 48 hr (Relaxed Mode)', 300]],
       highlights: [
         { title: 'Glove-friendly titanium dial.', body: 'Machined with deep grip grooves so you can slow time down to 0.08x speed without taking off thick winter mittens.', tint: 'night', img: 'img/hl-timemaster-1.jpg' },
-        { title: 'Hallway Freeze Button.', body: 'Hear footsteps on the stairs? Tap the side button once to pause the entire hallway for 90 seconds while you finish setting up the train set.', tint: 'ember', img: '' },
+        { title: 'Hallway Freeze Button.', body: 'Hear footsteps on the stairs? Tap the side button once to pause the entire hallway for 90 seconds while you finish setting up the train set.', tint: 'ember', img: 'img/hl-timemaster-2.jpg' },
         { title: 'Zero jet lag.', body: 'Automatically adjusts across the International Date Line so you never accidentally deliver to Samoa twice in the same hour.', tint: 'sky', img: 'img/hl-timemaster-3.jpg' },
         { title: 'Sunrise tap alert.', body: 'Gives your palm a gentle buzz when dawn is four minutes away in Sydney and it is time to wrap up.', tint: 'pine', img: 'img/hl-timemaster-4.jpg' }
       ],
@@ -134,7 +134,7 @@ window.STOREFRONT_COPY = {
         { title: 'Millimeter flue mapping.', body: 'Tells you instantly whether an old brick chimney is an easy drop or a deep-breath-and-tuck situation.', tint: 'night', img: 'img/hl-fluescan-1.jpg' },
         { title: 'Golden Retriever Sonar.', body: 'Locates every pet on the first floor through two layers of drywall and predicts bark risk with 99.4 percent accuracy.', tint: 'sky', img: 'img/hl-fluescan-2.jpg' },
         { title: 'Ember and damper alert.', body: 'Flags closed dampers and warm logs three seconds before descent so your boots stay completely un-singed.', tint: 'ember', img: 'img/hl-fluescan-3.jpg' },
-        { title: 'Homemade Cookie Check.', body: 'Thermal sensors separate fresh-baked snickerdoodles from store-bought wafers before you even touch the hearth.', tint: 'pine', img: '' }
+        { title: 'Homemade Cookie Check.', body: 'Thermal sensors separate fresh-baked snickerdoodles from store-bought wafers before you even touch the hearth.', tint: 'pine', img: 'img/hl-fluescan-4.jpg' }
       ],
       bigTitle: 'Look before you drop.',
       bigBody: [
@@ -177,8 +177,8 @@ window.STOREFRONT_COPY = {
       highlights: [
         { title: '2.7 pounds, completely full.', body: 'Pack one wooden train or four billion game consoles. Sack Air weighs the exact same amount either way so your lower back survives December.', tint: 'ember', img: 'img/hl-sack-1.jpg' },
         { title: 'Auto-Sort Reach.', body: 'Reach inside and the exact box for the exact living room you are standing in floats straight to your fingers. Zero digging in the dark.', tint: 'night', img: 'img/hl-sack-2.jpg' },
-        { title: 'Zero-crush dividers.', body: 'Delicate glass ornaments travel right next to bowling balls without a single cracked corner.', tint: 'sky', img: '' },
-        { title: 'Soot-proof velvet.', body: 'One quick shake knocks off chimney ash, snow, and accidental snickerdoodle crumbs.', tint: 'pine', img: '' }
+        { title: 'Zero-crush dividers.', body: 'Delicate glass ornaments travel right next to bowling balls without a single cracked corner.', tint: 'sky', img: 'img/hl-sack-3.jpg' },
+        { title: 'Soot-proof velvet.', body: 'One quick shake knocks off chimney ash, snow, and accidental snickerdoodle crumbs.', tint: 'pine', img: 'img/hl-sack-4.jpg' }
       ],
       bigTitle: 'Four billion gifts. One shoulder.',
       bigBody: [
@@ -199,7 +199,7 @@ window.STOREFRONT_COPY = {
       highlights: [
         { title: 'Pure matte anthracite.', body: 'No shine, no sparkle, no false hope. Just raw mineral disappointment in a classic stocking-sized block.', tint: 'night', img: 'img/hl-carbon-1.jpg' },
         { title: 'Optional cruel wrapping.', body: 'Have WrapBox Studio hide Carbon Mini inside an oversized video-game box for maximum Christmas-morning silence.', tint: 'ember', img: '' },
-        { title: 'Zero-dust clear coat.', body: 'Sealed so parents never have to vacuum black powder out of a white wool stocking at 7:00 AM.', tint: 'sky', img: '' },
+        { title: 'Zero-dust clear coat.', body: 'Sealed so parents never have to vacuum black powder out of a white wool stocking at 7:00 AM.', tint: 'sky', img: 'img/hl-carbon-3.jpg' },
         { title: 'Full trade-in value.', body: 'Bring it back next December once they start sharing their fries again and we will swap it for a real gift.', tint: 'pine', img: '' }
       ],
       bigTitle: 'Disappointment, perfected.',
@@ -219,9 +219,9 @@ window.STOREFRONT_COPY = {
       finishes: [['Harvest', 'ember', 'img/carrot-pro.jpg']],
       sizes: [['Standard Crunch', 0], ['Aerospace Crisp', 20]],
       highlights: [
-        { title: 'Calibrated beta-carotene.', body: 'Grown for clear night vision over dark oceans so nobody drifts three miles off course over Iceland.', tint: 'ember', img: '' },
-        { title: 'Universal nine-reindeer fit.', body: 'Tested and signed off by Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner, Blitzen, and Rudolph.', tint: 'pine', img: '' },
-        { title: 'Certified 68-decibel snap.', body: 'Every single Carrot Pro is acoustically checked for a loud, deeply satisfying crunch before leaving Hangar 4.', tint: 'sky', img: '' },
+        { title: 'Calibrated beta-carotene.', body: 'Grown for clear night vision over dark oceans so nobody drifts three miles off course over Iceland.', tint: 'ember', img: 'img/hl-carrot-1.jpg' },
+        { title: 'Universal nine-reindeer fit.', body: 'Tested and signed off by Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner, Blitzen, and Rudolph.', tint: 'pine', img: 'img/hl-carrot-2.jpg' },
+        { title: 'Certified 68-decibel snap.', body: 'Every single Carrot Pro is acoustically checked for a loud, deeply satisfying crunch before leaving Hangar 4.', tint: 'sky', img: 'img/hl-carrot-3.jpg' },
         { title: 'Zero transit bruising.', body: 'Arrives in a molded recycled tray so the leafy green top looks fresh out of the greenhouse.', tint: 'night', img: '' }
       ],
       bigTitle: 'Fuel for 30,000 feet.',
