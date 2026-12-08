@@ -84,7 +84,7 @@ NOEL.declare({
       doc: 'Progress for a foyer:wish. "checking" arrives first (show "<model> is checking your message..."), then "done" with the approved wish or "refused" with a code (ask_to_change, wish_blocked, signed_out, cooldown, edit_limit, empty).'
     },
     'foyer:score': {
-      from: ['claus-street'],
+      from: ['clausbook'],
       payload: '{ worth: number, ret: number }',
       doc: 'A Closing Bell net worth for the all-day Wolf of Wonderville entry. Core keeps their best of the day and answers with foyer:score-status.'
     },
