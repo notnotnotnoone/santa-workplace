@@ -24,11 +24,14 @@
   D.root.appendChild(safeZoneEl);
   D.root.appendChild(frameBannerEl);
 
+  var applying = false;
   function applyViewport(preset) {
+    if (applying) return;
+    applying = true;
     activePreset = preset;
     var spec = PRESETS[preset];
     var desk = document.getElementById('desk');
-    if (!desk) return;
+    if (!desk) { applying = false; return; }
 
     if (!spec) {
       document.documentElement.classList.remove('noel-dev-framed');
@@ -48,6 +51,7 @@
       frameBannerEl.hidden = false;
     }
     try { window.dispatchEvent(new Event('resize')); } catch (e) { /* ignore */ }
+    applying = false;
   }
 
   window.addEventListener('resize', function () {
