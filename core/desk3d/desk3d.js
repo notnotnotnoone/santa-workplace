@@ -62,8 +62,9 @@
     decorations.ready.then(function () {
       NOEL.desk3d.globe.enable(scene, decorations);
       if (NOEL.desk3d.treats) NOEL.desk3d.treats.enable(scene, decorations); // before the glow: it splits the cookies
-      ['snow-globe', 'cookies', 'milk', 'mug'].forEach(function (name) {
-        if (NOEL.desk3d.pieces.has(name)) NOEL.desk3d.glow.add('piece:' + name, decorations.piece(name));
+      ['snow-globe', 'cookies', 'milk', 'mug', 'candy-cane'].forEach(function (name) {
+        if (!NOEL.desk3d.pieces.has(name)) return;
+        decorations.copies(name).forEach(function (group) { NOEL.desk3d.glow.add('piece:' + name, group); });
       });
     }).catch(function (e) { console.error('[NOEL]', e); });
     sky = NOEL.aurora.mount(el.querySelector('.desk__sky'));
