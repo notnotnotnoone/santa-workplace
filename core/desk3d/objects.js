@@ -64,7 +64,7 @@
       var fit = up.geometry.parameters.height;
       if (fit > spot.label.height) up.scale.setScalar(spot.label.height / fit);
       up.rotation.x = 0; // facing the Seat
-      up.position.set(spot.x, spot.label.y, spot.label.z);
+      up.position.set(spot.label.x === undefined ? spot.x : spot.label.x, spot.label.y, spot.label.z);
       return up;
     }
     var grow = 1 + OBJECT.labelGrow * backness(spot);
@@ -102,7 +102,8 @@
    */
   function swapInModel(holder, stand, name, spot, h, slotId) {
     NOEL.desk3d.models.load(name).then(function (model) {
-      fitModel(model, spot.footprint[0], h * (spot.modelHeight || OBJECT.modelHeight), spot.footprint[1], spot.modelGrow, spot.modelRotY); // a Spot may allow a bigger model
+      if (spot.fit) fitModel(model, spot.fit[0], spot.fit[1], spot.fit[2], Infinity, spot.modelRotY); // a floor Spot's big model
+      else fitModel(model, spot.footprint[0], h * (spot.modelHeight || OBJECT.modelHeight), spot.footprint[1], spot.modelGrow, spot.modelRotY); // a Spot may allow a bigger model
       model.traverse(function (o) { o.userData.slotId = slotId; }); // a click on any part picks the Object
       var glowing = stand.userData.glowKey === slotId;
       holder.remove(stand);
@@ -135,7 +136,7 @@
         stand.userData.slotId = a.slot.id;
         mesh = new THREE.Group();
         mesh.add(stand);
-        mesh.position.set(spot.x, OBJECT.desk, spot.z);
+        mesh.position.set(spot.x, spot.y === undefined ? OBJECT.desk : spot.y, spot.z); // a floor Spot stands at y 0
         swapInModel(mesh, stand, model, spot, h, a.slot.id);
       } else if (made) {
         d = Math.max(footprintDepth(made.group, d), d); // a slim Object's label still sits where its Spot's would
