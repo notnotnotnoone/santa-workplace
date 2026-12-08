@@ -75,6 +75,7 @@
     NOEL.onHook('running', pauseWhileOpen);
     NOEL.desk3d.sound.enable(scene); // silent until the first key or click (sound.js)
     NOEL.desk3d.mute.mount(el);      // the mute button, bottom right (mute.js)
+    if (NOEL.guide) NOEL.guide.mount(el); // the hands-off guide: welcome, "?", Rate, hover cards, App tutorials (core/guide.js)
     try {
       NOEL.desk3d.glow.enable(scene); // the yellow glow round what you can pick up (glow.js)
     } catch (e) {
