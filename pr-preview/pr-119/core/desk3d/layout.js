@@ -24,7 +24,7 @@
     // The Polar Observatory's telescope: a big one standing on the floor behind the desk's right end (y: 0), turned
     // (modelRotY) to look out of the window. fit: the box its model is scaled to fill [w, h, d]; its name stands upright
     // on the desk's back right corner (label.x).
-    app5: { x: 1.80, z: -0.62, y: 0, rotY: -0.10, size: 'app', footprint: [0.46, 0.46], fit: [1.2, 2.1, 1.0], modelRotY: 1.0,
+    app5: { x: 1.85, z: -0.56, y: 0, rotY: -0.10, size: 'app', footprint: [0.46, 0.46], fit: [1.45, 2.5, 1.2], modelRotY: 1.0,
       label: { x: 1.02, y: 0.785, z: -0.56, width: 0.32, height: 0.05 } },
     app6: { x: 0.00, z: 0.23, rotY: -0.06, size: 'app', footprint: [0.21, 0.12] },
     app7: { x: -1.04, z: -0.37, rotY: 0.25, size: 'app', footprint: [0.20, 0.20] },
