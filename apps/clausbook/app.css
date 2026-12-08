@@ -767,7 +767,7 @@
 .app-clausbook .sf { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .app-clausbook .sf-tool { display: flex; align-items: center; gap: 8px; padding: 1px 10px 6px; }
 .app-clausbook .sf-seg { display: flex; }
-.app-clausbook .sf-btn {
+.app-clausbook .sf-tool .sf-btn {
   display: grid;
   place-items: center;
   width: 30px;
@@ -777,12 +777,12 @@
   background: linear-gradient(to bottom, var(--cb-white), var(--cb-chrome-1) 45%, var(--cb-chrome-2));
   box-shadow: inset 0 1px 0 var(--cb-white), 0 1px 0 var(--cb-w55);
 }
-.app-clausbook .sf-btn .cb-ic { width: 14px; height: 14px; }
-.app-clausbook .sf-seg .sf-btn:first-child { border-radius: 4px 0 0 4px; }
-.app-clausbook .sf-seg .sf-btn:last-child { margin-left: -1px; border-radius: 0 4px 4px 0; }
-.app-clausbook .sf-btn.is-solo { border-radius: 4px; }
-.app-clausbook .sf-btn:active:not(:disabled) { background: linear-gradient(to bottom, var(--cb-chrome-2), var(--cb-chrome-1)); box-shadow: inset 0 1px 3px var(--cb-k20); }
-.app-clausbook .sf-btn:disabled .cb-ic { opacity: 0.35; }
+.app-clausbook .sf-tool .sf-btn .cb-ic { width: 14px; height: 14px; }
+.app-clausbook .sf-tool .sf-seg .sf-btn:first-child { border-radius: 4px 0 0 4px; }
+.app-clausbook .sf-tool .sf-seg .sf-btn:last-child { margin-left: -1px; border-radius: 0 4px 4px 0; }
+.app-clausbook .sf-tool .sf-btn.is-solo { border-radius: 4px; }
+.app-clausbook .sf-tool .sf-btn:active:not(:disabled) { background: linear-gradient(to bottom, var(--cb-chrome-2), var(--cb-chrome-1)); box-shadow: inset 0 1px 3px var(--cb-k20); }
+.app-clausbook .sf-tool .sf-btn:disabled .cb-ic { opacity: 0.35; }
 .app-clausbook .sf-addr {
   position: relative;
   flex: 1;
