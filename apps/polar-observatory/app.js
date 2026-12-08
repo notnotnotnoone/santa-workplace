@@ -574,7 +574,7 @@
       ctx.onResize(function (size) {
         W = Math.max(1, size.width);
         H = Math.max(1, size.height);
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5); // 1.5 at most: Chromebook GPUs
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
         insetB = Math.min(H * 0.3, scrubEl.offsetHeight + 24);

@@ -179,7 +179,7 @@
     renderer.setClearColor(new THREE.Color(colors.nightDeep), 1);
     renderer.autoClear = false;
     renderer.debug.checkShaderErrors = false; // don't stall a frame reading every new shader's log
-    var dprCap = Math.min(window.devicePixelRatio || 1, 2), dpr = dprCap;
+    var dprCap = Math.min(window.devicePixelRatio || 1, 1.5), dpr = dprCap; // 1.5 at most: Chromebook GPUs
     renderer.setPixelRatio(dpr);
 
     var camera = new THREE.PerspectiveCamera(VFOV, 1, 1, 1e8);
