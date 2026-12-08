@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Santa's Workplace</title>
+  <meta name="description" content="Santa's computer: a workshop desk full of apps.">
+  <link rel="stylesheet" href="core/tokens.css?v=3d64cfc6f3b2">
+  <link rel="stylesheet" href="core/shell.css?v=5004d3880249">
+</head>
+<body>
+  <script>window.NOEL_BUILD = 'd48c84c878bb';</script>
+  <main id="desk" class="desk"></main>
+  <script>
+    /* Never a blank screen. If the OS hasn't booted (a script failed to load or threw: broken saved data from an older
+       version of the site, a half-updated browser cache, an old browser), it recovers in up to three steps, one per
+       reload, each only once per browser session:
+         1. clear this site's saved data (localStorage) and reload: what Incognito does, which is why it worked there;
+         2. reload as the classic desk;
+         3. show a short message with a Try again button, never an empty page.
+       It notices quickly: 6 s after the page has loaded if an error was thrown while starting, otherwise after 20 s.
+       ?desk=3d or ?desk=classic (the check, a developer) skip steps 1 and 2, but still get step 3. */
+    (function () {
+      var asked = new URLSearchParams(location.search).get('desk');
+      var STEP = 'noel.bootStep';
+      var failed = false;
+      var acted = false;
+      function booted() { return document.documentElement.classList.contains('is-booted'); }
+      function step() { try { return +sessionStorage.getItem(STEP) || 0; } catch (e) { return 9; } }
+      function setStep(n) { try { sessionStorage.setItem(STEP, String(n)); return true; } catch (e) { return false; } }
+      function clearSaved() {
+        try {
+          for (var i = localStorage.length - 1; i >= 0; i--) {
+            var k = localStorage.key(i);
+            if (k && k.indexOf('noel') === 0) localStorage.removeItem(k);
+          }
+        } catch (e) { /* storage unavailable */ }
+      }
+      function message() {
+        var desk = document.getElementById('desk');
+        if (!desk || desk.querySelector('.boot-help')) return;
+        desk.innerHTML = '';
+        var box = document.createElement('div');
+        box.className = 'boot-help';
+        box.setAttribute('role', 'alert');
+        box.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;' +
+          'font:16px/1.5 system-ui,sans-serif;color:#eef3f8;background:#0b1522';
+        box.innerHTML = '<div><p style="margin:0 0 6px;font-size:20px">Santa\'s Workplace couldn\'t start here.</p>' +
+          '<p style="margin:0 0 16px;opacity:.75">Try again, or open it in another browser.</p>' +
+          '<button type="button" style="font:inherit;padding:8px 18px;border-radius:8px;border:1px solid #eef3f8;' +
+          'background:transparent;color:inherit;cursor:pointer">Try again</button></div>';
+        box.querySelector('button').onclick = function () {
+          try { sessionStorage.removeItem(STEP); sessionStorage.removeItem('noel.desk3dFailed'); } catch (e) { /* ignore */ }
+          clearSaved();
+          location.replace(location.pathname + location.hash);
+        };
+        desk.appendChild(box);
+      }
+      function recover() {
+        if (acted || booted()) return;
+        acted = true;
+        var n = step();
+        var explicit = asked === '3d' || asked === 'classic';
+        if (!explicit && n < 1 && setStep(1)) { clearSaved(); location.reload(); return; }
+        if (!explicit && n < 2 && setStep(2)) {
+          try { sessionStorage.setItem('noel.desk3dFailed', '1'); } catch (e) { /* ignore */ }
+          location.replace(location.pathname + '?desk=classic' + location.hash);
+          return;
+        }
+        message();
+      }
+      window.addEventListener('error', function (e) {
+        if (!booted()) failed = true; // a script threw, or a file failed to load, before the OS booted
+      }, true);
+      window.addEventListener('load', function () {
+        setTimeout(function () { if (failed) recover(); }, 6000);
+      });
+      setTimeout(recover, 20000);
+      // Booted: start over, so a later failure in this session can recover again.
+      var poll = setInterval(function () {
+        if (!booted()) return;
+        clearInterval(poll);
+        try { sessionStorage.removeItem(STEP); } catch (e) { /* ignore */ }
+      }, 500);
+    })();
+  </script>
+
+  <!-- Classic scripts only: this must run from a double-clicked file. Order matters. -->
+  <script src="vendor/three/three.js?v=ec25154f4731"></script>
+  <script src="vendor/gsap/gsap.min.js?v=3d1bea374ab1"></script>
+  <script src="vendor/caveat/caveat.js?v=c5ccd06edf0d"></script>
+  <script src="vendor/zzfx/zzfx.js?v=3abdae504e7b"></script>
+  <script src="core/noel.js?v=8fa2c5e1ba3f"></script>
+  <script src="core/contract.js?v=27e2cd3b37dd"></script>
+  <script src="core/manifest.js?v=a35dfcfcc540"></script>
+  <script src="core/audio.js?v=a19fa57432b8"></script>
+  <script src="core/windows.js?v=f90ff8f99d93"></script>
+  <script src="core/fullscreen.js?v=cec6ef9428b1"></script>
+  <script src="core/aurora.js?v=8bdb02fdaef0"></script>
+  <script src="core/world/world.js?v=a58c9391597e"></script>
+  <script src="core/desk.js?v=408a3e3e52e8"></script>
+  <script src="core/desk3d/desk3d.js?v=e7130cc8d5ee"></script>
+  <script src="core/desk3d/phone.js?v=6dfdebdf76ab"></script>
+  <script src="core/desk3d/style.js?v=bd91028f7796"></script>
+  <script src="core/desk3d/paper.js?v=ebda4954ba3b"></script>
+  <script src="core/desk3d/models.js?v=3f55d1f5a860"></script>
+  <script src="core/desk3d/models/mug.js?v=2a2670994651"></script>
+  <script src="core/desk3d/models/tree.js?v=3e9edd47ab78"></script>
+  <script src="core/desk3d/models/snow-globe.js?v=7253a77e68bc"></script>
+  <script src="core/desk3d/models/presents.js?v=cdc51699a8c1"></script>
+  <script src="core/desk3d/models/ink-quill.js?v=37179b44e8ef"></script>
+  <script src="core/desk3d/models/ribbon-spool.js?v=d0ec6a1a654d"></script>
+  <script src="core/desk3d/models/curly-ribbon.js?v=a7201f488499"></script>
+  <script src="core/desk3d/models/scissors.js?v=41513382fc41"></script>
+  <script src="core/desk3d/models/tape.js?v=f91677fca3d7"></script>
+  <script src="core/desk3d/models/crumpled-paper.js?v=9ed396c9c4f0"></script>
+  <script src="core/desk3d/models/treat-plate.js?v=ce086164069c"></script>
+  <script src="core/desk3d/models/milk.js?v=0785c12e051e"></script>
+  <script src="core/desk3d/models/candy-cane.js?v=2e02c564bb12"></script>
+  <script src="core/desk3d/models/pencil.js?v=41dc1cc78ceb"></script>
+  <script src="core/desk3d/models/bow.js?v=be1e579b9beb"></script>
+  <script src="core/desk3d/models/arm.js?v=f3678bef3a9d"></script>
+  <script src="core/desk3d/models/telescope.js?v=1f16f17f7e6c"></script>
+  <script src="core/desk3d/models/ticker.js?v=d4f10872d93d"></script>
+  <script src="core/desk3d/models/atlas.js?v=32caeabb9edc"></script>
+  <script src="core/desk3d/models/book.js?v=595ed5b62a04"></script>
+  <script src="core/desk3d/models/quote-terminal.js?v=6f37bee7d95d"></script>
+  <script src="core/desk3d/models/computer.js?v=f85cf51a17ea"></script>
+  <script src="core/desk3d/watchdog.js?v=fa4a4d3aecfd"></script>
+  <script src="core/desk3d/scene.js?v=6d41b1637dcd"></script>
+  <script src="core/desk3d/room.js?v=e1530938405d"></script>
+  <script src="core/desk3d/blotter.js?v=0a03a80229b2"></script>
+  <script src="core/desk3d/labels.js?v=5e0ed174aac6"></script>
+  <script src="core/desk3d/layout.js?v=5b45f660ea95"></script>
+  <script src="core/desk3d/objects.js?v=e520a7e7d96e"></script>
+  <script src="core/desk3d/decorations.js?v=2cb8d7ea1714"></script>
+  <script src="core/desk3d/picking.js?v=461e622d2456"></script>
+  <script src="core/desk3d/glow.js?v=ad19fee1ca8c"></script>
+  <script src="core/desk3d/feel.js?v=d7ff3d1aced4"></script>
+  <script src="core/desk3d/opening.js?v=7765c74555ec"></script>
+  <script src="core/desk3d/arm.js?v=338dde0a8703"></script>
+  <script src="core/desk3d/pickup.js?v=627f51b77a6e"></script>
+  <script src="core/desk3d/objectapi.js?v=e0fe6c5928b2"></script>
+  <script src="core/desk3d/inspect.js?v=d3cd33fa9298"></script>
+  <script src="core/desk3d/globe.js?v=ddda41ae70d0"></script>
+  <script src="core/desk3d/bites.js?v=81bff1227621"></script>
+  <script src="core/desk3d/treats.js?v=17bc3ca897df"></script>
+  <script src="core/desk3d/fog.js?v=ffd848fc4917"></script>
+  <script src="core/desk3d/clock.js?v=6dbb4e7cae5b"></script>
+  <script src="core/desk3d/keyboard.js?v=800e4d1ba6f1"></script>
+  <script src="core/desk3d/search.js?v=761cf4f3e1da"></script>
+  <script src="core/desk3d/testobjects.js?v=89f99dbba2e3"></script>
+  <script src="core/desk3d/boombox.js?v=4bfa0bad26c1"></script>
+  <script src="core/desk3d/outside-math.js?v=5ee747794937"></script>
+  <script src="core/desk3d/outside-sky.js?v=b72a49e16970"></script>
+  <script src="core/desk3d/outside-ladder.js?v=349b8787df9e"></script>
+  <script src="core/desk3d/outside.js?v=5ab891ba9a24"></script>
+  <script src="core/desk3d/sound.js?v=e812661247a9"></script>
+  <script src="core/desk3d/mute.js?v=c68ef19d1179"></script>
+  <script src="core/desk3d/carols.js?v=2decb3ba532b"></script>
+  <script src="core/guide-copy.js?v=2e0887e8f1f2"></script>
+  <script src="core/guide.js?v=4dd92fe2eefc"></script>
+  <script src="core/foyer.js?v=3d6e14cd5930"></script>
+  <script src="core/boot.js?v=a20fc7d2a133"></script>
+</body>
+</html>
