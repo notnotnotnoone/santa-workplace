@@ -351,13 +351,15 @@
             if (!res) return localWish(requestId, text, p);
             if (!res.ok) {
               if (res.code === 'signed_out') setSession(null);
-              return wishStatus({ requestId: requestId, phase: 'refused', code: res.code || 'wish_blocked', model: modelName,
-                latencyMs: res.receipt && res.receipt.latencyMs });
+              return wishStatus({ requestId: requestId, phase: 'refused', code: res.code || 'wish_blocked',
+                model: (res.receipt && res.receipt.modelDisplayName) || modelName,
+                latencyMs: res.receipt && res.receipt.latencyMs, receipt: res.receipt || null });
             }
             serverWishes[res.wish.id] = res.wish;
             publishWishes();
             wishStatus({ requestId: requestId, phase: 'done', model: (res.receipt && res.receipt.modelDisplayName) || modelName,
-              tier: res.wish.tier, latencyMs: res.receipt && res.receipt.latencyMs, wish: res.wish, remainingEdits: res.remainingEdits });
+              tier: res.wish.tier, latencyMs: res.receipt && res.receipt.latencyMs, receipt: res.receipt || null,
+              wish: res.wish, remainingEdits: res.remainingEdits });
           });
         });
       return;

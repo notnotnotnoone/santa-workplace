@@ -136,28 +136,30 @@
           '<div class="wg-check-scan"></div>' +
           '<div class="wg-check-panel">' +
             '<p class="wg-check-line">' + glyph('shield') + '<span class="wg-check-text"></span></p>' +
-            '<div class="wg-stamp"><span class="wg-stamp-medal"></span><span class="wg-stamp-word"></span><span class="wg-stamp-sub"></span></div>' +
+            '<div class="wg-report">' +
+              '<div class="wg-report-head">' +
+                '<span class="wg-stamp-medal"></span>' +
+                '<div><p class="wg-stamp-word"></p><p class="wg-stamp-sub"></p></div>' +
+              '</div>' +
+              '<div class="wg-bars">' +
+                '<div class="wg-bar"><div class="wg-bar-row"><span>Kindness &amp; safety</span><b data-b="safety-v">-</b></div><div class="wg-bar-track"><i class="wg-bar-fill wg-bar-fill--ok" data-b="safety"></i></div></div>' +
+                '<div class="wg-bar"><div class="wg-bar-row"><span>Wish quality</span><b data-b="quality-v">-</b></div><div class="wg-bar-track"><i class="wg-bar-fill wg-bar-fill--gold" data-b="quality"></i></div></div>' +
+                '<div class="wg-bar"><div class="wg-bar-row"><span>Check speed</span><b data-b="speed-v">-</b></div><div class="wg-bar-track"><i class="wg-bar-fill wg-bar-fill--speed" data-b="speed"></i></div></div>' +
+              '</div>' +
+              '<p class="wg-report-foot"></p>' +
+              '<button type="button" class="wg-compose-send wg-report-go">' + glyph('house') + '<span>Fly to my house</span></button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
       '</form>';
     root.appendChild(compose);
-
-    var shield = document.createElement('aside');
-    shield.className = 'wg-shield';
-    shield.setAttribute('aria-label', 'AI Shield, live moderation');
-    shield.innerHTML =
-      '<span class="wg-shield-head">' + glyph('shield') + '<span>AI Shield</span><i class="wg-shield-live">Live</i></span>' +
-      '<span class="wg-shield-stat"><b data-k="screened">0</b> screened</span>' +
-      '<span class="wg-shield-stat"><b data-k="blocked">0</b> blocked</span>' +
-      '<span class="wg-shield-stat"><b data-k="latency">-</b> last check</span>' +
-      '<span class="wg-shield-stat wg-shield-model"><b data-k="model">-</b></span>';
-    root.appendChild(shield);
 
     var form = compose.querySelector('form');
     var textIn = compose.querySelector('.wg-compose-text');
     var cityIn = compose.querySelector('.wg-compose-city input');
     var msg = compose.querySelector('.wg-compose-msg');
     var sendBtn = compose.querySelector('.wg-compose-send');
+    var goBtn = compose.querySelector('.wg-report-go');
     var listEl = list.querySelector('.wg-guests-list');
 
     // the city list: every city the globe knows, biggest first
@@ -202,27 +204,9 @@
       return mine;
     }
 
-    /* ------------------------------------------------------------ the AI Shield (online only) */
-    var lastShield = {};
-    function readShield(s) {
-      root.classList.toggle('has-shield', !!s);
-      if (!s) return;
-      var vals = {
-        screened: fmt(s.screened),
-        blocked: fmt(s.blocked),
-        latency: s.lastLatencyMs ? fmt(s.lastLatencyMs) + ' ms' : '-',
-        model: s.model || '-'
-      };
-      Object.keys(vals).forEach(function (k) {
-        var dd = shield.querySelector('[data-k="' + k + '"]');
-        if (lastShield[k] === vals[k]) return;
-        dd.textContent = vals[k];
-        if (lastShield[k] !== undefined) { dd.classList.remove('is-tick'); void dd.offsetWidth; dd.classList.add('is-tick'); }
-        lastShield[k] = vals[k];
-      });
-    }
-    readShield(ctx.state.get('foyer.shield'));
-    ctx.state.watch('foyer.shield', readShield);
+    /* ------------------------------------------------------------ live shield totals (for the report note) */
+    var shieldData = ctx.state.get('foyer.shield') || null;
+    ctx.state.watch('foyer.shield', function (s) { shieldData = s || null; });
 
     /* ------------------------------------------------------------ a wish's house */
     function cityOf(w) {
@@ -234,7 +218,11 @@
     function kidFor(w) {
       var hit = kidCache.get(w.id);
       if (hit && hit.guest === w) return hit;
-      if (hit) { hit = Object.assign({}, hit, { name: w.username, guest: w }); kidCache.set(w.id, hit); return hit; }
+      if (hit && hit.guest && hit.guest.city === w.city && hit.guest.lat === w.lat && hit.guest.lon === w.lon) {
+        hit = Object.assign({}, hit, { name: w.username, guest: w });
+        kidCache.set(w.id, hit);
+        return hit;
+      }
       if (!geo.land.ready) return null;
       var city = cityOf(w);
       if (!city) return null;
@@ -342,6 +330,8 @@
     function syncCompose() {
       compose.querySelector('.wg-compose-name').textContent = visitor || '';
       var mine = myWish();
+      leave.querySelector('span').textContent = mine ? 'Edit your wish' : 'Leave a wish';
+      compose.querySelector('.wg-compose-kicker span').textContent = mine ? 'Edit your wish' : 'Leave a wish';
       compose.querySelector('.wg-compose-send span').textContent = mine ? 'Update my wish' : 'Plant my wish';
     }
 
@@ -375,9 +365,13 @@
 
     function closeCompose() {
       if (!composing) return;
+      clearTimeout(verdictTimer);
       composing = false;
       pendingCompose = false;
+      phase = 'idle';
+      sendBtn.disabled = false;
       root.classList.remove('is-composing');
+      compose.classList.remove('is-checking', 'is-verdict', 'is-ok', 'is-no');
       compose.setAttribute('aria-hidden', 'true');
       if (compose.contains(document.activeElement)) document.activeElement.blur(); // keys go back to the globe
     }
@@ -425,12 +419,26 @@
       ctx.events.emit('foyer:wish', { requestId: requestId, text: text, city: city.name + ', ' + city.country, lat: city.lat, lon: city.lon });
     }
 
-    var verdictTimer = null;
+    var verdictTimer = null, pendingWish = null;
     ctx.cleanup(function () { clearTimeout(verdictTimer); });
+
+    function setBar(key, pct, label) {
+      var fill = compose.querySelector('[data-b="' + key + '"]');
+      var val = compose.querySelector('[data-b="' + key + '-v"]');
+      if (val) val.textContent = label;
+      if (fill) fill.style.width = Math.max(4, Math.min(100, Math.round(pct))) + '%';
+    }
+
+    ctx.on(goBtn, 'click', function () {
+      var w = pendingWish;
+      pendingWish = null;
+      plant(w);
+    });
 
     ctx.events.on('foyer:wish-status', function (s) {
       if (!s || s.requestId !== requestId) return;
       if (s.phase === 'checking') {
+        pendingWish = null;
         compose.classList.remove('is-verdict', 'is-ok', 'is-no');
         compose.classList.add('is-checking');
         compose.querySelector('.wg-check-text').textContent = (s.model || 'The AI') + ' is checking your message for inappropriate content...';
@@ -440,27 +448,57 @@
       sendBtn.disabled = false;
       var ok = s.phase === 'done';
       phase = ok ? 'done' : 'idle';
+      if (!ok && !compose.classList.contains('is-checking')) {
+        api.blip(220, 0.05);
+        setMsg(refusal(s.code, s.reason), true);
+        textIn.focus({ preventScroll: true });
+        return;
+      }
       compose.classList.add('is-verdict', ok ? 'is-ok' : 'is-no');
       compose.querySelector('.wg-stamp-medal').innerHTML = ok ? medal(s.tier || 'bronze') : '';
-      compose.querySelector('.wg-stamp-word').textContent = ok ? 'Approved' : 'Try again';
+      compose.querySelector('.wg-stamp-word').textContent = ok ? 'Ready for Santa!' : 'Try wording it differently';
+      var rc = s.receipt || null;
       compose.querySelector('.wg-stamp-sub').textContent = ok
-        ? tierName(s.tier) + ' wish · checked in ' + fmt(s.latencyMs || 0) + ' ms'
+        ? tierName(s.tier) + ' wish · checked by ' + (s.model || 'Santa\'s helper')
         : refusal(s.code, s.reason);
+
+      // Populate friendly visual stat bars
+      var safetyPct = rc && typeof rc.pAllow === 'number' ? Math.round(rc.pAllow * 100) : (ok ? 99 : 18);
+      setBar('safety', safetyPct, safetyPct + '%');
+
+      var qualPct = s.tier === 'gold' ? 96 : s.tier === 'silver' ? 68 : 40;
+      if (rc && typeof rc.qualityScore === 'number') qualPct = Math.round(Math.max(0, Math.min(1, rc.qualityScore / 2)) * 100);
+      setBar('quality', ok ? qualPct : 12, ok ? tierName(s.tier) + ' · ' + qualPct + '%' : 'Needs a rewrite');
+
+      var ms = typeof s.latencyMs === 'number' ? s.latencyMs : 1;
+      var speedPct = Math.max(18, Math.min(100, Math.round(100 - (ms / 1800) * 80)));
+      var speedLabel = ms < 15 ? 'Instant' : (ms < 500 ? fmt(ms) + ' ms · Fast' : fmt(ms) + ' ms');
+      setBar('speed', speedPct, speedLabel);
+
+      var foot = compose.querySelector('.wg-report-foot');
+      var footBits = ['Checked by ' + (s.model || 'Elf Guard')];
+      if (shieldData && shieldData.screened) {
+        footBits.push(fmt(shieldData.screened) + ' wishes checked today');
+        if (shieldData.blocked) footBits.push(fmt(shieldData.blocked) + ' naughty ones caught');
+      }
+      foot.textContent = footBits.join(' · ');
+
       if (ok) {
+        pendingWish = s.wish;
         api.chime(s.tier === 'gold' ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99], 0.045, 0.8);
         if (typeof s.remainingEdits === 'number') {
           compose.querySelector('.wg-compose-edits').textContent = s.remainingEdits + (s.remainingEdits === 1 ? ' change' : ' changes') + ' left';
         }
         clearTimeout(verdictTimer);
-        verdictTimer = setTimeout(function () { plant(s.wish); }, 1700);
       } else {
+        pendingWish = null;
         api.blip(220, 0.05);
         clearTimeout(verdictTimer);
         verdictTimer = setTimeout(function () {
           compose.classList.remove('is-checking', 'is-verdict', 'is-no');
           setMsg(refusal(s.code, s.reason), true);
           textIn.focus({ preventScroll: true });
-        }, 1900);
+        }, 2400);
       }
     });
 
