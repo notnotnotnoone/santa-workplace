@@ -20,9 +20,9 @@
   /* Seat: tuned at checkpoint a (head turn widened after it). Units are metres; the desk top is at y = 0.75. */
   var SEAT = {
     eye: [0, 1.38, 1.15],
-    target: [0, 0.88, -0.25],
-    fov: 56,        // vertical, degrees, at 16:9 and wider (Jeremy: wider, to take in the whole window)
-    fovReduced: 74, // the same under reduced motion (no head-follow), so both desk ends fit (usable surface)
+    target: [0, 0.95, -0.25], // Jeremy 2026-12-08: a touch higher, so the whole bigger window shows
+    fov: 68,        // vertical, degrees, at 16:9 and wider (Jeremy: wider again, to take in the whole window)
+    fovReduced: 80, // the same under reduced motion (no head-follow), so both desk ends fit (usable surface)
     aspect: 16 / 9, // narrower screens widen the vertical FOV to keep this horizontal framing
     // Head-follow, as degrees per unit of pointer offset (-1 at one screen edge .. 1 at the other):
     yaw: 4,         // centre slope, unchanged inside the middle of the screen

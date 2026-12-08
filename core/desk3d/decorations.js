@@ -41,8 +41,8 @@
   var PLACES = [
     // the five from the plan, bigger
     { name: 'mug', at: [0.38, 0.75, 0.42], rotY: -0.45 },
-    { name: 'tree', at: [1.04, 0.75, -0.54], rotY: -0.2 },
-    { name: 'snow-globe', at: [0.98, 0.75, -0.26], rotY: 0 }, // on the desk, back right, beside the tree
+    { name: 'tree', at: [-1.75, 0, -0.45], rotY: -0.2, tall: 2.4, wide: 0.7 }, // a huge tree on the floor, left of the desk
+    { name: 'snow-globe', at: [0.98, 0.75, -0.26], rotY: 0 }, // on the desk, back right
     { name: 'presents', spot: 'sideLeft', opts: { variant: 0 } },
     { name: 'presents', spot: 'sideRight', opts: { variant: 1 } },
     { name: 'letter', at: [-0.37, 0.75, 0.28], rotY: 0.22 },
@@ -94,7 +94,7 @@
    */
   var BUILDERS = {
     mug: { model: 'mug', effect: mugSteam },
-    tree: { model: 'tree', build: NOEL.desk3d.placeholderTree },
+    tree: { model: 'tree', build: NOEL.desk3d.placeholderTree, around: treeDetail },
     'snow-globe': { model: 'snow-globe', effect: globeSnow },
     presents: { model: 'presents', part: function (opts) { return 'presents-' + (opts.variant || 0); },
       build: NOEL.desk3d.placeholderPresents },
@@ -663,6 +663,61 @@
   }
 
   /* A crumpled draft: the ball sized, turned and (odd seeds) mirrored for its seed, in a print's ground colour. */
+  /*
+   * The big floor tree's texture: tufts of needles in a few greens all over each tier, and little gold lights tucked
+   * among them, as two instanced meshes added to the model (in its own units, tools/models/tree.py TIERS, so they
+   * scale with it). A tree whose model can't load gets its code-built stand-in instead.
+   */
+  var TREE_TIERS = [{ r: 0.125, h: 0.12, y: 0.085 }, { r: 0.097, h: 0.105, y: 0.152 }, { r: 0.07, h: 0.09, y: 0.21 }];
+  var TREE_DETAIL = { tufts: [190, 140, 95], lights: [22, 16, 10], tuft: [0.0075, 0.026], light: 0.0042,
+    shades: [0.62, 0.78, 0.92, 1.12, 1.3] };
+
+  function treeDetail(model, opts) {
+    if (!model) return NOEL.desk3d.placeholderTree(opts);
+    var seed = 7;
+    function rand() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var up = new THREE.Vector3(0, 1, 0);
+    var dir = new THREE.Vector3();
+    var m = new THREE.Matrix4();
+    var q = new THREE.Quaternion();
+    var pos = new THREE.Vector3();
+    var one = new THREE.Vector3(1, 1, 1);
+    var colour = new THREE.Color();
+    var D = TREE_DETAIL;
+    var nTufts = D.tufts.reduce(function (a, b) { return a + b; }, 0);
+    var nLights = D.lights.reduce(function (a, b) { return a + b; }, 0);
+    var tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(D.tuft[0], D.tuft[1], 5), style.material('pine'), nTufts);
+    var lights = new THREE.InstancedMesh(new THREE.SphereGeometry(D.light, 8, 6), style.material('bulbGold'), nLights);
+    var t = 0;
+    var l = 0;
+    /* A point on tier `c`'s cone at height share u and angle a, pushed `out` beyond its surface. */
+    function onCone(c, u, a, out) {
+      var r = c.r * (1 - u) + out;
+      return pos.set(Math.cos(a) * r, c.y + u * c.h, Math.sin(a) * r);
+    }
+    TREE_TIERS.forEach(function (c, k) {
+      for (var i = 0; i < D.tufts[k]; i++) {
+        var u = Math.pow(rand(), 0.8) * 0.88;
+        var a = rand() * Math.PI * 2;
+        onCone(c, u, a, 0.002);
+        dir.set(Math.cos(a), -0.35 - rand() * 0.5, Math.sin(a)).normalize(); // out and drooping
+        q.setFromUnitVectors(up, dir);
+        var s = 0.75 + rand() * 0.6;
+        tufts.setMatrixAt(t, m.compose(pos, q, one.set(s, s, s)));
+        tufts.setColorAt(t++, colour.setScalar(D.shades[Math.floor(rand() * D.shades.length)]));
+      }
+      for (var j = 0; j < D.lights[k]; j++) {
+        onCone(c, 0.08 + rand() * 0.75, rand() * Math.PI * 2, 0.006);
+        lights.setMatrixAt(l++, m.compose(pos, q.identity(), one.set(1, 1, 1)));
+      }
+    });
+    tufts.instanceMatrix.needsUpdate = true;
+    tufts.instanceColor.needsUpdate = true;
+    lights.instanceMatrix.needsUpdate = true;
+    model.add(tufts, lights);
+    return model;
+  }
+
   function crumpled(model, opts) {
     if (!model) return null;
     var seed = opts.seed || 0;
@@ -876,6 +931,11 @@
     function settle(group, place, how, info) {
       group.position.fromArray(info.at);
       group.rotation.y = place.spot ? SPOTS[place.spot].rotY : place.rotY || 0;
+      if (place.tall) { // scaled up to stand `tall` metres high (the floor tree)
+        var natural = new THREE.Box3().setFromObject(group);
+        group.scale.multiplyScalar(place.tall / Math.max(natural.max.y - natural.min.y, 1e-3));
+        if (place.wide) { group.scale.x *= place.wide; group.scale.z *= place.wide; } // slimmer, so it fits beside the desk
+      }
       var box = measure(group, info);
       var flat = !!how.flat || box.max.y - info.at[1] < MAKE_WAY.flat;
       var outline = topView(box, how.margin === undefined ? MAKE_WAY.margin : how.margin);
