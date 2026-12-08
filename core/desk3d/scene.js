@@ -184,6 +184,26 @@
     var head = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
     var pointer = { x: 0, y: 0, known: false }; // the mouse's last position, tracked even while an App is open
     var hold = { on: false, x: 0, y: 0, known: false }; // holding the centre, and where the pointer was then
+    /* The pick-up's zoom (pickup.js tweens `amount` 0..1): the view turns toward `yaw`/`pitch` and narrows by ZOOM_MAG. */
+    var ZOOM_MAG = 2.6;
+    var zoom = { amount: 0, yaw: 0, pitch: 0 };
+    var baseFov = SEAT.fov; // the view's own FOV (resize), before any zoom
+    var zoomTarget = new THREE.Vector3();
+    function zoomAt(point) {
+      zoomTarget.copy(point).sub(camera.position);
+      zoom.yaw = Math.atan2(-zoomTarget.x, -zoomTarget.z);
+      zoom.pitch = Math.atan2(zoomTarget.y, Math.hypot(zoomTarget.x, zoomTarget.z));
+    }
+    function applyZoom() {
+      var a = Math.max(0, Math.min(1, zoom.amount));
+      if (a > 0) {
+        var dy = zoom.yaw - camera.rotation.y;
+        dy = Math.atan2(Math.sin(dy), Math.cos(dy)); // the short way round
+        camera.rotation.set(camera.rotation.x + (zoom.pitch - camera.rotation.x) * a, camera.rotation.y + dy * a, 0);
+      }
+      var f = 2 * Math.atan(Math.tan(baseFov / 2 * DEG) / (1 + (ZOOM_MAG - 1) * a)) / DEG;
+      if (Math.abs(camera.fov - f) > 1e-4) { camera.fov = f; camera.updateProjectionMatrix(); }
+    }
 
     /* Hold the resting view until the pointer moves SEAT.holdPx from where it is now (or from its first move). */
     function holdUntilMoved() {
@@ -226,6 +246,7 @@
         if (reduceMotion.matches) swayNow.yaw = swayNow.pitch = 0;
         else sway(swayAt += dt, swayNow);
         camera.rotation.set(basePitch + swayNow.pitch, baseYaw + swayNow.yaw, 0);
+        applyZoom();
         return;
       }
       if (reduceMotion.matches) {
@@ -236,6 +257,7 @@
         head.pitch += (head.toPitch - head.pitch) * k;
       }
       camera.rotation.set(basePitch + head.pitch, baseYaw + head.yaw, 0);
+      applyZoom();
     }
 
     function resize() {
@@ -248,7 +270,7 @@
         camera.position.copy(map.position);
         baseYaw = 0;
         basePitch = map.pitch;
-        camera.fov = map.fov;
+        camera.fov = baseFov = map.fov;
         camera.updateProjectionMatrix();
         followHead(0);
         return;
@@ -262,8 +284,9 @@
       // Narrower than 16:9: widen the vertical FOV so the framing left to right stays the same.
       var fov = reduceMotion.matches ? SEAT.fovReduced : SEAT.fov;
       var tanHalf = Math.tan(fov / 2 * DEG) * Math.max(1, SEAT.aspect / camera.aspect);
-      camera.fov = 2 * Math.atan(tanHalf) / DEG;
+      camera.fov = baseFov = 2 * Math.atan(tanHalf) / DEG;
       camera.updateProjectionMatrix();
+      applyZoom();
     }
     window.addEventListener('resize', resize);
     reduceMotion.addEventListener('change', resize);
@@ -306,6 +329,9 @@
       running: function () { return raf !== 0; },
       frames: function () { return frameCount; },
       holdUntilMoved: holdUntilMoved,
+      /* The pick-up's zoom: tween zoom.amount (0 rest .. 1 zoomed in) after aiming it with zoomAt(worldPoint). */
+      zoom: zoom,
+      zoomAt: zoomAt,
       keepHead: keepHead,
       /* A copy of the camera at the Seat's resting view, whatever the head is doing (for the check's measurements). */
       restCamera: function () {
