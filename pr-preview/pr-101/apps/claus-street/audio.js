@@ -1,5 +1,6 @@
 /* Claus Street: procedural sound, built only on the shared mixer (ctx.audio.context -> ctx.audio.output).
- * A brass exchange bell, crisp fill ticks, a low whale ping, a liquidation buzzer and the power-hour tick.
+ * A brass exchange bell, crisp fill ticks, a low whale ping, a liquidation buzzer, the power-hour tick, and the
+ * Insider Tip pips and floor hit.
  * Respects mute; every live source is stopped on dispose. Exposes window.ClausStreetAudio.create(ctx). */
 window.ClausStreetAudio = (() => {
   function create(ctx, startMuted) {
@@ -83,6 +84,25 @@ window.ClausStreetAudio = (() => {
       [784, 988, 1175, 1568].forEach((f, i) => voice('triangle', f, t + i * 0.06, 0.22, 0.12, d));
     }
 
+    /* A tip lands on your wire: two quick teletype pips and a soft rising tone. */
+    function tip() {
+      const d = out();
+      if (!d) return;
+      const t = d.ac.currentTime + 0.01;
+      voice('square', 1568, t, 0.05, 0.05, d);
+      voice('square', 2093, t + 0.08, 0.06, 0.05, d);
+      voice('sine', 660, t + 0.12, 0.35, 0.09, d, 990);
+    }
+
+    /* The tip goes public: a low thud under a bright brass stab, the sound of the floor waking up. */
+    function hit() {
+      const d = out();
+      if (!d) return;
+      const t = d.ac.currentTime + 0.01;
+      voice('sine', 130, t, 0.45, 0.3, d, 65);
+      [523.25, 659.25, 783.99].forEach(f => voice('triangle', f, t + 0.02, 0.5, 0.08, d));
+    }
+
     function tick() {
       const d = out();
       if (!d) return;
@@ -104,7 +124,7 @@ window.ClausStreetAudio = (() => {
       if (bus) { bus.disconnect(); bus = null; }
     }
 
-    return { arm: () => { armed = true; }, bell, fill, whale, liquidation, payday, tick, setMuted, isMuted: () => muted, dispose };
+    return { arm: () => { armed = true; }, bell, fill, whale, liquidation, payday, tick, tip, hit, setMuted, isMuted: () => muted, dispose };
   }
 
   return { create };

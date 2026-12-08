@@ -5,17 +5,22 @@
  *   - Cookies, bite by bite in first person (Jeremy's note): the top cookie comes up off the plate and is held in
  *     front of Santa's face; it goes up to his mouth (just below the view), a bite comes out of it with a crunch and a
  *     spray of crumbs, and it comes back so you can see the bite; four times, the fourth taking the rest; then a small
- *     burp. One cookie per click. The cookie in hand is one that can lose bites (cookie.js), swapped in for the plate's
+ *     burp. One cookie per click. The cookie in hand is one that can lose bites (bites.js), swapped in for the plate's
  *     in its place. The crumbs fly out over the desk and stay where they land, until there are TREATS.crumbs.max of
  *     them (then the oldest is reused).
  *     When the plate is empty it fills itself again after TREATS.refill seconds, the cookies popping back one by one.
+ *   - Candy canes, crunched from the straight end (either of the two on the desk; the one clicked): it comes up
+ *     hook down, the straight end leaning toward Santa's mouth; four bites, each snapping a piece off with a crunch and a
+ *     spray of red and white shards, the fourth taking the hook with it; then a small burp. The cane shortens by
+ *     squashing its end onto a jagged bitten face (caneStages()), so its stripes show in the cut. Eaten, it is back in
+ *     its place after TREATS.refill seconds, popping in as the cookies do.
  *   - Milk and coffee: the glass or mug comes up, tips toward Santa and is drunk in three gulps, a third of it per
  *     click, then goes back down exactly where it stood. Empty, it can't be drunk; after TREATS.refill seconds on the
  *     desk it fills itself again. The mug's steam hides while it is drunk, and while it is empty.
  * One snack at a time: while one is at the mouth (busy()), a click on the desk does nothing (picking.js). Everything runs on the scene's frames (at most
  * TREATS.maxStep per frame), so it waits while an App is open and carries on when it is put down. A snack at the mouth
  * has no glow (glow.js), nor does an empty plate, glass or mug.
- * The plate's cookies are one mesh in the model (tools/models/cookies.py); splitCookies() cuts it into one mesh per
+ * The plate's cookies are one mesh in the model (tools/models/treat-plate.py); splitCookies() cuts it into one mesh per
  * cookie, each with its own chocolate chips. The milk is lowered by squashing its mesh toward the glass's floor, keeping
  * it inside the glass's flaring wall (tools/models/milk.py's profile). The mug's model has no inside below its
  * coffee, so an inside wall and floor are added before its coffee is lowered (tools/models/mug.py's numbers).
@@ -53,6 +58,23 @@
       crumbs: 9,      // crumbs a bite throws (the last one twice as many)
       burp: 0.35      // seconds after the last bite
     },
+    /*
+     * The candy cane, held hook down in front of Santa's face. `at`: where its bitten end is (camera space, as the
+     * cookie's); `lean`: radians its top tips toward the eye; `roll`: radians it slants (positive: top to the right).
+     * `cuts`: where each of the first three bites ends, along its straight (metres from its middle; the end is at
+     * -0.0722); the fourth takes the rest. `teeth`: how jagged a bitten end is (m).
+     */
+    cane: {
+      show: { at: [0.035, 0.04, 0.3], lean: 0.25, roll: -0.3 },
+      bite: { at: [0, -0.058, 0.11], lean: 1.0, roll: -0.15 },
+      first: 0.2, approach: 0.24, linger: 0.08, back: 0.3, hold: 0.32, bites: 4,
+      sway: { turn: 0.1, rate: 0.9, bob: 0.004 },
+      chomp: 0.06,
+      crumbs: 7,
+      burp: 0.35,
+      cuts: [-0.042, -0.012, 0.022],
+      teeth: 0.0025
+    },
     milk: { at: [0.03, -0.07, 0.3], tilt: 0.95, gulps: [0.15, 0.55, 0.95], length: 1.25, sip: 1 / 3 },
     mug: { at: [0.04, -0.085, 0.34], tilt: 0.9, gulps: [0.15, 0.55, 0.95], length: 1.25, sip: 1 / 3 },
     drain: 0.5,          // radians it tips further as it empties
@@ -76,6 +98,9 @@
   // tools/models/mug.py: the coffee's surface (y top, radius r); the inside added below it (radius inside, from y floor
   // up to y wall, just under the model's own inside); the lowest the coffee goes (bottom), and its radius below the top.
   var COFFEE = { top: 0.1476, r: 0.0572, inside: 0.0566, floor: 0.022, wall: 0.1465, bottom: 0.024, low: 0.0562 };
+  // tools/models/candy-cane.py, in three.js: its straight runs along x (middle at 0), its middle line CANE.r up, the
+  // hook at +x curling toward +z.
+  var CANE = { r: 0.0072, end: -0.0722 };
   var SPLIT = { big: 0.04, sameCookie: 0.006, reach: 0.034 }; // metres: a cookie's part; one cookie's parts; a chip's reach
 
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -87,7 +112,7 @@
     q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), s: new THREE.Vector3(), c: new THREE.Color(),
     q2: new THREE.Quaternion(), bite: new THREE.Vector3()
   };
-  var AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) };
+  var AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
 
   function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; } // in and out
   function smooth(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -235,7 +260,8 @@
 
   /* ------------------------------------------------------------------ crumbs */
 
-  function makeCrumbs(scene) {
+  /* A pool of crumbs drawn in `material`; colour(rnd, c) sets a new one's colour in c. */
+  function makeCrumbs(scene, material, name, colour) {
     var C = TREATS.crumbs;
     var geo = new THREE.IcosahedronGeometry(0.5, 0); // 1 across, made lumpy below
     var p = geo.attributes.position;
@@ -246,8 +272,8 @@
       p.setXYZ(i, tmp.v.x, tmp.v.y, tmp.v.z);
     }
     geo.computeVertexNormals();
-    var mesh = new THREE.InstancedMesh(geo, style.material('crumb'), C.max);
-    mesh.name = 'crumbs';
+    var mesh = new THREE.InstancedMesh(geo, material, C.max);
+    mesh.name = name;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.raycast = function () {}; // crumbs never get in the way of a click
     mesh.frustumCulled = false;     // they spread far from the geometry's own little bounds
@@ -259,7 +285,7 @@
       mesh: mesh,
       p: new Float32Array(n * 3), vel: new Float32Array(n * 3), rot: new Float32Array(n * 3), spin: new Float32Array(n * 3),
       size: new Float32Array(n), state: new Uint8Array(n), // 0 free, 1 flying, 2 resting
-      order: new Float64Array(n), born: 0, flying: 0, rnd: seeded(5)
+      order: new Float64Array(n), born: 0, flying: 0, rnd: seeded(5), colour: colour
     };
     return crumbs;
   }
@@ -299,8 +325,7 @@
       cr.vel[3 * i + 2] = tmp.fwd.z * f + tmp.right.z * side;
       for (var a = 0; a < 3; a++) { cr.rot[3 * i + a] = r() * 6.28; cr.spin[3 * i + a] = (r() * 2 - 1) * C.spin; }
       cr.size[i] = between(r(), C.size);
-      var tone = r() < C.chip ? 0.25 : between(r(), C.tones);
-      cr.mesh.setColorAt(i, tmp.c.setRGB(tone, tone, tone));
+      cr.mesh.setColorAt(i, cr.colour(r, tmp.c));
       write(cr, i);
     }
     cr.mesh.instanceColor.needsUpdate = true;
@@ -409,15 +434,51 @@
     };
   }
 
+  /* ------------------------------------------------------------------ the candy canes */
+
+  /*
+   * The cane `group`'s meshes, each with its geometry after every bite: [{ mesh, stages }], stages[0] its own (shared
+   * with the model, never changed), stages[k] a copy with every point short of bite k's jagged edge squashed onto it,
+   * facing out of the cut (so the stripes run into the bitten face).
+   */
+  function caneStages(group, cuts, teeth) {
+    var out = [];
+    group.traverse(function (o) {
+      if (!o.isMesh) return;
+      var src = o.geometry, stages = [src];
+      cuts.forEach(function (cut) {
+        var g = src.clone();
+        var pos = g.attributes.position, nor = g.attributes.normal;
+        for (var i = 0; i < pos.count; i++) {
+          var x = pos.getX(i);
+          if (x >= cut + teeth) continue;
+          var edge = cut + teeth * (0.5 + 0.5 * Math.cos(3 * Math.atan2(pos.getY(i) - CANE.r, pos.getZ(i))));
+          if (x >= edge) continue;
+          pos.setX(i, edge);
+          if (nor) nor.setXYZ(i, -1, 0, 0);
+        }
+        g.computeBoundingBox();
+        g.computeBoundingSphere();
+        stages.push(g);
+      });
+      out.push({ mesh: o, stages: stages });
+    });
+    return out;
+  }
+
   /* ------------------------------------------------------------------ eating and drinking */
 
   function enable(sceneApi, decorations) {
     var scene = sceneApi.scene;
     var camera = sceneApi.camera;
     var crumbs = null;
+    var shards = null; // the candy canes' crumbs: red and white
     var busy = null;  // the snack at the mouth: { name, cfg, thing, t, from, next, ... }
     var plate = null; // { group, cookies: [{ mesh, home, eaten, pop }], wait }
     var cups = {};    // 'milk' | 'mug' -> { group, level, wait, filling, fill, steam }
+    var canes = (decorations.copies ? decorations.copies('candy-cane') : []).map(function (group) {
+      return { group: group, home: { pos: group.position.clone(), quat: group.quaternion.clone() }, wait: -1, pop: -1 };
+    });
 
     var plateGroup = decorations.piece('cookies');
     if (plateGroup) {
@@ -430,7 +491,7 @@
         var layouts = NOEL.desk3d.cookie.match(split.map(function (c) { return c.mesh; }));
         plate = { group: plateGroup, wait: -1, cookies: split.map(function (c, i) {
           plateGroup.add(c.mesh);
-          return { mesh: c.mesh, layout: layouts[i], eaten: false, pop: -1 }; // layout: which cookie.js LAYOUT cookie it is
+          return { mesh: c.mesh, layout: layouts[i], eaten: false, pop: -1 }; // layout: which bites.js LAYOUT cookie it is
         }) };
       } else {
         console.warn('[NOEL] treats: the cookies could not be told apart; the plate stays as it is');
@@ -484,9 +545,9 @@
       tmp.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
     }
 
-    function use(name) {
+    function use(name, hit) {
       if (busy) return false;
-      var cfg = TREATS[name === 'cookies' ? 'cookie' : name];
+      var cfg = TREATS[name === 'cookies' ? 'cookie' : name === 'candy-cane' ? 'cane' : name];
       var b = { name: name, cfg: cfg, t: 0, next: 0, from: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() },
         at: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() }, still: reduceMotion.matches };
       if (name === 'cookies') {
@@ -503,6 +564,14 @@
         b.turn = NOEL.desk3d.cookie.held(cookie.layout);
         b.chomp = 0;
         if (!b.still) scene.attach(made.group); // off the plate, where it is in the world
+      } else if (name === 'candy-cane') {
+        var cane = caneOf(hit);
+        if (!cane) return false;
+        b.cane = cane;
+        b.thing = cane.group;
+        b.parts = caneStages(cane.group, cfg.cuts, cfg.teeth);
+        b.stage = 0;
+        b.chomp = 0;
       } else {
         var cup = cups[name];
         if (!cup || cup.level <= 0 || cup.filling) return false;
@@ -520,6 +589,99 @@
       return true;
     }
 
+    /*
+     * The cane that `hit` (a mesh clicked) is part of, if it is on the desk (a click where an eaten one stood finds
+     * nothing); with no `hit`, the first one there.
+     */
+    function caneOf(hit) {
+      var ready = canes.filter(function (c) { return c.wait < 0 && c.group.visible; });
+      if (!hit) return ready[0] || null;
+      for (var o = hit; o; o = o.parent) {
+        var found = ready.filter(function (c) { return c.group === o; })[0];
+        if (found) return found;
+      }
+      return null;
+    }
+
+    /* Where the cane's bitten end is now, in its own space (its tip before the first bite). */
+    function caneTip(b, out) {
+      var x = b.stage ? b.cfg.cuts[b.stage - 1] : CANE.end;
+      return out.set(x, CANE.r, 0);
+    }
+
+    /*
+     * Where the cane is in front of Santa now (world): `w` of the way from held up to at his mouth, turned `turn` round
+     * its length, bobbed `bob` metres up; placed so its bitten end is at the pose's `at`. Hook down, toward the left.
+     */
+    function canePose(b, w, turn, bob, pos, quat) {
+      var cfg = b.cfg, s = cfg.show, m = cfg.bite;
+      camera.updateMatrixWorld();
+      quat.copy(camera.quaternion)
+        .multiply(tmp.q.setFromAxisAngle(AXIS.x, lerp(s.lean, m.lean, w)))
+        .multiply(tmp.q2.setFromAxisAngle(AXIS.z, -Math.PI / 2 - lerp(s.roll, m.roll, w)))
+        .multiply(tmp.q.setFromAxisAngle(AXIS.x, Math.PI / 2 + turn));
+      camera.localToWorld(pos.set(lerp(s.at[0], m.at[0], w), lerp(s.at[1], m.at[1], w) + bob, -lerp(s.at[2], m.at[2], w)));
+      pos.sub(caneTip(b, tmp.w).applyQuaternion(quat));
+    }
+
+    /* The cane, `at` seconds after it arrived in front of Santa (before that, on its way up from the desk). */
+    function stepCane(b, cfg, at, dt) {
+      if (!b.still) {
+        var w = at < 0 ? 0 : towardMouth(cfg, at);
+        var shown = at < 0 ? 0 : 1 - w;
+        var sway = shown * cfg.sway.turn * Math.sin(2 * Math.PI * cfg.sway.rate * at);
+        var bob = shown * cfg.sway.bob * Math.sin(2 * Math.PI * TREATS.bob.rate * 0.5 * at);
+        canePose(b, w, sway, bob, b.at.pos, b.at.quat);
+        if (at < 0) {
+          var u = ease(b.t / TREATS.lift);
+          b.thing.position.lerpVectors(b.from.pos, b.at.pos, u);
+          b.thing.position.y += TREATS.arc * Math.sin(Math.PI * u);
+          b.thing.quaternion.slerpQuaternions(b.from.quat, b.at.quat, u);
+        } else {
+          b.thing.position.copy(b.at.pos);
+          b.thing.quaternion.copy(b.at.quat);
+        }
+      }
+      while (b.next < cfg.bites && at >= biteTime(cfg, b.next)) {
+        var k = b.next++;
+        var last = k === cfg.bites - 1;
+        play('munch', 1.35 + 0.3 * crumbs.rnd()); // higher than a cookie's: a hard crunch
+        if (!b.still) {
+          b.chomp = 1;
+          b.thing.updateMatrixWorld(true);
+          b.thing.localToWorld(caneTip(b, tmp.bite)); // from the end being bitten
+          basis();
+          throwCrumbs(shards, last ? cfg.crumbs * 2 : cfg.crumbs, tmp.bite, 0.008);
+        }
+        if (last) b.thing.visible = false; // the rest goes in, hook and all
+        else {
+          b.stage = k + 1;
+          b.parts.forEach(function (p) { p.mesh.geometry = p.stages[b.stage]; });
+        }
+      }
+      b.chomp *= Math.exp(-dt / 0.08);
+      b.thing.scale.setScalar(1 - cfg.chomp * b.chomp);
+      if (b.next >= cfg.bites && at >= biteTime(cfg, cfg.bites - 1) + cfg.burp) {
+        play('burp');
+        finishCane(b);
+      }
+    }
+
+    function finishCane(b) {
+      var cane = b.cane;
+      b.parts.forEach(function (p) {
+        p.mesh.geometry = p.stages[0];
+        for (var k = 1; k < p.stages.length; k++) p.stages[k].dispose();
+      });
+      cane.group.position.copy(cane.home.pos);
+      cane.group.quaternion.copy(cane.home.quat);
+      cane.group.scale.setScalar(1);
+      cane.group.visible = false; // until it pops back (stepRefills)
+      cane.wait = 0;
+      busy = null;
+      quiet('candy-cane', false); // the other cane glows again; this one is hidden until it is back
+    }
+
     /* Moves the snack at the mouth on by dt (see the header). */
     function stepBusy(dt) {
       var b = busy;
@@ -528,6 +690,7 @@
       var lift = b.still ? 0 : TREATS.lift;
       var at = b.t - lift; // seconds at the mouth
       if (b.cookie) { stepCookie(b, cfg, at, dt); return; }
+      if (b.cane) { stepCane(b, cfg, at, dt); return; }
       var drink = b.cup ? Math.max(0, Math.min(1, at / cfg.length)) : 0;
       var tilt = cfg.tilt + (b.cup ? (1 - (b.level - cfg.sip * smooth(drink))) * TREATS.drain : 0);
       var bob = b.still || at < 0 ? 0 : TREATS.bob.amp * Math.sin(2 * Math.PI * TREATS.bob.rate * at);
@@ -650,6 +813,24 @@
           quiet('cookies', false);
         }
       }
+      canes.forEach(function (cane, i) {
+        if (cane.wait < 0) return;
+        cane.wait += dt;
+        if (cane.wait < TREATS.refill) return;
+        if (cane.pop < 0) {
+          cane.pop = 0;
+          cane.group.visible = true;
+          play('pop', 1.1 + 0.08 * i);
+        }
+        cane.pop = reduceMotion.matches ? TREATS.pop : Math.min(TREATS.pop, cane.pop + dt);
+        var x = cane.pop / TREATS.pop;
+        cane.group.scale.setScalar(Math.max(0.001, backOut(x)));
+        if (x >= 1) {
+          cane.group.scale.setScalar(1);
+          cane.wait = -1;
+          cane.pop = -1;
+        }
+      });
       Object.keys(cups).forEach(function (name) {
         var cup = cups[name];
         if (cup.wait < 0 || (busy && busy.cup === cup)) return;
@@ -674,12 +855,24 @@
       if (busy) stepBusy(dt);
       stepRefills(dt);
       stepCrumbs(crumbs, dt);
+      stepCrumbs(shards, dt);
     }
 
-    crumbs = makeCrumbs(scene);
+    crumbs = makeCrumbs(scene, style.material('crumb'), 'crumbs', function (r, c) {
+      var tone = r() < TREATS.crumbs.chip ? 0.25 : between(r(), TREATS.crumbs.tones);
+      return c.setRGB(tone, tone, tone);
+    });
+    // The candy's shards: white, or red (the stripes' red over the cane's white, as the instance colour multiplies it).
+    var white = style.material('snow');
+    var redShard = new THREE.Color(style.palette.red);
+    redShard.setRGB(redShard.r / white.color.r, redShard.g / white.color.g, redShard.b / white.color.b);
+    shards = makeCrumbs(scene, white, 'candy-shards', function (r, c) {
+      return r() < 0.45 ? c.copy(redShard) : c.setRGB(1, 1, 1);
+    });
     sceneApi.onFrame(frame);
     if (plate) NOEL.desk3d.pieces.add('cookies', function () { return use('cookies'); });
     Object.keys(cups).forEach(function (name) { NOEL.desk3d.pieces.add(name, function () { return use(name); }); });
+    if (canes.length) NOEL.desk3d.pieces.add('candy-cane', function (hit) { return use('candy-cane', hit); });
 
     api.use = use;
     /* For tests: the cookie in Santa's hand, and how many bites are out of it, or null. */
@@ -691,6 +884,7 @@
         cookies: plate ? plate.cookies.filter(function (c) { return !c.eaten; }).length : 0,
         milk: cups.milk ? cups.milk.level : 0,
         coffee: cups.mug ? cups.mug.level : 0,
+        canes: canes.filter(function (c) { return c.wait < 0; }).length,
         crumbs: { flying: crumbs.flying, resting: countResting() }
       };
     };
@@ -713,7 +907,7 @@
     enable: enable,
     use: function () { return false; },
     busy: function () { return false; },
-    state: function () { return { busy: null, cookies: 0, milk: 0, coffee: 0, crumbs: { flying: 0, resting: 0 } }; },
+    state: function () { return { busy: null, cookies: 0, milk: 0, coffee: 0, canes: 0, crumbs: { flying: 0, resting: 0 } }; },
     _split: splitCookies,
     _held: function () { return null; },
     _crumbs: function () { return []; }

@@ -338,9 +338,13 @@
     var w = node.x1 - node.x0, h = node.y1 - node.y0;
     var rows = Math.max(1, Math.round(h / ROW_D));
     var lots = null, cols = 0, maxCols = Math.max(1, Math.floor(w / 15));
-    for (cols = Math.max(1, Math.ceil(node.count / rows)); cols <= maxCols; cols++) {
+    // widen the rows until enough lots land on land; on a coast, jump straight to the width the land share so far
+    // suggests (trying every width in turn tested the same shoreline thousands of times: a freeze on arrival)
+    for (cols = Math.max(1, Math.ceil(node.count / rows)); cols <= maxCols;) {
       lots = landLots(fr, node, rows, cols);
-      if (lots.length >= node.count) break;
+      if (lots.length >= node.count || cols === maxCols) break;
+      var share = lots.length / (rows * cols);
+      cols = Math.min(maxCols, Math.max(cols + 1, share > 0 ? Math.ceil(node.count / (rows * share)) : cols * 2));
     }
     if (!lots || lots.length < node.count) { // cramped coast: pack tighter rows too
       var r2 = Math.max(rows, Math.floor(h / 22)), c2 = Math.max(1, Math.floor(w / 13));

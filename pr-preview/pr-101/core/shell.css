@@ -931,3 +931,183 @@ html, body { height: 100%; height: 100dvh; overscroll-behavior: none; }
   .win.is-sheet .win__btn--max { display: none; }
   .win.is-sheet .win__btn { width: 40px; height: 40px; }
 }
+
+/* ---------------------------------------------------------------- the foyer visitor (core/foyer.js) */
+
+/* The visitor chip, top right of the desk: "Sign in", or the visitor's name with Sign out · Next visitor. */
+.visitor-chip {
+  position: absolute;
+  top: max(var(--space-4), env(safe-area-inset-top));
+  right: max(var(--space-4), env(safe-area-inset-right));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.is-booted .visitor-chip { opacity: 0.8; }
+.is-booted .visitor-chip:hover,
+.is-booted .visitor-chip:focus-within,
+.is-booted .visitor-chip.is-in { opacity: 1; }
+.desk:not(.desk--3d) .visitor-chip { top: calc(var(--topbar-h) + var(--space-3)); }
+.visitor-chip:hover { border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+.visitor-chip button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.visitor-chip button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.visitor-chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.visitor-chip__name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.visitor-chip.is-in .visitor-chip__who { cursor: default; color: var(--gold); }
+.visitor-chip__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint); }
+.visitor-chip.is-online .visitor-chip__dot { background: var(--success); box-shadow: 0 0 8px color-mix(in oklab, var(--success) 60%, transparent); }
+.visitor-chip:not(.is-in) .visitor-chip__dot { display: none; }
+.visitor-chip .visitor-chip__out { display: none; border-left: 1px solid color-mix(in oklab, var(--ink) 14%, transparent); border-radius: 0 999px 999px 0; color: var(--ink-muted); }
+.visitor-chip.is-in .visitor-chip__out { display: flex; }
+.visitor-chip .visitor-chip__out:hover { color: var(--ink); }
+.visitor-chip__next { color: var(--ink-faint); }
+.visitor-chip:active button:active { transform: scale(0.97); }
+
+/* The sign-in sheet and the kiosk's "Still here?" card share one look: a lamplit card over a dimmed desk. */
+.visitor-sheet,
+.visitor-idle {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.visitor-sheet__scrim,
+.visitor-idle__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--desk) 62%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.visitor-sheet__card,
+.visitor-idle__card {
+  position: relative;
+  width: min(400px, 100%);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  overflow: auto;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border: 1px solid color-mix(in oklab, var(--gold) 22%, var(--line));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 70% at 50% -10%, color-mix(in oklab, var(--gold) 9%, transparent), transparent 60%),
+    var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  transition: opacity var(--dur) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+.visitor-sheet.is-open .visitor-sheet__scrim,
+.visitor-idle.is-open .visitor-idle__scrim,
+.visitor-sheet.is-open .visitor-sheet__card,
+.visitor-idle.is-open .visitor-idle__card { opacity: 1; transform: none; }
+.visitor-sheet.is-leaving { pointer-events: none; }
+
+.visitor-sheet__kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.visitor-sheet__kicker svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.visitor-sheet__title,
+.visitor-idle__title { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; line-height: 1.15; }
+.visitor-sheet__lede,
+.visitor-idle__lede { margin: var(--space-2) 0 var(--space-4); color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.5; }
+
+.visitor-sheet__field { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); font-size: var(--text-sm); }
+.visitor-sheet__field em { color: var(--ink-faint); font-style: normal; margin-left: var(--space-1); }
+.visitor-sheet__field input {
+  height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-md);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.visitor-sheet__field input[name="pin"] { width: 9.5em; font-family: var(--font-mono); letter-spacing: 0.5em; }
+.visitor-sheet__field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent); }
+.visitor-sheet__hint { margin: 0; color: var(--ink-faint); font-size: var(--text-xs); line-height: 1.5; }
+.visitor-sheet__status { min-height: 1.5em; margin: var(--space-3) 0 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.visitor-sheet.is-error .visitor-sheet__status { color: var(--danger); }
+.visitor-sheet__checking { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--accent); }
+.visitor-sheet__checking svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: visitor-pulse 1.1s var(--ease-in-out) infinite; }
+@keyframes visitor-pulse { 50% { opacity: 0.35; } }
+
+.visitor-sheet__actions,
+.visitor-idle__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+.visitor-sheet__actions button,
+.visitor-idle__actions button {
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.visitor-sheet__actions button:hover,
+.visitor-idle__actions button:hover { color: var(--ink); }
+.visitor-sheet__actions button:active,
+.visitor-idle__actions button:active { transform: scale(0.97); }
+.visitor-sheet__actions button:focus-visible,
+.visitor-idle__actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.visitor-sheet__actions .visitor-sheet__go,
+.visitor-idle__actions .visitor-idle__stay { border-color: transparent; background: var(--gold); color: var(--ink-inverse); font-weight: 600; }
+.visitor-sheet__go:disabled { opacity: 0.55; cursor: progress; }
+
+.visitor-idle__card { text-align: center; }
+.visitor-idle__actions { justify-content: center; }
+.visitor-idle__ring { position: relative; width: 72px; height: 72px; margin: 0 auto var(--space-3); }
+.visitor-idle__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.visitor-idle__ring circle { fill: none; stroke-width: 4; }
+.visitor-idle__track { stroke: var(--line); }
+.visitor-idle__arc { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset 250ms linear; }
+.visitor-idle__secs { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--gold); }
+
+/* At a foyer kiosk, Put down stays labelled and easy to find. */
+.is-kiosk .putdown { border-color: color-mix(in oklab, var(--gold) 40%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .visitor-sheet__card,
+  .visitor-idle__card { transform: none; }
+  .visitor-sheet__checking svg { animation: none; }
+}

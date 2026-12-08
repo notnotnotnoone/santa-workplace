@@ -552,6 +552,7 @@
 
         function placeWin(w) {
           var r = w.max ? desktopRect() : w.r;
+          w.el.classList.toggle('is-max', !!w.max);
           w.el.style.transform = 'translate(' + Math.round(r.x) + 'px,' + Math.round(r.y) + 'px)';
           w.el.style.width = Math.round(r.w) + 'px';
           w.el.style.height = Math.round(r.h) + 'px';
@@ -745,9 +746,11 @@
           }
           bounce('sleighfari', true);
           var dr = desktopRect();
+          // keep the traffic lights out of core's Put down corner (its full label is about 150px wide)
+          var sfX = Math.max(dr.x + dr.w * 0.06, 168);
           var w = makeWin({
             app: 'sleighfari', title: 'Sleighfari', cls: 'cb-win--sf', minW: 520, minH: 340,
-            x: dr.x + dr.w * 0.06, y: dr.y + 14, w: dr.w * 0.88, h: dr.h - 22,
+            x: sfX, y: dr.y + 14, w: Math.min(dr.w * 0.88, dr.w - sfX - dr.w * 0.03), h: dr.h - 22,
             onClose: function () {
               browser.tabs.forEach(unmountTab);
               browser = null;

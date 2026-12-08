@@ -1,6 +1,6 @@
 /*
- * core/desk3d/cookie.js: a cookie you can take bites out of (Jeremy's note: eat it bite by bite, not shrink it).
- * The plate's cookies are a Blender model (tools/models/cookies.py), which can't lose a bite. When Santa picks one up,
+ * core/desk3d/bites.js: a cookie you can take bites out of (Jeremy's note: eat it bite by bite, not shrink it).
+ * The plate's cookies are a Blender model (tools/models/treat-plate.py), which can't lose a bite. When Santa picks one up,
  * treats.js swaps it for one of these, built the same way in the same place: the model's outline (a 3 cm circle, the top
  * cookie with its bite and tooth marks) extruded 1.18 cm thick with every edge rounded, and its chocolate chips where the
  * model put them (the same seeded random). Each bite cuts the outline again; a chip a bite reaches is eaten with it.
@@ -15,7 +15,7 @@
 
   var style = NOEL.desk3d.style;
 
-  // tools/models/cookies.py's numbers.
+  // tools/models/treat-plate.py's numbers.
   var COOKIE = { r: 0.03, thick: 0.0118, bevel: 0.0028 };
   var MODEL_BITE = { angle: 0.5, dist: 0.03, r: 0.012 };
   var CHIP = { profile: [[0.0044, -0.0008], [0.0033, 0.0011], [0, 0.0017]], per: 7, spread: 0.7, sides: 5 };
