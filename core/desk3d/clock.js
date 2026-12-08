@@ -10,7 +10,7 @@
   'use strict';
 
   var CLOCK = {
-    at: [1.68, 1.25], // x, y on the wall: beside the window (which spans x -1.3 to 1.3), inside the view at rest
+    at: [2.05, 1.25], // x, y on the wall: beside the window (which spans x -1.7 to 1.7), inside the view at rest
     radius: 0.11,     // the face
     rim: 0.012,       // the frame's width beyond the face
     depth: 0.035,     // how far it stands off the wall

@@ -135,19 +135,19 @@ for k in range(4):
 pieces.append(block('led', (0.0022, 0.0012, 0.0022), glow, (0.024, FRONT - 0.0004, chin)))
 
 # ---- the keyboard: chunky, tilted up a little at the back, separate keys
-board = block('keyboard', (0.124, 0.036, 0.01), cream, (0, KEYBOARD_Y, 0.005))
+board = block('keyboard', (0.172, 0.036, 0.01), cream, (0, KEYBOARD_Y, 0.005))
 pieces.append(board)
-pieces.append(block('kbfoot', (0.118, 0.006, 0.004), grey, (0, KEYBOARD_Y + 0.016, 0.0115)))
+pieces.append(block('kbfoot', (0.166, 0.006, 0.004), grey, (0, KEYBOARD_Y + 0.016, 0.0115)))
 for r in range(3):
     y = KEYBOARD_Y + 0.009 - r * 0.0092
     for c in range(11):
         colour = brass if (r == 0 and c in (0, 10)) else grey
-        pieces.append(block('key', (0.0086, 0.0074, 0.004), colour, ((c - 5) * 0.0104, y, 0.012)))
-pieces.append(block('space', (0.05, 0.0068, 0.004), grey, (0, KEYBOARD_Y - 0.0185, 0.012)))
-pieces.append(block('enter', (0.014, 0.0068, 0.004), red, (0.045, KEYBOARD_Y - 0.0185, 0.012)))
+        pieces.append(block('key', (0.0122, 0.0074, 0.004), colour, ((c - 5) * 0.0147, y, 0.012)))
+pieces.append(block('space', (0.07, 0.0068, 0.004), grey, (0, KEYBOARD_Y - 0.0185, 0.012)))
+pieces.append(block('enter', (0.02, 0.0068, 0.004), red, (0.0625, KEYBOARD_Y - 0.0185, 0.012)))
 
 # ---- the coiled cable from the keyboard's back to the case
-start = Vector((-0.063, KEYBOARD_Y + 0.008, 0.005))  # out of the keyboard's left end
+start = Vector((-0.087, KEYBOARD_Y + 0.008, 0.005))  # out of the keyboard's left end
 end = Vector((-0.0665, 0.004, LIFT + 0.008))      # into the case's left side
 coil, prev = 0.0028, None
 for k in range(61):
