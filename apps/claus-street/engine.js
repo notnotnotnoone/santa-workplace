@@ -28,7 +28,8 @@ window.ClausStreetEngine = (() => {
     const rng = opts.rng || Math.random;
     const t0 = opts.epoch || 0;                 // ms timestamp of the session's first candle
     const offline = opts.offline !== false;
-    const squeezeMin = opts.squeezeMin || (offline ? 4 : 10);
+    const squeezeMin = opts.squeezeMin || (offline ? 5 : 10);
+    const depthScale = opts.depthScale || 1;   // >1 = a calmer floor: ordinary orders move prices less (news shocks are unaffected)
     const dumpPct = opts.dumpPct || (offline ? 0.055 : 0.07);
     const sessionSeconds = opts.sessionSeconds || data.SESSION_SECONDS;
     const powerSeconds = opts.powerSeconds || data.POWER_HOUR_SECONDS;
@@ -45,6 +46,7 @@ window.ClausStreetEngine = (() => {
     let lastPrint = null;
     let leaderId = null;
     let leaderCooldown = 0;
+    const shocks = [];         // news moves in flight: the floor hearing an Insider Tip
     const session = { phase: 'open', start: 0, free: false, closedAt: 0, number: 1 };
 
     /* ---------------------------------------------------------------- tickers */
@@ -91,7 +93,7 @@ window.ClausStreetEngine = (() => {
     }
 
     function depthOf(tk) {
-      return BASE_DEPTH * tk.def.depth * Math.max(1, traders.size / 12);
+      return BASE_DEPTH * depthScale * tk.def.depth * Math.max(1, traders.size / 12);
     }
 
     function setPrice(tk, p) {
@@ -376,6 +378,35 @@ window.ClausStreetEngine = (() => {
       }
     }
 
+    /* ---------------------------------------------------------------- news shocks */
+
+    /* The floor hears a rumor: the price runs `size` (0.12 = 12%) in `sign` direction over `seconds`, fast at first
+     * and easing out, with the volume and buy/sell pressure of a real stampede. Most of the move sticks: fair value
+     * (the anchor) shifts too, then relaxes back toward base over a minute or two. */
+    function shock(id, sign, size, seconds) {
+      const tk = tickers[id];
+      if (!tk || !(size > 0) || session.phase === 'closed') return;
+      shocks.push({ tk, side: sign > 0 ? 'buy' : 'sell', log: Math.log(1 + size) * (sign > 0 ? 1 : -1), dur: seconds || 3, t: 0, f: 0 });
+      tk.anchor *= 1 + (sign > 0 ? 1 : -1) * size * 0.55;
+    }
+
+    function stepShocks(dt) {
+      for (let i = shocks.length - 1; i >= 0; i--) {
+        const s = shocks[i];
+        s.t = Math.min(s.dur, s.t + dt);
+        const f = 1 - Math.pow(1 - s.t / s.dur, 3);
+        const d = f - s.f;
+        s.f = f;
+        setPrice(s.tk, s.tk.price * Math.exp(s.log * d));
+        const notional = depthOf(s.tk) * Math.abs(s.log) * d;
+        s.tk.recent.push({ t: time, side: s.side, value: notional, trader: 'floor' });
+        s.tk.cur.volume += Math.round(notional);
+        s.tk.lastTrade = time;
+        if (s.side === 'buy') s.tk.buyPress += notional; else s.tk.sellPress += notional;
+        if (s.t >= s.dur) shocks.splice(i, 1);
+      }
+    }
+
     /* ---------------------------------------------------------------- idle drift */
 
     function drift(dt) {
@@ -384,6 +415,7 @@ window.ClausStreetEngine = (() => {
         tk.buyPress *= Math.exp(-dt / 6);
         tk.sellPress *= Math.exp(-dt / 6);
         if (session.phase === 'closed') return;
+        tk.anchor *= Math.exp(Math.log(tk.def.base / tk.anchor) * dt / 100);
         if (offline) {
           // the floor drifts gently back toward fair value so a long free-trade session never runs away
           const gap = Math.log(tk.anchor / tk.price);
@@ -433,6 +465,7 @@ window.ClausStreetEngine = (() => {
         tk.open = tk.price; tk.anchor = tk.def.base; tk.hi = tk.price; tk.lo = tk.price;
       });
       leaderId = null;
+      shocks.length = 0;
       wire = [];
       pushWire('session', 4, null, data.COPY.headlines.open);
       events.push({ type: 'session', phase: 'open' });
@@ -516,6 +549,7 @@ window.ClausStreetEngine = (() => {
       dt = Math.min(dt, 0.25);
       time += dt;
       rollCandles();
+      stepShocks(dt);
       drift(dt);
       settleOptions(false);
       detect(dt);
@@ -528,7 +562,7 @@ window.ClausStreetEngine = (() => {
     pushWire('session', 4, null, data.COPY.headlines.open);
 
     return {
-      tick, drain, addTrader, removeTrader, trade, openOption, cashOut,
+      tick, drain, addTrader, removeTrader, trade, openOption, cashOut, shock, pushWire,
       startSession, freeTrade, clock, leaderboard, summary, stats, candles, contracts, netWorth,
       trader: id => traders.get(id),
       price: id => tickers[id].price,

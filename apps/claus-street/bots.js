@@ -1,7 +1,8 @@
-/* Claus Street: the offline Bot Floor. Ten North Pole desks with their own habits (momentum chaser, carrot
- * hoarder, 10x degen intern, value whale...) send ordinary orders into the engine, plus the odd crowd
- * stampede (a pile-in, sometimes followed by a panic dump) so squeezes and sell-offs happen on their own.
- * No DOM. Exposes window.ClausStreetBots.create(engine, data, rng); call step(dt) every frame. */
+/* Claus Street: the offline Bot Floor. Twelve North Pole elf desks with their own habits (momentum chaser, carrot
+ * hoarder, 10x degen intern, value whale...) and one grandma who buys and goes to knit send ordinary orders into the
+ * engine. There are no surprise stampedes: the crowd only piles in when an Insider Tip goes public (pileIn), so a
+ * visitor who read the tip first is already in. No DOM. Exposes window.ClausStreetBots.create(engine, data, rng);
+ * call step(dt) every frame. */
 window.ClausStreetBots = (() => {
   function create(engine, data, rng) {
     rng = rng || Math.random;
@@ -15,8 +16,7 @@ window.ClausStreetBots = (() => {
     });
     const byId = new Map(bots.map(b => [b.def.id, b]));
 
-    let waveWait = between(14, 22);
-    const queue = []; // scheduled stampede orders: { at, bot, req }
+    const queue = []; // scheduled crowd orders: { at, bot, req }
     let clock = 0;
 
     /* One snapshot of every ticker's stats (price, change, buy/sell pressure, activity) per round of moves. */
@@ -106,18 +106,17 @@ window.ClausStreetBots = (() => {
       }
     };
 
-    /* A stampede: four to six desks pile into one ticker over a few seconds; sometimes the same crowd
-     * dumps it a little later. */
-    function stampede() {
-      const id = pick(rng() < 0.65 ? ['CRRT', 'WRAP', 'COAL'] : ids);
-      const crowd = bots.slice().sort(() => rng() - 0.5).slice(0, 4 + Math.floor(rng() * 3));
-      crowd.forEach((bot, i) => {
-        queue.push({ at: clock + 0.3 + i * between(0.45, 0.8), bot, req: { kind: 'buy', ticker: id, pct: between(0.25, 0.55) } });
-      });
-      if (rng() < 0.55) {
-        const at = clock + between(12, 20);
-        crowd.forEach((bot, i) => queue.push({ at: at + i * between(0.3, 0.6), bot, req: { kind: 'sell', ticker: id, pct: 1 } }));
-        queue.push({ at: at + 0.2, bot: byId.get('bot-jingle'), req: { kind: 'put', ticker: id } });
+    /* A tip just went public: a crowd of elves (never Grandma) piles in the way the news points. Up: they buy, and
+     * take profit a little later. Down: anyone holding dumps, and the option desks pile into puts. */
+    function pileIn(id, dir) {
+      const crowd = bots.filter(b => !b.def.grandma).sort(() => rng() - 0.5).slice(0, 5 + Math.floor(rng() * 3));
+      if (dir > 0) {
+        crowd.forEach((bot, i) => queue.push({ at: clock + 0.25 + i * between(0.3, 0.6), bot, req: { kind: 'buy', ticker: id, pct: between(0.25, 0.55) } }));
+        const at = clock + between(10, 16);
+        crowd.slice(0, 4).forEach((bot, i) => queue.push({ at: at + i * between(0.4, 0.8), bot, req: { kind: 'sell', ticker: id, pct: 1 } }));
+      } else {
+        bots.forEach(bot => { if (!bot.def.grandma && held(bot, id)) queue.push({ at: clock + 0.2 + rng() * 1.6, bot, req: { kind: 'sell', ticker: id, pct: 1 } }); });
+        crowd.slice(0, 3).forEach((bot, i) => queue.push({ at: clock + 0.4 + i * between(0.4, 0.7), bot, req: { kind: 'put', ticker: id } }));
       }
     }
 
@@ -131,14 +130,8 @@ window.ClausStreetBots = (() => {
         const q = queue[i];
         if (q.at > clock) continue;
         queue.splice(i, 1);
-        if (q.req.kind === 'put') option(q.bot, q.req.ticker, 'put', 10, 0.3);
+        if (q.req.kind === 'put') option(q.bot, q.req.ticker, 'put', rng() < 0.5 ? 10 : 5, 0.3);
         else engine.trade(q.bot.def.id, q.req);
-      }
-
-      waveWait -= dt;
-      if (waveWait <= 0) {
-        stampede();
-        waveWait = between(22, 38) * hurry;
       }
 
       let market = null;
@@ -157,7 +150,7 @@ window.ClausStreetBots = (() => {
       bots.forEach(b => engine.removeTrader(b.def.id));
     }
 
-    return { step, dispose };
+    return { step, dispose, pileIn };
   }
 
   return { create };
