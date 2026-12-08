@@ -43,10 +43,10 @@ window.STOREFRONT_COPY = {
       finishes: [['Ember Red', 'ember', 'img/sleigh-pro.jpg']],
       sizes: [['2B Gifts', 0], ['4B Gifts', 600], ['8B Gifts (Global Max)', 1400]],
       highlights: [
-        { title: 'Grade-5 titanium runners. Zero shingle scuffs.', body: 'A tuned suspension lands on wet cedar, slate, and solar panels with less sound than a housecat jumping off a couch.', tint: 'night', img: '' },
-        { title: 'Built for Claus Intelligence.', body: 'Automatically reroutes around sudden snowstorms, newly capped chimneys, and kids who are still staring at the ceiling at 11:48 PM.', tint: 'sky', img: '' },
-        { title: 'Nine-reindeer balance control.', body: 'Spreads pull evenly across Dasher through Rudolph, even when Comet gets distracted by a neighbor with way too many lawn inflatables.', tint: 'ember', img: '' },
-        { title: 'Heated bench. Stabilized cupholder.', body: 'Keeps hot cocoa level through sharp banking turns over the Pacific so you never spill on a velvet coat.', tint: 'pine', img: '' }
+        { title: 'Grade-5 titanium runners. Zero shingle scuffs.', body: 'A tuned suspension lands on wet cedar, slate, and solar panels with less sound than a housecat jumping off a couch.', tint: 'night', img: 'img/hl-sleigh-1.jpg' },
+        { title: 'Built for Claus Intelligence.', body: 'Automatically reroutes around sudden snowstorms, newly capped chimneys, and kids who are still staring at the ceiling at 11:48 PM.', tint: 'sky', img: 'img/hl-sleigh-2.jpg' },
+        { title: 'Nine-reindeer balance control.', body: 'Spreads pull evenly across Dasher through Rudolph, even when Comet gets distracted by a neighbor with way too many lawn inflatables.', tint: 'ember', img: 'img/hl-sleigh-3.jpg' },
+        { title: 'Heated bench. Stabilized cupholder.', body: 'Keeps hot cocoa level through sharp banking turns over the Pacific so you never spill on a velvet coat.', tint: 'pine', img: 'img/hl-sleigh-4.jpg' }
       ],
       bigTitle: 'Mach 4. Zero hoofprints.',
       bigBody: [
@@ -65,10 +65,10 @@ window.STOREFRONT_COPY = {
       finishes: [['Polar Silver', 'silver', 'img/wrapbox-studio.jpg']],
       sizes: [['Standard Ribbon Roll', 0], ['Infinite Spool Module', 400], ['Anti-Glitter Airlock', 700]],
       highlights: [
-        { title: 'Hidden-seam tape alignment.', body: 'Hides every strip of tape so cleanly that nobody can find where to start peeling. Good luck opening it quietly at 5:30 AM.', tint: 'night', img: '' },
-        { title: 'Awkward Shape Engine.', body: 'Powered by Claus Intelligence, WrapBox Studio scans basketballs, acoustic guitars, and unboxed tricycles and invents a clean fold in 0.3 seconds.', tint: 'sky', img: '' },
-        { title: 'Anti-Glitter Airlock.', body: 'Sealed positive-pressure vents keep holographic silver sparkle strictly on the bow and completely out of Barnaby’s lunchbox.', tint: 'ember', img: '' },
-        { title: 'Unbroken scissor glide.', body: 'Slices heavyweight foil paper in one smooth pass, which every elf agrees is the best sound in the Northern Hemisphere.', tint: 'pine', img: '' }
+        { title: 'Hidden-seam tape alignment.', body: 'Hides every strip of tape so cleanly that nobody can find where to start peeling. Good luck opening it quietly at 5:30 AM.', tint: 'night', img: 'img/hl-wrapbox-1.jpg' },
+        { title: 'Awkward Shape Engine.', body: 'Powered by Claus Intelligence, WrapBox Studio scans basketballs, acoustic guitars, and unboxed tricycles and invents a clean fold in 0.3 seconds.', tint: 'sky', img: 'img/hl-wrapbox-2.jpg' },
+        { title: 'Anti-Glitter Airlock.', body: 'Sealed positive-pressure vents keep holographic silver sparkle strictly on the bow and completely out of Barnaby’s lunchbox.', tint: 'ember', img: 'img/hl-wrapbox-3.jpg' },
+        { title: 'Unbroken scissor glide.', body: 'Slices heavyweight foil paper in one smooth pass, which every elf agrees is the best sound in the Northern Hemisphere.', tint: 'pine', img: 'img/hl-wrapbox-4.jpg' }
       ],
       bigTitle: 'Corners so sharp they deserve a keynote.',
       bigBody: [
@@ -87,10 +87,10 @@ window.STOREFRONT_COPY = {
       finishes: [['Fresh Snow', 'frost', 'img/orbitcam-4k.jpg']],
       sizes: [['128 GB Archive', 0], ['1 TB Full December DVR', 150]],
       highlights: [
-        { title: 'Under-Blanket Glow Detection.', body: 'Spots the exact blue light of a handheld console hidden under a duvet from 400 meters away in pitch darkness.', tint: 'night', img: '' },
-        { title: 'Sink-Only Toothbrush Audit.', body: 'Directional mics tell the difference between two full minutes of brushing and running the faucet for six seconds before walking out.', tint: 'sky', img: '' },
-        { title: 'Closet Truth Sensor.', body: 'Verifies whether a bedroom was actually cleaned or if ten pounds of laundry were shoved behind a sliding door four seconds ago.', tint: 'ember', img: '' },
-        { title: 'Instant Second-Chance Replay.', body: 'Caught sharing fries with a younger sibling? OrbitCam 4K clips the moment and moves them right back to the Nice List.', tint: 'pine', img: '' }
+        { title: 'Under-Blanket Glow Detection.', body: 'Spots the exact blue light of a handheld console hidden under a duvet from 400 meters away in pitch darkness.', tint: 'night', img: 'img/hl-orbitcam-1.jpg' },
+        { title: 'Sink-Only Toothbrush Audit.', body: 'Directional mics tell the difference between two full minutes of brushing and running the faucet for six seconds before walking out.', tint: 'sky', img: 'img/hl-orbitcam-2.jpg' },
+        { title: 'Closet Truth Sensor.', body: 'Verifies whether a bedroom was actually cleaned or if ten pounds of laundry were shoved behind a sliding door four seconds ago.', tint: 'ember', img: 'img/hl-orbitcam-3.jpg' },
+        { title: 'Instant Second-Chance Replay.', body: 'Caught sharing fries with a younger sibling? OrbitCam 4K clips the moment and moves them right back to the Nice List.', tint: 'pine', img: 'img/hl-orbitcam-4.jpg' }
       ],
       bigTitle: 'Always watching. Tastefully, in 4K.',
       bigBody: [
@@ -109,10 +109,10 @@ window.STOREFRONT_COPY = {
       finishes: [['Brushed Titanium', 'silver', 'img/timemaster.jpg']],
       sizes: [['Standard 24 to 36 hr', 0], ['Extended 24 to 48 hr (Relaxed Mode)', 300]],
       highlights: [
-        { title: 'Glove-friendly titanium dial.', body: 'Machined with deep grip grooves so you can slow time down to 0.08x speed without taking off thick winter mittens.', tint: 'night', img: '' },
+        { title: 'Glove-friendly titanium dial.', body: 'Machined with deep grip grooves so you can slow time down to 0.08x speed without taking off thick winter mittens.', tint: 'night', img: 'img/hl-timemaster-1.jpg' },
         { title: 'Hallway Freeze Button.', body: 'Hear footsteps on the stairs? Tap the side button once to pause the entire hallway for 90 seconds while you finish setting up the train set.', tint: 'ember', img: '' },
-        { title: 'Zero jet lag.', body: 'Automatically adjusts across the International Date Line so you never accidentally deliver to Samoa twice in the same hour.', tint: 'sky', img: '' },
-        { title: 'Sunrise tap alert.', body: 'Gives your palm a gentle buzz when dawn is four minutes away in Sydney and it is time to wrap up.', tint: 'pine', img: '' }
+        { title: 'Zero jet lag.', body: 'Automatically adjusts across the International Date Line so you never accidentally deliver to Samoa twice in the same hour.', tint: 'sky', img: 'img/hl-timemaster-3.jpg' },
+        { title: 'Sunrise tap alert.', body: 'Gives your palm a gentle buzz when dawn is four minutes away in Sydney and it is time to wrap up.', tint: 'pine', img: 'img/hl-timemaster-4.jpg' }
       ],
       bigTitle: 'Physics, politely overruled.',
       bigBody: [
@@ -131,9 +131,9 @@ window.STOREFRONT_COPY = {
       finishes: [['Titanium', 'silver', 'img/fluescan-pro.jpg']],
       sizes: [['Standard LiDAR', 0], ['Thermal Cookie Radar', 200]],
       highlights: [
-        { title: 'Millimeter flue mapping.', body: 'Tells you instantly whether an old brick chimney is an easy drop or a deep-breath-and-tuck situation.', tint: 'night', img: '' },
-        { title: 'Golden Retriever Sonar.', body: 'Locates every pet on the first floor through two layers of drywall and predicts bark risk with 99.4 percent accuracy.', tint: 'sky', img: '' },
-        { title: 'Ember and damper alert.', body: 'Flags closed dampers and warm logs three seconds before descent so your boots stay completely un-singed.', tint: 'ember', img: '' },
+        { title: 'Millimeter flue mapping.', body: 'Tells you instantly whether an old brick chimney is an easy drop or a deep-breath-and-tuck situation.', tint: 'night', img: 'img/hl-fluescan-1.jpg' },
+        { title: 'Golden Retriever Sonar.', body: 'Locates every pet on the first floor through two layers of drywall and predicts bark risk with 99.4 percent accuracy.', tint: 'sky', img: 'img/hl-fluescan-2.jpg' },
+        { title: 'Ember and damper alert.', body: 'Flags closed dampers and warm logs three seconds before descent so your boots stay completely un-singed.', tint: 'ember', img: 'img/hl-fluescan-3.jpg' },
         { title: 'Homemade Cookie Check.', body: 'Thermal sensors separate fresh-baked snickerdoodles from store-bought wafers before you even touch the hearth.', tint: 'pine', img: '' }
       ],
       bigTitle: 'Look before you drop.',
@@ -153,10 +153,10 @@ window.STOREFRONT_COPY = {
       finishes: [['Rudolph Red', 'ember', 'img/beacon-pro.jpg']],
       sizes: [['MagSafe Nose Mount', 0], ['Full Reindeer Harness Kit', 99]],
       highlights: [
-        { title: '4,000 nits of ruby clarity.', body: 'Cuts through 12 miles of freezing fog while keeping glare low enough that commercial pilots never have to file a weird report.', tint: 'ember', img: '' },
-        { title: 'One-click MagSafe fit.', body: 'Snaps onto Dasher, Blitzen, or Kevin in Stall 10 in one second flat if Rudolph calls in sick.', tint: 'night', img: '' },
-        { title: 'Zero heat buildup.', body: 'Cold-sink aluminum keeps the sapphire glass cool to the touch so your lead navigator stays comfortable at 30,000 feet.', tint: 'sky', img: '' },
-        { title: 'Ten-minute stable charge.', body: 'Plug in via USB-C between test flights and get a full trans-Pacific run before the reindeer finish their carrots.', tint: 'pine', img: '' }
+        { title: '4,000 nits of ruby clarity.', body: 'Cuts through 12 miles of freezing fog while keeping glare low enough that commercial pilots never have to file a weird report.', tint: 'ember', img: 'img/hl-beacon-1.jpg' },
+        { title: 'One-click MagSafe fit.', body: 'Snaps onto Dasher, Blitzen, or Kevin in Stall 10 in one second flat if Rudolph calls in sick.', tint: 'night', img: 'img/hl-beacon-2.jpg' },
+        { title: 'Zero heat buildup.', body: 'Cold-sink aluminum keeps the sapphire glass cool to the touch so your lead navigator stays comfortable at 30,000 feet.', tint: 'sky', img: 'img/hl-beacon-3.jpg' },
+        { title: 'Ten-minute stable charge.', body: 'Plug in via USB-C between test flights and get a full trans-Pacific run before the reindeer finish their carrots.', tint: 'pine', img: 'img/hl-beacon-4.jpg' }
       ],
       bigTitle: 'Never let fog delay Q4 again.',
       bigBody: [
@@ -175,8 +175,8 @@ window.STOREFRONT_COPY = {
       finishes: [['Velvet Ember', 'ember', 'img/sack-air.jpg']],
       sizes: [['Standard Cinch', 0], ['Self-Sorting Interior', 200]],
       highlights: [
-        { title: '2.7 pounds, completely full.', body: 'Pack one wooden train or four billion game consoles. Sack Air weighs the exact same amount either way so your lower back survives December.', tint: 'ember', img: '' },
-        { title: 'Auto-Sort Reach.', body: 'Reach inside and the exact box for the exact living room you are standing in floats straight to your fingers. Zero digging in the dark.', tint: 'night', img: '' },
+        { title: '2.7 pounds, completely full.', body: 'Pack one wooden train or four billion game consoles. Sack Air weighs the exact same amount either way so your lower back survives December.', tint: 'ember', img: 'img/hl-sack-1.jpg' },
+        { title: 'Auto-Sort Reach.', body: 'Reach inside and the exact box for the exact living room you are standing in floats straight to your fingers. Zero digging in the dark.', tint: 'night', img: 'img/hl-sack-2.jpg' },
         { title: 'Zero-crush dividers.', body: 'Delicate glass ornaments travel right next to bowling balls without a single cracked corner.', tint: 'sky', img: '' },
         { title: 'Soot-proof velvet.', body: 'One quick shake knocks off chimney ash, snow, and accidental snickerdoodle crumbs.', tint: 'pine', img: '' }
       ],
@@ -197,7 +197,7 @@ window.STOREFRONT_COPY = {
       finishes: [['Obsidian', 'night', 'img/carbon-mini.jpg']],
       sizes: [['Standard Matte', 0], ['Gift Wrapped (Cruel)', 10]],
       highlights: [
-        { title: 'Pure matte anthracite.', body: 'No shine, no sparkle, no false hope. Just raw mineral disappointment in a classic stocking-sized block.', tint: 'night', img: '' },
+        { title: 'Pure matte anthracite.', body: 'No shine, no sparkle, no false hope. Just raw mineral disappointment in a classic stocking-sized block.', tint: 'night', img: 'img/hl-carbon-1.jpg' },
         { title: 'Optional cruel wrapping.', body: 'Have WrapBox Studio hide Carbon Mini inside an oversized video-game box for maximum Christmas-morning silence.', tint: 'ember', img: '' },
         { title: 'Zero-dust clear coat.', body: 'Sealed so parents never have to vacuum black powder out of a white wool stocking at 7:00 AM.', tint: 'sky', img: '' },
         { title: 'Full trade-in value.', body: 'Bring it back next December once they start sharing their fries again and we will swap it for a real gift.', tint: 'pine', img: '' }
@@ -259,7 +259,7 @@ window.STOREFRONT_COPY = {
       { label: 'Claus TV+', title: 'Asleep (Allegedly)', note: 'An 11:45 PM thriller starring a kid hiding a handheld console under the blanket.', cta: 'Watch now', img: 'img/tv-asleep.jpg', tint: 'night' },
       { label: 'Claus TV+', title: 'The Closet Peek', note: 'Can Timmy locate his wrapped bicycle before December 25? Filmed in Spatial Audio.', cta: 'Watch now', img: 'img/tv-closet.jpg', tint: 'pine' },
       { label: 'Claus TV+', title: 'Shared Her Fries', note: 'The heartwarming documentary that moved one sister from Maybe to Nice in 0.4 seconds.', cta: 'Stream now', img: 'img/tv-fries.jpg', tint: 'sky' },
-      { label: 'Claus TV+', title: 'Cookies: Kitchen 4B', note: 'Slow-motion 4K coverage of freshly baked snickerdoodles cooling on the counter.', cta: 'Watch now', img: '', tint: 'gold' }
+      { label: 'Claus TV+', title: 'Cookies: Kitchen 4B', note: 'Slow-motion 4K coverage of freshly baked snickerdoodles cooling on the counter.', cta: 'Watch now', img: 'img/tv-cookies.jpg', tint: 'gold' }
     ]
   },
 
