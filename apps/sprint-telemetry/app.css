@@ -727,7 +727,9 @@
 /* the humans */
 /* Blueprint = outlined and directed; solid = executed and shipped. One look for both, everywhere in Exhibit 05. */
 .app-sprint-telemetry .st-bp,
-.app-sprint-telemetry .st-bar i.st-bp {
+.app-sprint-telemetry .st-bar i.st-bp,
+.app-sprint-telemetry .st-track-k i.st-bp,
+.app-sprint-telemetry .st-wall-key i.st-bp {
   background-color: color-mix(in oklab, var(--c) 16%, var(--st-night));
   background-image:
     linear-gradient(color-mix(in oklab, var(--c) 26%, transparent) 1px, transparent 1px),
