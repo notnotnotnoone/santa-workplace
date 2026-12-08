@@ -41,7 +41,7 @@
   var PLACES = [
     // the five from the plan, bigger
     { name: 'mug', at: [0.38, 0.75, 0.42], rotY: -0.45 },
-    { name: 'tree', at: [-1.62, 0, -0.62], rotY: -0.2, tall: 1.9 }, // a huge tree on the floor, left of the desk
+    { name: 'tree', at: [-1.75, 0, -0.45], rotY: -0.2, tall: 2.4, wide: 0.7 }, // a huge tree on the floor, left of the desk
     { name: 'snow-globe', at: [0.98, 0.75, -0.26], rotY: 0 }, // on the desk, back right
     { name: 'presents', spot: 'sideLeft', opts: { variant: 0 } },
     { name: 'presents', spot: 'sideRight', opts: { variant: 1 } },
@@ -879,6 +879,7 @@
       if (place.tall) { // scaled up to stand `tall` metres high (the floor tree)
         var natural = new THREE.Box3().setFromObject(group);
         group.scale.multiplyScalar(place.tall / Math.max(natural.max.y - natural.min.y, 1e-3));
+        if (place.wide) { group.scale.x *= place.wide; group.scale.z *= place.wide; } // slimmer, so it fits beside the desk
       }
       var box = measure(group, info);
       var flat = !!how.flat || box.max.y - info.at[1] < MAKE_WAY.flat;
