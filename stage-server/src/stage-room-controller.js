@@ -242,7 +242,7 @@ export class StageRoomController {
 
     const wrapper = {
       id: String(att?.id || `ws_${this._nextUuid()}`),
-      role: att?.role === 'presenter' ? 'presenter' : 'phone',
+      role: att?.role === 'presenter' || att?.role === 'foyer' ? att.role : 'phone',
       deviceId: att?.deviceId ? String(att.deviceId) : null,
       send(raw) {
         ws.send(raw);
@@ -271,11 +271,13 @@ export class StageRoomController {
 
       const att =
         typeof ws.deserializeAttachment === 'function' ? ws.deserializeAttachment() : null;
-      if (!att || (att.role !== 'presenter' && att.role !== 'phone')) continue;
+      if (!att || (att.role !== 'presenter' && att.role !== 'phone' && att.role !== 'foyer')) continue;
 
       const wrapper = this._wrapWebSocket(ws, att);
       if (att.role === 'presenter') {
         this.room.addPresenter(wrapper, { preserveState: true, silent: true });
+      } else if (att.role === 'foyer') {
+        this.room.addFoyer(wrapper, att.deviceId, { silent: true });
       } else {
         this.room.addPhone(wrapper, att.deviceId, { preserveState: true, silent: true });
       }
@@ -289,13 +291,15 @@ export class StageRoomController {
 
     const att =
       typeof ws?.deserializeAttachment === 'function' ? ws.deserializeAttachment() : null;
-    if (!att || (att.role !== 'presenter' && att.role !== 'phone')) {
+    if (!att || (att.role !== 'presenter' && att.role !== 'phone' && att.role !== 'foyer')) {
       return null;
     }
 
     wrapper = this._wrapWebSocket(ws, att);
     if (att.role === 'presenter') {
       this.room.addPresenter(wrapper, { preserveState: true, silent: true });
+    } else if (att.role === 'foyer') {
+      this.room.addFoyer(wrapper, att.deviceId, { silent: true });
     } else {
       this.room.addPhone(wrapper, att.deviceId, { preserveState: true, silent: true });
     }
@@ -352,6 +356,16 @@ export class StageRoomController {
         const wrapper = this._wrapWebSocket(server, att);
         this.room.addPresenter(wrapper);
         this._saveRoomState();
+      } else if (roleCheck.role === 'foyer') {
+        const deviceId = sanitizeText(url.searchParams.get('deviceId') || '', 64) || `foyer_${this._nextUuid()}`;
+        const socketId = `foyer_${this._nextUuid()}`;
+        const att = { id: socketId, role: 'foyer', deviceId };
+        this.ctx.acceptWebSocket(server, ['foyer', deviceId]);
+        if (typeof server.serializeAttachment === 'function') {
+          server.serializeAttachment(att);
+        }
+        const wrapper = this._wrapWebSocket(server, att);
+        this.room.addFoyer(wrapper, deviceId);
       } else {
         const rawDeviceId = url.searchParams.get('deviceId') || '';
         const deviceId = sanitizeText(rawDeviceId, 64) || `dev_${this._nextUuid()}`;
@@ -412,7 +426,7 @@ export class StageRoomController {
 
     const att =
       typeof ws?.deserializeAttachment === 'function' ? ws.deserializeAttachment() : null;
-    if (!att || (att.role !== 'presenter' && att.role !== 'phone')) {
+    if (!att || (att.role !== 'presenter' && att.role !== 'phone' && att.role !== 'foyer')) {
       return;
     }
 

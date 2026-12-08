@@ -199,6 +199,19 @@ export class InMemoryStorage {
     this._profiles = new Map();
     this._wishes = new Map();
     this._candyGrams = [];
+    this._kv = new Map();
+  }
+
+  /** Small JSON key/value store (the foyer's visitors, sessions, board and AI Shield stats). null deletes. */
+  kvGet(key) {
+    const raw = this._kv.get(String(key));
+    return raw === undefined ? null : JSON.parse(raw);
+  }
+
+  kvSet(key, value) {
+    if (value === null || value === undefined) this._kv.delete(String(key));
+    else this._kv.set(String(key), JSON.stringify(value));
+    this._notifyChange();
   }
 
   _notifyChange() {
@@ -318,7 +331,8 @@ export class InMemoryStorage {
         ...rest,
         avatar: { ...rest.avatar }
       })),
-      candyGrams: this._candyGrams.map(({ _seq, ...rest }) => ({ ...rest }))
+      candyGrams: this._candyGrams.map(({ _seq, ...rest }) => ({ ...rest })),
+      kv: Object.fromEntries(this._kv)
     };
   }
 
@@ -330,9 +344,14 @@ export class InMemoryStorage {
     this._profiles.clear();
     this._wishes.clear();
     this._candyGrams = [];
+    this._kv.clear();
     this._seq = 0;
 
     if (!data || typeof data !== 'object') return;
+
+    if (data.kv && typeof data.kv === 'object') {
+      for (const [k, v] of Object.entries(data.kv)) if (typeof v === 'string') this._kv.set(k, v);
+    }
 
     if (Array.isArray(data.bans)) {
       for (const b of data.bans) {
@@ -394,7 +413,37 @@ export class SqliteDoStorage {
     this._initSchema();
   }
 
+  /** Small JSON key/value store (the foyer's visitors, sessions, board and AI Shield stats). null deletes. */
+  kvGet(key) {
+    const rows = execRows(this._sql, 'SELECT v FROM foyer_kv WHERE k = ?', String(key));
+    if (!rows.length || typeof rows[0].v !== 'string') return null;
+    try {
+      return JSON.parse(rows[0].v);
+    } catch {
+      return null;
+    }
+  }
+
+  kvSet(key, value) {
+    if (value === null || value === undefined) {
+      execRows(this._sql, 'DELETE FROM foyer_kv WHERE k = ?', String(key));
+      return;
+    }
+    execRows(
+      this._sql,
+      'INSERT INTO foyer_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v',
+      String(key),
+      JSON.stringify(value)
+    );
+  }
+
   _initSchema() {
+    this._sql.exec(`
+      CREATE TABLE IF NOT EXISTS foyer_kv (
+        k TEXT PRIMARY KEY,
+        v TEXT NOT NULL
+      )
+    `);
     this._sql.exec(`
       CREATE TABLE IF NOT EXISTS banned_devices (
         device_id TEXT PRIMARY KEY,

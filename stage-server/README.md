@@ -164,3 +164,21 @@ All approved wishes remain persisted in SQLite (`StageRoomDO`) after the assembl
 - **`GET /api/wishes`** — Returns JSON `{ wishes: [...], count, generatedAt }` sorted by tier (`gold` -> `silver` -> `bronze`) and recency.
 - **`GET /api/wishes.js`** — Returns an XSS-escaped classic `<script>` defining `window.__NOEL_STAGE_WISHES = [...];` so the static `file://` site can embed saved assembly wishes offline via `<script src="wishes.js"></script>`.
 - **`GET /api/health`** — Returns `{ ok, active, activeAppId, phase, connectedCount, presenterCount, wishCount, candyUserCount, modelDisplayName }`.
+
+## Wonderville foyer (`role=foyer`)
+
+The desk laptops in the foyer (and anyone playing the site at home) connect to `/ws?role=foyer&deviceId=<id>`.
+No token: they are public like phones, but a shared foyer laptop is never device-banned; bad names and wishes are
+just refused. See `src/foyer.js`.
+
+| Client message | What it does | Reply |
+| --- | --- | --- |
+| `visitor_sign_in { requestId, username, pin? }` | New names go through the AI moderator once. An optional 4-digit PIN (PBKDF2-hashed with a per-name salt, 5 wrong tries lock the name for 10 minutes) locks the name so it can be reclaimed on another laptop or at home. | `moderation_pending` (new names), then `visitor_result { ok, token, name, hasPin, wish? }` or `{ ok: false, code }` |
+| `visitor_resume { token }` / `visitor_sign_out { token }` | Pick a session back up after a reload, or end it. | `visitor_result` / `visitor_signed_out` |
+| `foyer_wish { requestId, token, text, city, lat?, lon? }` | One wish per visitor (3 edits, 15 s apart), moderated like phone wishes and stored with them, so `/api/wishes` and the projector (`stage:wish`) see it too. | `moderation_pending`, then `foyer_wish_result` |
+| `wolf_score { token, worth, ret? }` | The visitor's best Claus Street net worth for the day (America/Vancouver). | `wolf_result { ok, improved, rank, board }` |
+
+Server pushes to every foyer socket: `foyer_welcome { day, shield, board, wishes, modelDisplayName, minHoldMs }`
+on connect, then `foyer_wish`, `foyer_board` and `foyer_shield { screened, allowed, blocked, lastLatencyMs,
+avgLatencyMs, model }` (every moderation, phones included) as they happen. Wishes sent to foyer screens carry no
+device ids.

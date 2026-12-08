@@ -46,7 +46,7 @@ export function resolveWsRole(url) {
     return { ok: true, role: 'phone' };
   }
   const normalized = raw.trim().toLowerCase();
-  if (normalized === 'phone' || normalized === 'presenter') {
+  if (normalized === 'phone' || normalized === 'presenter' || normalized === 'foyer') {
     return { ok: true, role: normalized };
   }
   return { ok: false, error: 'invalid_role' };

@@ -17,6 +17,7 @@ import {
   sanitizeUsername
 } from './protocol.js';
 import { DeviceLimiter, LIMIT_RULES } from './rate-limit.js';
+import { FoyerDesk } from './foyer.js';
 import { InMemoryStorage } from './storage.js';
 
 export const STATUS_DEBOUNCE_MS = 400;
@@ -85,6 +86,14 @@ export class RoomEngine {
       clearTimer: this.clearTimer,
       defaultMinHoldMs: this.config.minModerationHoldMs,
       defaultModelDisplayName: this.config.modelDisplayName
+    });
+
+    // Every moderation result (phones and foyer) feeds the foyer's live AI Shield stats.
+    this.foyer = new FoyerDesk(this);
+    const enqueue = this.moderationQueue.enqueue.bind(this.moderationQueue);
+    this.moderationQueue.enqueue = (submission) => Promise.resolve(enqueue(submission)).then((result) => {
+      try { this.foyer.record(result); } catch { /* stats never break moderation */ }
+      return result;
     });
 
     this.stageActive = false;
@@ -158,6 +167,13 @@ export class RoomEngine {
 
   _broadcastStageEvent(eventName, payload) {
     this._broadcastPresenters({ type: eventName, payload });
+    if (eventName === 'stage:wish') this.foyer.broadcastWish(payload);
+  }
+
+  /** A foyer laptop (or a home visitor's desk): public, never device-banned. See foyer.js. */
+  addFoyer(socket, deviceId, opts = {}) {
+    if (!socket) return;
+    this.foyer.add(socket, deviceId, opts);
   }
 
   _sendToDevice(deviceId, obj) {
@@ -388,6 +404,9 @@ export class RoomEngine {
 
   removeSocket(socket) {
     if (!socket) return false;
+    if (socket.role === 'foyer' || this.foyer.has(socket)) {
+      return this.foyer.remove(socket);
+    }
     if (socket.role === 'presenter' || this._presenters.has(this._socketKey(socket))) {
       return this.removePresenter(socket);
     }
@@ -410,6 +429,10 @@ export class RoomEngine {
     }
 
     const key = this._socketKey(socket);
+    if (socket.role === 'foyer' || this.foyer.has(socket)) {
+      await this.foyer.handle(socket, msg);
+      return;
+    }
     if (socket.role === 'presenter' || this._presenters.has(key)) {
       this._handlePresenterMessage(socket, msg);
       return;
@@ -1104,6 +1127,7 @@ export class RoomEngine {
       phase: this.activePhase,
       connectedCount: this.getConnectedPhoneCount(),
       presenterCount: this._presenters.size,
+      foyerCount: this.foyer.count(),
       wishCount: this.storage.listWishes().length,
       candyUserCount: this.storage.listCandyUsers().length,
       modelDisplayName: this.config.modelDisplayName
