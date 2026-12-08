@@ -26,7 +26,9 @@
   var audioContext = null;
   var live = []; // per-app outputs that have not been disconnected yet
   var isMuted = false;
-  try { isMuted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* storage unavailable: not muted */ }
+  // Muted by default (Jeremy, 2026-12-08: "stop the noise"): sound plays only after someone presses the mute button (or M).
+  isMuted = true;
+  try { isMuted = localStorage.getItem(MUTE_KEY) !== '0'; } catch (e) { /* storage unavailable: stays muted */ }
 
   function context() {
     if (audioContext) return audioContext;
