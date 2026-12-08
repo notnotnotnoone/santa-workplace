@@ -272,6 +272,78 @@
   var ICON_SOUND_ON = icon('<path d="M2.5 5.2h2.2L8 2.5v9L4.7 8.8H2.5z"/><path d="M10 5a2.6 2.6 0 0 1 0 4M11.4 3.3a5 5 0 0 1 0 7.4"/>');
   var ICON_POSTER = icon('<rect x="2.5" y="1.5" width="9" height="11" rx=".5"/><circle cx="7" cy="6" r="2.6"/><path d="M4.5 10.5h5"/>');
 
+  /*
+   * The loading screen, shown while the 3D world loads and builds: the night sky wheeling around Polaris, seen
+   * through a brass eyepiece whose ring fills with the real build progress. Plain SVG turned by CSS (on the
+   * compositor, so it keeps moving while the main thread builds the world), with fixed pseudo-random stars so
+   * it looks the same every time. Colours come from the palette through CSS classes.
+   */
+  var LOADING_HTML = (function () {
+    var seed = 20261224;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    function f(x) { return x.toFixed(2); }
+
+    // The wide field: points scattered over a disc (so turning it never shows an edge), clear of the eyepiece.
+    var field = '';
+    for (var i = 0; i < 120; i++) {
+      var r = 15 + Math.sqrt(rnd()) * 85;
+      var a = rnd() * Math.PI * 2;
+      var tone = rnd();
+      var cls = tone < 0.16 ? 'po-load-star is-ice' : tone > 0.88 ? 'po-load-star is-amber' : 'po-load-star';
+      var size = rnd();
+      field += '<circle class="' + cls + '" cx="' + f(Math.cos(a) * r) + '" cy="' + f(Math.sin(a) * r) +
+        '" r="' + f(0.07 + size * size * 0.2) + '" opacity="' + f(0.3 + rnd() * 0.6) + '"/>';
+    }
+
+    // Inside the eyepiece: short star trails around Polaris, each with a brighter head (three stacked dashes).
+    // pathLength 360 makes dash lengths degrees; the head leads, since the sky turns anticlockwise around the pole.
+    var trails = '';
+    for (var k = 0; k < 11; k++) {
+      var tr = 8 + k * 3.45;
+      var len = 26 + rnd() * 58;
+      var start = rnd() * 360;
+      [[1, 0.22], [0.55, 0.3], [0.18, 0.75]].forEach(function (layer) {
+        var l = len * layer[0];
+        trails += '<circle class="po-load-trail" cx="60" cy="60" r="' + f(tr) + '" pathLength="360" stroke-dasharray="' +
+          f(l) + ' ' + f(360 - l) + '" stroke-dashoffset="' + f(-start) + '" opacity="' + f(layer[1]) + '"/>';
+      });
+    }
+
+    // The eyepiece bezel: a tick every 10 degrees, longer at the quarters.
+    var ticks = '';
+    for (var d = 0; d < 360; d += 10) {
+      var q = d % 90 === 0;
+      var ca = Math.cos(d * Math.PI / 180), sa = Math.sin(d * Math.PI / 180);
+      var r0 = 57, r1 = q ? 60.5 : 59;
+      ticks += '<line x1="' + f(60 + ca * r0) + '" y1="' + f(60 + sa * r0) + '" x2="' + f(60 + ca * r1) +
+        '" y2="' + f(60 + sa * r1) + '"' + (q ? ' class="is-quarter"' : '') + '/>';
+    }
+
+    // Each turning group carries an invisible full circle (po-load-ghost) so its box is centred on Polaris and
+    // CSS turns it around the eyepiece's centre.
+    return '<div class="po-load-sky" aria-hidden="true">' +
+        '<div class="po-load-aurora"></div>' +
+        '<svg class="po-load-field" viewBox="-100 -100 200 200">' + field + '</svg>' +
+      '</div>' +
+      '<div class="po-load-center">' +
+        '<div class="po-load-scope" role="progressbar" aria-label="Loading the sky" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">' +
+          '<svg viewBox="-2 -2 124 124" aria-hidden="true">' +
+            '<circle class="po-load-glass" cx="60" cy="60" r="54"/>' +
+            '<g class="po-load-trails"><circle class="po-load-ghost" cx="60" cy="60" r="54"/>' + trails + '</g>' +
+            '<g class="po-load-ticks">' + ticks + '</g>' +
+            '<circle class="po-load-track" cx="60" cy="60" r="54"/>' +
+            '<circle class="po-load-arc" cx="60" cy="60" r="54" pathLength="100" transform="rotate(-90 60 60)"/>' +
+            '<g class="po-load-head"><circle class="po-load-ghost" cx="60" cy="60" r="58"/>' +
+              '<circle class="po-load-head-glow" cx="60" cy="6" r="3.2"/><circle class="po-load-head-dot" cx="60" cy="6" r="1.3"/></g>' +
+            '<g class="po-load-polaris"><circle class="po-load-ghost" cx="60" cy="60" r="7"/>' +
+              '<circle class="po-load-polaris-glow" cx="60" cy="60" r="5"/>' +
+              '<path class="po-load-polaris-star" d="M60 53.5L61 59 66.5 60 61 61 60 66.5 59 61 53.5 60 59 59z"/></g>' +
+          '</svg>' +
+        '</div>' +
+        '<p class="po-load-text">Opening the dome</p>' +
+      '</div>';
+  })();
+
   /* ------------------------------------------------------------------ the app */
 
   NOEL.registerApp({
@@ -354,7 +426,8 @@
           '</div>' +
         '</div>' +
         '<p class="po-error" hidden>The star catalogue is missing, so the sky is empty. Put catalog.js back in apps/polar-observatory/ and open the observatory again.</p>' +
-        '<div class="po-loading" role="status" aria-live="polite" data-progress="0"><span class="po-loading-text">PLACEHOLDER</span></div>';
+        '<div class="po-loading' + (calm ? ' is-calm' : '') + '" role="status" aria-live="polite" aria-busy="true" data-progress="0">' +
+          LOADING_HTML + '</div>';
 
       var $ = function (sel) { return root.querySelector(sel); };
       var canvas = $('.po-sky');
@@ -386,17 +459,39 @@
       var errorEl = $('.po-error');
       var loadingEl = $('.po-loading');
       var loadingDone = false;
+      var loadingGaveUp = false;           // the safety net below: never keep the sky covered for long
+      var loadingShown = 0;                // the progress on screen, which only ever moves forward
+      var loadingAt = Date.now();
       var assetsFailed = false;
+      var loadScope = $('.po-load-scope');
+      var loadArc = $('.po-load-arc');
+      var loadHead = $('.po-load-head');
+      var loadText = $('.po-load-text');
       function syncLoading(instant) {
         if (loadingDone || !loadingEl) return;
-        var done = !!(assetsFailed || !window.THREE || (world3d && (world3d.ready || world3d.failed)));
-        var ratio = done ? 1 : world3d ? (world3d.progress || 0) : (assets3d * 0.1);
-        loadingEl.dataset.progress = ratio.toFixed(2);
+        var done = !!(assetsFailed || loadingGaveUp || !window.THREE || (world3d && (world3d.ready || world3d.failed)));
+        // The two scripts are the first fifth of the ring, building the 3D world the rest.
+        var ratio = done ? 1 : world3d ? 0.2 + 0.8 * clamp(world3d.progress || 0, 0, 1) : assets3d * 0.1;
+        if (ratio > loadingShown) {
+          loadingShown = ratio;
+          loadingEl.dataset.progress = ratio.toFixed(2);
+          loadArc.style.strokeDashoffset = (100 - ratio * 100).toFixed(2);
+          loadHead.style.transform = 'rotate(' + (ratio * 360).toFixed(1) + 'deg)';
+          loadScope.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+        }
         if (!done) return;
         loadingDone = true;
-        if (instant || calm) loadingEl.classList.add('is-instant');
+        // Done before the first paint (no WebGL at all, say): skip the screen entirely rather than flash it.
+        var cut = instant || Date.now() - loadingAt < 120;
+        if (cut) loadingEl.classList.add('is-instant');
+        loadText.textContent = 'The sky is open';
+        loadingEl.setAttribute('aria-busy', 'false');
         loadingEl.classList.add('is-done');
+        // Once the reveal has played, take the screen out of the page so its layers and animations are freed.
+        var el = loadingEl;
+        ctx.timeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, cut ? 0 : 1600);
       }
+      ctx.timeout(function () { loadingGaveUp = true; syncLoading(false); }, 15000);
 
       hintEl.textContent = touch
         ? 'Drag to look around and down at the ice, pinch to zoom, tap a star.'

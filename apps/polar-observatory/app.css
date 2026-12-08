@@ -95,37 +95,288 @@
   animation: po-jump 420ms var(--ease-out);
 }
 
-/* Placeholder loading screen: swap in the custom loading animation inside .po-loading later. */
+/* ------------------------------------------------------------------ loading screen
+   While the 3D world loads and builds: the night sky wheeling around Polaris, seen through a brass eyepiece whose
+   ring fills with the real progress (app.js syncLoading). Only transform and opacity animate, so it runs on the
+   compositor and never slows the build. Done: the ring closes, the eyepiece opens wide and the sky shows through. */
 .app-polar-observatory .po-loading {
+  --po-scope: clamp(120px, 34vmin, 232px);
+  --po-turn: 80s;                        /* one turn of the sky around Polaris */
   position: absolute;
   inset: 0;
   z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--obs-sky);
+  overflow: hidden;
+  container-type: size;
+  background:
+    radial-gradient(ellipse at 50% 46%, transparent 52%, var(--obs-vignette) 100%),
+    linear-gradient(to bottom, var(--obs-sky) 0%, var(--obs-sky) 50%, var(--obs-sky-horizon) 100%);
   color: var(--obs-ivory);
   opacity: 1;
   visibility: visible;
-  transition: opacity 250ms var(--ease-out), visibility 0s linear 0s;
 }
 
+.app-polar-observatory .po-load-sky {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 46%;
+}
+
+/* A faint breath of aurora low on the horizon. */
+.app-polar-observatory .po-load-aurora {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -12%;
+  height: 72%;
+  background:
+    radial-gradient(ellipse 34% 62% at 34% 100%, var(--obs-aurora), transparent 72%),
+    radial-gradient(ellipse 30% 54% at 68% 100%, var(--obs-aurora-cyan), transparent 72%);
+  opacity: 0.1;
+  animation: po-load-drift 18s ease-in-out infinite alternate;
+}
+
+/* The wide star field, turning around the eyepiece's centre: a square big enough to cover any shape of screen. */
+.app-polar-observatory .po-load-field {
+  position: absolute;
+  width: 220vmax;
+  height: 220vmax;
+  left: calc(50% - 110vmax);
+  top: calc(46% - 110vmax);
+  width: 150cqmax;
+  height: 150cqmax;
+  left: calc(50% - 75cqmax);
+  top: calc(46% - 75cqmax);
+  overflow: visible;
+  animation: po-load-turn var(--po-turn) linear infinite;
+}
+
+.app-polar-observatory .po-load-star {
+  fill: var(--obs-ivory);
+}
+
+.app-polar-observatory .po-load-star.is-ice {
+  fill: var(--obs-ice);
+}
+
+.app-polar-observatory .po-load-star.is-amber {
+  fill: var(--obs-amber);
+}
+
+/* The eyepiece and its line of words, the eyepiece centred on the same point the sky turns around. */
+.app-polar-observatory .po-load-center {
+  position: absolute;
+  left: 50%;
+  top: calc(46% - var(--po-scope) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 3vmin, 22px);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+}
+
+.app-polar-observatory .po-load-scope {
+  width: var(--po-scope);
+  height: var(--po-scope);
+}
+
+.app-polar-observatory .po-load-scope svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.app-polar-observatory .po-load-ghost {
+  fill: none;
+  stroke: none;
+}
+
+.app-polar-observatory .po-load-glass {
+  fill: var(--obs-sky);
+  stroke: none;
+  opacity: 0.85;
+}
+
+.app-polar-observatory .po-load-trails {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: po-load-turn var(--po-turn) linear infinite;
+}
+
+.app-polar-observatory .po-load-trail {
+  fill: none;
+  stroke: var(--obs-ivory);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+.app-polar-observatory .po-load-ticks line {
+  stroke: var(--obs-brass-dim);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+
+.app-polar-observatory .po-load-ticks line.is-quarter {
+  stroke: var(--obs-brass);
+  stroke-width: 0.8;
+}
+
+.app-polar-observatory .po-load-track {
+  fill: none;
+  stroke: var(--obs-brass-dim);
+  stroke-width: 1.1;
+}
+
+/* The progress ring: lit brass, eased so each real step glides rather than jumps. */
+.app-polar-observatory .po-load-arc {
+  fill: none;
+  stroke: var(--obs-brass);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 420ms var(--ease-out);
+}
+
+.app-polar-observatory .po-load-head {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 420ms var(--ease-out);
+}
+
+.app-polar-observatory .po-load-head-glow {
+  fill: var(--obs-brass);
+  opacity: 0.3;
+}
+
+.app-polar-observatory .po-load-head-dot {
+  fill: var(--obs-ivory);
+}
+
+.app-polar-observatory .po-load-polaris {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: po-load-twinkle 3.4s ease-in-out infinite;
+}
+
+.app-polar-observatory .po-load-polaris-glow {
+  fill: var(--obs-ice);
+  opacity: 0.22;
+}
+
+.app-polar-observatory .po-load-polaris-star {
+  fill: var(--obs-ivory);
+}
+
+.app-polar-observatory .po-load-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.6vmin + 8px, 19px);
+  font-style: italic;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: var(--obs-ivory);
+  text-shadow: 0 1px 2px var(--obs-shadow), 0 0 12px var(--obs-shadow);
+  opacity: 0.86;
+  animation: po-load-words 600ms var(--ease-out) 120ms backwards;
+}
+
+/* The reveal: the ring closes first, then the eyepiece opens wide and the whole screen lifts away. */
 .app-polar-observatory .po-loading.is-done {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 250ms var(--ease-out), visibility 0s linear 250ms;
+  transition: opacity 720ms var(--ease-out) 320ms, visibility 0s linear 1040ms;
 }
 
-.app-polar-observatory .po-loading.is-instant {
+.app-polar-observatory .po-loading.is-done .po-load-scope {
+  opacity: 0;
+  transform: scale(1.6);
+  transition: transform 1000ms var(--ease-out) 300ms, opacity 640ms var(--ease-out) 300ms;
+}
+
+.app-polar-observatory .po-loading.is-done .po-load-text {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: transform 500ms var(--ease-out) 260ms, opacity 400ms var(--ease-out) 260ms;
+}
+
+.app-polar-observatory .po-loading.is-done .po-load-sky {
+  transform: scale(1.12);
+  transition: transform 1100ms var(--ease-out) 300ms;
+}
+
+/* Calm (reduced motion): a still sky and a gentle fade, nothing turns or grows. */
+.app-polar-observatory .po-loading.is-calm .po-load-aurora,
+.app-polar-observatory .po-loading.is-calm .po-load-field,
+.app-polar-observatory .po-loading.is-calm .po-load-trails,
+.app-polar-observatory .po-loading.is-calm .po-load-polaris,
+.app-polar-observatory .po-loading.is-calm .po-load-text {
+  animation: none;
+}
+
+.app-polar-observatory .po-loading.is-calm.is-done {
+  transition: opacity 500ms ease 200ms, visibility 0s linear 700ms;
+}
+
+.app-polar-observatory .po-loading.is-calm .po-load-head {
   transition: none;
 }
 
-.app-polar-observatory .po-loading-text {
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 3vw, 2.25rem);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+.app-polar-observatory .po-loading.is-calm.is-done .po-load-scope,
+.app-polar-observatory .po-loading.is-calm.is-done .po-load-sky {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.app-polar-observatory .po-loading.is-calm.is-done .po-load-text {
+  opacity: 0.86;
+  transform: none;
+  transition: none;
+}
+
+/* Done before it was ever seen: no reveal at all. */
+.app-polar-observatory .po-loading.is-instant,
+.app-polar-observatory .po-loading.is-instant * {
+  transition: none !important;
+  animation: none !important;
+}
+
+@keyframes po-load-turn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes po-load-twinkle {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(0.86);
+  }
+}
+
+@keyframes po-load-drift {
+  from {
+    transform: translateX(-3%);
+  }
+  to {
+    transform: translateX(3%);
+  }
+}
+
+@keyframes po-load-words {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 @keyframes po-jump {

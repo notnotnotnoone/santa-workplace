@@ -225,7 +225,9 @@ export async function runSoundChecks({ browser, INDEX_URL, VIEWPORTS, OUT, watch
     const p1 = await page.evaluate(() => NOEL.desk3d.carols.player.position());
     await sleep(1000);
     const p2 = await page.evaluate(() => NOEL.desk3d.carols.player.position());
-    if (p1.track !== p2.track || p1.beat !== p2.beat) fail(where, `the carol moved on under the App: ${JSON.stringify(p1)} -> ${JSON.stringify(p2)}`);
+    // The carols play on across the whole site: under an App the carol keeps going, and the now-playing pill shows.
+    if (p1.track === p2.track && p2.beat <= p1.beat) fail(where, `the carol stopped under the App: ${JSON.stringify(p1)} -> ${JSON.stringify(p2)}`);
+    if (!(await page.evaluate(() => { const p = document.querySelector('.carol-pill'); return !!p && !p.hidden; }))) fail(where, 'no now-playing pill while the carol plays under an App');
 
     await page.keyboard.press('Escape');
     if (!(await until((id) => !NOEL.isRunning(id), firstApp))) { fail(where, 'Escape did not put the App down'); return; }

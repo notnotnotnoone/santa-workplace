@@ -1,13 +1,13 @@
 /* Santa Tracker sounds: small synthesized cues through the desk's shared mixer (ctx.audio), no audio files.
  * tick (last seconds of the vote), chime (city locked), whoosh (take-off), pop (parachute opens),
- * burst (presents everywhere), thunk (an "Approved" stamp). */
+ * burst (presents everywhere), thunk (an "Approved" stamp), notes (the wish sheet's chimes). */
 function createSantaTrackerSound(audio) {
   const ac = audio && audio.context;
   const out = audio && audio.output;
   const live = new Set();
   if (!ac || !out) {
     const quiet = () => {};
-    return { tick: quiet, chime: quiet, whoosh: quiet, pop: quiet, burst: quiet, thunk: quiet, boost: quiet, dispose: quiet };
+    return { tick: quiet, chime: quiet, whoosh: quiet, pop: quiet, burst: quiet, thunk: quiet, boost: quiet, notes: quiet, dispose: quiet };
   }
 
   let noiseBuffer = null;
@@ -60,8 +60,16 @@ function createSantaTrackerSound(audio) {
     play(src, g, t, t + dur + 0.05, f);
   }
 
-  let lastBoost = 0;
+  let lastBoost = 0, lastNotes = 0;
   return {
+    /* A little rising chord, the same cue Wishlist Globe plays on its wish sheet. */
+    notes(freqs, peak = 0.04, dur = 0.5) {
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      const now = ac.currentTime;
+      if (now - lastNotes < 0.07) return;
+      lastNotes = now;
+      freqs.forEach((f, i) => tone(f, { at: i * 0.07, dur, peak }));
+    },
     tick(final) { tone(final ? 1320 : 990, { dur: 0.08, peak: final ? 0.07 : 0.045, type: 'triangle' }); },
     chime() {
       tone(784, { dur: 0.9, peak: 0.08 });

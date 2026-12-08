@@ -1,19 +1,21 @@
-/* The house and sleigh team share the globe's lights and use the same matte materials. */
+/* Santa and his four reindeer, built from simple shapes, then baked into one mesh per material (about ten draw
+ * calls instead of a hundred and twenty) so the sleigh costs next to nothing on a school Chromebook. */
 function createSantaTrackerModels(ink) {
   const sphere = new THREE.SphereGeometry(1, 14, 9);
   const box = new THREE.BoxGeometry(1, 1, 1);
   const cylinder = new THREE.CylinderGeometry(1, 1, 1, 8);
   const yAxis = new THREE.Vector3(0, 1, 0);
-  const matte = (color, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness });
+  // Lambert: plain matte light, a much smaller shader than the physically based one (faster to compile and draw)
+  const matte = color => new THREE.MeshLambertMaterial({ color });
   const material = {
     coat: matte(ink.coat), shadow: matte(ink['coat-shadow']), skin: matte(ink.skin),
-    fur: matte(ink.fur), hide: matte(ink.deer), leather: matte(ink.leather),
-    wood: matte(ink.house), timber: matte(ink.timber), roof: matte(ink.roof), stone: matte(ink.stone), ice: matte(ink.ice),
-    brass: new THREE.MeshStandardMaterial({ color: ink.gold, roughness: 0.62, metalness: 0.35 }),
-    window: new THREE.MeshStandardMaterial({ color: ink.gold, emissive: ink.gold, emissiveIntensity: 0.34, roughness: 0.7 })
+    fur: matte(ink.fur), hide: matte(ink.deer), leather: matte(ink.leather), timber: matte(ink.timber),
+    brass: new THREE.MeshLambertMaterial({ color: ink.gold, emissive: ink.gold, emissiveIntensity: 0.12 })
   };
+  const sources = new Set(); // every geometry made while building, disposed once baked
 
   function mesh(parent, geometry, finish, position, scale = [1, 1, 1]) {
+    sources.add(geometry);
     const object = new THREE.Mesh(geometry, finish);
     object.position.set(...position);
     object.scale.set(...scale);
@@ -41,39 +43,6 @@ function createSantaTrackerModels(ink) {
     });
     result.translate(0, 0, -length / 2);
     return result;
-  }
-
-  function makeHouse() {
-    const house = new THREE.Group();
-    house.name = 'North Pole cabin';
-    mesh(house, new THREE.CylinderGeometry(1.34, 1.43, 0.07, 10), material.ice, [0.02, 0.013, 0.02], [1, 1, 0.87]).rotation.y = 0.13;
-    mesh(house, box, material.stone, [0, 0.045, 0], [1.95, 0.09, 1.38]);
-    mesh(house, box, material.wood, [0, 0.483, 0], [1.8, 0.78, 1.24]);
-    for (let row = 0; row < 6; row++) {
-      const y = 0.14 + row * 0.124;
-      for (const side of [-1, 1]) {
-        mesh(house, box, material.timber, [0, y, side * 0.624], [1.8, 0.02, 0.024]);
-        mesh(house, box, material.timber, [side * 0.904, y, 0], [0.02, 0.02, 1.24]);
-      }
-    }
-    mesh(house, profile([[-0.9, 0.87], [0, 1.44], [0.9, 0.87]], 1.24), material.wood, [0, 0, 0]);
-    for (const side of [-1, 1]) {
-      const roof = mesh(house, box, material.roof, [side * 0.49, 1.2, 0], [1.15, 0.10, 1.51]);
-      roof.rotation.z = -side * 0.57;
-      const snow = mesh(house, box, material.fur, [side * (0.49 + 0.063 * Math.sin(0.57)), 1.2 + 0.063 * Math.cos(0.57), -0.11], [0.99, 0.025, 1.22]);
-      snow.rotation.z = roof.rotation.z;
-    }
-    mesh(house, box, material.stone, [0.49, 1.43, -0.34], [0.23, 0.55, 0.19]);
-    mesh(house, box, material.roof, [0.49, 1.71, -0.34], [0.28, 0.045, 0.24]);
-    mesh(house, box, material.timber, [0, 0.37, 0.639], [0.39, 0.55, 0.065]);
-    mesh(house, box, material.stone, [0, 0.095, 0.73], [0.50, 0.09, 0.24]);
-    for (const x of [-0.57, 0.57]) {
-      mesh(house, box, material.timber, [x, 0.53, 0.648], [0.38, 0.29, 0.055]);
-      mesh(house, box, material.window, [x, 0.53, 0.68], [0.29, 0.20, 0.018]);
-      mesh(house, box, material.timber, [x, 0.53, 0.694], [0.022, 0.20, 0.016]);
-      mesh(house, box, material.timber, [x, 0.53, 0.694], [0.29, 0.023, 0.016]);
-    }
-    return house;
   }
 
   function makeSanta(team) {
@@ -149,5 +118,43 @@ function createSantaTrackerModels(ink) {
     return team;
   }
 
-  return { house: makeHouse(), team: makeTeam() };
+  /* One mesh per material: every part's shape is moved into place and appended to its material's buffer. */
+  function bake(group) {
+    group.updateMatrixWorld(true);
+    const inverse = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    const local = new THREE.Matrix4();
+    const buckets = new Map();
+    group.traverse(object => {
+      if (!object.isMesh) return;
+      const part = object.geometry.index ? object.geometry.toNonIndexed() : object.geometry.clone();
+      local.multiplyMatrices(inverse, object.matrixWorld);
+      part.applyMatrix4(local);
+      if (!buckets.has(object.material)) buckets.set(object.material, []);
+      buckets.get(object.material).push(part);
+    });
+    const baked = new THREE.Group();
+    baked.name = group.name;
+    buckets.forEach((parts, finish) => {
+      let count = 0;
+      parts.forEach(part => { count += part.attributes.position.count; });
+      const position = new Float32Array(count * 3), normal = new Float32Array(count * 3);
+      let at = 0;
+      parts.forEach(part => {
+        position.set(part.attributes.position.array, at * 3);
+        normal.set(part.attributes.normal.array, at * 3);
+        at += part.attributes.position.count;
+        part.dispose();
+      });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+      geometry.computeBoundingSphere();
+      baked.add(new THREE.Mesh(geometry, finish));
+    });
+    sources.forEach(geometry => geometry.dispose());
+    sources.clear();
+    return baked;
+  }
+
+  return { team: bake(makeTeam()) };
 }

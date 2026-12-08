@@ -1420,3 +1420,18 @@
   .app-clausbook .cb-dock,
   .app-clausbook .cb-desk { transition: none; }
 }
+
+/* The seven still wallpapers (drawn once as SVG: free on a Chromebook) and the Wallpapers window. */
+.app-clausbook .cb-wp__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.app-clausbook .cb-spot__sw--ridges { background: linear-gradient(to bottom, var(--cb-night-1), var(--cb-emerald) 45%, var(--cb-night-3) 62%, var(--cb-snow-1) 63%); }
+.app-clausbook .cb-spot__sw--trails { background: radial-gradient(circle at 50% 18%, var(--cb-ice) 0 2%, transparent 3% 12%, var(--cb-ice) 13%, transparent 14% 24%, var(--cb-ice) 25%, transparent 26%), linear-gradient(var(--cb-night-1), var(--cb-night-2)); }
+.app-clausbook .cb-spot__sw--dusk { background: linear-gradient(to bottom, var(--cb-night-2), var(--cb-rose) 55%, var(--cb-orange-1) 80%, var(--cb-night-1) 81%); }
+.app-clausbook .cb-spot__sw--ribbons { background: linear-gradient(160deg, var(--cb-aqua-5), var(--cb-aqua-2) 45%, var(--cb-aqua-4) 55%, var(--cb-night-2)); }
+.app-clausbook .cb-spot__sw--lights { background: radial-gradient(circle at 25% 35%, var(--cb-yellow-2), transparent 22%), radial-gradient(circle at 70% 60%, var(--cb-red-2), transparent 25%), radial-gradient(circle at 60% 25%, var(--cb-emerald), transparent 20%), var(--cb-night-1); }
+.app-clausbook .cb-spot__sw--crystal { background: radial-gradient(circle, var(--cb-white) 0 6%, var(--cb-aqua-2) 7%, var(--cb-aqua-5)); }
+.app-clausbook .cb-spot__sw--stripes { background: repeating-linear-gradient(125deg, var(--cb-red-2) 0 6px, var(--cb-white) 6px 14px); }
+.app-clausbook .cb-walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px; padding: 16px; overflow: auto; height: 100%; box-sizing: border-box; }
+.app-clausbook .cb-walls__pick { display: grid; gap: 6px; padding: 6px; border: 2px solid transparent; border-radius: 10px; background: none; color: var(--cb-ink); font: inherit; font-size: 12px; cursor: pointer; text-align: center; }
+.app-clausbook .cb-walls__pick:hover { background: var(--cb-k10); }
+.app-clausbook .cb-walls__pick.is-on { border-color: var(--cb-aqua-3); background: var(--cb-k10); }
+.app-clausbook .cb-walls__sw { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: 6px; box-shadow: 0 1px 4px var(--cb-k35); }

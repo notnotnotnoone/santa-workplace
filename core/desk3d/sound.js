@@ -7,7 +7,7 @@
  *
  *   NOEL.audio.master <- desk <- room   (the room tone: wind and a faint fire crackle)
  *                             <- sfx    (small desk sounds: lift, ink, thump)
- *                             <- music  <- pan <- the carol player (carols.js), switched on by the boombox
+ *                     <- music  <- pan <- the carol player (carols.js), switched on by the boombox
  *
  * `desk` is what picking up an App fades out (over half a second) and putting it down brings back; Apps' own sound
  * goes straight to the master and is untouched. If an App is already open at the first gesture (a deep link, or the
@@ -25,8 +25,10 @@
  * Music: the boombox (boombox.js) is the one music source. Switching it on makes one carol player (once) on the music
  * bus; on/off play and stop it, next skips, the knob sets the level. While it plays the room tone ducks to half over
  * 0.8 s. On the desk it plays at volume x 0.6, panned toward where the boombox stands in the resting view (its screen x,
- * -1..1, x 0.6); while it is Inspected, centred at full volume. Picking up an App pauses the carol at its beat (with the
- * desk's fade); putting it down carries on from there. group.userData.playing makes its speaker cones pulse.
+ * -1..1, x 0.6); while it is Inspected, centred at full volume. The music is on its own bus straight to the master, so
+ * it plays on across the whole site: under every App too (centred there). While it plays, a small now-playing pill sits
+ * at the top of the screen, over the desk and Apps alike, with the carol's name, Next and Stop.
+ * group.userData.playing makes its speaker cones pulse.
  * Phones stay silent here (no room tone, no desk sounds) until the boombox is switched on, which starts the context
  * and the music only.
  * Classic script; loaded after the other core/desk3d/ files. enable() runs from desk3d.js mount.
@@ -161,7 +163,7 @@
     bus.music.gain.value = volume * SOUND.musicDesk;
     bus.room.connect(bus.desk);
     bus.sfx.connect(bus.desk);
-    bus.music.connect(bus.desk);
+    bus.music.connect(NOEL.audio.master); // not through `desk`: the carols play on under Apps
     bus.desk.connect(NOEL.audio.master);
     started = true;
     if (!phone) buildBuffers();
@@ -325,12 +327,12 @@
     return Math.max(-1, Math.min(1, v.x)) * SOUND.musicPan;
   }
 
-  /* Level and pan: full and centred while Inspected, quieter and to its side on the desk. */
+  /* Level and pan: full and centred while Inspected, quieter and to its side on the desk, centred under an App. */
   function applyMusic(seconds) {
     if (!bus) return;
     var t = seconds === undefined ? SOUND.musicMove : seconds;
     glide(bus.music.gain, volume * (heldBoombox ? 1 : SOUND.musicDesk), t);
-    if (panner) glide(panner.pan, heldBoombox ? 0 : restingPan(), t);
+    if (panner) glide(panner.pan, heldBoombox || paused ? 0 : restingPan(), t);
   }
 
   function makePlayer() {
@@ -366,7 +368,6 @@
       if (!makePlayer()) return;
       musicOn = true;
       if (first) player.play(st.track); else player.play(); // the first time from the boombox's track, then its own
-      if (paused) player.pause(); // (an App can't be open while its keys are pressed, but never play under one)
       setPlaying(true);
       duck();
     } else if (!st.on && musicOn) {
@@ -376,6 +377,66 @@
       duck();
     }
     if (skipped && player && !first) player.next(); // while off it only moves the player's track on
+    syncPill();
+  }
+
+  /* ------------------------------------------------------------------ the now-playing pill */
+
+  var pill = null;
+  var pillTitle = null;
+  var pillTrack = -1;
+  var pillTimer = 0;
+  var ICON_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6.5v11l7.5-5.5z"/><path d="M15.5 6.5h2v11h-2z"/></svg>';
+  var ICON_STOP = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>';
+
+  function carolTitle(i) {
+    var list = NOEL.desk3d.carols && NOEL.desk3d.carols.list;
+    return list && list[i] ? list[i].title : 'A carol';
+  }
+
+  function makePill() {
+    pill = document.createElement('div');
+    pill.className = 'carol-pill';
+    pill.setAttribute('role', 'region');
+    pill.setAttribute('aria-label', 'Boombox');
+    pill.innerHTML =
+      '<span class="carol-pill__bars" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="carol-pill__text"><span class="carol-pill__kicker">Boombox</span><span class="carol-pill__title" aria-live="polite"></span></span>' +
+      '<button type="button" class="carol-pill__btn" data-next aria-label="Next carol" title="Next carol">' + ICON_NEXT + '</button>' +
+      '<button type="button" class="carol-pill__btn carol-pill__stop" data-stop aria-label="Stop the music" title="Stop the music">' + ICON_STOP + '</button>';
+    pillTitle = pill.querySelector('.carol-pill__title');
+    pill.querySelector('[data-next]').addEventListener('click', function () {
+      if (NOEL.desk3d.boombox && NOEL.desk3d.boombox.next) NOEL.desk3d.boombox.next();
+    });
+    pill.querySelector('[data-stop]').addEventListener('click', function () {
+      if (NOEL.desk3d.boombox && NOEL.desk3d.boombox.setOn) NOEL.desk3d.boombox.setOn(false);
+    });
+    document.body.appendChild(pill);
+  }
+
+  /* Shown while the boombox is on; the title follows the player (one carol rolls into the next by itself). */
+  function syncPill() {
+    if (musicOn && !pill) makePill();
+    if (!pill) return;
+    clearInterval(pillTimer);
+    pillTimer = 0;
+    if (musicOn) {
+      pill.hidden = false;
+      requestAnimationFrame(function () { if (pill && musicOn) pill.classList.add('is-open'); });
+      updatePillTitle();
+      pillTimer = setInterval(updatePillTitle, 1000);
+    } else {
+      pill.classList.remove('is-open');
+      setTimeout(function () { if (pill && !musicOn) pill.hidden = true; }, 260);
+    }
+  }
+
+  function updatePillTitle() {
+    if (!pill || !player) return;
+    var t = player.position().track;
+    if (t === pillTrack) return;
+    pillTrack = t;
+    pillTitle.textContent = carolTitle(t);
   }
 
   /* A scene frame: has the boombox just been lifted into Inspect, or started back to the desk? Allocates nothing. */
@@ -436,18 +497,18 @@
     g.linearRampToValueAtTime(to, now + SOUND.appFade);
   }
 
-  /* An App was picked up: fade the desk's sound out. The context keeps running for the App. */
+  /* An App was picked up: fade the desk's sound out (the carols play on, centred). The context keeps running. */
   function pause() {
     paused = true;
     rampDesk(0);
-    if (player) player.pause(); // at its beat (carols.js); resume() carries on from there
+    applyMusic();
   }
 
   /* The App was put down: bring the desk back, and start the room tone if it was waiting for this. */
   function resume() {
     paused = false;
     rampDesk(1);
-    if (player && musicOn) player.resume();
+    applyMusic();
     if (bus && !roomOn && !phone) startRoom(); // phones: the boombox may have made the buses, but no room tone
   }
 

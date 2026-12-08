@@ -1,6 +1,6 @@
 /* Claus Street: the Market Engine. Pure and DOM-free: an instant-fill liquidity pool per ticker, 2-second
- * OHLCV candles, share portfolios, 20-second leveraged options, the leaderboard, and the crowd-event wire
- * that turns real trades into headlines. Driven entirely by tick(dt) and the order calls, with an injected
+ * OHLCV candles, share positions (long or short, 1x to 10x on margin, with a liquidation rule), 20-second
+ * leveraged options, the leaderboard, and the crowd-event wire that turns real trades into headlines. Driven entirely by tick(dt) and the order calls, with an injected
  * rng, so the same inputs always give the same market. Exposes window.ClausStreetEngine.create(). */
 window.ClausStreetEngine = (() => {
   const CANDLE_SECONDS = 2;
@@ -17,6 +17,17 @@ window.ClausStreetEngine = (() => {
   const LIQUIDATE_AT = -0.95;
   const MAX_OPTIONS = 2;
   const LEVERAGES = [2, 5, 10];
+  const SHARE_LEVERAGES = [1, 2, 5, 10];
+  const KEEP = 0.1;              // a margin trade is closed by the floor when only 10% of its margin is left
+  const CALL_AT = 0.4;           // ...and gets a margin-call warning when it falls under 40%
+  const CALL_CLEAR = 0.6;        // the warning re-arms once it recovers above 60%
+  // Share orders. One position per ticker per trader: buy/sell work a long, short/cover work a short.
+  const KINDS = {
+    buy: { side: 'long', open: true, dir: 1 },
+    sell: { side: 'long', open: false, dir: -1 },
+    short: { side: 'short', open: true, dir: -1 },
+    cover: { side: 'short', open: false, dir: 1 }
+  };
   const WIRE_GAP = 2.5;          // seconds between headlines
   const WINDOW = 6;              // seconds for squeeze / dump detection
 
@@ -151,13 +162,48 @@ window.ClausStreetEngine = (() => {
       return { pnl, value: Math.min(o.stake * OPTION_CAP, Math.max(0, o.stake + pnl)) };
     }
 
+    /* A share position: { side: 'long'|'short', qty, avg, lev, margin }. `margin` is the cash you put in; the rest
+     * of the position (lev - 1 times as much) is borrowed. Its equity is margin plus profit, and it is what the
+     * position adds to your net worth. A plain 1x long is just owning shares: equity = qty * price, no liquidation. */
+    const sideOf = h => (h.side === 'short' ? -1 : 1);
+    const onMargin = h => h.side === 'short' || h.lev > 1;
+    const equityOf = (h, price) => h.margin + sideOf(h) * h.qty * (price - h.avg);
+    /* The price where equity falls to KEEP of the margin: avg -/+ 90% of the margin spread over the shares.
+     * For a fresh position that is a 90%/lev move against you (10x: 9%, 5x: 18%, 2x: 45%, 1x short: +90%). */
+    const liqOf = h => (onMargin(h) ? Math.max(0, h.avg - sideOf(h) * (1 - KEEP) * h.margin / h.qty) : null);
+
     function netWorth(id) {
       const tr = traders.get(id);
       if (!tr) return 0;
       let w = tr.cash;
-      for (const t in tr.holdings) w += tr.holdings[t].qty * tickers[t].price;
+      for (const t in tr.holdings) w += Math.max(0, equityOf(tr.holdings[t], tickers[t].price));
       options.forEach(o => { if (o.trader === id && o.status === 'open') w += optionValue(o).value; });
       return w;
+    }
+
+    function viewOf(h, id) {
+      const price = tickers[id].price;
+      const eq = equityOf(h, price);
+      const liq = liqOf(h);
+      return {
+        ticker: id, side: h.side, qty: h.qty, avg: h.avg, lev: h.lev, margin: h.margin, levered: onMargin(h),
+        equity: Math.max(0, eq), pnl: eq - h.margin, ret: (eq - h.margin) / h.margin, value: h.qty * price,
+        liq, toLiq: liq == null ? null : Math.abs(price - liq) / price,
+        health: onMargin(h) ? Math.max(0, Math.min(1, (eq / h.margin - KEEP) / (1 - KEEP))) : 1,
+        call: !!h.call, opened: h.opened
+      };
+    }
+
+    function position(traderId, id) {
+      const tr = traders.get(traderId);
+      const h = tr && tr.holdings[id];
+      return h ? viewOf(h, id) : null;
+    }
+
+    function positions(traderId) {
+      const tr = traders.get(traderId);
+      if (!tr) return [];
+      return order.filter(id => tr.holdings[id]).map(id => viewOf(tr.holdings[id], id));
     }
 
     function guard(tr, now) {
@@ -169,6 +215,23 @@ window.ClausStreetEngine = (() => {
 
     /* ---------------------------------------------------------------- orders */
 
+    /* Your own orders move the market for everyone else, but never pay you: when a trader's order pushes a price, that
+     * trader's own position and open options on the ticker are re-based by the same move. So buying in four chunks
+     * cannot pump your first chunk, and a big order cannot mark itself up. */
+    function push(tk, value, dir, tr) {
+      const before = tk.price;
+      impact(tk, value, dir);
+      const after = tk.price;
+      if (!tr || after === before) return;
+      const h = tr.holdings[tk.id];
+      if (h) h.avg += after - before;
+      options.forEach(o => { if (o.trader === tr.id && o.ticker === tk.id && o.status === 'open') o.entry *= after / before; });
+    }
+
+    const VERB = { buy: 'bought', sell: 'sold', short: 'shorted', cover: 'covered' };
+
+    /* req: { kind: 'buy'|'sell'|'short'|'cover', ticker, pct, lev }. Opening kinds (buy, short) put `pct` of your cash
+     * in as margin at `lev` (adding to a position keeps its leverage); closing kinds (sell, cover) close `pct` of it. */
     function trade(traderId, req) {
       const tr = traders.get(traderId);
       const err = guard(tr, time);
@@ -177,54 +240,114 @@ window.ClausStreetEngine = (() => {
       if (!tk) return { ok: false, reason: 'ticker' };
       const share = Number(req.pct);
       if (!(share > 0 && share <= 1)) return { ok: false, reason: 'size' };
-      const side = req.kind;
-      if (side !== 'buy' && side !== 'sell') return { ok: false, reason: 'kind' };
+      if (!Object.prototype.hasOwnProperty.call(KINDS, req.kind)) return { ok: false, reason: 'kind' };
+      const k = KINDS[req.kind];
+      const h = tr.holdings[tk.id];
+      if (h && h.side !== k.side) return { ok: false, reason: h.side }; // 'long' / 'short': close the other side first
 
-      const roundTrip = tr.lastSide[tk.id] && tr.lastSide[tk.id].side !== side && time - tr.lastSide[tk.id].t < 3;
-      let value, qty, fill;
-      if (side === 'buy') {
-        value = tr.cash * share;
-        if (value < 1) return { ok: false, reason: 'cash' };
-        const slip = value >= MEGA_ORDER || roundTrip ? SLIP : 0;
-        fill = tk.price * (1 + slip);
-        qty = value / fill;
-        const h = tr.holdings[tk.id] || { qty: 0, avg: 0 };
-        h.avg = (h.qty * h.avg + qty * fill) / (h.qty + qty);
-        h.qty += qty;
-        tr.holdings[tk.id] = h;
-        tr.cash -= value;
+      const flow = k.dir > 0 ? 'buy' : 'sell';
+      const last = tr.lastSide[tk.id];
+      const roundTrip = !!last && last.side !== flow && time - last.t < 3;
+      const before = tk.price;
+      let qty, fill, notional, margin, lev, pnl = 0, back = 0, closed = false;
+      if (k.open) {
+        lev = h ? h.lev : (req.lev == null ? 1 : Number(req.lev));
+        if (SHARE_LEVERAGES.indexOf(lev) < 0) return { ok: false, reason: 'leverage' };
+        margin = tr.cash * share;
+        if (margin < 1) return { ok: false, reason: 'cash' };
+        notional = margin * lev;
+        const slip = notional >= MEGA_ORDER || roundTrip ? SLIP : 0;
+        push(tk, notional, k.dir, tr);
+        fill = tk.price * (1 + k.dir * slip);
+        qty = notional / fill;
+        const pos = h || { side: k.side, qty: 0, avg: 0, lev, margin: 0, opened: time, call: false };
+        pos.avg = (pos.qty * pos.avg + qty * fill) / (pos.qty + qty);
+        pos.qty += qty;
+        pos.margin += margin;
+        tr.holdings[tk.id] = pos;
+        tr.cash -= margin;
       } else {
-        const h = tr.holdings[tk.id];
-        if (!h || h.qty <= 1e-9) return { ok: false, reason: 'shares' };
-        qty = share >= 0.999 ? h.qty : h.qty * share;
-        const slip = qty * tk.price >= MEGA_ORDER || roundTrip ? SLIP : 0;
-        fill = tk.price * (1 - slip);
-        value = qty * fill;
-        tr.realized += (fill - h.avg) * qty;
-        h.qty -= qty;
-        if (h.qty <= 1e-6) delete tr.holdings[tk.id];
-        tr.cash += value;
+        if (!h || h.qty <= 1e-9) return { ok: false, reason: k.side === 'long' ? 'shares' : 'noshort' };
+        lev = h.lev;
+        const frac = share >= 0.999 ? 1 : share;
+        qty = h.qty * frac;
+        notional = qty * before;
+        const slip = notional >= MEGA_ORDER || roundTrip ? SLIP : 0;
+        fill = before * (1 + k.dir * slip);
+        margin = h.margin * frac;
+        pnl = sideOf(h) * qty * (fill - h.avg);
+        back = Math.max(0, margin + pnl);
+        tr.realized += pnl;
+        tr.cash += back;
+        if (frac >= 1 || h.qty - qty <= 1e-6) { delete tr.holdings[tk.id]; closed = true; }
+        else { h.qty -= qty; h.margin -= margin; }
+        push(tk, notional, k.dir, tr);
       }
       if (tr.cash < 0) tr.cash = 0;
       tr.lastOrder = time;
-      tr.lastSide[tk.id] = { side, t: time };
+      tr.lastSide[tk.id] = { side: flow, t: time };
 
-      const before = tk.price;
-      impact(tk, value, side === 'buy' ? 1 : -1);
-      record(tk, side, value, tr);
-      events.push({ type: 'fill', trader: tr.id, side, ticker: tk.id, qty, price: fill, value, move: tk.price / before - 1 });
+      record(tk, flow, notional, tr);
+      events.push({ type: 'fill', trader: tr.id, side: req.kind, flow, ticker: tk.id, qty, price: fill, value: notional, margin, lev, pnl, back, closed, move: tk.price / before - 1 });
 
       const worth = netWorth(tr.id);
-      if ((value >= MEGA_ORDER || (value >= 1500 && value >= 0.4 * worth)) && time - (tr.lastWhale || -99) > 12) {
+      const levTag = lev > 1 ? ` at ${lev}x` : '';
+      if ((notional >= MEGA_ORDER || (notional >= 1500 && notional >= 0.4 * worth)) && time - (tr.lastWhale || -99) > 12) {
         tr.lastWhale = time;
-        pushWire('whale', 2, tk.id, side === 'buy'
-          ? `WHALE ALERT: @${tr.handle} just dropped ${fmtMoney(value)} into ${tk.def.name.toUpperCase()} (${tk.id})`
-          : `WHALE ALERT: @${tr.handle} just dumped ${fmtMoney(value)} of ${tk.def.name.toUpperCase()} (${tk.id})`);
+        const what = `${tk.def.name.toUpperCase()} (${tk.id})`;
+        pushWire('whale', 2, tk.id, {
+          buy: `WHALE ALERT: @${tr.handle} just dropped ${fmtMoney(notional)} into ${what}${levTag}`,
+          sell: `WHALE ALERT: @${tr.handle} just dumped ${fmtMoney(notional)} of ${what}`,
+          short: `WHALE ALERT: @${tr.handle} just shorted ${fmtMoney(notional)} of ${what}${levTag}`,
+          cover: `WHALE ALERT: @${tr.handle} just covered a ${fmtMoney(notional)} ${tk.id} short`
+        }[req.kind]);
       }
-      if (value >= 600 && (!lastPrint || value >= lastPrint.value || time - lastPrint.t > 4)) {
-        lastPrint = { t: time, value, text: `@${tr.handle} ${side === 'buy' ? 'bought' : 'sold'} ${fmtMoney(value)} of ${tk.id} at $${fill.toFixed(2)}`, ticker: tk.id };
+      if (notional >= 600 && (!lastPrint || notional >= lastPrint.value || time - lastPrint.t > 4)) {
+        lastPrint = { t: time, value: notional, text: `@${tr.handle} ${VERB[req.kind]} ${fmtMoney(notional)} of ${tk.id}${levTag} at $${fill.toFixed(2)}`, ticker: tk.id };
       }
-      return { ok: true, side, ticker: tk.id, qty, price: fill, value };
+      return { ok: true, side: req.kind, ticker: tk.id, qty, price: fill, value: notional, margin, lev, pnl, back, closed };
+    }
+
+    /* Every tick: a margin trade whose equity is down to KEEP of its margin is closed by the floor at the market
+     * price, and you get back what is left (never less than zero: your loss stops at what you put in). Crossing
+     * CALL_AT first raises a margin call so the player sees it coming. Frozen while the market is closed. */
+    function checkMargin() {
+      if (session.phase === 'closed') return;
+      traders.forEach(tr => {
+        for (const id in tr.holdings) {
+          const h = tr.holdings[id];
+          if (!onMargin(h)) continue;
+          const tk = tickers[id];
+          const eq = equityOf(h, tk.price);
+          if (eq <= KEEP * h.margin + 1e-9) { liquidate(tr, tk, h, eq); continue; }
+          if (!h.call && eq <= CALL_AT * h.margin) {
+            h.call = true;
+            events.push({ type: 'margin-call', trader: tr.id, ticker: id, side: h.side, lev: h.lev, liq: liqOf(h), price: tk.price });
+          } else if (h.call && eq > CALL_CLEAR * h.margin) {
+            h.call = false;
+          }
+        }
+      });
+    }
+
+    function liquidate(tr, tk, h, eq) {
+      const price = tk.price;
+      const back = Math.max(0, eq);
+      tr.cash += back;
+      tr.realized += back - h.margin;
+      delete tr.holdings[tk.id];
+      // the floor sells a long out / buys a short back, which moves the price: a short squeeze can cascade
+      const dir = h.side === 'short' ? 1 : -1;
+      const notional = h.qty * price;
+      push(tk, notional, dir, tr);
+      record(tk, dir > 0 ? 'buy' : 'sell', notional, tr);
+      events.push({ type: 'liquidated', trader: tr.id, ticker: tk.id, side: h.side, lev: h.lev, qty: h.qty, margin: h.margin, back, price });
+      const lost = h.margin - back;
+      if (lost >= 1000 && (h.lev >= 5 || lost >= 2500)) {
+        pushWire('liquidation', 3, tk.id, h.side === 'short'
+          ? `SHORT SQUEEZE: @${tr.handle} got force-covered on ${h.lev}x ${tk.id} (${fmtMoney(lost)} gone)`
+          : `LIQUIDATED: @${tr.handle} got sold out of ${h.lev}x ${tk.id} (${fmtMoney(lost)} gone)`);
+      }
     }
 
     function record(tk, side, value, tr) {
@@ -254,7 +377,7 @@ window.ClausStreetEngine = (() => {
       tr.cash -= stake;
       tr.lastOrder = time;
       const hedge = stake * lev * OPTION_HEDGE;
-      impact(tk, hedge, dir === 'call' ? 1 : -1);
+      push(tk, hedge, dir === 'call' ? 1 : -1, tr);
       record(tk, dir === 'call' ? 'buy' : 'sell', hedge, tr);
       const o = {
         id: 'c' + nextContract++, trader: tr.id, ticker: tk.id, dir, stake, lev,
@@ -551,6 +674,7 @@ window.ClausStreetEngine = (() => {
       rollCandles();
       stepShocks(dt);
       drift(dt);
+      checkMargin();
       settleOptions(false);
       detect(dt);
       stepSession();
@@ -563,13 +687,13 @@ window.ClausStreetEngine = (() => {
 
     return {
       tick, drain, addTrader, removeTrader, trade, openOption, cashOut, shock, pushWire,
-      startSession, freeTrade, clock, leaderboard, summary, stats, candles, contracts, netWorth,
+      startSession, freeTrade, clock, leaderboard, summary, stats, candles, contracts, netWorth, position, positions,
       trader: id => traders.get(id),
       price: id => tickers[id].price,
       ids: () => order.slice(),
       time: () => time,
       traderCount: () => traders.size,
-      constants: { CANDLE_SECONDS, OPTION_SECONDS, MAX_OPTIONS, LEVERAGES }
+      constants: { CANDLE_SECONDS, OPTION_SECONDS, MAX_OPTIONS, LEVERAGES, SHARE_LEVERAGES, KEEP, CALL_AT }
     };
   }
 

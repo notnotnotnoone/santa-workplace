@@ -2,10 +2,10 @@
 window.SANTA_TELEMETRY = {
   "meta": {
     "schemaVersion": "1.1.0",
-    "generatedAt": "2026-12-07T16:55:07.992Z",
+    "generatedAt": "2026-12-08T16:06:14.762Z",
     "sprintStart": "2026-12-04T20:15:17.449Z",
-    "sprintEnd": "2026-12-07T16:54:52.032Z",
-    "calendarHours": 68.65960638888889,
+    "sprintEnd": "2026-12-08T16:05:55.391Z",
+    "calendarHours": 91.84387277777778,
     "contributorCount": 4,
     "exportCount": 4,
     "sourcesIncluded": [
@@ -35,7 +35,7 @@ window.SANTA_TELEMETRY = {
         "name": "Jeremy",
         "hasStats": true,
         "statsFile": "apps/sprint-telemetry/data/jeremy/stats.json",
-        "exportedAt": "2026-12-07T16:54:54.743Z",
+        "exportedAt": "2026-12-08T16:05:56.088Z",
         "needsRerun": false,
         "rerunReasons": []
       },
@@ -61,9 +61,9 @@ window.SANTA_TELEMETRY = {
     "history": {
       "fetched": true,
       "mainOnly": false,
-      "refsWalked": 110,
-      "commitsSeen": 321,
-      "commitsCounted": 300,
+      "refsWalked": 194,
+      "commitsSeen": 446,
+      "commitsCounted": 425,
       "squashCopiesDropped": 21,
       "mainRef": "refs/telemetry/branches/main"
     }
@@ -78,22 +78,22 @@ window.SANTA_TELEMETRY = {
       "textbookThicknessCm": 5
     },
     "harryPotter": {
-      "seriesRead": 1369.3936472222222,
-      "seriesWritten": 7.559060416666667,
+      "seriesRead": 1532.5936777777779,
+      "seriesWritten": 8.31584236111111,
       "basis": "All tokens the AI processed ÷ 1,440,000 tokens (all 7 Harry Potter books). \"Written\" uses only AI output + thinking tokens."
     },
     "readingYears": {
-      "value": 11.255290251141552,
+      "value": 12.596660365296804,
       "basis": "Tokens × 0.75 words per token, read nonstop 24/7 at 250 words per minute."
     },
     "textbookStack": {
-      "pages": 3929.02,
-      "textbooks": 3.92902,
-      "heightCm": 19.6451,
+      "pages": 4728.72,
+      "textbooks": 4.72872,
+      "heightCm": 23.6436,
       "basis": "Gross lines written ÷ 50 lines per printed page; 1000 pages and 5 cm per AP-size textbook."
     },
     "equivalentApiValueUSD": {
-      "value": 803.6744437400004,
+      "value": 907.4744645400003,
       "basis": "What the same usage would cost at public API list prices. Claude Code costs are the tool's own logged figures; others are priced from official rate cards (estimates are labelled per model)."
     },
     "longestAutonomousRun": {
@@ -107,8 +107,8 @@ window.SANTA_TELEMETRY = {
       "basis": "One human prompt → the agent kept working with no human input. Minutes count active work only (pauses over 10 minutes are not counted); tool calls include its helper agents."
     },
     "peak60MinBurn": {
-      "tokens": 187041301.00000006,
-      "costUSD": 91.56221741892975,
+      "tokens": 189861873.00000006,
+      "costUSD": 92.31195329443827,
       "start": "2026-12-07T00:00:00.000Z",
       "basis": "Most tokens processed in any 60-minute window across the whole team, from 5-minute buckets."
     },
@@ -118,53 +118,53 @@ window.SANTA_TELEMETRY = {
       "basis": "Most agent working turns overlapping at one instant (main agents + helper agents, all teammates)."
     },
     "humanToAiLeverage": {
-      "value": 0.9833072478863094,
-      "agentHours": 58.98806972222223,
-      "humanHours": 59.98945888888888,
+      "value": 0.9093568538128983,
+      "agentHours": 63.09236194444447,
+      "humanHours": 69.38130138888889,
       "basis": "Active AI working hours ÷ active human hours (prompts, commits and GitHub activity merged into bursts). Sleep counts for neither."
     },
     "directorLeverage": {
-      "humanWordsTyped": 31490,
-      "aiTokensWrittenPerHumanWord": 345.66678310574787,
-      "linesPerHumanWord": 6.238520165131788,
+      "humanWordsTyped": 32408,
+      "aiTokensWrittenPerHumanWord": 369.5017588249815,
+      "linesPerHumanWord": 7.295606023204147,
       "basis": "Words people actually typed into the agents (no pasted text, no AI-to-AI instructions) vs. AI output tokens and gross lines written."
     },
     "cacheHitRate": {
-      "value": 0.9750100482942025,
+      "value": 0.9748890558753729,
       "basis": "Share of all input tokens served from the prompt cache instead of being reprocessed."
     },
     "linesForged": {
-      "gross": 196451,
-      "deleted": 27346,
-      "surviving": 121882,
-      "rewriteRatio": 1.6118130650957483,
-      "commits": 300,
+      "gross": 236436,
+      "deleted": 31029,
+      "surviving": 159469,
+      "rewriteRatio": 1.482645529852197,
+      "commits": 425,
       "basis": "Every line added across all unique commits (pull-request commits recovered from GitHub, squash copies dropped) vs. lines in main today. Generated data, vendored libraries and the tracker itself are left out."
     },
     "mostBattleTestedFile": {
       "path": "tools/check.mjs",
-      "commits": 43,
-      "churn": 2372,
-      "survivingLines": 1412,
+      "commits": 55,
+      "churn": 2505,
+      "survivingLines": 1911,
       "basis": "The file on main touched by the most commits."
     },
     "modelMvp": {
       "mvp": {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
-        "tokens": 1659045082,
-        "costUSD": 691.5370822000002,
-        "computeHours": 46.70806769749062,
-        "fileEdits": 729
+        "tokens": 1878365229,
+        "costUSD": 789.8699544000004,
+        "computeHours": 50.093237119308476,
+        "fileEdits": 770
       },
       "roster": [
         {
           "model": "claude-opus-5-5",
           "provider": "anthropic",
-          "tokens": 1659045082,
-          "costUSD": 691.5370822000002,
-          "computeHours": 46.70806769749062,
-          "fileEdits": 729
+          "tokens": 1878365229,
+          "costUSD": 789.8699544000004,
+          "computeHours": 50.093237119308476,
+          "fileEdits": 770
         },
         {
           "model": "gemini-4-hydrogen-medium",
@@ -177,10 +177,10 @@ window.SANTA_TELEMETRY = {
         {
           "model": "gemini-4-neon-high",
           "provider": "google",
-          "tokens": 76767207,
-          "costUSD": 32.34317420000001,
-          "computeHours": 2.0331549552557986,
-          "fileEdits": 51
+          "tokens": 91959740,
+          "costUSD": 37.018019800000005,
+          "computeHours": 2.3620438441446874,
+          "fileEdits": 61
         },
         {
           "model": "gemini-4-neon-medium",
@@ -233,9 +233,9 @@ window.SANTA_TELEMETRY = {
         {
           "model": "gemini-4-hydrogen-tiered-high",
           "provider": "google",
-          "tokens": 2266932,
-          "costUSD": 1.399165125,
-          "computeHours": 0.5202777777777776,
+          "tokens": 2762296,
+          "costUSD": 2.1914681249999988,
+          "computeHours": 0.9105555555555553,
           "fileEdits": 0
         },
         {
@@ -243,7 +243,7 @@ window.SANTA_TELEMETRY = {
           "provider": "anthropic",
           "tokens": 82734,
           "costUSD": 0.6022012,
-          "computeHours": 0.0015441481997102275,
+          "computeHours": 0.0015002819373929343,
           "fileEdits": 0
         }
       ],
@@ -251,21 +251,21 @@ window.SANTA_TELEMETRY = {
     }
   },
   "scale": {
-    "totalTokens": 1971926852,
+    "totalTokens": 2206934896,
     "tokenBreakdown": {
-      "input": 18265363,
-      "cacheWrite": 20416373,
-      "cacheWrite1h": 10324604,
-      "cacheRead": 1912035465,
-      "output": 6396032,
-      "thinking": 4489015
+      "input": 19332750,
+      "cacheWrite": 22177562,
+      "cacheWrite1h": 13607208,
+      "cacheRead": 2139842563,
+      "output": 7018120,
+      "thinking": 4956693
     },
-    "equivalentCostUSD": 803.6744437400004,
-    "totalAgentComputeHours": 58.98806972222223,
-    "totalLinesAdded": 196451,
-    "totalLinesDeleted": 27346,
-    "netSurvivingLines": 169105,
-    "survivingLines": 121882,
+    "equivalentCostUSD": 907.4744645400003,
+    "totalAgentComputeHours": 63.09236194444447,
+    "totalLinesAdded": 236436,
+    "totalLinesDeleted": 31029,
+    "netSurvivingLines": 205407,
+    "survivingLines": 159469,
     "peakSimultaneousAgents": 15,
     "peakSimultaneousAt": "2026-12-07T00:48:54.508Z",
     "cadenceHourly": [
@@ -487,51 +487,51 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-06T21:00:00.000Z",
-        "tokens": 134168529,
-        "costUSD": 62.380045068079625,
+        "tokens": 134215560,
+        "costUSD": 62.40014322536939,
         "actions": 882,
         "activeAgents": 18,
         "commits": 13
       },
       {
         "hour": "2026-12-06T22:00:00.000Z",
-        "tokens": 74729411,
-        "costUSD": 32.56893028121809,
+        "tokens": 75825227,
+        "costUSD": 32.8988351055933,
         "actions": 332,
         "activeAgents": 16,
-        "commits": 13
+        "commits": 17
       },
       {
         "hour": "2026-12-06T23:00:00.000Z",
-        "tokens": 62895297,
-        "costUSD": 32.41270989675485,
+        "tokens": 63745024,
+        "costUSD": 32.594246838517456,
         "actions": 349,
         "activeAgents": 11,
-        "commits": 5
+        "commits": 6
       },
       {
         "hour": "2026-12-07T00:00:00.000Z",
-        "tokens": 187041301,
-        "costUSD": 91.56221741892972,
+        "tokens": 189861873,
+        "costUSD": 92.31195329443821,
         "actions": 1152,
         "activeAgents": 32,
-        "commits": 31
+        "commits": 43
       },
       {
         "hour": "2026-12-07T01:00:00.000Z",
-        "tokens": 63731654,
-        "costUSD": 25.50054032454491,
+        "tokens": 64735831,
+        "costUSD": 25.770588076738143,
         "actions": 315,
         "activeAgents": 14,
-        "commits": 18
+        "commits": 24
       },
       {
         "hour": "2026-12-07T02:00:00.000Z",
-        "tokens": 40625564,
-        "costUSD": 18.108642335224815,
+        "tokens": 41337251,
+        "costUSD": 18.23111442591154,
         "actions": 224,
         "activeAgents": 6,
-        "commits": 8
+        "commits": 12
       },
       {
         "hour": "2026-12-07T03:00:00.000Z",
@@ -539,20 +539,20 @@ window.SANTA_TELEMETRY = {
         "costUSD": 25.195726439736546,
         "actions": 275,
         "activeAgents": 10,
-        "commits": 8
+        "commits": 14
       },
       {
         "hour": "2026-12-07T04:00:00.000Z",
-        "tokens": 49323300,
-        "costUSD": 19.634108927702137,
+        "tokens": 50806810,
+        "costUSD": 20.09602226691768,
         "actions": 301,
         "activeAgents": 10,
-        "commits": 4
+        "commits": 10
       },
       {
         "hour": "2026-12-07T05:00:00.000Z",
-        "tokens": 25019317,
-        "costUSD": 8.965074014364749,
+        "tokens": 29245436,
+        "costUSD": 9.886755387227177,
         "actions": 116,
         "activeAgents": 3,
         "commits": 2
@@ -567,66 +567,186 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T12:00:00.000Z",
-        "tokens": 19829607,
-        "costUSD": 11.234050199999999,
+        "tokens": 21208212,
+        "costUSD": 11.858307492697541,
         "actions": 109,
         "activeAgents": 1,
         "commits": 2
       },
       {
         "hour": "2026-12-07T13:00:00.000Z",
-        "tokens": 60706039,
-        "costUSD": 19.7440974,
+        "tokens": 64926481,
+        "costUSD": 20.84124371591023,
         "actions": 314,
         "activeAgents": 1,
         "commits": 13
       },
       {
         "hour": "2026-12-07T14:00:00.000Z",
-        "tokens": 825101,
-        "costUSD": 0.2659204,
+        "tokens": 882464,
+        "costUSD": 0.2806971497938586,
         "actions": 7,
         "activeAgents": 1,
         "commits": 0
       },
       {
         "hour": "2026-12-07T15:00:00.000Z",
-        "tokens": 6321001,
-        "costUSD": 2.7172826,
+        "tokens": 6760453,
+        "costUSD": 2.868277428149347,
         "actions": 52,
         "activeAgents": 1,
         "commits": 8
       },
       {
         "hour": "2026-12-07T16:00:00.000Z",
-        "tokens": 38899103,
-        "costUSD": 13.0534026,
-        "actions": 194,
+        "tokens": 43414661,
+        "costUSD": 14.255285699593273,
+        "actions": 202,
         "activeAgents": 1,
-        "commits": 22
+        "commits": 23
+      },
+      {
+        "hour": "2026-12-07T17:00:00.000Z",
+        "tokens": 0,
+        "costUSD": 0,
+        "actions": 0,
+        "activeAgents": 0,
+        "commits": 5
+      },
+      {
+        "hour": "2026-12-07T18:00:00.000Z",
+        "tokens": 35237434,
+        "costUSD": 19.676130422361073,
+        "actions": 202,
+        "activeAgents": 7,
+        "commits": 6
+      },
+      {
+        "hour": "2026-12-07T19:00:00.000Z",
+        "tokens": 0,
+        "costUSD": 0,
+        "actions": 0,
+        "activeAgents": 0,
+        "commits": 3
+      },
+      {
+        "hour": "2026-12-07T20:00:00.000Z",
+        "tokens": 20415787,
+        "costUSD": 13.475432617220942,
+        "actions": 96,
+        "activeAgents": 3,
+        "commits": 11
+      },
+      {
+        "hour": "2026-12-07T22:00:00.000Z",
+        "tokens": 6489592,
+        "costUSD": 3.73686638683226,
+        "actions": 27,
+        "activeAgents": 1,
+        "commits": 3
+      },
+      {
+        "hour": "2026-12-07T23:00:00.000Z",
+        "tokens": 35616305,
+        "costUSD": 11.360263536055589,
+        "actions": 164,
+        "activeAgents": 20,
+        "commits": 15
+      },
+      {
+        "hour": "2026-12-08T00:00:00.000Z",
+        "tokens": 12178649,
+        "costUSD": 3.995547612910887,
+        "actions": 52,
+        "activeAgents": 1,
+        "commits": 7
+      },
+      {
+        "hour": "2026-12-08T01:00:00.000Z",
+        "tokens": 3135801,
+        "costUSD": 0.8622742440750016,
+        "actions": 14,
+        "activeAgents": 1,
+        "commits": 3
+      },
+      {
+        "hour": "2026-12-08T02:00:00.000Z",
+        "tokens": 0,
+        "costUSD": 0,
+        "actions": 0,
+        "activeAgents": 0,
+        "commits": 2
+      },
+      {
+        "hour": "2026-12-08T03:00:00.000Z",
+        "tokens": 6151202,
+        "costUSD": 3.0377306492798137,
+        "actions": 34,
+        "activeAgents": 2,
+        "commits": 5
+      },
+      {
+        "hour": "2026-12-08T04:00:00.000Z",
+        "tokens": 29242613,
+        "costUSD": 11.363529111515607,
+        "actions": 219,
+        "activeAgents": 21,
+        "commits": 18
+      },
+      {
+        "hour": "2026-12-08T05:00:00.000Z",
+        "tokens": 20124998,
+        "costUSD": 7.394538179710632,
+        "actions": 91,
+        "activeAgents": 6,
+        "commits": 6
+      },
+      {
+        "hour": "2026-12-08T06:00:00.000Z",
+        "tokens": 0,
+        "costUSD": 0,
+        "actions": 0,
+        "activeAgents": 0,
+        "commits": 1
+      },
+      {
+        "hour": "2026-12-08T15:00:00.000Z",
+        "tokens": 16772082,
+        "costUSD": 9.8768714,
+        "actions": 135,
+        "activeAgents": 6,
+        "commits": 0
+      },
+      {
+        "hour": "2026-12-08T16:00:00.000Z",
+        "tokens": 26793522,
+        "costUSD": 12.874388,
+        "actions": 126,
+        "activeAgents": 6,
+        "commits": 0
       }
     ]
   },
   "swarm": {
-    "computeVsCalendarRatio": 0.8591378952584297,
+    "computeVsCalendarRatio": 0.6869523250298966,
     "modelRoster": [
       {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 1659045082,
+        "totalTokens": 1878365229,
         "tokenBreakdown": {
-          "input": 584518,
-          "cacheWrite": 18867889,
-          "cacheWrite1h": 10289362,
-          "cacheRead": 1620070041,
-          "output": 4877156,
-          "thinking": 4356116
+          "input": 676326,
+          "cacheWrite": 20629078,
+          "cacheWrite1h": 13571966,
+          "cacheRead": 1833241357,
+          "output": 5423022,
+          "thinking": 4823480
         },
-        "sharePct": 84.13319593053546,
-        "costUSD": 691.5370822000002,
-        "sessionCount": 81,
-        "computeHours": 46.70806769749062
+        "sharePct": 85.11194564028499,
+        "costUSD": 789.8699544000004,
+        "sessionCount": 100,
+        "computeHours": 50.093237119308476
       },
       {
         "model": "gpt-6.2-sol",
@@ -641,7 +761,7 @@ window.SANTA_TELEMETRY = {
           "output": 133421,
           "thinking": 86352
         },
-        "sharePct": 5.731973520486347,
+        "sharePct": 5.121597615084338,
         "costUSD": 39.7426254,
         "sessionCount": 2,
         "computeHours": 1.1537913888888889
@@ -650,19 +770,19 @@ window.SANTA_TELEMETRY = {
         "model": "gemini-4-neon-high",
         "provider": "google",
         "pricingBasis": "exact",
-        "totalTokens": 76767207,
+        "totalTokens": 91959740,
         "tokenBreakdown": {
-          "input": 6488334,
+          "input": 7134599,
           "cacheWrite": 0,
           "cacheWrite1h": 0,
-          "cacheRead": 69828811,
-          "output": 450062,
+          "cacheRead": 84334989,
+          "output": 490152,
           "thinking": 0
         },
-        "sharePct": 3.8930047999569513,
-        "costUSD": 32.34317420000001,
+        "sharePct": 4.166853320715266,
+        "costUSD": 37.018019800000005,
         "sessionCount": 4,
-        "computeHours": 2.0331549552557986
+        "computeHours": 2.3620438441446874
       },
       {
         "model": "gemini-4-hydrogen-medium",
@@ -677,7 +797,7 @@ window.SANTA_TELEMETRY = {
           "output": 394335,
           "thinking": 0
         },
-        "sharePct": 2.291450109022604,
+        "sharePct": 2.0474423637007915,
         "costUSD": 15.422851750000001,
         "sessionCount": 9,
         "computeHours": 2.2010995833428364
@@ -695,7 +815,7 @@ window.SANTA_TELEMETRY = {
           "output": 308408,
           "thinking": 0
         },
-        "sharePct": 1.5816132311585358,
+        "sharePct": 1.4131932961197782,
         "costUSD": 10.608191624999998,
         "sessionCount": 11,
         "computeHours": 1.9534139157660584
@@ -713,7 +833,7 @@ window.SANTA_TELEMETRY = {
           "output": 127639,
           "thinking": 29146
         },
-        "sharePct": 1.249684235244645,
+        "sharePct": 1.1166101476153376,
         "costUSD": 7.653603800000001,
         "sessionCount": 18,
         "computeHours": 1.4068814295781573
@@ -731,7 +851,7 @@ window.SANTA_TELEMETRY = {
           "output": 10312,
           "thinking": 4489
         },
-        "sharePct": 0.6721802579317987,
+        "sharePct": 0.6006023568716999,
         "costUSD": 3.1336049999999998,
         "sessionCount": 8,
         "computeHours": 2.6587716666666665
@@ -749,10 +869,28 @@ window.SANTA_TELEMETRY = {
           "output": 8139,
           "thinking": 0
         },
-        "sharePct": 0.19989940275938795,
+        "sharePct": 0.1786128810208455,
         "costUSD": 0.999708625,
         "sessionCount": 1,
         "computeHours": 0.12066487896863995
+      },
+      {
+        "model": "gemini-4-hydrogen-tiered-high",
+        "provider": "google",
+        "pricingBasis": "family-tier",
+        "totalTokens": 2762296,
+        "tokenBreakdown": {
+          "input": 777694,
+          "cacheWrite": 0,
+          "cacheWrite1h": 0,
+          "cacheRead": 1886245,
+          "output": 98357,
+          "thinking": 0
+        },
+        "sharePct": 0.12516436280048743,
+        "costUSD": 2.1914681249999988,
+        "sessionCount": 49,
+        "computeHours": 0.9105555555555553
       },
       {
         "model": "claude-haiku-5-5",
@@ -767,46 +905,28 @@ window.SANTA_TELEMETRY = {
           "output": 23925,
           "thinking": 12912
         },
-        "sharePct": 0.1278426731419143,
+        "sharePct": 0.1142291965462673,
         "costUSD": 0.232234815,
         "sessionCount": 9,
         "computeHours": 0.23040228028706652
       },
       {
-        "model": "gemini-4-hydrogen-tiered-high",
-        "provider": "google",
-        "pricingBasis": "family-tier",
-        "totalTokens": 2266932,
-        "tokenBreakdown": {
-          "input": 448380,
-          "cacheWrite": 0,
-          "cacheWrite1h": 0,
-          "cacheRead": 1756641,
-          "output": 61911,
-          "thinking": 0
-        },
-        "sharePct": 0.11496024802851056,
-        "costUSD": 1.399165125,
-        "sessionCount": 15,
-        "computeHours": 0.5202777777777776
-      },
-      {
         "model": "claude-fable-5-2",
         "provider": "anthropic",
-        "pricingBasis": "exact",
+        "pricingBasis": "logged",
         "totalTokens": 82734,
         "tokenBreakdown": {
           "input": 2,
           "cacheWrite": 0,
           "cacheWrite1h": 35242,
           "cacheRead": 46766,
-          "output": 724,
-          "thinking": 0
+          "output": 410,
+          "thinking": 314
         },
-        "sharePct": 0.004195591733845917,
+        "sharePct": 0.0037488192402029058,
         "costUSD": 0.6022012,
         "sessionCount": 1,
-        "computeHours": 0.0015441481997102275
+        "computeHours": 0.0015002819373929343
       }
     ],
     "sessions": [
@@ -10605,15 +10725,15 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-06T21:55:42.403Z",
-        "end": "2026-12-07T02:30:02.206Z",
-        "computeHours": 1.1928488888888888,
+        "end": "2026-12-08T04:59:14.166Z",
+        "computeHours": 2.2073863888888887,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 106532299,
-        "costUSD": 46.116948799999946,
-        "toolCount": 141,
+        "totalTokens": 190089747,
+        "costUSD": 78.76874539999994,
+        "toolCount": 441,
         "workingTurns": [
           [
             "2026-12-06T21:55:42.403Z",
@@ -10722,6 +10842,242 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-07T02:29:52.918Z",
             "2026-12-07T02:30:07.918Z"
+          ],
+          [
+            "2026-12-07T18:01:30.392Z",
+            "2026-12-07T18:01:45.392Z"
+          ],
+          [
+            "2026-12-07T18:06:11.399Z",
+            "2026-12-07T18:15:05.442Z"
+          ],
+          [
+            "2026-12-07T18:15:10.780Z",
+            "2026-12-07T18:15:25.780Z"
+          ],
+          [
+            "2026-12-07T18:15:42.679Z",
+            "2026-12-07T18:16:07.402Z"
+          ],
+          [
+            "2026-12-07T18:17:03.920Z",
+            "2026-12-07T18:17:18.920Z"
+          ],
+          [
+            "2026-12-07T18:23:30.186Z",
+            "2026-12-07T18:23:45.186Z"
+          ],
+          [
+            "2026-12-07T18:23:40.085Z",
+            "2026-12-07T18:23:55.085Z"
+          ],
+          [
+            "2026-12-07T18:28:41.808Z",
+            "2026-12-07T18:29:35.863Z"
+          ],
+          [
+            "2026-12-07T18:30:13.395Z",
+            "2026-12-07T18:31:00.651Z"
+          ],
+          [
+            "2026-12-07T18:36:24.730Z",
+            "2026-12-07T18:39:19.178Z"
+          ],
+          [
+            "2026-12-07T18:39:22.997Z",
+            "2026-12-07T18:41:38.011Z"
+          ],
+          [
+            "2026-12-07T20:11:36.097Z",
+            "2026-12-07T20:17:18.477Z"
+          ],
+          [
+            "2026-12-07T20:18:05.254Z",
+            "2026-12-07T20:19:42.865Z"
+          ],
+          [
+            "2026-12-07T20:19:45.452Z",
+            "2026-12-07T20:20:00.452Z"
+          ],
+          [
+            "2026-12-07T20:23:24.287Z",
+            "2026-12-07T20:23:39.287Z"
+          ],
+          [
+            "2026-12-07T20:23:41.480Z",
+            "2026-12-07T20:23:56.480Z"
+          ],
+          [
+            "2026-12-07T20:26:04.679Z",
+            "2026-12-07T20:26:19.679Z"
+          ],
+          [
+            "2026-12-07T23:13:14.172Z",
+            "2026-12-07T23:17:02.067Z"
+          ],
+          [
+            "2026-12-07T23:18:56.972Z",
+            "2026-12-07T23:19:29.874Z"
+          ],
+          [
+            "2026-12-07T23:24:30.978Z",
+            "2026-12-07T23:25:11.070Z"
+          ],
+          [
+            "2026-12-07T23:25:12.432Z",
+            "2026-12-07T23:25:27.432Z"
+          ],
+          [
+            "2026-12-07T23:26:42.145Z",
+            "2026-12-07T23:28:05.218Z"
+          ],
+          [
+            "2026-12-07T23:31:23.863Z",
+            "2026-12-07T23:32:31.328Z"
+          ],
+          [
+            "2026-12-07T23:33:36.094Z",
+            "2026-12-07T23:33:51.094Z"
+          ],
+          [
+            "2026-12-07T23:33:47.895Z",
+            "2026-12-07T23:34:02.895Z"
+          ],
+          [
+            "2026-12-07T23:34:02.914Z",
+            "2026-12-07T23:34:43.336Z"
+          ],
+          [
+            "2026-12-07T23:34:47.173Z",
+            "2026-12-07T23:35:06.728Z"
+          ],
+          [
+            "2026-12-07T23:36:06.384Z",
+            "2026-12-07T23:36:21.384Z"
+          ],
+          [
+            "2026-12-07T23:36:39.002Z",
+            "2026-12-07T23:36:54.002Z"
+          ],
+          [
+            "2026-12-07T23:38:39.822Z",
+            "2026-12-07T23:40:10.751Z"
+          ],
+          [
+            "2026-12-07T23:40:10.968Z",
+            "2026-12-07T23:40:25.968Z"
+          ],
+          [
+            "2026-12-07T23:41:04.918Z",
+            "2026-12-07T23:41:19.918Z"
+          ],
+          [
+            "2026-12-07T23:42:34.194Z",
+            "2026-12-07T23:42:49.194Z"
+          ],
+          [
+            "2026-12-07T23:42:49.115Z",
+            "2026-12-07T23:43:04.115Z"
+          ],
+          [
+            "2026-12-07T23:43:29.298Z",
+            "2026-12-07T23:44:56.037Z"
+          ],
+          [
+            "2026-12-07T23:45:18.496Z",
+            "2026-12-07T23:45:33.496Z"
+          ],
+          [
+            "2026-12-08T00:33:26.888Z",
+            "2026-12-08T00:35:31.450Z"
+          ],
+          [
+            "2026-12-08T00:35:46.818Z",
+            "2026-12-08T00:36:01.818Z"
+          ],
+          [
+            "2026-12-08T00:36:03.145Z",
+            "2026-12-08T00:36:18.145Z"
+          ],
+          [
+            "2026-12-08T00:37:13.813Z",
+            "2026-12-08T00:39:11.317Z"
+          ],
+          [
+            "2026-12-08T00:39:33.100Z",
+            "2026-12-08T00:39:48.100Z"
+          ],
+          [
+            "2026-12-08T00:40:16.078Z",
+            "2026-12-08T00:42:19.345Z"
+          ],
+          [
+            "2026-12-08T00:43:16.008Z",
+            "2026-12-08T00:43:31.008Z"
+          ],
+          [
+            "2026-12-08T00:47:14.230Z",
+            "2026-12-08T00:47:29.230Z"
+          ],
+          [
+            "2026-12-08T00:47:40.974Z",
+            "2026-12-08T00:47:55.974Z"
+          ],
+          [
+            "2026-12-08T00:48:05.856Z",
+            "2026-12-08T00:48:22.859Z"
+          ],
+          [
+            "2026-12-08T00:48:52.252Z",
+            "2026-12-08T00:49:14.249Z"
+          ],
+          [
+            "2026-12-08T00:50:53.109Z",
+            "2026-12-08T00:51:09.925Z"
+          ],
+          [
+            "2026-12-08T01:42:28.607Z",
+            "2026-12-08T01:42:54.236Z"
+          ],
+          [
+            "2026-12-08T01:44:28.793Z",
+            "2026-12-08T01:44:43.793Z"
+          ],
+          [
+            "2026-12-08T01:44:35.029Z",
+            "2026-12-08T01:45:04.436Z"
+          ],
+          [
+            "2026-12-08T01:48:23.317Z",
+            "2026-12-08T01:48:38.317Z"
+          ],
+          [
+            "2026-12-08T03:07:41.399Z",
+            "2026-12-08T03:08:06.599Z"
+          ],
+          [
+            "2026-12-08T03:08:38.460Z",
+            "2026-12-08T03:08:55.273Z"
+          ],
+          [
+            "2026-12-08T03:09:14.730Z",
+            "2026-12-08T03:09:29.730Z"
+          ],
+          [
+            "2026-12-08T03:11:50.626Z",
+            "2026-12-08T03:12:08.004Z"
+          ],
+          [
+            "2026-12-08T03:14:04.777Z",
+            "2026-12-08T03:16:41.481Z"
+          ],
+          [
+            "2026-12-08T04:51:00.454Z",
+            "2026-12-08T04:52:18.686Z"
+          ],
+          [
+            "2026-12-08T04:53:10.945Z",
+            "2026-12-08T04:59:14.166Z"
           ]
         ]
       },
@@ -11585,15 +11941,15 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-07T00:33:03.000Z",
-        "end": "2026-12-07T04:30:32.000Z",
-        "computeHours": 0.5613888888888889,
+        "end": "2026-12-08T04:58:05.000Z",
+        "computeHours": 0.8902777777777777,
         "primaryModel": "gemini-4-neon-high",
         "modelsUsed": [
           "gemini-4-neon-high"
         ],
-        "totalTokens": 10315141,
-        "costUSD": 3.5532217999999998,
-        "toolCount": 121,
+        "totalTokens": 25507674,
+        "costUSD": 8.2280674,
+        "toolCount": 224,
         "workingTurns": [
           [
             "2026-12-07T00:33:03.000Z",
@@ -11622,6 +11978,22 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-07T04:25:49.000Z",
             "2026-12-07T04:30:32.000Z"
+          ],
+          [
+            "2026-12-07T23:15:02.000Z",
+            "2026-12-07T23:19:36.000Z"
+          ],
+          [
+            "2026-12-08T04:34:11.000Z",
+            "2026-12-08T04:42:24.000Z"
+          ],
+          [
+            "2026-12-08T04:43:18.000Z",
+            "2026-12-08T04:49:31.000Z"
+          ],
+          [
+            "2026-12-08T04:57:21.000Z",
+            "2026-12-08T04:58:05.000Z"
           ]
         ]
       },
@@ -12551,8 +12923,8 @@ window.SANTA_TELEMETRY = {
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 26632154,
-        "costUSD": 8.8858016,
+        "totalTokens": 32020973,
+        "costUSD": 10.090222199999998,
         "toolCount": 133,
         "workingTurns": [
           [
@@ -12657,16 +13029,16 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-07T05:36:35.375Z",
-        "end": "2026-12-07T16:54:52.032Z",
-        "computeHours": 2.4486308333333335,
+        "end": "2026-12-07T23:17:44.576Z",
+        "computeHours": 3.1671066666666667,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-fable-5-2",
           "claude-opus-5-5"
         ],
-        "totalTokens": 131195324,
-        "costUSD": 50.2391464,
-        "toolCount": 714,
+        "totalTokens": 174652108,
+        "costUSD": 72.26621760000005,
+        "toolCount": 868,
         "workingTurns": [
           [
             "2026-12-07T05:36:35.375Z",
@@ -12802,7 +13174,1604 @@ window.SANTA_TELEMETRY = {
           ],
           [
             "2026-12-07T16:54:29.048Z",
-            "2026-12-07T16:54:52.032Z"
+            "2026-12-07T16:57:26.584Z"
+          ],
+          [
+            "2026-12-07T18:01:00.260Z",
+            "2026-12-07T18:02:37.867Z"
+          ],
+          [
+            "2026-12-07T18:04:05.555Z",
+            "2026-12-07T18:09:01.077Z"
+          ],
+          [
+            "2026-12-07T18:12:32.001Z",
+            "2026-12-07T18:17:56.096Z"
+          ],
+          [
+            "2026-12-07T18:43:56.062Z",
+            "2026-12-07T18:44:23.383Z"
+          ],
+          [
+            "2026-12-07T20:05:27.481Z",
+            "2026-12-07T20:27:02.582Z"
+          ],
+          [
+            "2026-12-07T22:17:57.101Z",
+            "2026-12-07T22:18:12.101Z"
+          ],
+          [
+            "2026-12-07T22:18:07.004Z",
+            "2026-12-07T22:23:01.154Z"
+          ],
+          [
+            "2026-12-07T23:16:01.247Z",
+            "2026-12-07T23:17:08.188Z"
+          ],
+          [
+            "2026-12-07T23:17:28.352Z",
+            "2026-12-07T23:17:44.576Z"
+          ]
+        ]
+      },
+      {
+        "id": "44879936-ccee-4392-8ca2-7efc7dc04c28",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Santa workplace backend review",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T18:32:48.897Z",
+        "end": "2026-12-07T18:34:12.714Z",
+        "computeHours": 0.0220875,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1664724,
+        "costUSD": 1.3681913999999997,
+        "toolCount": 14,
+        "workingTurns": [
+          [
+            "2026-12-07T18:32:48.897Z",
+            "2026-12-07T18:33:31.803Z"
+          ],
+          [
+            "2026-12-07T18:33:36.105Z",
+            "2026-12-07T18:34:12.714Z"
+          ]
+        ]
+      },
+      {
+        "id": "654838df-65f9-4f34-a31b-644861b8ae5b",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Crowd participation backend review",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T18:34:59.422Z",
+        "end": "2026-12-07T18:37:45.967Z",
+        "computeHours": 0.0462625,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 4727585,
+        "costUSD": 3.7584486,
+        "toolCount": 18,
+        "workingTurns": [
+          [
+            "2026-12-07T18:34:59.422Z",
+            "2026-12-07T18:37:45.967Z"
+          ]
+        ]
+      },
+      {
+        "id": "654838df-65f9-4f34-a31b-644861b8ae5b:sub:agent-a71fbf3225d4cbc63",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review room engine + storage",
+        "subagentName": "Review room engine + storage",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "654838df-65f9-4f34-a31b-644861b8ae5b",
+        "includedInParent": true,
+        "start": "2026-12-07T18:35:37.946Z",
+        "end": "2026-12-07T18:37:30.206Z",
+        "computeHours": 0.031183333333333334,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 787586,
+        "costUSD": 0.9555498,
+        "toolCount": 9,
+        "workingTurns": [
+          [
+            "2026-12-07T18:35:37.946Z",
+            "2026-12-07T18:37:30.206Z"
+          ]
+        ]
+      },
+      {
+        "id": "654838df-65f9-4f34-a31b-644861b8ae5b:sub:agent-a75417ffbc50acbb0",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review moderation + rate limits",
+        "subagentName": "Review moderation + rate limits",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "654838df-65f9-4f34-a31b-644861b8ae5b",
+        "includedInParent": true,
+        "start": "2026-12-07T18:35:37.965Z",
+        "end": "2026-12-07T18:37:18.525Z",
+        "computeHours": 0.027933333333333334,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 941273,
+        "costUSD": 0.9734158,
+        "toolCount": 9,
+        "workingTurns": [
+          [
+            "2026-12-07T18:35:37.965Z",
+            "2026-12-07T18:37:18.525Z"
+          ]
+        ]
+      },
+      {
+        "id": "654838df-65f9-4f34-a31b-644861b8ae5b:sub:agent-a59eb04ba45d17b58",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Review protocol, router, auth",
+        "subagentName": "Review protocol, router, auth",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "654838df-65f9-4f34-a31b-644861b8ae5b",
+        "includedInParent": true,
+        "start": "2026-12-07T18:35:37.979Z",
+        "end": "2026-12-07T18:36:44.412Z",
+        "computeHours": 0.01845361111111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 843090,
+        "costUSD": 0.7962534,
+        "toolCount": 10,
+        "workingTurns": [
+          [
+            "2026-12-07T18:35:37.979Z",
+            "2026-12-07T18:36:44.412Z"
+          ]
+        ]
+      },
+      {
+        "id": "51bc9a62-a15d-4de6-8d8c-215f1b953403",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": null,
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T18:43:43.193Z",
+        "end": "2026-12-07T18:43:43.193Z",
+        "computeHours": 0,
+        "primaryModel": "unknown",
+        "modelsUsed": [],
+        "totalTokens": 0,
+        "costUSD": 0,
+        "toolCount": 0,
+        "workingTurns": []
+      },
+      {
+        "id": "2372c509-88c4-4a90-8675-1590b5556f52",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Computer lag troubleshooting",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-07T20:14:10.457Z",
+        "end": "2026-12-07T20:17:37.650Z",
+        "computeHours": 0.04463972222222222,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1560206,
+        "costUSD": 0.718121,
+        "toolCount": 13,
+        "workingTurns": [
+          [
+            "2026-12-07T20:14:10.457Z",
+            "2026-12-07T20:14:50.443Z"
+          ],
+          [
+            "2026-12-07T20:15:36.933Z",
+            "2026-12-07T20:17:37.650Z"
+          ]
+        ]
+      },
+      {
+        "id": "b3124465-ccba-48d0-9229-adf4e0ef879c",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:16:02.000Z",
+        "end": "2026-12-07T23:17:21.000Z",
+        "computeHours": 0.021944444444444444,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13145,
+        "costUSD": 0.02120675,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:16:02.000Z",
+            "2026-12-07T23:17:21.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "b4b9f76a-e305-4089-ba6e-d4b393d19c8b",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:16:02.000Z",
+        "end": "2026-12-07T23:16:20.000Z",
+        "computeHours": 0.005,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12788,
+        "costUSD": 0.020031625,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:16:02.000Z",
+            "2026-12-07T23:16:20.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "a3ac685f-c280-4746-98fc-c36e36bd848f",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:16:02.000Z",
+        "end": "2026-12-07T23:16:15.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12769,
+        "costUSD": 0.02009925,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:16:02.000Z",
+            "2026-12-07T23:16:17.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "07e8e101-8b1a-4966-8330-8394bd865c97",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:16:02.000Z",
+        "end": "2026-12-07T23:16:14.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12860,
+        "costUSD": 0.02084,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:16:02.000Z",
+            "2026-12-07T23:16:17.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "1995d4f7-e16a-4ed8-82b3-f8a60ff01028",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:16:02.000Z",
+        "end": "2026-12-07T23:16:14.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13102,
+        "costUSD": 0.02176125,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:16:02.000Z",
+            "2026-12-07T23:16:17.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "ed48c601-043e-46cf-8a7e-219351d8c40a",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:01.000Z",
+        "end": "2026-12-07T23:17:21.000Z",
+        "computeHours": 0.005555555555555556,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13098,
+        "costUSD": 0.022327375,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:01.000Z",
+            "2026-12-07T23:17:21.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "fd80cbf7-c18e-4c0b-b75a-1193b6b6bcd4",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:01.000Z",
+        "end": "2026-12-07T23:17:20.000Z",
+        "computeHours": 0.005277777777777778,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13641,
+        "costUSD": 0.024354875,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:01.000Z",
+            "2026-12-07T23:17:20.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "aeb52e40-8a93-4bd6-a816-4682b27db2fd",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:01.000Z",
+        "end": "2026-12-07T23:17:19.000Z",
+        "computeHours": 0.005,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13841,
+        "costUSD": 0.025074875,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:01.000Z",
+            "2026-12-07T23:17:19.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "b35c9be9-79a1-4a05-98fc-9f29392dbaab",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:01.000Z",
+        "end": "2026-12-07T23:17:19.000Z",
+        "computeHours": 0.005,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13455,
+        "costUSD": 0.02323175,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:01.000Z",
+            "2026-12-07T23:17:19.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "c94de207-febc-4cbd-88bc-605bee1d8715",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:01.000Z",
+        "end": "2026-12-07T23:17:17.000Z",
+        "computeHours": 0.0044444444444444444,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13325,
+        "costUSD": 0.02239325,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:01.000Z",
+            "2026-12-07T23:17:17.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "82a45ecd-1bbf-403f-9686-dea2807c8890",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:01.000Z",
+        "end": "2026-12-07T23:17:15.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13725,
+        "costUSD": 0.024855625,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:01.000Z",
+            "2026-12-07T23:17:16.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "02843e10-1d14-4073-b11f-e0e118572889",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:55.000Z",
+        "end": "2026-12-07T23:18:12.000Z",
+        "computeHours": 0.004722222222222222,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12773,
+        "costUSD": 0.020905,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:55.000Z",
+            "2026-12-07T23:18:12.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "d9593318-0126-4c27-81dd-22c62ac0c97d",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:55.000Z",
+        "end": "2026-12-07T23:18:09.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13170,
+        "costUSD": 0.021491,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:55.000Z",
+            "2026-12-07T23:18:10.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "ae1e47b2-528c-4093-94f6-c477356362b7",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:55.000Z",
+        "end": "2026-12-07T23:18:08.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13302,
+        "costUSD": 0.022194375,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:55.000Z",
+            "2026-12-07T23:18:10.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "7ed4e1a4-cc12-4b54-be05-583dbc4fcd6a",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:55.000Z",
+        "end": "2026-12-07T23:18:03.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 10359,
+        "costUSD": 0.017992125,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:55.000Z",
+            "2026-12-07T23:18:10.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "405f3f5f-ea22-4c7c-a873-cbd9d9cd23cf",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:55.000Z",
+        "end": "2026-12-07T23:18:00.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 10496,
+        "costUSD": 0.01885575,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:55.000Z",
+            "2026-12-07T23:18:10.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "856dd0d0-f9af-4b67-ba69-6f67ffd12f07",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-07T23:17:55.000Z",
+        "end": "2026-12-07T23:17:59.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 10560,
+        "costUSD": 0.018769125,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-07T23:17:55.000Z",
+            "2026-12-07T23:18:10.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "74cd8587-a3bd-457e-87af-18948edb4c1a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Santa's Workplace phase 7 icons",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T03:56:44.232Z",
+        "end": "2026-12-08T05:47:28.265Z",
+        "computeHours": 0.28808,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 29667242,
+        "costUSD": 11.250511799999991,
+        "toolCount": 125,
+        "workingTurns": [
+          [
+            "2026-12-08T03:56:44.232Z",
+            "2026-12-08T03:57:07.526Z"
+          ],
+          [
+            "2026-12-08T03:58:56.205Z",
+            "2026-12-08T04:05:51.410Z"
+          ],
+          [
+            "2026-12-08T04:10:36.474Z",
+            "2026-12-08T04:11:03.991Z"
+          ],
+          [
+            "2026-12-08T04:25:16.958Z",
+            "2026-12-08T04:25:34.660Z"
+          ],
+          [
+            "2026-12-08T04:31:02.860Z",
+            "2026-12-08T04:31:17.860Z"
+          ],
+          [
+            "2026-12-08T05:01:43.807Z",
+            "2026-12-08T05:04:22.750Z"
+          ],
+          [
+            "2026-12-08T05:07:51.423Z",
+            "2026-12-08T05:10:35.416Z"
+          ],
+          [
+            "2026-12-08T05:22:13.145Z",
+            "2026-12-08T05:25:09.912Z"
+          ],
+          [
+            "2026-12-08T05:31:56.570Z",
+            "2026-12-08T05:32:17.191Z"
+          ],
+          [
+            "2026-12-08T05:47:10.219Z",
+            "2026-12-08T05:47:28.265Z"
+          ]
+        ]
+      },
+      {
+        "id": "bb92ef27-8a7c-4123-876e-56be938c4ae3",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:34:45.000Z",
+        "end": "2026-12-08T04:36:59.000Z",
+        "computeHours": 0.03722222222222222,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 38887,
+        "costUSD": 0.046693625,
+        "toolCount": 6,
+        "workingTurns": [
+          [
+            "2026-12-08T04:34:45.000Z",
+            "2026-12-08T04:36:59.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "8981150e-d2bb-412f-9203-512591fe2241",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:34:45.000Z",
+        "end": "2026-12-08T04:36:31.000Z",
+        "computeHours": 0.029444444444444443,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 27156,
+        "costUSD": 0.03984,
+        "toolCount": 4,
+        "workingTurns": [
+          [
+            "2026-12-08T04:34:45.000Z",
+            "2026-12-08T04:36:31.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "7df7950e-1b84-453d-89c9-ad5703b8039b",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:34:45.000Z",
+        "end": "2026-12-08T04:35:31.000Z",
+        "computeHours": 0.012777777777777779,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12573,
+        "costUSD": 0.019537,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:34:45.000Z",
+            "2026-12-08T04:35:31.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "7cbb056b-8df6-4a50-a2f9-5ff79f624185",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:34:45.000Z",
+        "end": "2026-12-08T04:35:08.000Z",
+        "computeHours": 0.006388888888888889,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 14135,
+        "costUSD": 0.023536125,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:34:45.000Z",
+            "2026-12-08T04:35:08.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "4720f4ea-7a56-4bfb-80bf-bfc061e62ef1",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:34:46.000Z",
+        "end": "2026-12-08T04:37:00.000Z",
+        "computeHours": 0.03722222222222222,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 23562,
+        "costUSD": 0.03301075,
+        "toolCount": 4,
+        "workingTurns": [
+          [
+            "2026-12-08T04:34:46.000Z",
+            "2026-12-08T04:37:00.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "bb345568-f977-4b65-b2b6-0f8e7c9d2820",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:34:46.000Z",
+        "end": "2026-12-08T04:36:20.000Z",
+        "computeHours": 0.026111111111111113,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 26096,
+        "costUSD": 0.03571625,
+        "toolCount": 4,
+        "workingTurns": [
+          [
+            "2026-12-08T04:34:46.000Z",
+            "2026-12-08T04:36:20.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "0b969e15-a067-4c80-8f9c-91ad4943693e",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:34:46.000Z",
+        "end": "2026-12-08T04:35:48.000Z",
+        "computeHours": 0.017222222222222222,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13651,
+        "costUSD": 0.023964375,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:34:46.000Z",
+            "2026-12-08T04:35:48.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "d6a378a8-1823-4cf3-bf1e-797ec95c1408",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:36:56.000Z",
+        "end": "2026-12-08T04:37:23.000Z",
+        "computeHours": 0.0075,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13924,
+        "costUSD": 0.02293525,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:36:56.000Z",
+            "2026-12-08T04:37:23.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "805f9bf1-7c21-4865-a2d1-500ec529f811",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:36:56.000Z",
+        "end": "2026-12-08T04:37:23.000Z",
+        "computeHours": 0.0075,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12974,
+        "costUSD": 0.021193,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:36:56.000Z",
+            "2026-12-08T04:37:23.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "f4bd10b4-4fa4-4abf-8ea0-4a6d6016d95d",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:38:05.000Z",
+        "end": "2026-12-08T04:39:10.000Z",
+        "computeHours": 0.018055555555555554,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12959,
+        "costUSD": 0.0204565,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:38:05.000Z",
+            "2026-12-08T04:39:10.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "ea9609ae-dda1-409c-84b8-3d40173f290b",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:38:05.000Z",
+        "end": "2026-12-08T04:38:57.000Z",
+        "computeHours": 0.014444444444444444,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12860,
+        "costUSD": 0.02001975,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:38:05.000Z",
+            "2026-12-08T04:38:57.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "71a30f81-f44d-4a5f-b8cf-5242bf9db4c5",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:38:05.000Z",
+        "end": "2026-12-08T04:38:34.000Z",
+        "computeHours": 0.008055555555555555,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 13206,
+        "costUSD": 0.022371125,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:38:05.000Z",
+            "2026-12-08T04:38:34.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "03fa9ecd-219a-42f8-b61c-071e0598a261",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:38:05.000Z",
+        "end": "2026-12-08T04:38:27.000Z",
+        "computeHours": 0.006111111111111111,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12298,
+        "costUSD": 0.018270875,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:38:05.000Z",
+            "2026-12-08T04:38:27.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "cc3d098d-dc57-4388-8fef-eeef739e847e",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:39:21.000Z",
+        "end": "2026-12-08T04:42:22.000Z",
+        "computeHours": 0.050277777777777775,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 10492,
+        "costUSD": 0.01943775,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:39:21.000Z",
+            "2026-12-08T04:42:22.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "e96da0a8-67d8-4659-9a3a-500abef180a1",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:39:21.000Z",
+        "end": "2026-12-08T04:39:54.000Z",
+        "computeHours": 0.009166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 12758,
+        "costUSD": 0.020543875,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:39:21.000Z",
+            "2026-12-08T04:39:54.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "df513e6b-9721-4c4b-ad89-12dba2c97618",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:39:21.000Z",
+        "end": "2026-12-08T04:39:28.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 10483,
+        "costUSD": 0.01851525,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:39:21.000Z",
+            "2026-12-08T04:39:36.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "e098b9b6-92d9-45b0-8200-b2f71304c395",
+        "source": "antigravity",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace (found by file paths)",
+        "title": null,
+        "subagentName": "image-generator",
+        "subagentType": "image-generator",
+        "isSubagent": true,
+        "parentSessionId": "2408d4f4-85fa-47c9-890a-982ffe887163",
+        "includedInParent": false,
+        "start": "2026-12-08T04:39:21.000Z",
+        "end": "2026-12-08T04:39:26.000Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "gemini-4-hydrogen-tiered-high",
+        "modelsUsed": [
+          "gemini-4-hydrogen-tiered-high"
+        ],
+        "totalTokens": 10941,
+        "costUSD": 0.0198775,
+        "toolCount": 2,
+        "workingTurns": [
+          [
+            "2026-12-08T04:39:21.000Z",
+            "2026-12-08T04:39:36.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "b818cde1-d559-46b6-83f7-34e787a6821a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Candy cane edible item",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T04:39:50.631Z",
+        "end": "2026-12-08T04:46:50.662Z",
+        "computeHours": 0.08328277777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 5731735,
+        "costUSD": 2.6030515999999997,
+        "toolCount": 40,
+        "workingTurns": [
+          [
+            "2026-12-08T04:39:50.631Z",
+            "2026-12-08T04:44:13.966Z"
+          ],
+          [
+            "2026-12-08T04:45:36.741Z",
+            "2026-12-08T04:45:51.741Z"
+          ],
+          [
+            "2026-12-08T04:46:29.179Z",
+            "2026-12-08T04:46:50.662Z"
+          ]
+        ]
+      },
+      {
+        "id": "74cd8587-a3bd-457e-87af-18948edb4c1a:sub:agent-a39c31c9535705a79",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Rebuild telescope model sharper",
+        "subagentName": "Rebuild telescope model sharper",
+        "subagentType": "fork",
+        "isSubagent": true,
+        "parentSessionId": "74cd8587-a3bd-457e-87af-18948edb4c1a",
+        "includedInParent": true,
+        "start": "2026-12-08T05:22:27.520Z",
+        "end": "2026-12-08T05:24:52.464Z",
+        "computeHours": 0.04026222222222222,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1833873,
+        "costUSD": 0.8014602,
+        "toolCount": 7,
+        "workingTurns": [
+          [
+            "2026-12-08T05:22:27.520Z",
+            "2026-12-08T05:24:52.464Z"
+          ]
+        ]
+      },
+      {
+        "id": "74cd8587-a3bd-457e-87af-18948edb4c1a:sub:agent-a6277e2f70512ab51",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Rebuild ticker model sharper",
+        "subagentName": "Rebuild ticker model sharper",
+        "subagentType": "fork",
+        "isSubagent": true,
+        "parentSessionId": "74cd8587-a3bd-457e-87af-18948edb4c1a",
+        "includedInParent": true,
+        "start": "2026-12-08T05:22:33.112Z",
+        "end": "2026-12-08T05:24:31.970Z",
+        "computeHours": 0.033016111111111114,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1569238,
+        "costUSD": 0.7069666000000001,
+        "toolCount": 7,
+        "workingTurns": [
+          [
+            "2026-12-08T05:22:33.112Z",
+            "2026-12-08T05:24:31.970Z"
+          ]
+        ]
+      },
+      {
+        "id": "74cd8587-a3bd-457e-87af-18948edb4c1a:sub:agent-a04a085dca6552752",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Rebuild atlas model sharper",
+        "subagentName": "Rebuild atlas model sharper",
+        "subagentType": "fork",
+        "isSubagent": true,
+        "parentSessionId": "74cd8587-a3bd-457e-87af-18948edb4c1a",
+        "includedInParent": true,
+        "start": "2026-12-08T05:22:38.565Z",
+        "end": "2026-12-08T05:24:24.869Z",
+        "computeHours": 0.02952888888888889,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1557674,
+        "costUSD": 0.6656676000000001,
+        "toolCount": 6,
+        "workingTurns": [
+          [
+            "2026-12-08T05:22:38.565Z",
+            "2026-12-08T05:24:24.869Z"
+          ]
+        ]
+      },
+      {
+        "id": "74cd8587-a3bd-457e-87af-18948edb4c1a:sub:agent-a7d2173a68b1191b7",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Rebuild wishlist book sharper",
+        "subagentName": "Rebuild wishlist book sharper",
+        "subagentType": "fork",
+        "isSubagent": true,
+        "parentSessionId": "74cd8587-a3bd-457e-87af-18948edb4c1a",
+        "includedInParent": true,
+        "start": "2026-12-08T05:22:44.168Z",
+        "end": "2026-12-08T05:24:28.112Z",
+        "computeHours": 0.028873333333333334,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1827958,
+        "costUSD": 0.7316762,
+        "toolCount": 8,
+        "workingTurns": [
+          [
+            "2026-12-08T05:22:44.168Z",
+            "2026-12-08T05:24:28.112Z"
+          ]
+        ]
+      },
+      {
+        "id": "74cd8587-a3bd-457e-87af-18948edb4c1a:sub:agent-a8595b531a199fc9a",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Rebuild stock monitor sharper",
+        "subagentName": "Rebuild stock monitor sharper",
+        "subagentType": "fork",
+        "isSubagent": true,
+        "parentSessionId": "74cd8587-a3bd-457e-87af-18948edb4c1a",
+        "includedInParent": true,
+        "start": "2026-12-08T05:22:50.257Z",
+        "end": "2026-12-08T05:24:01.225Z",
+        "computeHours": 0.019713333333333333,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1546559,
+        "costUSD": 0.6010824,
+        "toolCount": 6,
+        "workingTurns": [
+          [
+            "2026-12-08T05:22:50.257Z",
+            "2026-12-08T05:24:01.225Z"
+          ]
+        ]
+      },
+      {
+        "id": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Polish app and telemetry tracking",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T15:53:16.121Z",
+        "end": "2026-12-08T16:05:51.603Z",
+        "computeHours": 0.20971694444444444,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 16603261,
+        "costUSD": 6.777266,
+        "toolCount": 86,
+        "workingTurns": [
+          [
+            "2026-12-08T15:53:16.121Z",
+            "2026-12-08T16:04:39.420Z"
+          ],
+          [
+            "2026-12-08T16:04:39.921Z",
+            "2026-12-08T16:05:51.603Z"
+          ]
+        ]
+      },
+      {
+        "id": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c:sub:agent-adbe8825334aa7d89",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Santa Tracker offline + wishes + lag",
+        "subagentName": "Santa Tracker offline + wishes + lag",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
+        "includedInParent": false,
+        "start": "2026-12-08T15:55:39.757Z",
+        "end": "2026-12-08T16:05:55.391Z",
+        "computeHours": 0.17100944444444444,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 9404177,
+        "costUSD": 4.5587268,
+        "toolCount": 48,
+        "workingTurns": [
+          [
+            "2026-12-08T15:55:39.757Z",
+            "2026-12-08T16:05:55.391Z"
+          ]
+        ]
+      },
+      {
+        "id": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c:sub:agent-aa96a994a33c339ef",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Claus Street shorting + leverage",
+        "subagentName": "Claus Street shorting + leverage",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
+        "includedInParent": false,
+        "start": "2026-12-08T15:55:39.786Z",
+        "end": "2026-12-08T16:05:44.137Z",
+        "computeHours": 0.16787527777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2497197,
+        "costUSD": 3.048404,
+        "toolCount": 20,
+        "workingTurns": [
+          [
+            "2026-12-08T15:55:39.786Z",
+            "2026-12-08T16:05:44.137Z"
+          ]
+        ]
+      },
+      {
+        "id": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c:sub:agent-a054d3ca29adf91b8",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "ClausBook wallpapers + content fixes",
+        "subagentName": "ClausBook wallpapers + content fixes",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
+        "includedInParent": false,
+        "start": "2026-12-08T15:55:39.801Z",
+        "end": "2026-12-08T16:05:52.078Z",
+        "computeHours": 0.17007694444444443,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 4285077,
+        "costUSD": 2.8054416,
+        "toolCount": 29,
+        "workingTurns": [
+          [
+            "2026-12-08T15:55:39.801Z",
+            "2026-12-08T16:05:52.078Z"
+          ]
+        ]
+      },
+      {
+        "id": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c:sub:agent-a185dedec01810cce",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Polar Observatory loading screen",
+        "subagentName": "Polar Observatory loading screen",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
+        "includedInParent": false,
+        "start": "2026-12-08T15:55:39.817Z",
+        "end": "2026-12-08T16:02:11.317Z",
+        "computeHours": 0.10875,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2697911,
+        "costUSD": 1.903572,
+        "toolCount": 28,
+        "workingTurns": [
+          [
+            "2026-12-08T15:55:39.817Z",
+            "2026-12-08T16:02:11.317Z"
+          ]
+        ]
+      },
+      {
+        "id": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c:sub:agent-a9787a423a5c5f2da",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Audit ClausBook parody sites",
+        "subagentName": "Audit ClausBook parody sites",
+        "subagentType": "general-purpose",
+        "isSubagent": true,
+        "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
+        "includedInParent": false,
+        "start": "2026-12-08T15:58:18.546Z",
+        "end": "2026-12-08T16:04:59.467Z",
+        "computeHours": 0.11136694444444445,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 8077981,
+        "costUSD": 3.657849,
+        "toolCount": 50,
+        "workingTurns": [
+          [
+            "2026-12-08T15:58:18.546Z",
+            "2026-12-08T16:04:59.467Z"
           ]
         ]
       }
@@ -14670,6 +16639,26 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-06T22:05:01.000Z",
+        "contributorId": "jeremy",
+        "label": "df13145",
+        "hash": "df1314508ee6c39060e5dfc5cc4bf52574a9dd37",
+        "additions": 156,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-06T22:05:01.000Z",
+        "contributorId": "jeremy",
+        "label": "67d33f8",
+        "hash": "67d33f877838e9b5d7520a2c98890dc1fc12f803",
+        "additions": 160,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-06T22:05:33.000Z",
         "contributorId": "jeremy",
         "label": "2449891",
@@ -14780,6 +16769,16 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-06T22:45:06.000Z",
+        "contributorId": "jeremy",
+        "label": "3b30949",
+        "hash": "3b30949c964e0ba6df80375b39cde2afd2df0347",
+        "additions": 394,
+        "deletions": 32,
+        "filesChanged": 8
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-06T22:45:24.000Z",
         "contributorId": "daniel",
         "label": "8ddc249",
@@ -14795,6 +16794,16 @@ window.SANTA_TELEMETRY = {
         "label": "e173a06",
         "hash": "e173a0665aecf3d54c51a3b8c32673558f388cc7",
         "additions": 121,
+        "deletions": 1,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-06T22:57:08.000Z",
+        "contributorId": "jeremy",
+        "label": "96a9a72",
+        "hash": "96a9a720fbeb5b91ee519768f102f0eb83ead4e3",
+        "additions": 25,
         "deletions": 1,
         "filesChanged": 2
       },
@@ -14837,6 +16846,16 @@ window.SANTA_TELEMETRY = {
         "additions": 118,
         "deletions": 0,
         "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-06T23:49:47.000Z",
+        "contributorId": "jeremy",
+        "label": "416af85",
+        "hash": "416af854c70fa0046a7ecc971a0b0e498c84aaaf",
+        "additions": 360,
+        "deletions": 10,
+        "filesChanged": 9
       },
       {
         "type": "commit",
@@ -14967,6 +16986,16 @@ window.SANTA_TELEMETRY = {
         "additions": 191,
         "deletions": 1,
         "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:14:04.000Z",
+        "contributorId": "jeremy",
+        "label": "f382b04",
+        "hash": "f382b04e9f4e9f11c4cadbf9ab69d5f5bd78b6d4",
+        "additions": 77,
+        "deletions": 7,
+        "filesChanged": 3
       },
       {
         "type": "commit",
@@ -15110,6 +17139,16 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T00:31:02.000Z",
+        "contributorId": "jeremy",
+        "label": "e5d28d1",
+        "hash": "e5d28d1897ab06d0ba052428054f89131578c6f6",
+        "additions": 500,
+        "deletions": 1,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T00:31:20.000Z",
         "contributorId": "jeremy",
         "label": "7c6ce0c",
@@ -15140,6 +17179,26 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T00:34:15.000Z",
+        "contributorId": "jeremy",
+        "label": "7d3ad3e",
+        "hash": "7d3ad3e8f754e8a453890d9a92973c9a5979a4c3",
+        "additions": 341,
+        "deletions": 0,
+        "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:40:38.000Z",
+        "contributorId": "jeremy",
+        "label": "5d54590",
+        "hash": "5d54590858858a606617ca03ff19145a07535f84",
+        "additions": 161,
+        "deletions": 25,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T00:49:43.000Z",
         "contributorId": "jeremy",
         "label": "fefd41d",
@@ -15150,6 +17209,16 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T00:49:50.000Z",
+        "contributorId": "jeremy",
+        "label": "473aaa9",
+        "hash": "473aaa981627eb2fca0f709ddf824a32fcd21647",
+        "additions": 384,
+        "deletions": 8,
+        "filesChanged": 7
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T00:50:36.000Z",
         "contributorId": "jeremy",
         "label": "559b700",
@@ -15157,6 +17226,16 @@ window.SANTA_TELEMETRY = {
         "additions": 1887,
         "deletions": 1,
         "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:50:51.000Z",
+        "contributorId": "jeremy",
+        "label": "f3cb9c3",
+        "hash": "f3cb9c3d65b45986a9183d375aa3c0e4a30d9731",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
       },
       {
         "type": "commit",
@@ -15180,6 +17259,76 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T00:52:08.000Z",
+        "contributorId": "jeremy",
+        "label": "17c9d57",
+        "hash": "17c9d5765170929ade8471698ca5f867433aa4ff",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:53:56.000Z",
+        "contributorId": "jeremy",
+        "label": "1289016",
+        "hash": "1289016cb5c76ecfc8f38ba7171ff91b3b4f081d",
+        "additions": 422,
+        "deletions": 7,
+        "filesChanged": 8
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:54:26.000Z",
+        "contributorId": "jeremy",
+        "label": "80d47e4",
+        "hash": "80d47e40b9865c93df0d46cde39b252e553cdbb6",
+        "additions": 90,
+        "deletions": 5,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:54:35.000Z",
+        "contributorId": "jeremy",
+        "label": "56b4d81",
+        "hash": "56b4d8161e701db510199b3719b80a45ed68551b",
+        "additions": 3,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:55:53.000Z",
+        "contributorId": "jeremy",
+        "label": "7e3b764",
+        "hash": "7e3b7640a4c4e67023c74babade3dfec9450fcc6",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T00:59:01.000Z",
+        "contributorId": "jeremy",
+        "label": "caba622",
+        "hash": "caba6226c7f39ca75dface1179689be3aba35efa",
+        "additions": 8,
+        "deletions": 3,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T01:00:39.000Z",
+        "contributorId": "jeremy",
+        "label": "2ad98fd",
+        "hash": "2ad98fd25212ba28819bc8b18d59d068442e4342",
+        "additions": 152,
+        "deletions": 7,
+        "filesChanged": 9
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T01:01:49.000Z",
         "contributorId": "jeremy",
         "label": "2527d17",
@@ -15196,6 +17345,16 @@ window.SANTA_TELEMETRY = {
         "hash": "2d1afa92afe3d558842ca1a870d95868c3a220ae",
         "additions": 107,
         "deletions": 1,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T01:04:27.000Z",
+        "contributorId": "jeremy",
+        "label": "34ffd02",
+        "hash": "34ffd0218f4bed70430cf70c6d7081d6d2136449",
+        "additions": 295,
+        "deletions": 7,
         "filesChanged": 3
       },
       {
@@ -15230,6 +17389,16 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T01:09:10.000Z",
+        "contributorId": "jeremy",
+        "label": "0f846da",
+        "hash": "0f846dab203a35ebd28d53f3fbaa5769e5ab381f",
+        "additions": 185,
+        "deletions": 1,
+        "filesChanged": 7
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T01:09:34.000Z",
         "contributorId": "jeremy",
         "label": "09c1d15",
@@ -15237,6 +17406,26 @@ window.SANTA_TELEMETRY = {
         "additions": 185,
         "deletions": 10,
         "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T01:10:18.000Z",
+        "contributorId": "jeremy",
+        "label": "e4c0840",
+        "hash": "e4c08404e95b53631f5cd32c94901fefe37b014e",
+        "additions": 87,
+        "deletions": 32,
+        "filesChanged": 6
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T01:10:51.000Z",
+        "contributorId": "jeremy",
+        "label": "76a6003",
+        "hash": "76a60032df37baee3118a63c2ffe66ad394f6654",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
       },
       {
         "type": "commit",
@@ -15287,6 +17476,16 @@ window.SANTA_TELEMETRY = {
         "additions": 0,
         "deletions": 0,
         "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T01:23:15.000Z",
+        "contributorId": "jeremy",
+        "label": "2fe9cde",
+        "hash": "2fe9cde8eb102fde7afe7c0a9094a576b1ede039",
+        "additions": 11,
+        "deletions": 1,
+        "filesChanged": 2
       },
       {
         "type": "commit",
@@ -15390,6 +17589,26 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T02:18:19.000Z",
+        "contributorId": "jeremy",
+        "label": "1d4dd92",
+        "hash": "1d4dd92ec14839cb7373d183506e98244492ab86",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T02:19:16.000Z",
+        "contributorId": "jeremy",
+        "label": "eadd1e7",
+        "hash": "eadd1e7b1797796031df97670511d200b84dcbac",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T02:30:53.000Z",
         "contributorId": "daniel",
         "label": "5baa897",
@@ -15460,6 +17679,26 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T02:56:42.000Z",
+        "contributorId": "jeremy",
+        "label": "ac83398",
+        "hash": "ac83398f8cd3e88f7fd16c5b926969c120d2a776",
+        "additions": 245,
+        "deletions": 30,
+        "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T02:59:26.000Z",
+        "contributorId": "jeremy",
+        "label": "9d629ea",
+        "hash": "9d629eaf11f0e605599ffa4b295f473df56d7302",
+        "additions": 262,
+        "deletions": 2,
+        "filesChanged": 6
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T03:01:39.000Z",
         "contributorId": "daniel",
         "label": "bc49ce1",
@@ -15480,6 +17719,16 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T03:03:01.000Z",
+        "contributorId": "jeremy",
+        "label": "21cd526",
+        "hash": "21cd5262c6a3a86a7d39d73b513e53f2b8e279e7",
+        "additions": 267,
+        "deletions": 41,
+        "filesChanged": 7
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T03:05:53.000Z",
         "contributorId": "daniel",
         "label": "42914e4",
@@ -15490,6 +17739,16 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T03:10:07.000Z",
+        "contributorId": "jeremy",
+        "label": "e79c43d",
+        "hash": "e79c43db24c7008597edadf4ec6e204242a0dd8d",
+        "additions": 666,
+        "deletions": 6,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T03:10:37.000Z",
         "contributorId": "daniel",
         "label": "469e4c0",
@@ -15497,6 +17756,26 @@ window.SANTA_TELEMETRY = {
         "additions": 655,
         "deletions": 83,
         "filesChanged": 9
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T03:11:36.000Z",
+        "contributorId": "jeremy",
+        "label": "cc3131d",
+        "hash": "cc3131d4e1ac7a2e3d4a5fe707e0e8101c6550f3",
+        "additions": 57,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T03:30:33.000Z",
+        "contributorId": "jeremy",
+        "label": "1421cf6",
+        "hash": "1421cf66007087caa18543c594d99e585caadc4f",
+        "additions": 7,
+        "deletions": 2,
+        "filesChanged": 2
       },
       {
         "type": "commit",
@@ -15520,6 +17799,16 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T03:44:43.000Z",
+        "contributorId": "jeremy",
+        "label": "ac550a3",
+        "hash": "ac550a374b3ca44493a902af4e26696f4f24fbc0",
+        "additions": 165,
+        "deletions": 14,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T03:45:32.000Z",
         "contributorId": "daniel",
         "label": "2facbbb",
@@ -15527,6 +17816,16 @@ window.SANTA_TELEMETRY = {
         "additions": 446,
         "deletions": 2,
         "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T03:51:04.000Z",
+        "contributorId": "jeremy",
+        "label": "5baed29",
+        "hash": "5baed2930b1a57f5cbed10d510e51526305fe70a",
+        "additions": 369,
+        "deletions": 55,
+        "filesChanged": 3
       },
       {
         "type": "commit",
@@ -15570,6 +17869,26 @@ window.SANTA_TELEMETRY = {
       },
       {
         "type": "commit",
+        "timestamp": "2026-12-07T04:20:55.000Z",
+        "contributorId": "jeremy",
+        "label": "931b33d",
+        "hash": "931b33d659a9da62b89c5968b27a1f969a485dff",
+        "additions": 422,
+        "deletions": 8,
+        "filesChanged": 6
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T04:24:12.000Z",
+        "contributorId": "jeremy",
+        "label": "1c29606",
+        "hash": "1c296065c546c86ca6352015bbd13707c7abf4f1",
+        "additions": 40,
+        "deletions": 6,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
         "timestamp": "2026-12-07T04:28:20.000Z",
         "contributorId": "jeremy",
         "label": "f780c09",
@@ -15577,6 +17896,26 @@ window.SANTA_TELEMETRY = {
         "additions": 4,
         "deletions": 4,
         "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T04:29:36.000Z",
+        "contributorId": "jeremy",
+        "label": "611b2d4",
+        "hash": "611b2d4e6f36ef2aab0691a69f5246b3afe16b0c",
+        "additions": 215,
+        "deletions": 16,
+        "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T04:35:04.000Z",
+        "contributorId": "jeremy",
+        "label": "a099af7",
+        "hash": "a099af7bdb1abe3515087a47839fa26199efe3c2",
+        "additions": 32,
+        "deletions": 21,
+        "filesChanged": 3
       },
       {
         "type": "commit",
@@ -15597,6 +17936,26 @@ window.SANTA_TELEMETRY = {
         "additions": 4,
         "deletions": 4,
         "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T04:52:22.000Z",
+        "contributorId": "jeremy",
+        "label": "630e47e",
+        "hash": "630e47efc4fdb90133f88cc8709a17f4c3b1f84e",
+        "additions": 87,
+        "deletions": 28,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T04:58:01.000Z",
+        "contributorId": "jeremy",
+        "label": "95d6344",
+        "hash": "95d6344df5b18213e9fd649f35943b90634b24cf",
+        "additions": 28,
+        "deletions": 11,
+        "filesChanged": 4
       },
       {
         "type": "commit",
@@ -16192,8 +18551,8 @@ window.SANTA_TELEMETRY = {
         "type": "commit",
         "timestamp": "2026-12-07T16:44:30.000Z",
         "contributorId": "daniel",
-        "label": "8250402",
-        "hash": "82504023593ca4d4e47e955fb77ccb6e30bf47e7",
+        "label": "167b306",
+        "hash": "167b3061e5f69658eca70e777a13ab152dcdf0f8",
         "additions": 2255,
         "deletions": 1,
         "filesChanged": 4
@@ -16227,24 +18586,1144 @@ window.SANTA_TELEMETRY = {
         "additions": 3,
         "deletions": 2,
         "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T16:55:23.000Z",
+        "contributorId": "jeremy",
+        "label": "ba31a4d",
+        "hash": "ba31a4d235220e0afc87daba2517e4743297c2dd",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T17:06:44.000Z",
+        "contributorId": "daniel",
+        "label": "455f62f",
+        "hash": "455f62f3ee6bc48975d1b25ea378034aa9c3d885",
+        "additions": 288,
+        "deletions": 81,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T17:08:09.000Z",
+        "contributorId": "daniel",
+        "label": "e9ac744",
+        "hash": "e9ac744026930a68c667f135af05e30abf585b87",
+        "additions": 1881,
+        "deletions": 1,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T17:19:57.000Z",
+        "contributorId": "daniel",
+        "label": "e627174",
+        "hash": "e62717438c0a1a5a9b0f9de530ba8f61ebf19d61",
+        "additions": 138,
+        "deletions": 31,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T17:24:24.000Z",
+        "contributorId": "daniel",
+        "label": "defab65",
+        "hash": "defab65bc9111fabf318ce93777282fbf6c84778",
+        "additions": 1,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T17:34:26.000Z",
+        "contributorId": "gretsky",
+        "label": "87db25d",
+        "hash": "87db25dd85d0322a11216b6a5a82d36432620c65",
+        "additions": 50,
+        "deletions": 10,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T18:01:16.000Z",
+        "contributorId": "jeremy",
+        "label": "674747f",
+        "hash": "674747f4ab6eb59b5c5c1096fdb6d11cbddcc5b7",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T18:01:17.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #73",
+        "prNumber": 73,
+        "additions": 621,
+        "deletions": 232,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T18:14:53.000Z",
+        "contributorId": "jeremy",
+        "label": "5759338",
+        "hash": "5759338d50cbbca4e42e71837fb09bff36912470",
+        "additions": 50,
+        "deletions": 41,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T18:15:59.000Z",
+        "contributorId": "jeremy",
+        "label": "85e8949",
+        "hash": "85e89493b7c85b8518694a6630549e39f2b48ec2",
+        "additions": 461,
+        "deletions": 16,
+        "filesChanged": 9
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T18:29:30.000Z",
+        "contributorId": "jeremy",
+        "label": "91cea9b",
+        "hash": "91cea9b302439a98503a62da7e2c8b503bcd8edb",
+        "additions": 37,
+        "deletions": 3,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T18:30:50.000Z",
+        "contributorId": "jeremy",
+        "label": "894bcf7",
+        "hash": "894bcf7f3472a440220c22cad30188af2b1dc66f",
+        "additions": 3,
+        "deletions": 3,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T18:41:30.000Z",
+        "contributorId": "jeremy",
+        "label": "be35972",
+        "hash": "be35972dc0e79c82103c65fcb81e5b35c3f2eb33",
+        "additions": 165,
+        "deletions": 56,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T19:28:45.000Z",
+        "contributorId": "daniel",
+        "label": "3e9669f",
+        "hash": "3e9669ff5022d968d32414826c2879b923d18555",
+        "additions": 5081,
+        "deletions": 1976,
+        "filesChanged": 31
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T19:40:13.000Z",
+        "contributorId": "daniel",
+        "label": "1139cc2",
+        "hash": "1139cc2d79ef897d8cc8ac536672cac1ce5a2afe",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T19:46:14.000Z",
+        "contributorId": "daniel",
+        "label": "d2e5169",
+        "hash": "d2e5169d007da8219e875ad4d98750503ab316ac",
+        "additions": 4375,
+        "deletions": 5,
+        "filesChanged": 12
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:08:50.000Z",
+        "contributorId": "jeremy",
+        "label": "794ee99",
+        "hash": "794ee998ed48462e3cf9a97473636d0fa5ee9ba5",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:13:39.000Z",
+        "contributorId": "jeremy",
+        "label": "d9284b4",
+        "hash": "d9284b4cf346c976a6f937a2e52b1a1fdf268b86",
+        "additions": 74,
+        "deletions": 40,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:14:09.000Z",
+        "contributorId": "jeremy",
+        "label": "7826eb1",
+        "hash": "7826eb190d2d28d197c84184e0835a77900cc235",
+        "additions": 105,
+        "deletions": 1,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:15:11.000Z",
+        "contributorId": "daniel",
+        "label": "58bcba7",
+        "hash": "58bcba7935a5c5774ad582a2051802f6736bb3e1",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T20:15:12.000Z",
+        "contributorId": "daniel",
+        "label": "PR #78",
+        "prNumber": 78,
+        "additions": 9451,
+        "deletions": 1976,
+        "filesChanged": 39
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:17:11.000Z",
+        "contributorId": "jeremy",
+        "label": "458905d",
+        "hash": "458905d7887cb497c712a3147f8ea2b4c2804e49",
+        "additions": 33,
+        "deletions": 14,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:19:14.000Z",
+        "contributorId": "jeremy",
+        "label": "2be7bc1",
+        "hash": "2be7bc10ac8276c3635166759350fb63c2c710b1",
+        "additions": 109,
+        "deletions": 41,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:19:40.000Z",
+        "contributorId": "jeremy",
+        "label": "0ea0ec7",
+        "hash": "0ea0ec7064e575ca4fbe9af1eb291733dc02772e",
+        "additions": 51,
+        "deletions": 23,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:21:48.000Z",
+        "contributorId": "jeremy",
+        "label": "5acc779",
+        "hash": "5acc779e160f7aa39bbeae24c1767b2541b677e6",
+        "additions": 134,
+        "deletions": 1,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:22:07.000Z",
+        "contributorId": "daniel",
+        "label": "b57024d",
+        "hash": "b57024dc366e7615de8cb8ea77e7b647d2bfd046",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T20:22:08.000Z",
+        "contributorId": "daniel",
+        "label": "PR #75",
+        "prNumber": 75,
+        "additions": 138,
+        "deletions": 31,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:24:29.000Z",
+        "contributorId": "jeremy",
+        "label": "7ed02f4",
+        "hash": "7ed02f495a6da60fb28beac8ed3bbd975ad6f4d2",
+        "additions": 143,
+        "deletions": 1,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T20:26:39.000Z",
+        "contributorId": "jeremy",
+        "label": "cdf46e4",
+        "hash": "cdf46e4fdd8a27402f0ace5476d391e079038218",
+        "additions": 34,
+        "deletions": 45,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T22:22:16.000Z",
+        "contributorId": "jeremy",
+        "label": "7ca8b5d",
+        "hash": "7ca8b5d903ea5216ce6c2be901b9775421fc2025",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T22:22:16.000Z",
+        "contributorId": "jeremy",
+        "label": "cf509a0",
+        "hash": "cf509a066f74662b10ef4f89345c0b1d3da7d508",
+        "additions": 32,
+        "deletions": 31,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T22:22:40.000Z",
+        "contributorId": "jeremy",
+        "label": "69fc0e3",
+        "hash": "69fc0e31aab8b630e7afe465abd490de201f44da",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T22:22:41.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #79",
+        "prNumber": 79,
+        "additions": 627,
+        "deletions": 147,
+        "filesChanged": 6
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T22:22:43.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #76",
+        "prNumber": 76,
+        "additions": 50,
+        "deletions": 41,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:16:46.000Z",
+        "contributorId": "jeremy",
+        "label": "e8d4f8f",
+        "hash": "e8d4f8f36a029a3e3476a264fd3fb8919ceca0dd",
+        "additions": 2,
+        "deletions": 2,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:17:33.000Z",
+        "contributorId": "jeremy",
+        "label": "cf47929",
+        "hash": "cf479290576d1ffdc276dce715053ea49b02de89",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T23:17:34.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #81",
+        "prNumber": 81,
+        "additions": 2,
+        "deletions": 2,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:22:48.000Z",
+        "contributorId": "daniel",
+        "label": "317de70",
+        "hash": "317de70e49a92bb4737df29ad60498d3f6346e68",
+        "additions": 10113,
+        "deletions": 1,
+        "filesChanged": 28
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:22:55.000Z",
+        "contributorId": "daniel",
+        "label": "cb0dc2a",
+        "hash": "cb0dc2a1861aa4f97d861352591653cf7fc097d4",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:25:40.000Z",
+        "contributorId": "daniel",
+        "label": "b6198e5",
+        "hash": "b6198e576adb8c3c513e021cc608b9cf312e0118",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T23:25:41.000Z",
+        "contributorId": "daniel",
+        "label": "PR #82",
+        "prNumber": 82,
+        "additions": 10113,
+        "deletions": 1,
+        "filesChanged": 28
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:27:06.000Z",
+        "contributorId": "daniel",
+        "label": "a3d839c",
+        "hash": "a3d839c8d66dd864bc1231e4bf364fdeaf3e3830",
+        "additions": 2,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:27:06.000Z",
+        "contributorId": "daniel",
+        "label": "ba51b6e",
+        "hash": "ba51b6ed63dd9c2aa536c8d6654ae0f9081683df",
+        "additions": 2,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:27:18.000Z",
+        "contributorId": "jeremy",
+        "label": "b414ed1",
+        "hash": "b414ed1b2ddc8d06256f3f0dffa7e6abfa836ce2",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:31:47.000Z",
+        "contributorId": "jeremy",
+        "label": "9feef4b",
+        "hash": "9feef4b621142bfc11b6765c8d58c57a523c3af4",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T23:31:48.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #54",
+        "prNumber": 54,
+        "additions": 12011,
+        "deletions": 207,
+        "filesChanged": 86
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:32:41.000Z",
+        "contributorId": "daniel",
+        "label": "b235ec9",
+        "hash": "b235ec9e6c7558f0eb6eaeeddf93d3dd0366bbd5",
+        "additions": 1,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:32:49.000Z",
+        "contributorId": "daniel",
+        "label": "7733623",
+        "hash": "77336237d7c80d0d9204ebfe4824139dccd0b25b",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T23:32:50.000Z",
+        "contributorId": "daniel",
+        "label": "PR #83",
+        "prNumber": 83,
+        "additions": 1,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:34:33.000Z",
+        "contributorId": "jeremy",
+        "label": "ce47102",
+        "hash": "ce471024a7fca6c712530f0577ca91839f4e9a6e",
+        "additions": 6,
+        "deletions": 6,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:34:52.000Z",
+        "contributorId": "jeremy",
+        "label": "d3cefff",
+        "hash": "d3cefffb094f0c83ab036fef6c5e1fdbfb83cf78",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T23:34:53.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #84",
+        "prNumber": 84,
+        "additions": 6,
+        "deletions": 6,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:44:44.000Z",
+        "contributorId": "jeremy",
+        "label": "6b6531d",
+        "hash": "6b6531d626d0e9ad39137cfa39f839116e1b4695",
+        "additions": 119,
+        "deletions": 3,
+        "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-07T23:45:24.000Z",
+        "contributorId": "jeremy",
+        "label": "8a4dea3",
+        "hash": "8a4dea38212c0711fe2d254199dc164519eedd19",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-07T23:45:24.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #85",
+        "prNumber": 85,
+        "additions": 119,
+        "deletions": 3,
+        "filesChanged": 5
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T00:35:20.000Z",
+        "contributorId": "jeremy",
+        "label": "2801b49",
+        "hash": "2801b49e1010a3aef35137edb5f5a48a9a226c10",
+        "additions": 56,
+        "deletions": 4,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T00:35:53.000Z",
+        "contributorId": "jeremy",
+        "label": "ad8ad4b",
+        "hash": "ad8ad4ba9663e388399318d0f71136ae9a873e24",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T00:35:53.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #86",
+        "prNumber": 86,
+        "additions": 56,
+        "deletions": 4,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T00:42:12.000Z",
+        "contributorId": "jeremy",
+        "label": "294d102",
+        "hash": "294d10287131a3eba72101d6921f6907bbda98c6",
+        "additions": 90,
+        "deletions": 16,
+        "filesChanged": 6
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T00:45:01.000Z",
+        "contributorId": "daniel",
+        "label": "07d4c4a",
+        "hash": "07d4c4aaa82fa6169e20e971e58cef4337d49f43",
+        "additions": 7,
+        "deletions": 7,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T00:45:19.000Z",
+        "contributorId": "daniel",
+        "label": "e1134a0",
+        "hash": "e1134a0d78867bccafd0ac2b61eeea7e1b9166c6",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T00:45:20.000Z",
+        "contributorId": "daniel",
+        "label": "PR #87",
+        "prNumber": 87,
+        "additions": 7,
+        "deletions": 7,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T00:54:03.000Z",
+        "contributorId": "daniel",
+        "label": "a648b9e",
+        "hash": "a648b9eb1fa03d9ba302c47b3e98783877fa0460",
+        "additions": 3,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T00:54:16.000Z",
+        "contributorId": "daniel",
+        "label": "d4a993b",
+        "hash": "d4a993b05d48c45b6a4baf264bcd64c505c2d3e9",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T00:54:17.000Z",
+        "contributorId": "daniel",
+        "label": "PR #90",
+        "prNumber": 90,
+        "additions": 3,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T01:35:39.000Z",
+        "contributorId": "daniel",
+        "label": "3bd7f8d",
+        "hash": "3bd7f8d22a8b562f36dd3b7a88d34dda2570ebb5",
+        "additions": 615,
+        "deletions": 68,
+        "filesChanged": 11
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T01:42:31.000Z",
+        "contributorId": "daniel",
+        "label": "3eeebfd",
+        "hash": "3eeebfda0ee55f794a28bdca48388b772d8cf3c6",
+        "additions": 716,
+        "deletions": 6,
+        "filesChanged": 8
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T01:44:57.000Z",
+        "contributorId": "jeremy",
+        "label": "f9eb8e6",
+        "hash": "f9eb8e62893b495c25af65017e49f53cc8e89b4a",
+        "additions": 2,
+        "deletions": 2,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T02:00:00.000Z",
+        "contributorId": "daniel",
+        "label": "93d0123",
+        "hash": "93d01239789b2a880132b65d03e4105c7202d3b0",
+        "additions": 109,
+        "deletions": 29,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T02:49:05.000Z",
+        "contributorId": "daniel",
+        "label": "3cf8504",
+        "hash": "3cf85046b633602cf89a4b44c1b20102d12e0b59",
+        "additions": 2231,
+        "deletions": 28,
+        "filesChanged": 11
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T03:08:02.000Z",
+        "contributorId": "jeremy",
+        "label": "d384606",
+        "hash": "d38460683437e4a4cfc1cc917720ccb36fd4e5e2",
+        "additions": 2,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T03:09:20.000Z",
+        "contributorId": "jeremy",
+        "label": "76292df",
+        "hash": "76292dfb9f65e91f7f34dcc4c7819cc5c3068f30",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T03:09:21.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #88",
+        "prNumber": 88,
+        "additions": 90,
+        "deletions": 16,
+        "filesChanged": 6
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T03:10:31.000Z",
+        "contributorId": "daniel",
+        "label": "014336b",
+        "hash": "014336b7900fd4d64bd07520a63cb921c7d8aea4",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T03:10:31.000Z",
+        "contributorId": "daniel",
+        "label": "PR #96",
+        "prNumber": 96,
+        "additions": 716,
+        "deletions": 6,
+        "filesChanged": 8
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T03:10:51.000Z",
+        "contributorId": "daniel",
+        "label": "aa69daa",
+        "hash": "aa69daaf2ae4d87f54339a7b052bfddd8233e9a9",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T03:10:51.000Z",
+        "contributorId": "daniel",
+        "label": "PR #95",
+        "prNumber": 95,
+        "additions": 109,
+        "deletions": 29,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T03:12:02.000Z",
+        "contributorId": "jeremy",
+        "label": "04c0aa7",
+        "hash": "04c0aa74253f28e4e13f91bd05503bcbf40615e6",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T03:12:02.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #97",
+        "prNumber": 97,
+        "additions": 2,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:10:42.000Z",
+        "contributorId": "jeremy",
+        "label": "1c05f50",
+        "hash": "1c05f506b3493aeed14b9560f5da920929a8a8a9",
+        "additions": 516,
+        "deletions": 5,
+        "filesChanged": 15
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:13:36.000Z",
+        "contributorId": "daniel",
+        "label": "fa1e26f",
+        "hash": "fa1e26f0bffda83123ff86e4f7e7566f9c35fa5d",
+        "additions": 143,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:15:28.000Z",
+        "contributorId": "daniel",
+        "label": "41d412a",
+        "hash": "41d412afa245ec718c24530eeb0dc8451b58f511",
+        "additions": 291,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:18:28.000Z",
+        "contributorId": "daniel",
+        "label": "e53e4e0",
+        "hash": "e53e4e01b7c8d546f71f89d540636157a9cb2773",
+        "additions": 805,
+        "deletions": 0,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:19:41.000Z",
+        "contributorId": "daniel",
+        "label": "1378974",
+        "hash": "1378974beeb2518030461b79cedea652e5e99276",
+        "additions": 372,
+        "deletions": 0,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:20:45.000Z",
+        "contributorId": "daniel",
+        "label": "7601ccf",
+        "hash": "7601ccf4395bd764f7eeb51257fb48a69ac63307",
+        "additions": 672,
+        "deletions": 0,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:21:01.000Z",
+        "contributorId": "daniel",
+        "label": "c2a38e0",
+        "hash": "c2a38e00b766026508ff0895177fbdb5441e406a",
+        "additions": 660,
+        "deletions": 0,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:25:26.000Z",
+        "contributorId": "jeremy",
+        "label": "8862019",
+        "hash": "8862019ec53537596f1f7c02f1e37ea6df13ae31",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T04:25:26.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #98",
+        "prNumber": 98,
+        "additions": 516,
+        "deletions": 5,
+        "filesChanged": 15
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:27:17.000Z",
+        "contributorId": "daniel",
+        "label": "92e0494",
+        "hash": "92e0494f40fb93c5a4b3eedef75328207564d194",
+        "additions": 5,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:35:47.000Z",
+        "contributorId": "daniel",
+        "label": "1f4c986",
+        "hash": "1f4c98698259e87e386fee78021ad3977ee168b9",
+        "additions": 481,
+        "deletions": 255,
+        "filesChanged": 7
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:46:33.000Z",
+        "contributorId": "jeremy",
+        "label": "3474ae9",
+        "hash": "3474ae97404cc8214f7ac9f7e83cbf814addfa32",
+        "additions": 216,
+        "deletions": 16,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:47:32.000Z",
+        "contributorId": "jeremy",
+        "label": "bed573e",
+        "hash": "bed573e931ec2171b8d278a71913c329bff10bc4",
+        "additions": 26,
+        "deletions": 26,
+        "filesChanged": 27
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:50:25.000Z",
+        "contributorId": "daniel",
+        "label": "a2102f0",
+        "hash": "a2102f0b2acb4142d37bf85892967d07083c0538",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T04:50:26.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #100",
+        "prNumber": 100,
+        "additions": 216,
+        "deletions": 16,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:51:12.000Z",
+        "contributorId": "daniel",
+        "label": "fc8d6c9",
+        "hash": "fc8d6c9b2da32b63cbbe63099df66159a8009b39",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T04:51:13.000Z",
+        "contributorId": "daniel",
+        "label": "PR #99",
+        "prNumber": 99,
+        "additions": 2947,
+        "deletions": 0,
+        "filesChanged": 11
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:51:26.000Z",
+        "contributorId": "daniel",
+        "label": "9d216c2",
+        "hash": "9d216c2d0617e284462aabbcbe18816182c26dd1",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T04:51:27.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #93",
+        "prNumber": 93,
+        "additions": 2,
+        "deletions": 2,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:52:12.000Z",
+        "contributorId": "jeremy",
+        "label": "f10ca65",
+        "hash": "f10ca65b59c7501a49d15b81a4f5154ffdae228a",
+        "additions": 13,
+        "deletions": 13,
+        "filesChanged": 7
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:52:24.000Z",
+        "contributorId": "daniel",
+        "label": "6722910",
+        "hash": "672291093fd204ca2ab7907e9368fbb113ffdf7a",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T04:52:25.000Z",
+        "contributorId": "daniel",
+        "label": "PR #92",
+        "prNumber": 92,
+        "additions": 3222,
+        "deletions": 246,
+        "filesChanged": 22
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T04:53:22.000Z",
+        "contributorId": "jeremy",
+        "label": "c8a426a",
+        "hash": "c8a426a5cac88918e6d2d2abdb6a8779b968a2ab",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T04:53:23.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #102",
+        "prNumber": 102,
+        "additions": 13,
+        "deletions": 13,
+        "filesChanged": 7
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T05:06:52.000Z",
+        "contributorId": "daniel",
+        "label": "eb3f649",
+        "hash": "eb3f649930bacda128ef1d27251beb22761e4a15",
+        "additions": 8,
+        "deletions": 8,
+        "filesChanged": 9
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T05:12:59.000Z",
+        "contributorId": "daniel",
+        "label": "71dc646",
+        "hash": "71dc64673bb05ddee1a72f9b7d0e80626f5b5fa1",
+        "additions": 3,
+        "deletions": 3,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T05:20:45.000Z",
+        "contributorId": "daniel",
+        "label": "32435c2",
+        "hash": "32435c2419f4e110ee6c2718b958815ec5d43dd6",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T05:20:46.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #101",
+        "prNumber": 101,
+        "additions": 37,
+        "deletions": 37,
+        "filesChanged": 38
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T05:32:00.000Z",
+        "contributorId": "jeremy",
+        "label": "2effe56",
+        "hash": "2effe56fbb0384f2ab1bee06f8621b3edf700b6f",
+        "additions": 1066,
+        "deletions": 284,
+        "filesChanged": 17
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T05:33:55.000Z",
+        "contributorId": "daniel",
+        "label": "f4a04cd",
+        "hash": "f4a04cdb3923154b39000bb1da773666305eac78",
+        "additions": 473,
+        "deletions": 46,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T05:47:17.000Z",
+        "contributorId": "jeremy",
+        "label": "cb8c7c9",
+        "hash": "cb8c7c9eb5e5228b86cdbcadc17cf6157b5d4f06",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-08T05:47:17.000Z",
+        "contributorId": "jeremy",
+        "label": "PR #103",
+        "prNumber": 103,
+        "additions": 1066,
+        "deletions": 284,
+        "filesChanged": 17
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-08T06:40:04.000Z",
+        "contributorId": "daniel",
+        "label": "1c405c2",
+        "hash": "1c405c29857b723fcc5fb1bb24d373744ac6e8d0",
+        "additions": 241,
+        "deletions": 40,
+        "filesChanged": 2
       }
     ]
   },
   "engine": {
-    "totalActions": 9560,
+    "totalActions": 10728,
     "categoryTotals": {
-      "reading": 1418,
-      "editing": 1149,
-      "terminal": 4127,
-      "browser": 205,
-      "git": 886,
-      "subagent": 154,
-      "other": 1621
+      "reading": 1521,
+      "editing": 1212,
+      "terminal": 4635,
+      "browser": 216,
+      "git": 1041,
+      "subagent": 252,
+      "other": 1851
     },
-    "filesRead": 1418,
-    "filesEdited": 1149,
-    "commandsRun": 5013,
-    "subagentsSpawned": 100,
+    "filesRead": 1521,
+    "filesEdited": 1212,
+    "commandsRun": 5676,
+    "subagentsSpawned": 147,
     "actionsTimeline": [
       {
         "hour": "2026-12-04T20:00:00.000Z",
@@ -16677,38 +20156,159 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T16:00:00.000Z",
-        "total": 194,
-        "reading": 24,
+        "total": 202,
+        "reading": 26,
         "editing": 29,
-        "terminal": 67,
+        "terminal": 68,
         "browser": 5,
-        "git": 39,
+        "git": 41,
         "subagent": 0,
-        "other": 30
+        "other": 33
+      },
+      {
+        "hour": "2026-12-07T18:00:00.000Z",
+        "total": 202,
+        "reading": 22,
+        "editing": 9,
+        "terminal": 94,
+        "browser": 2,
+        "git": 25,
+        "subagent": 3,
+        "other": 47
+      },
+      {
+        "hour": "2026-12-07T20:00:00.000Z",
+        "total": 96,
+        "reading": 9,
+        "editing": 13,
+        "terminal": 42,
+        "browser": 0,
+        "git": 13,
+        "subagent": 0,
+        "other": 19
+      },
+      {
+        "hour": "2026-12-07T22:00:00.000Z",
+        "total": 27,
+        "reading": 0,
+        "editing": 0,
+        "terminal": 13,
+        "browser": 0,
+        "git": 9,
+        "subagent": 0,
+        "other": 5
+      },
+      {
+        "hour": "2026-12-07T23:00:00.000Z",
+        "total": 164,
+        "reading": 6,
+        "editing": 7,
+        "terminal": 17,
+        "browser": 9,
+        "git": 35,
+        "subagent": 35,
+        "other": 55
+      },
+      {
+        "hour": "2026-12-08T00:00:00.000Z",
+        "total": 52,
+        "reading": 1,
+        "editing": 3,
+        "terminal": 22,
+        "browser": 0,
+        "git": 12,
+        "subagent": 0,
+        "other": 14
+      },
+      {
+        "hour": "2026-12-08T01:00:00.000Z",
+        "total": 14,
+        "reading": 0,
+        "editing": 0,
+        "terminal": 3,
+        "browser": 0,
+        "git": 7,
+        "subagent": 0,
+        "other": 4
+      },
+      {
+        "hour": "2026-12-08T03:00:00.000Z",
+        "total": 34,
+        "reading": 0,
+        "editing": 0,
+        "terminal": 15,
+        "browser": 0,
+        "git": 12,
+        "subagent": 0,
+        "other": 7
+      },
+      {
+        "hour": "2026-12-08T04:00:00.000Z",
+        "total": 219,
+        "reading": 16,
+        "editing": 15,
+        "terminal": 73,
+        "browser": 0,
+        "git": 17,
+        "subagent": 45,
+        "other": 53
+      },
+      {
+        "hour": "2026-12-08T05:00:00.000Z",
+        "total": 91,
+        "reading": 28,
+        "editing": 8,
+        "terminal": 24,
+        "browser": 0,
+        "git": 7,
+        "subagent": 10,
+        "other": 14
+      },
+      {
+        "hour": "2026-12-08T15:00:00.000Z",
+        "total": 135,
+        "reading": 13,
+        "editing": 4,
+        "terminal": 97,
+        "browser": 0,
+        "git": 13,
+        "subagent": 5,
+        "other": 3
+      },
+      {
+        "hour": "2026-12-08T16:00:00.000Z",
+        "total": 126,
+        "reading": 6,
+        "editing": 4,
+        "terminal": 107,
+        "browser": 0,
+        "git": 3,
+        "subagent": 0,
+        "other": 6
       }
     ],
     "hourlyDistribution24h": [
       {
         "hourUtc": 0,
-        "total": 1480,
-        "reading": 148,
-        "editing": 91,
-        "terminal": 703,
+        "total": 1532,
+        "reading": 149,
+        "editing": 94,
+        "terminal": 725,
         "browser": 1,
-        "git": 138,
+        "git": 150,
         "subagent": 35,
-        "other": 364
+        "other": 378
       },
       {
         "hourUtc": 1,
-        "total": 597,
+        "total": 611,
         "reading": 45,
         "editing": 52,
-        "terminal": 216,
+        "terminal": 219,
         "browser": 14,
-        "git": 94,
+        "git": 101,
         "subagent": 5,
-        "other": 171
+        "other": 175
       },
       {
         "hourUtc": 2,
@@ -16723,36 +20323,36 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 3,
-        "total": 525,
+        "total": 559,
         "reading": 43,
         "editing": 20,
-        "terminal": 282,
+        "terminal": 297,
         "browser": 32,
-        "git": 63,
+        "git": 75,
         "subagent": 6,
-        "other": 79
+        "other": 86
       },
       {
         "hourUtc": 4,
-        "total": 362,
-        "reading": 10,
-        "editing": 34,
-        "terminal": 124,
+        "total": 581,
+        "reading": 26,
+        "editing": 49,
+        "terminal": 197,
         "browser": 75,
-        "git": 27,
-        "subagent": 12,
-        "other": 80
+        "git": 44,
+        "subagent": 57,
+        "other": 133
       },
       {
         "hourUtc": 5,
-        "total": 186,
-        "reading": 5,
-        "editing": 18,
-        "terminal": 36,
+        "total": 277,
+        "reading": 33,
+        "editing": 26,
+        "terminal": 60,
         "browser": 11,
-        "git": 31,
-        "subagent": 2,
-        "other": 83
+        "git": 38,
+        "subagent": 12,
+        "other": 97
       },
       {
         "hourUtc": 6,
@@ -16855,25 +20455,25 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 15,
-        "total": 52,
-        "reading": 12,
-        "editing": 7,
-        "terminal": 21,
+        "total": 187,
+        "reading": 25,
+        "editing": 11,
+        "terminal": 118,
         "browser": 0,
-        "git": 4,
-        "subagent": 0,
-        "other": 8
+        "git": 17,
+        "subagent": 5,
+        "other": 11
       },
       {
         "hourUtc": 16,
-        "total": 231,
-        "reading": 25,
-        "editing": 32,
-        "terminal": 73,
+        "total": 365,
+        "reading": 33,
+        "editing": 36,
+        "terminal": 181,
         "browser": 5,
-        "git": 58,
+        "git": 63,
         "subagent": 0,
-        "other": 38
+        "other": 47
       },
       {
         "hourUtc": 17,
@@ -16888,14 +20488,14 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 18,
-        "total": 998,
-        "reading": 219,
-        "editing": 194,
-        "terminal": 355,
-        "browser": 28,
-        "git": 51,
-        "subagent": 8,
-        "other": 143
+        "total": 1200,
+        "reading": 241,
+        "editing": 203,
+        "terminal": 449,
+        "browser": 30,
+        "git": 76,
+        "subagent": 11,
+        "other": 190
       },
       {
         "hourUtc": 19,
@@ -16910,14 +20510,14 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 20,
-        "total": 763,
-        "reading": 159,
-        "editing": 138,
-        "terminal": 296,
+        "total": 859,
+        "reading": 168,
+        "editing": 151,
+        "terminal": 338,
         "browser": 0,
-        "git": 59,
+        "git": 72,
         "subagent": 8,
-        "other": 103
+        "other": 122
       },
       {
         "hourUtc": 21,
@@ -16932,25 +20532,25 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 22,
-        "total": 432,
+        "total": 459,
         "reading": 59,
         "editing": 28,
-        "terminal": 202,
+        "terminal": 215,
         "browser": 10,
-        "git": 39,
+        "git": 48,
         "subagent": 11,
-        "other": 83
+        "other": 88
       },
       {
         "hourUtc": 23,
-        "total": 452,
-        "reading": 69,
-        "editing": 30,
-        "terminal": 214,
-        "browser": 3,
-        "git": 33,
-        "subagent": 29,
-        "other": 74
+        "total": 616,
+        "reading": 75,
+        "editing": 37,
+        "terminal": 231,
+        "browser": 12,
+        "git": 68,
+        "subagent": 64,
+        "other": 129
       }
     ]
   },
@@ -18557,14 +22157,34 @@ window.SANTA_TELEMETRY = {
         "netLines": 52071
       },
       {
+        "timestamp": "2026-12-06T22:05:01.000Z",
+        "shortHash": "df13145",
+        "contributorId": "jeremy",
+        "added": 156,
+        "deleted": 0,
+        "cumAdded": 68298,
+        "cumDeleted": 16071,
+        "netLines": 52227
+      },
+      {
+        "timestamp": "2026-12-06T22:05:01.000Z",
+        "shortHash": "67d33f8",
+        "contributorId": "jeremy",
+        "added": 160,
+        "deleted": 0,
+        "cumAdded": 68458,
+        "cumDeleted": 16071,
+        "netLines": 52387
+      },
+      {
         "timestamp": "2026-12-06T22:05:33.000Z",
         "shortHash": "2449891",
         "contributorId": "jeremy",
         "added": 1567,
         "deleted": 2,
-        "cumAdded": 69709,
+        "cumAdded": 70025,
         "cumDeleted": 16073,
-        "netLines": 53636
+        "netLines": 53952
       },
       {
         "timestamp": "2026-12-06T22:05:52.000Z",
@@ -18572,9 +22192,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 996,
         "deleted": 3,
-        "cumAdded": 70705,
+        "cumAdded": 71021,
         "cumDeleted": 16076,
-        "netLines": 54629
+        "netLines": 54945
       },
       {
         "timestamp": "2026-12-06T22:08:41.000Z",
@@ -18582,9 +22202,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 1588,
         "deleted": 2,
-        "cumAdded": 72293,
+        "cumAdded": 72609,
         "cumDeleted": 16078,
-        "netLines": 56215
+        "netLines": 56531
       },
       {
         "timestamp": "2026-12-06T22:10:00.000Z",
@@ -18592,9 +22212,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 2025,
         "deleted": 2,
-        "cumAdded": 74318,
+        "cumAdded": 74634,
         "cumDeleted": 16080,
-        "netLines": 58238
+        "netLines": 58554
       },
       {
         "timestamp": "2026-12-06T22:16:29.000Z",
@@ -18602,9 +22222,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 1517,
         "deleted": 2,
-        "cumAdded": 75835,
+        "cumAdded": 76151,
         "cumDeleted": 16082,
-        "netLines": 59753
+        "netLines": 60069
       },
       {
         "timestamp": "2026-12-06T22:23:18.000Z",
@@ -18612,9 +22232,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 76,
         "deleted": 48,
-        "cumAdded": 75911,
+        "cumAdded": 76227,
         "cumDeleted": 16130,
-        "netLines": 59781
+        "netLines": 60097
       },
       {
         "timestamp": "2026-12-06T22:28:35.000Z",
@@ -18622,9 +22242,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 1705,
         "deleted": 1,
-        "cumAdded": 77616,
+        "cumAdded": 77932,
         "cumDeleted": 16131,
-        "netLines": 61485
+        "netLines": 61801
       },
       {
         "timestamp": "2026-12-06T22:41:59.000Z",
@@ -18632,9 +22252,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 1951,
         "deleted": 11,
-        "cumAdded": 79567,
+        "cumAdded": 79883,
         "cumDeleted": 16142,
-        "netLines": 63425
+        "netLines": 63741
       },
       {
         "timestamp": "2026-12-06T22:43:06.000Z",
@@ -18642,9 +22262,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 654,
         "deleted": 29,
-        "cumAdded": 80221,
+        "cumAdded": 80537,
         "cumDeleted": 16171,
-        "netLines": 64050
+        "netLines": 64366
       },
       {
         "timestamp": "2026-12-06T22:44:09.000Z",
@@ -18652,9 +22272,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 1881,
         "deleted": 1,
-        "cumAdded": 82102,
+        "cumAdded": 82418,
         "cumDeleted": 16172,
-        "netLines": 65930
+        "netLines": 66246
       },
       {
         "timestamp": "2026-12-06T22:44:19.000Z",
@@ -18662,9 +22282,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 2816,
         "deleted": 0,
-        "cumAdded": 84918,
+        "cumAdded": 85234,
         "cumDeleted": 16172,
-        "netLines": 68746
+        "netLines": 69062
+      },
+      {
+        "timestamp": "2026-12-06T22:45:06.000Z",
+        "shortHash": "3b30949",
+        "contributorId": "jeremy",
+        "added": 394,
+        "deleted": 32,
+        "cumAdded": 85628,
+        "cumDeleted": 16204,
+        "netLines": 69424
       },
       {
         "timestamp": "2026-12-06T22:45:24.000Z",
@@ -18672,9 +22302,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 1,
         "deleted": 1,
-        "cumAdded": 84919,
-        "cumDeleted": 16173,
-        "netLines": 68746
+        "cumAdded": 85629,
+        "cumDeleted": 16205,
+        "netLines": 69424
       },
       {
         "timestamp": "2026-12-06T22:54:06.000Z",
@@ -18682,9 +22312,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 121,
         "deleted": 1,
-        "cumAdded": 85040,
-        "cumDeleted": 16174,
-        "netLines": 68866
+        "cumAdded": 85750,
+        "cumDeleted": 16206,
+        "netLines": 69544
+      },
+      {
+        "timestamp": "2026-12-06T22:57:08.000Z",
+        "shortHash": "96a9a72",
+        "contributorId": "jeremy",
+        "added": 25,
+        "deleted": 1,
+        "cumAdded": 85775,
+        "cumDeleted": 16207,
+        "netLines": 69568
       },
       {
         "timestamp": "2026-12-06T23:07:51.000Z",
@@ -18692,9 +22332,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 1614,
         "deleted": 0,
-        "cumAdded": 86654,
-        "cumDeleted": 16174,
-        "netLines": 70480
+        "cumAdded": 87389,
+        "cumDeleted": 16207,
+        "netLines": 71182
       },
       {
         "timestamp": "2026-12-06T23:18:24.000Z",
@@ -18702,9 +22342,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 288,
         "deleted": 15,
-        "cumAdded": 86942,
-        "cumDeleted": 16189,
-        "netLines": 70753
+        "cumAdded": 87677,
+        "cumDeleted": 16222,
+        "netLines": 71455
       },
       {
         "timestamp": "2026-12-06T23:20:52.000Z",
@@ -18712,9 +22352,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 18,
         "deleted": 3,
-        "cumAdded": 86960,
-        "cumDeleted": 16192,
-        "netLines": 70768
+        "cumAdded": 87695,
+        "cumDeleted": 16225,
+        "netLines": 71470
       },
       {
         "timestamp": "2026-12-06T23:34:15.000Z",
@@ -18722,9 +22362,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 118,
         "deleted": 0,
-        "cumAdded": 87078,
-        "cumDeleted": 16192,
-        "netLines": 70886
+        "cumAdded": 87813,
+        "cumDeleted": 16225,
+        "netLines": 71588
+      },
+      {
+        "timestamp": "2026-12-06T23:49:47.000Z",
+        "shortHash": "416af85",
+        "contributorId": "jeremy",
+        "added": 360,
+        "deleted": 10,
+        "cumAdded": 88173,
+        "cumDeleted": 16235,
+        "netLines": 71938
       },
       {
         "timestamp": "2026-12-06T23:56:41.000Z",
@@ -18732,9 +22382,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 694,
         "deleted": 10,
-        "cumAdded": 87772,
-        "cumDeleted": 16202,
-        "netLines": 71570
+        "cumAdded": 88867,
+        "cumDeleted": 16245,
+        "netLines": 72622
       },
       {
         "timestamp": "2026-12-07T00:00:18.000Z",
@@ -18742,9 +22392,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 280,
         "deleted": 0,
-        "cumAdded": 88052,
-        "cumDeleted": 16202,
-        "netLines": 71850
+        "cumAdded": 89147,
+        "cumDeleted": 16245,
+        "netLines": 72902
       },
       {
         "timestamp": "2026-12-07T00:02:23.000Z",
@@ -18752,9 +22402,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 117,
         "deleted": 0,
-        "cumAdded": 88169,
-        "cumDeleted": 16202,
-        "netLines": 71967
+        "cumAdded": 89264,
+        "cumDeleted": 16245,
+        "netLines": 73019
       },
       {
         "timestamp": "2026-12-07T00:06:23.000Z",
@@ -18762,9 +22412,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 15,
         "deleted": 15,
-        "cumAdded": 88184,
-        "cumDeleted": 16217,
-        "netLines": 71967
+        "cumAdded": 89279,
+        "cumDeleted": 16260,
+        "netLines": 73019
       },
       {
         "timestamp": "2026-12-07T00:07:32.000Z",
@@ -18772,9 +22422,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 1,
         "deleted": 0,
-        "cumAdded": 88185,
-        "cumDeleted": 16217,
-        "netLines": 71968
+        "cumAdded": 89280,
+        "cumDeleted": 16260,
+        "netLines": 73020
       },
       {
         "timestamp": "2026-12-07T00:07:32.000Z",
@@ -18782,9 +22432,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 4,
         "deleted": 2,
-        "cumAdded": 88189,
-        "cumDeleted": 16219,
-        "netLines": 71970
+        "cumAdded": 89284,
+        "cumDeleted": 16262,
+        "netLines": 73022
       },
       {
         "timestamp": "2026-12-07T00:07:48.000Z",
@@ -18792,9 +22442,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "kherion",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 88189,
-        "cumDeleted": 16219,
-        "netLines": 71970
+        "cumAdded": 89284,
+        "cumDeleted": 16262,
+        "netLines": 73022
       },
       {
         "timestamp": "2026-12-07T00:08:30.000Z",
@@ -18802,9 +22452,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 56,
         "deleted": 3,
-        "cumAdded": 88245,
-        "cumDeleted": 16222,
-        "netLines": 72023
+        "cumAdded": 89340,
+        "cumDeleted": 16265,
+        "netLines": 73075
       },
       {
         "timestamp": "2026-12-07T00:09:48.000Z",
@@ -18812,9 +22462,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 329,
         "deleted": 29,
-        "cumAdded": 88574,
-        "cumDeleted": 16251,
-        "netLines": 72323
+        "cumAdded": 89669,
+        "cumDeleted": 16294,
+        "netLines": 73375
       },
       {
         "timestamp": "2026-12-07T00:11:48.000Z",
@@ -18822,9 +22472,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 205,
         "deleted": 0,
-        "cumAdded": 88779,
-        "cumDeleted": 16251,
-        "netLines": 72528
+        "cumAdded": 89874,
+        "cumDeleted": 16294,
+        "netLines": 73580
       },
       {
         "timestamp": "2026-12-07T00:12:21.000Z",
@@ -18832,9 +22482,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 103,
         "deleted": 1,
-        "cumAdded": 88882,
-        "cumDeleted": 16252,
-        "netLines": 72630
+        "cumAdded": 89977,
+        "cumDeleted": 16295,
+        "netLines": 73682
       },
       {
         "timestamp": "2026-12-07T00:13:19.000Z",
@@ -18842,9 +22492,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 906,
         "deleted": 140,
-        "cumAdded": 89788,
-        "cumDeleted": 16392,
-        "netLines": 73396
+        "cumAdded": 90883,
+        "cumDeleted": 16435,
+        "netLines": 74448
       },
       {
         "timestamp": "2026-12-07T00:13:28.000Z",
@@ -18852,9 +22502,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 191,
         "deleted": 1,
-        "cumAdded": 89979,
-        "cumDeleted": 16393,
-        "netLines": 73586
+        "cumAdded": 91074,
+        "cumDeleted": 16436,
+        "netLines": 74638
+      },
+      {
+        "timestamp": "2026-12-07T00:14:04.000Z",
+        "shortHash": "f382b04",
+        "contributorId": "jeremy",
+        "added": 77,
+        "deleted": 7,
+        "cumAdded": 91151,
+        "cumDeleted": 16443,
+        "netLines": 74708
       },
       {
         "timestamp": "2026-12-07T00:14:21.000Z",
@@ -18862,9 +22522,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 68,
         "deleted": 0,
-        "cumAdded": 90047,
-        "cumDeleted": 16393,
-        "netLines": 73654
+        "cumAdded": 91219,
+        "cumDeleted": 16443,
+        "netLines": 74776
       },
       {
         "timestamp": "2026-12-07T00:16:00.000Z",
@@ -18872,9 +22532,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 375,
         "deleted": 175,
-        "cumAdded": 90422,
-        "cumDeleted": 16568,
-        "netLines": 73854
+        "cumAdded": 91594,
+        "cumDeleted": 16618,
+        "netLines": 74976
       },
       {
         "timestamp": "2026-12-07T00:16:55.000Z",
@@ -18882,9 +22542,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 90422,
-        "cumDeleted": 16568,
-        "netLines": 73854
+        "cumAdded": 91594,
+        "cumDeleted": 16618,
+        "netLines": 74976
       },
       {
         "timestamp": "2026-12-07T00:17:01.000Z",
@@ -18892,9 +22552,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 90422,
-        "cumDeleted": 16568,
-        "netLines": 73854
+        "cumAdded": 91594,
+        "cumDeleted": 16618,
+        "netLines": 74976
       },
       {
         "timestamp": "2026-12-07T00:17:37.000Z",
@@ -18902,9 +22562,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 667,
         "deleted": 0,
-        "cumAdded": 91089,
-        "cumDeleted": 16568,
-        "netLines": 74521
+        "cumAdded": 92261,
+        "cumDeleted": 16618,
+        "netLines": 75643
       },
       {
         "timestamp": "2026-12-07T00:18:40.000Z",
@@ -18912,9 +22572,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 87,
         "deleted": 0,
-        "cumAdded": 91176,
-        "cumDeleted": 16568,
-        "netLines": 74608
+        "cumAdded": 92348,
+        "cumDeleted": 16618,
+        "netLines": 75730
       },
       {
         "timestamp": "2026-12-07T00:18:53.000Z",
@@ -18922,9 +22582,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 24,
         "deleted": 0,
-        "cumAdded": 91200,
-        "cumDeleted": 16568,
-        "netLines": 74632
+        "cumAdded": 92372,
+        "cumDeleted": 16618,
+        "netLines": 75754
       },
       {
         "timestamp": "2026-12-07T00:19:13.000Z",
@@ -18932,9 +22592,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 25,
         "deleted": 12,
-        "cumAdded": 91225,
-        "cumDeleted": 16580,
-        "netLines": 74645
+        "cumAdded": 92397,
+        "cumDeleted": 16630,
+        "netLines": 75767
       },
       {
         "timestamp": "2026-12-07T00:19:29.000Z",
@@ -18942,9 +22602,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 2,
         "deleted": 2,
-        "cumAdded": 91227,
-        "cumDeleted": 16582,
-        "netLines": 74645
+        "cumAdded": 92399,
+        "cumDeleted": 16632,
+        "netLines": 75767
       },
       {
         "timestamp": "2026-12-07T00:20:26.000Z",
@@ -18952,9 +22612,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 329,
         "deleted": 338,
-        "cumAdded": 91556,
-        "cumDeleted": 16920,
-        "netLines": 74636
+        "cumAdded": 92728,
+        "cumDeleted": 16970,
+        "netLines": 75758
       },
       {
         "timestamp": "2026-12-07T00:26:06.000Z",
@@ -18962,9 +22622,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 1256,
         "deleted": 41,
-        "cumAdded": 92812,
-        "cumDeleted": 16961,
-        "netLines": 75851
+        "cumAdded": 93984,
+        "cumDeleted": 17011,
+        "netLines": 76973
       },
       {
         "timestamp": "2026-12-07T00:26:25.000Z",
@@ -18972,9 +22632,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 1008,
         "deleted": 0,
-        "cumAdded": 93820,
-        "cumDeleted": 16961,
-        "netLines": 76859
+        "cumAdded": 94992,
+        "cumDeleted": 17011,
+        "netLines": 77981
       },
       {
         "timestamp": "2026-12-07T00:30:33.000Z",
@@ -18982,9 +22642,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 292,
         "deleted": 48,
-        "cumAdded": 94112,
-        "cumDeleted": 17009,
-        "netLines": 77103
+        "cumAdded": 95284,
+        "cumDeleted": 17059,
+        "netLines": 78225
+      },
+      {
+        "timestamp": "2026-12-07T00:31:02.000Z",
+        "shortHash": "e5d28d1",
+        "contributorId": "jeremy",
+        "added": 500,
+        "deleted": 1,
+        "cumAdded": 95784,
+        "cumDeleted": 17060,
+        "netLines": 78724
       },
       {
         "timestamp": "2026-12-07T00:31:20.000Z",
@@ -18992,9 +22662,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 593,
         "deleted": 1189,
-        "cumAdded": 94705,
-        "cumDeleted": 18198,
-        "netLines": 76507
+        "cumAdded": 96377,
+        "cumDeleted": 18249,
+        "netLines": 78128
       },
       {
         "timestamp": "2026-12-07T00:31:56.000Z",
@@ -19002,9 +22672,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 102,
         "deleted": 12,
-        "cumAdded": 94807,
-        "cumDeleted": 18210,
-        "netLines": 76597
+        "cumAdded": 96479,
+        "cumDeleted": 18261,
+        "netLines": 78218
       },
       {
         "timestamp": "2026-12-07T00:34:08.000Z",
@@ -19012,9 +22682,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 38,
         "deleted": 41,
-        "cumAdded": 94845,
-        "cumDeleted": 18251,
-        "netLines": 76594
+        "cumAdded": 96517,
+        "cumDeleted": 18302,
+        "netLines": 78215
+      },
+      {
+        "timestamp": "2026-12-07T00:34:15.000Z",
+        "shortHash": "7d3ad3e",
+        "contributorId": "jeremy",
+        "added": 341,
+        "deleted": 0,
+        "cumAdded": 96858,
+        "cumDeleted": 18302,
+        "netLines": 78556
+      },
+      {
+        "timestamp": "2026-12-07T00:40:38.000Z",
+        "shortHash": "5d54590",
+        "contributorId": "jeremy",
+        "added": 161,
+        "deleted": 25,
+        "cumAdded": 97019,
+        "cumDeleted": 18327,
+        "netLines": 78692
       },
       {
         "timestamp": "2026-12-07T00:49:43.000Z",
@@ -19022,9 +22712,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 144,
         "deleted": 71,
-        "cumAdded": 94989,
-        "cumDeleted": 18322,
-        "netLines": 76667
+        "cumAdded": 97163,
+        "cumDeleted": 18398,
+        "netLines": 78765
+      },
+      {
+        "timestamp": "2026-12-07T00:49:50.000Z",
+        "shortHash": "473aaa9",
+        "contributorId": "jeremy",
+        "added": 384,
+        "deleted": 8,
+        "cumAdded": 97547,
+        "cumDeleted": 18406,
+        "netLines": 79141
       },
       {
         "timestamp": "2026-12-07T00:50:36.000Z",
@@ -19032,9 +22732,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 1887,
         "deleted": 1,
-        "cumAdded": 96876,
-        "cumDeleted": 18323,
-        "netLines": 78553
+        "cumAdded": 99434,
+        "cumDeleted": 18407,
+        "netLines": 81027
+      },
+      {
+        "timestamp": "2026-12-07T00:50:51.000Z",
+        "shortHash": "f3cb9c3",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 99434,
+        "cumDeleted": 18407,
+        "netLines": 81027
       },
       {
         "timestamp": "2026-12-07T00:50:52.000Z",
@@ -19042,9 +22752,79 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 96876,
-        "cumDeleted": 18323,
-        "netLines": 78553
+        "cumAdded": 99434,
+        "cumDeleted": 18407,
+        "netLines": 81027
+      },
+      {
+        "timestamp": "2026-12-07T00:52:08.000Z",
+        "shortHash": "17c9d57",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 99434,
+        "cumDeleted": 18407,
+        "netLines": 81027
+      },
+      {
+        "timestamp": "2026-12-07T00:53:56.000Z",
+        "shortHash": "1289016",
+        "contributorId": "jeremy",
+        "added": 422,
+        "deleted": 7,
+        "cumAdded": 99856,
+        "cumDeleted": 18414,
+        "netLines": 81442
+      },
+      {
+        "timestamp": "2026-12-07T00:54:26.000Z",
+        "shortHash": "80d47e4",
+        "contributorId": "jeremy",
+        "added": 90,
+        "deleted": 5,
+        "cumAdded": 99946,
+        "cumDeleted": 18419,
+        "netLines": 81527
+      },
+      {
+        "timestamp": "2026-12-07T00:54:35.000Z",
+        "shortHash": "56b4d81",
+        "contributorId": "jeremy",
+        "added": 3,
+        "deleted": 1,
+        "cumAdded": 99949,
+        "cumDeleted": 18420,
+        "netLines": 81529
+      },
+      {
+        "timestamp": "2026-12-07T00:55:53.000Z",
+        "shortHash": "7e3b764",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 99949,
+        "cumDeleted": 18420,
+        "netLines": 81529
+      },
+      {
+        "timestamp": "2026-12-07T00:59:01.000Z",
+        "shortHash": "caba622",
+        "contributorId": "jeremy",
+        "added": 8,
+        "deleted": 3,
+        "cumAdded": 99957,
+        "cumDeleted": 18423,
+        "netLines": 81534
+      },
+      {
+        "timestamp": "2026-12-07T01:00:39.000Z",
+        "shortHash": "2ad98fd",
+        "contributorId": "jeremy",
+        "added": 152,
+        "deleted": 7,
+        "cumAdded": 100109,
+        "cumDeleted": 18430,
+        "netLines": 81679
       },
       {
         "timestamp": "2026-12-07T01:01:49.000Z",
@@ -19052,9 +22832,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 703,
         "deleted": 9,
-        "cumAdded": 97579,
-        "cumDeleted": 18332,
-        "netLines": 79247
+        "cumAdded": 100812,
+        "cumDeleted": 18439,
+        "netLines": 82373
       },
       {
         "timestamp": "2026-12-07T01:03:05.000Z",
@@ -19062,9 +22842,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 107,
         "deleted": 1,
-        "cumAdded": 97686,
-        "cumDeleted": 18333,
-        "netLines": 79353
+        "cumAdded": 100919,
+        "cumDeleted": 18440,
+        "netLines": 82479
+      },
+      {
+        "timestamp": "2026-12-07T01:04:27.000Z",
+        "shortHash": "34ffd02",
+        "contributorId": "jeremy",
+        "added": 295,
+        "deleted": 7,
+        "cumAdded": 101214,
+        "cumDeleted": 18447,
+        "netLines": 82767
       },
       {
         "timestamp": "2026-12-07T01:05:15.000Z",
@@ -19072,9 +22862,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 15,
         "deleted": 15,
-        "cumAdded": 97701,
-        "cumDeleted": 18348,
-        "netLines": 79353
+        "cumAdded": 101229,
+        "cumDeleted": 18462,
+        "netLines": 82767
       },
       {
         "timestamp": "2026-12-07T01:05:15.000Z",
@@ -19082,9 +22872,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 15,
         "deleted": 15,
-        "cumAdded": 97716,
-        "cumDeleted": 18363,
-        "netLines": 79353
+        "cumAdded": 101244,
+        "cumDeleted": 18477,
+        "netLines": 82767
       },
       {
         "timestamp": "2026-12-07T01:06:41.000Z",
@@ -19092,9 +22882,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 143,
         "deleted": 0,
-        "cumAdded": 97859,
-        "cumDeleted": 18363,
-        "netLines": 79496
+        "cumAdded": 101387,
+        "cumDeleted": 18477,
+        "netLines": 82910
+      },
+      {
+        "timestamp": "2026-12-07T01:09:10.000Z",
+        "shortHash": "0f846da",
+        "contributorId": "jeremy",
+        "added": 185,
+        "deleted": 1,
+        "cumAdded": 101572,
+        "cumDeleted": 18478,
+        "netLines": 83094
       },
       {
         "timestamp": "2026-12-07T01:09:34.000Z",
@@ -19102,9 +22902,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 185,
         "deleted": 10,
-        "cumAdded": 98044,
-        "cumDeleted": 18373,
-        "netLines": 79671
+        "cumAdded": 101757,
+        "cumDeleted": 18488,
+        "netLines": 83269
+      },
+      {
+        "timestamp": "2026-12-07T01:10:18.000Z",
+        "shortHash": "e4c0840",
+        "contributorId": "jeremy",
+        "added": 87,
+        "deleted": 32,
+        "cumAdded": 101844,
+        "cumDeleted": 18520,
+        "netLines": 83324
+      },
+      {
+        "timestamp": "2026-12-07T01:10:51.000Z",
+        "shortHash": "76a6003",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 101844,
+        "cumDeleted": 18520,
+        "netLines": 83324
       },
       {
         "timestamp": "2026-12-07T01:10:54.000Z",
@@ -19112,9 +22932,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 374,
         "deleted": 2,
-        "cumAdded": 98418,
-        "cumDeleted": 18375,
-        "netLines": 80043
+        "cumAdded": 102218,
+        "cumDeleted": 18522,
+        "netLines": 83696
       },
       {
         "timestamp": "2026-12-07T01:14:32.000Z",
@@ -19122,9 +22942,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 196,
         "deleted": 0,
-        "cumAdded": 98614,
-        "cumDeleted": 18375,
-        "netLines": 80239
+        "cumAdded": 102414,
+        "cumDeleted": 18522,
+        "netLines": 83892
       },
       {
         "timestamp": "2026-12-07T01:15:28.000Z",
@@ -19132,9 +22952,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 116,
         "deleted": 1,
-        "cumAdded": 98730,
-        "cumDeleted": 18376,
-        "netLines": 80354
+        "cumAdded": 102530,
+        "cumDeleted": 18523,
+        "netLines": 84007
       },
       {
         "timestamp": "2026-12-07T01:19:29.000Z",
@@ -19142,9 +22962,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 215,
         "deleted": 42,
-        "cumAdded": 98945,
-        "cumDeleted": 18418,
-        "netLines": 80527
+        "cumAdded": 102745,
+        "cumDeleted": 18565,
+        "netLines": 84180
       },
       {
         "timestamp": "2026-12-07T01:19:31.000Z",
@@ -19152,9 +22972,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 98945,
-        "cumDeleted": 18418,
-        "netLines": 80527
+        "cumAdded": 102745,
+        "cumDeleted": 18565,
+        "netLines": 84180
+      },
+      {
+        "timestamp": "2026-12-07T01:23:15.000Z",
+        "shortHash": "2fe9cde",
+        "contributorId": "jeremy",
+        "added": 11,
+        "deleted": 1,
+        "cumAdded": 102756,
+        "cumDeleted": 18566,
+        "netLines": 84190
       },
       {
         "timestamp": "2026-12-07T01:24:19.000Z",
@@ -19162,9 +22992,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 544,
         "deleted": 1308,
-        "cumAdded": 99489,
-        "cumDeleted": 19726,
-        "netLines": 79763
+        "cumAdded": 103300,
+        "cumDeleted": 19874,
+        "netLines": 83426
       },
       {
         "timestamp": "2026-12-07T01:25:30.000Z",
@@ -19172,9 +23002,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 18,
         "deleted": 10,
-        "cumAdded": 99507,
-        "cumDeleted": 19736,
-        "netLines": 79771
+        "cumAdded": 103318,
+        "cumDeleted": 19884,
+        "netLines": 83434
       },
       {
         "timestamp": "2026-12-07T01:32:01.000Z",
@@ -19182,9 +23012,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 99507,
-        "cumDeleted": 19736,
-        "netLines": 79771
+        "cumAdded": 103318,
+        "cumDeleted": 19884,
+        "netLines": 83434
       },
       {
         "timestamp": "2026-12-07T01:32:15.000Z",
@@ -19192,9 +23022,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 99507,
-        "cumDeleted": 19736,
-        "netLines": 79771
+        "cumAdded": 103318,
+        "cumDeleted": 19884,
+        "netLines": 83434
       },
       {
         "timestamp": "2026-12-07T01:33:38.000Z",
@@ -19202,9 +23032,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 5,
         "deleted": 5,
-        "cumAdded": 99512,
-        "cumDeleted": 19741,
-        "netLines": 79771
+        "cumAdded": 103323,
+        "cumDeleted": 19889,
+        "netLines": 83434
       },
       {
         "timestamp": "2026-12-07T01:50:17.000Z",
@@ -19212,9 +23042,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 614,
         "deleted": 21,
-        "cumAdded": 100126,
-        "cumDeleted": 19762,
-        "netLines": 80364
+        "cumAdded": 103937,
+        "cumDeleted": 19910,
+        "netLines": 84027
       },
       {
         "timestamp": "2026-12-07T01:58:36.000Z",
@@ -19222,9 +23052,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 202,
         "deleted": 0,
-        "cumAdded": 100328,
-        "cumDeleted": 19762,
-        "netLines": 80566
+        "cumAdded": 104139,
+        "cumDeleted": 19910,
+        "netLines": 84229
       },
       {
         "timestamp": "2026-12-07T02:11:47.000Z",
@@ -19232,9 +23062,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 522,
         "deleted": 8,
-        "cumAdded": 100850,
-        "cumDeleted": 19770,
-        "netLines": 81080
+        "cumAdded": 104661,
+        "cumDeleted": 19918,
+        "netLines": 84743
+      },
+      {
+        "timestamp": "2026-12-07T02:18:19.000Z",
+        "shortHash": "1d4dd92",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 104661,
+        "cumDeleted": 19918,
+        "netLines": 84743
+      },
+      {
+        "timestamp": "2026-12-07T02:19:16.000Z",
+        "shortHash": "eadd1e7",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 104661,
+        "cumDeleted": 19918,
+        "netLines": 84743
       },
       {
         "timestamp": "2026-12-07T02:30:53.000Z",
@@ -19242,9 +23092,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 137,
         "deleted": 0,
-        "cumAdded": 100987,
-        "cumDeleted": 19770,
-        "netLines": 81217
+        "cumAdded": 104798,
+        "cumDeleted": 19918,
+        "netLines": 84880
       },
       {
         "timestamp": "2026-12-07T02:31:37.000Z",
@@ -19252,9 +23102,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 20,
         "deleted": 8,
-        "cumAdded": 101007,
-        "cumDeleted": 19778,
-        "netLines": 81229
+        "cumAdded": 104818,
+        "cumDeleted": 19926,
+        "netLines": 84892
       },
       {
         "timestamp": "2026-12-07T02:32:36.000Z",
@@ -19262,9 +23112,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 111,
         "deleted": 0,
-        "cumAdded": 101118,
-        "cumDeleted": 19778,
-        "netLines": 81340
+        "cumAdded": 104929,
+        "cumDeleted": 19926,
+        "netLines": 85003
       },
       {
         "timestamp": "2026-12-07T02:33:18.000Z",
@@ -19272,9 +23122,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 6,
         "deleted": 5,
-        "cumAdded": 101124,
-        "cumDeleted": 19783,
-        "netLines": 81341
+        "cumAdded": 104935,
+        "cumDeleted": 19931,
+        "netLines": 85004
       },
       {
         "timestamp": "2026-12-07T02:34:30.000Z",
@@ -19282,9 +23132,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 18,
         "deleted": 18,
-        "cumAdded": 101142,
-        "cumDeleted": 19801,
-        "netLines": 81341
+        "cumAdded": 104953,
+        "cumDeleted": 19949,
+        "netLines": 85004
       },
       {
         "timestamp": "2026-12-07T02:37:27.000Z",
@@ -19292,9 +23142,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 164,
         "deleted": 114,
-        "cumAdded": 101306,
-        "cumDeleted": 19915,
-        "netLines": 81391
+        "cumAdded": 105117,
+        "cumDeleted": 20063,
+        "netLines": 85054
       },
       {
         "timestamp": "2026-12-07T02:49:49.000Z",
@@ -19302,9 +23152,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 222,
         "deleted": 16,
-        "cumAdded": 101528,
-        "cumDeleted": 19931,
-        "netLines": 81597
+        "cumAdded": 105339,
+        "cumDeleted": 20079,
+        "netLines": 85260
+      },
+      {
+        "timestamp": "2026-12-07T02:56:42.000Z",
+        "shortHash": "ac83398",
+        "contributorId": "jeremy",
+        "added": 245,
+        "deleted": 30,
+        "cumAdded": 105584,
+        "cumDeleted": 20109,
+        "netLines": 85475
+      },
+      {
+        "timestamp": "2026-12-07T02:59:26.000Z",
+        "shortHash": "9d629ea",
+        "contributorId": "jeremy",
+        "added": 262,
+        "deleted": 2,
+        "cumAdded": 105846,
+        "cumDeleted": 20111,
+        "netLines": 85735
       },
       {
         "timestamp": "2026-12-07T03:01:39.000Z",
@@ -19312,9 +23182,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 101528,
-        "cumDeleted": 19931,
-        "netLines": 81597
+        "cumAdded": 105846,
+        "cumDeleted": 20111,
+        "netLines": 85735
       },
       {
         "timestamp": "2026-12-07T03:02:43.000Z",
@@ -19322,9 +23192,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 179,
         "deleted": 7,
-        "cumAdded": 101707,
-        "cumDeleted": 19938,
-        "netLines": 81769
+        "cumAdded": 106025,
+        "cumDeleted": 20118,
+        "netLines": 85907
+      },
+      {
+        "timestamp": "2026-12-07T03:03:01.000Z",
+        "shortHash": "21cd526",
+        "contributorId": "jeremy",
+        "added": 267,
+        "deleted": 41,
+        "cumAdded": 106292,
+        "cumDeleted": 20159,
+        "netLines": 86133
       },
       {
         "timestamp": "2026-12-07T03:05:53.000Z",
@@ -19332,9 +23212,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 28,
         "deleted": 28,
-        "cumAdded": 101735,
-        "cumDeleted": 19966,
-        "netLines": 81769
+        "cumAdded": 106320,
+        "cumDeleted": 20187,
+        "netLines": 86133
+      },
+      {
+        "timestamp": "2026-12-07T03:10:07.000Z",
+        "shortHash": "e79c43d",
+        "contributorId": "jeremy",
+        "added": 666,
+        "deleted": 6,
+        "cumAdded": 106986,
+        "cumDeleted": 20193,
+        "netLines": 86793
       },
       {
         "timestamp": "2026-12-07T03:10:37.000Z",
@@ -19342,9 +23232,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 655,
         "deleted": 83,
-        "cumAdded": 102390,
-        "cumDeleted": 20049,
-        "netLines": 82341
+        "cumAdded": 107641,
+        "cumDeleted": 20276,
+        "netLines": 87365
+      },
+      {
+        "timestamp": "2026-12-07T03:11:36.000Z",
+        "shortHash": "cc3131d",
+        "contributorId": "jeremy",
+        "added": 57,
+        "deleted": 1,
+        "cumAdded": 107698,
+        "cumDeleted": 20277,
+        "netLines": 87421
+      },
+      {
+        "timestamp": "2026-12-07T03:30:33.000Z",
+        "shortHash": "1421cf6",
+        "contributorId": "jeremy",
+        "added": 7,
+        "deleted": 2,
+        "cumAdded": 107705,
+        "cumDeleted": 20279,
+        "netLines": 87426
       },
       {
         "timestamp": "2026-12-07T03:33:56.000Z",
@@ -19352,9 +23262,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 156,
         "deleted": 1791,
-        "cumAdded": 102546,
-        "cumDeleted": 21840,
-        "netLines": 80706
+        "cumAdded": 107861,
+        "cumDeleted": 22070,
+        "netLines": 85791
       },
       {
         "timestamp": "2026-12-07T03:36:45.000Z",
@@ -19362,9 +23272,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 1282,
         "deleted": 448,
-        "cumAdded": 103828,
-        "cumDeleted": 22288,
-        "netLines": 81540
+        "cumAdded": 109143,
+        "cumDeleted": 22518,
+        "netLines": 86625
+      },
+      {
+        "timestamp": "2026-12-07T03:44:43.000Z",
+        "shortHash": "ac550a3",
+        "contributorId": "jeremy",
+        "added": 165,
+        "deleted": 14,
+        "cumAdded": 109308,
+        "cumDeleted": 22532,
+        "netLines": 86776
       },
       {
         "timestamp": "2026-12-07T03:45:32.000Z",
@@ -19372,9 +23292,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 446,
         "deleted": 2,
-        "cumAdded": 104274,
-        "cumDeleted": 22290,
-        "netLines": 81984
+        "cumAdded": 109754,
+        "cumDeleted": 22534,
+        "netLines": 87220
+      },
+      {
+        "timestamp": "2026-12-07T03:51:04.000Z",
+        "shortHash": "5baed29",
+        "contributorId": "jeremy",
+        "added": 369,
+        "deleted": 55,
+        "cumAdded": 110123,
+        "cumDeleted": 22589,
+        "netLines": 87534
       },
       {
         "timestamp": "2026-12-07T03:59:31.000Z",
@@ -19382,9 +23312,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 429,
         "deleted": 62,
-        "cumAdded": 104703,
-        "cumDeleted": 22352,
-        "netLines": 82351
+        "cumAdded": 110552,
+        "cumDeleted": 22651,
+        "netLines": 87901
       },
       {
         "timestamp": "2026-12-07T04:01:12.000Z",
@@ -19392,9 +23322,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 110,
         "deleted": 4,
-        "cumAdded": 104813,
-        "cumDeleted": 22356,
-        "netLines": 82457
+        "cumAdded": 110662,
+        "cumDeleted": 22655,
+        "netLines": 88007
       },
       {
         "timestamp": "2026-12-07T04:04:22.000Z",
@@ -19402,9 +23332,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 104813,
-        "cumDeleted": 22356,
-        "netLines": 82457
+        "cumAdded": 110662,
+        "cumDeleted": 22655,
+        "netLines": 88007
+      },
+      {
+        "timestamp": "2026-12-07T04:20:55.000Z",
+        "shortHash": "931b33d",
+        "contributorId": "jeremy",
+        "added": 422,
+        "deleted": 8,
+        "cumAdded": 111084,
+        "cumDeleted": 22663,
+        "netLines": 88421
+      },
+      {
+        "timestamp": "2026-12-07T04:24:12.000Z",
+        "shortHash": "1c29606",
+        "contributorId": "jeremy",
+        "added": 40,
+        "deleted": 6,
+        "cumAdded": 111124,
+        "cumDeleted": 22669,
+        "netLines": 88455
       },
       {
         "timestamp": "2026-12-07T04:28:20.000Z",
@@ -19412,9 +23362,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 4,
         "deleted": 4,
-        "cumAdded": 104817,
-        "cumDeleted": 22360,
-        "netLines": 82457
+        "cumAdded": 111128,
+        "cumDeleted": 22673,
+        "netLines": 88455
+      },
+      {
+        "timestamp": "2026-12-07T04:29:36.000Z",
+        "shortHash": "611b2d4",
+        "contributorId": "jeremy",
+        "added": 215,
+        "deleted": 16,
+        "cumAdded": 111343,
+        "cumDeleted": 22689,
+        "netLines": 88654
+      },
+      {
+        "timestamp": "2026-12-07T04:35:04.000Z",
+        "shortHash": "a099af7",
+        "contributorId": "jeremy",
+        "added": 32,
+        "deleted": 21,
+        "cumAdded": 111375,
+        "cumDeleted": 22710,
+        "netLines": 88665
       },
       {
         "timestamp": "2026-12-07T04:37:51.000Z",
@@ -19422,9 +23392,29 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 104817,
-        "cumDeleted": 22360,
-        "netLines": 82457
+        "cumAdded": 111375,
+        "cumDeleted": 22710,
+        "netLines": 88665
+      },
+      {
+        "timestamp": "2026-12-07T04:52:22.000Z",
+        "shortHash": "630e47e",
+        "contributorId": "jeremy",
+        "added": 87,
+        "deleted": 28,
+        "cumAdded": 111462,
+        "cumDeleted": 22738,
+        "netLines": 88724
+      },
+      {
+        "timestamp": "2026-12-07T04:58:01.000Z",
+        "shortHash": "95d6344",
+        "contributorId": "jeremy",
+        "added": 28,
+        "deleted": 11,
+        "cumAdded": 111490,
+        "cumDeleted": 22749,
+        "netLines": 88741
       },
       {
         "timestamp": "2026-12-07T05:07:57.000Z",
@@ -19432,9 +23422,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 79792,
         "deleted": 0,
-        "cumAdded": 184609,
-        "cumDeleted": 22360,
-        "netLines": 162249
+        "cumAdded": 191282,
+        "cumDeleted": 22749,
+        "netLines": 168533
       },
       {
         "timestamp": "2026-12-07T05:11:20.000Z",
@@ -19442,9 +23432,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 184609,
-        "cumDeleted": 22360,
-        "netLines": 162249
+        "cumAdded": 191282,
+        "cumDeleted": 22749,
+        "netLines": 168533
       },
       {
         "timestamp": "2026-12-07T06:04:03.000Z",
@@ -19452,9 +23442,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 47,
         "deleted": 2,
-        "cumAdded": 184656,
-        "cumDeleted": 22362,
-        "netLines": 162294
+        "cumAdded": 191329,
+        "cumDeleted": 22751,
+        "netLines": 168578
       },
       {
         "timestamp": "2026-12-07T06:15:41.000Z",
@@ -19462,9 +23452,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 36,
         "deleted": 14,
-        "cumAdded": 184692,
-        "cumDeleted": 22376,
-        "netLines": 162316
+        "cumAdded": 191365,
+        "cumDeleted": 22765,
+        "netLines": 168600
       },
       {
         "timestamp": "2026-12-07T06:16:01.000Z",
@@ -19472,9 +23462,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 184692,
-        "cumDeleted": 22376,
-        "netLines": 162316
+        "cumAdded": 191365,
+        "cumDeleted": 22765,
+        "netLines": 168600
       },
       {
         "timestamp": "2026-12-07T06:17:46.000Z",
@@ -19482,9 +23472,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 220,
         "deleted": 0,
-        "cumAdded": 184912,
-        "cumDeleted": 22376,
-        "netLines": 162536
+        "cumAdded": 191585,
+        "cumDeleted": 22765,
+        "netLines": 168820
       },
       {
         "timestamp": "2026-12-07T06:23:07.000Z",
@@ -19492,9 +23482,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 12,
         "deleted": 2,
-        "cumAdded": 184924,
-        "cumDeleted": 22378,
-        "netLines": 162546
+        "cumAdded": 191597,
+        "cumDeleted": 22767,
+        "netLines": 168830
       },
       {
         "timestamp": "2026-12-07T06:24:18.000Z",
@@ -19502,9 +23492,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 184924,
-        "cumDeleted": 22378,
-        "netLines": 162546
+        "cumAdded": 191597,
+        "cumDeleted": 22767,
+        "netLines": 168830
       },
       {
         "timestamp": "2026-12-07T12:52:32.000Z",
@@ -19512,9 +23502,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 3861,
         "deleted": 4085,
-        "cumAdded": 188785,
-        "cumDeleted": 26463,
-        "netLines": 162322
+        "cumAdded": 195458,
+        "cumDeleted": 26852,
+        "netLines": 168606
       },
       {
         "timestamp": "2026-12-07T12:57:39.000Z",
@@ -19522,9 +23512,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 88,
         "deleted": 41,
-        "cumAdded": 188873,
-        "cumDeleted": 26504,
-        "netLines": 162369
+        "cumAdded": 195546,
+        "cumDeleted": 26893,
+        "netLines": 168653
       },
       {
         "timestamp": "2026-12-07T13:03:14.000Z",
@@ -19532,9 +23522,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 119,
         "deleted": 37,
-        "cumAdded": 188992,
-        "cumDeleted": 26541,
-        "netLines": 162451
+        "cumAdded": 195665,
+        "cumDeleted": 26930,
+        "netLines": 168735
       },
       {
         "timestamp": "2026-12-07T13:06:05.000Z",
@@ -19542,9 +23532,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 51,
         "deleted": 10,
-        "cumAdded": 189043,
-        "cumDeleted": 26551,
-        "netLines": 162492
+        "cumAdded": 195716,
+        "cumDeleted": 26940,
+        "netLines": 168776
       },
       {
         "timestamp": "2026-12-07T13:08:05.000Z",
@@ -19552,9 +23542,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 17,
         "deleted": 4,
-        "cumAdded": 189060,
-        "cumDeleted": 26555,
-        "netLines": 162505
+        "cumAdded": 195733,
+        "cumDeleted": 26944,
+        "netLines": 168789
       },
       {
         "timestamp": "2026-12-07T13:10:35.000Z",
@@ -19562,9 +23552,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 36,
         "deleted": 12,
-        "cumAdded": 189096,
-        "cumDeleted": 26567,
-        "netLines": 162529
+        "cumAdded": 195769,
+        "cumDeleted": 26956,
+        "netLines": 168813
       },
       {
         "timestamp": "2026-12-07T13:14:10.000Z",
@@ -19572,9 +23562,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 10,
         "deleted": 4,
-        "cumAdded": 189106,
-        "cumDeleted": 26571,
-        "netLines": 162535
+        "cumAdded": 195779,
+        "cumDeleted": 26960,
+        "netLines": 168819
       },
       {
         "timestamp": "2026-12-07T13:20:37.000Z",
@@ -19582,9 +23572,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 110,
         "deleted": 39,
-        "cumAdded": 189216,
-        "cumDeleted": 26610,
-        "netLines": 162606
+        "cumAdded": 195889,
+        "cumDeleted": 26999,
+        "netLines": 168890
       },
       {
         "timestamp": "2026-12-07T13:24:52.000Z",
@@ -19592,9 +23582,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 91,
         "deleted": 78,
-        "cumAdded": 189307,
-        "cumDeleted": 26688,
-        "netLines": 162619
+        "cumAdded": 195980,
+        "cumDeleted": 27077,
+        "netLines": 168903
       },
       {
         "timestamp": "2026-12-07T13:26:50.000Z",
@@ -19602,9 +23592,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 7,
         "deleted": 0,
-        "cumAdded": 189314,
-        "cumDeleted": 26688,
-        "netLines": 162626
+        "cumAdded": 195987,
+        "cumDeleted": 27077,
+        "netLines": 168910
       },
       {
         "timestamp": "2026-12-07T13:30:07.000Z",
@@ -19612,9 +23602,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 24,
         "deleted": 1,
-        "cumAdded": 189338,
-        "cumDeleted": 26689,
-        "netLines": 162649
+        "cumAdded": 196011,
+        "cumDeleted": 27078,
+        "netLines": 168933
       },
       {
         "timestamp": "2026-12-07T13:32:49.000Z",
@@ -19622,9 +23612,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 25,
         "deleted": 5,
-        "cumAdded": 189363,
-        "cumDeleted": 26694,
-        "netLines": 162669
+        "cumAdded": 196036,
+        "cumDeleted": 27083,
+        "netLines": 168953
       },
       {
         "timestamp": "2026-12-07T13:45:35.000Z",
@@ -19632,9 +23622,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 87,
         "deleted": 24,
-        "cumAdded": 189450,
-        "cumDeleted": 26718,
-        "netLines": 162732
+        "cumAdded": 196123,
+        "cumDeleted": 27107,
+        "netLines": 169016
       },
       {
         "timestamp": "2026-12-07T13:47:59.000Z",
@@ -19642,9 +23632,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 57,
         "deleted": 29,
-        "cumAdded": 189507,
-        "cumDeleted": 26747,
-        "netLines": 162760
+        "cumAdded": 196180,
+        "cumDeleted": 27136,
+        "netLines": 169044
       },
       {
         "timestamp": "2026-12-07T13:56:37.000Z",
@@ -19652,9 +23642,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 10,
         "deleted": 2,
-        "cumAdded": 189517,
-        "cumDeleted": 26749,
-        "netLines": 162768
+        "cumAdded": 196190,
+        "cumDeleted": 27138,
+        "netLines": 169052
       },
       {
         "timestamp": "2026-12-07T15:46:15.000Z",
@@ -19662,9 +23652,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 189517,
-        "cumDeleted": 26749,
-        "netLines": 162768
+        "cumAdded": 196190,
+        "cumDeleted": 27138,
+        "netLines": 169052
       },
       {
         "timestamp": "2026-12-07T15:48:27.000Z",
@@ -19672,9 +23662,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 84,
         "deleted": 30,
-        "cumAdded": 189601,
-        "cumDeleted": 26779,
-        "netLines": 162822
+        "cumAdded": 196274,
+        "cumDeleted": 27168,
+        "netLines": 169106
       },
       {
         "timestamp": "2026-12-07T15:52:13.000Z",
@@ -19682,9 +23672,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 3,
         "deleted": 3,
-        "cumAdded": 189604,
-        "cumDeleted": 26782,
-        "netLines": 162822
+        "cumAdded": 196277,
+        "cumDeleted": 27171,
+        "netLines": 169106
       },
       {
         "timestamp": "2026-12-07T15:55:11.000Z",
@@ -19692,9 +23682,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 189604,
-        "cumDeleted": 26782,
-        "netLines": 162822
+        "cumAdded": 196277,
+        "cumDeleted": 27171,
+        "netLines": 169106
       },
       {
         "timestamp": "2026-12-07T15:55:31.000Z",
@@ -19702,9 +23692,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 17,
         "deleted": 3,
-        "cumAdded": 189621,
-        "cumDeleted": 26785,
-        "netLines": 162836
+        "cumAdded": 196294,
+        "cumDeleted": 27174,
+        "netLines": 169120
       },
       {
         "timestamp": "2026-12-07T15:56:17.000Z",
@@ -19712,9 +23702,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 4,
         "deleted": 1,
-        "cumAdded": 189625,
-        "cumDeleted": 26786,
-        "netLines": 162839
+        "cumAdded": 196298,
+        "cumDeleted": 27175,
+        "netLines": 169123
       },
       {
         "timestamp": "2026-12-07T15:57:00.000Z",
@@ -19722,9 +23712,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 383,
         "deleted": 18,
-        "cumAdded": 190008,
-        "cumDeleted": 26804,
-        "netLines": 163204
+        "cumAdded": 196681,
+        "cumDeleted": 27193,
+        "netLines": 169488
       },
       {
         "timestamp": "2026-12-07T15:59:35.000Z",
@@ -19732,9 +23722,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 32,
         "deleted": 17,
-        "cumAdded": 190040,
-        "cumDeleted": 26821,
-        "netLines": 163219
+        "cumAdded": 196713,
+        "cumDeleted": 27210,
+        "netLines": 169503
       },
       {
         "timestamp": "2026-12-07T16:01:45.000Z",
@@ -19742,9 +23732,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 190040,
-        "cumDeleted": 26821,
-        "netLines": 163219
+        "cumAdded": 196713,
+        "cumDeleted": 27210,
+        "netLines": 169503
       },
       {
         "timestamp": "2026-12-07T16:02:21.000Z",
@@ -19752,9 +23742,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 190040,
-        "cumDeleted": 26821,
-        "netLines": 163219
+        "cumAdded": 196713,
+        "cumDeleted": 27210,
+        "netLines": 169503
       },
       {
         "timestamp": "2026-12-07T16:04:36.000Z",
@@ -19762,9 +23752,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 3065,
         "deleted": 1,
-        "cumAdded": 193105,
-        "cumDeleted": 26822,
-        "netLines": 166283
+        "cumAdded": 199778,
+        "cumDeleted": 27211,
+        "netLines": 172567
       },
       {
         "timestamp": "2026-12-07T16:05:25.000Z",
@@ -19772,9 +23762,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 18,
         "deleted": 12,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:05:47.000Z",
@@ -19782,9 +23772,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:06:30.000Z",
@@ -19792,9 +23782,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:09:11.000Z",
@@ -19802,9 +23792,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:09:15.000Z",
@@ -19812,9 +23802,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:09:19.000Z",
@@ -19822,9 +23812,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:09:37.000Z",
@@ -19832,9 +23822,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:11:58.000Z",
@@ -19842,9 +23832,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193123,
-        "cumDeleted": 26834,
-        "netLines": 166289
+        "cumAdded": 199796,
+        "cumDeleted": 27223,
+        "netLines": 172573
       },
       {
         "timestamp": "2026-12-07T16:15:26.000Z",
@@ -19852,9 +23842,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 10,
         "deleted": 5,
-        "cumAdded": 193133,
-        "cumDeleted": 26839,
-        "netLines": 166294
+        "cumAdded": 199806,
+        "cumDeleted": 27228,
+        "netLines": 172578
       },
       {
         "timestamp": "2026-12-07T16:15:38.000Z",
@@ -19862,9 +23852,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 55,
         "deleted": 0,
-        "cumAdded": 193188,
-        "cumDeleted": 26839,
-        "netLines": 166349
+        "cumAdded": 199861,
+        "cumDeleted": 27228,
+        "netLines": 172633
       },
       {
         "timestamp": "2026-12-07T16:18:06.000Z",
@@ -19872,9 +23862,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193188,
-        "cumDeleted": 26839,
-        "netLines": 166349
+        "cumAdded": 199861,
+        "cumDeleted": 27228,
+        "netLines": 172633
       },
       {
         "timestamp": "2026-12-07T16:18:07.000Z",
@@ -19882,9 +23872,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 447,
         "deleted": 34,
-        "cumAdded": 193635,
-        "cumDeleted": 26873,
-        "netLines": 166762
+        "cumAdded": 200308,
+        "cumDeleted": 27262,
+        "netLines": 173046
       },
       {
         "timestamp": "2026-12-07T16:18:45.000Z",
@@ -19892,9 +23882,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "gretsky",
         "added": 5,
         "deleted": 5,
-        "cumAdded": 193640,
-        "cumDeleted": 26878,
-        "netLines": 166762
+        "cumAdded": 200313,
+        "cumDeleted": 27267,
+        "netLines": 173046
       },
       {
         "timestamp": "2026-12-07T16:33:22.000Z",
@@ -19902,9 +23892,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 160,
         "deleted": 1,
-        "cumAdded": 193800,
-        "cumDeleted": 26879,
-        "netLines": 166921
+        "cumAdded": 200473,
+        "cumDeleted": 27268,
+        "netLines": 173205
       },
       {
         "timestamp": "2026-12-07T16:35:12.000Z",
@@ -19912,9 +23902,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 193800,
-        "cumDeleted": 26879,
-        "netLines": 166921
+        "cumAdded": 200473,
+        "cumDeleted": 27268,
+        "netLines": 173205
       },
       {
         "timestamp": "2026-12-07T16:37:13.000Z",
@@ -19922,19 +23912,19 @@ window.SANTA_TELEMETRY = {
         "contributorId": "daniel",
         "added": 393,
         "deleted": 464,
-        "cumAdded": 194193,
-        "cumDeleted": 27343,
-        "netLines": 166850
+        "cumAdded": 200866,
+        "cumDeleted": 27732,
+        "netLines": 173134
       },
       {
         "timestamp": "2026-12-07T16:44:30.000Z",
-        "shortHash": "8250402",
+        "shortHash": "167b306",
         "contributorId": "daniel",
         "added": 2255,
         "deleted": 1,
-        "cumAdded": 196448,
-        "cumDeleted": 27344,
-        "netLines": 169104
+        "cumAdded": 203121,
+        "cumDeleted": 27733,
+        "netLines": 175388
       },
       {
         "timestamp": "2026-12-07T16:49:26.000Z",
@@ -19942,9 +23932,9 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 3,
         "deleted": 2,
-        "cumAdded": 196451,
-        "cumDeleted": 27346,
-        "netLines": 169105
+        "cumAdded": 203124,
+        "cumDeleted": 27735,
+        "netLines": 175389
       },
       {
         "timestamp": "2026-12-07T16:52:12.000Z",
@@ -19952,9 +23942,869 @@ window.SANTA_TELEMETRY = {
         "contributorId": "jeremy",
         "added": 0,
         "deleted": 0,
-        "cumAdded": 196451,
-        "cumDeleted": 27346,
-        "netLines": 169105
+        "cumAdded": 203124,
+        "cumDeleted": 27735,
+        "netLines": 175389
+      },
+      {
+        "timestamp": "2026-12-07T16:55:23.000Z",
+        "shortHash": "ba31a4d",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 203124,
+        "cumDeleted": 27735,
+        "netLines": 175389
+      },
+      {
+        "timestamp": "2026-12-07T17:06:44.000Z",
+        "shortHash": "455f62f",
+        "contributorId": "daniel",
+        "added": 288,
+        "deleted": 81,
+        "cumAdded": 203412,
+        "cumDeleted": 27816,
+        "netLines": 175596
+      },
+      {
+        "timestamp": "2026-12-07T17:08:09.000Z",
+        "shortHash": "e9ac744",
+        "contributorId": "daniel",
+        "added": 1881,
+        "deleted": 1,
+        "cumAdded": 205293,
+        "cumDeleted": 27817,
+        "netLines": 177476
+      },
+      {
+        "timestamp": "2026-12-07T17:19:57.000Z",
+        "shortHash": "e627174",
+        "contributorId": "daniel",
+        "added": 138,
+        "deleted": 31,
+        "cumAdded": 205431,
+        "cumDeleted": 27848,
+        "netLines": 177583
+      },
+      {
+        "timestamp": "2026-12-07T17:24:24.000Z",
+        "shortHash": "defab65",
+        "contributorId": "daniel",
+        "added": 1,
+        "deleted": 1,
+        "cumAdded": 205432,
+        "cumDeleted": 27849,
+        "netLines": 177583
+      },
+      {
+        "timestamp": "2026-12-07T17:34:26.000Z",
+        "shortHash": "87db25d",
+        "contributorId": "gretsky",
+        "added": 50,
+        "deleted": 10,
+        "cumAdded": 205482,
+        "cumDeleted": 27859,
+        "netLines": 177623
+      },
+      {
+        "timestamp": "2026-12-07T18:01:16.000Z",
+        "shortHash": "674747f",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 205482,
+        "cumDeleted": 27859,
+        "netLines": 177623
+      },
+      {
+        "timestamp": "2026-12-07T18:14:53.000Z",
+        "shortHash": "5759338",
+        "contributorId": "jeremy",
+        "added": 50,
+        "deleted": 41,
+        "cumAdded": 205532,
+        "cumDeleted": 27900,
+        "netLines": 177632
+      },
+      {
+        "timestamp": "2026-12-07T18:15:59.000Z",
+        "shortHash": "85e8949",
+        "contributorId": "jeremy",
+        "added": 461,
+        "deleted": 16,
+        "cumAdded": 205993,
+        "cumDeleted": 27916,
+        "netLines": 178077
+      },
+      {
+        "timestamp": "2026-12-07T18:29:30.000Z",
+        "shortHash": "91cea9b",
+        "contributorId": "jeremy",
+        "added": 37,
+        "deleted": 3,
+        "cumAdded": 206030,
+        "cumDeleted": 27919,
+        "netLines": 178111
+      },
+      {
+        "timestamp": "2026-12-07T18:30:50.000Z",
+        "shortHash": "894bcf7",
+        "contributorId": "jeremy",
+        "added": 3,
+        "deleted": 3,
+        "cumAdded": 206033,
+        "cumDeleted": 27922,
+        "netLines": 178111
+      },
+      {
+        "timestamp": "2026-12-07T18:41:30.000Z",
+        "shortHash": "be35972",
+        "contributorId": "jeremy",
+        "added": 165,
+        "deleted": 56,
+        "cumAdded": 206198,
+        "cumDeleted": 27978,
+        "netLines": 178220
+      },
+      {
+        "timestamp": "2026-12-07T19:28:45.000Z",
+        "shortHash": "3e9669f",
+        "contributorId": "daniel",
+        "added": 5081,
+        "deleted": 1976,
+        "cumAdded": 211279,
+        "cumDeleted": 29954,
+        "netLines": 181325
+      },
+      {
+        "timestamp": "2026-12-07T19:40:13.000Z",
+        "shortHash": "1139cc2",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 211279,
+        "cumDeleted": 29954,
+        "netLines": 181325
+      },
+      {
+        "timestamp": "2026-12-07T19:46:14.000Z",
+        "shortHash": "d2e5169",
+        "contributorId": "daniel",
+        "added": 4375,
+        "deleted": 5,
+        "cumAdded": 215654,
+        "cumDeleted": 29959,
+        "netLines": 185695
+      },
+      {
+        "timestamp": "2026-12-07T20:08:50.000Z",
+        "shortHash": "794ee99",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 215654,
+        "cumDeleted": 29959,
+        "netLines": 185695
+      },
+      {
+        "timestamp": "2026-12-07T20:13:39.000Z",
+        "shortHash": "d9284b4",
+        "contributorId": "jeremy",
+        "added": 74,
+        "deleted": 40,
+        "cumAdded": 215728,
+        "cumDeleted": 29999,
+        "netLines": 185729
+      },
+      {
+        "timestamp": "2026-12-07T20:14:09.000Z",
+        "shortHash": "7826eb1",
+        "contributorId": "jeremy",
+        "added": 105,
+        "deleted": 1,
+        "cumAdded": 215833,
+        "cumDeleted": 30000,
+        "netLines": 185833
+      },
+      {
+        "timestamp": "2026-12-07T20:15:11.000Z",
+        "shortHash": "58bcba7",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 215833,
+        "cumDeleted": 30000,
+        "netLines": 185833
+      },
+      {
+        "timestamp": "2026-12-07T20:17:11.000Z",
+        "shortHash": "458905d",
+        "contributorId": "jeremy",
+        "added": 33,
+        "deleted": 14,
+        "cumAdded": 215866,
+        "cumDeleted": 30014,
+        "netLines": 185852
+      },
+      {
+        "timestamp": "2026-12-07T20:19:14.000Z",
+        "shortHash": "2be7bc1",
+        "contributorId": "jeremy",
+        "added": 109,
+        "deleted": 41,
+        "cumAdded": 215975,
+        "cumDeleted": 30055,
+        "netLines": 185920
+      },
+      {
+        "timestamp": "2026-12-07T20:19:40.000Z",
+        "shortHash": "0ea0ec7",
+        "contributorId": "jeremy",
+        "added": 51,
+        "deleted": 23,
+        "cumAdded": 216026,
+        "cumDeleted": 30078,
+        "netLines": 185948
+      },
+      {
+        "timestamp": "2026-12-07T20:21:48.000Z",
+        "shortHash": "5acc779",
+        "contributorId": "jeremy",
+        "added": 134,
+        "deleted": 1,
+        "cumAdded": 216160,
+        "cumDeleted": 30079,
+        "netLines": 186081
+      },
+      {
+        "timestamp": "2026-12-07T20:22:07.000Z",
+        "shortHash": "b57024d",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 216160,
+        "cumDeleted": 30079,
+        "netLines": 186081
+      },
+      {
+        "timestamp": "2026-12-07T20:24:29.000Z",
+        "shortHash": "7ed02f4",
+        "contributorId": "jeremy",
+        "added": 143,
+        "deleted": 1,
+        "cumAdded": 216303,
+        "cumDeleted": 30080,
+        "netLines": 186223
+      },
+      {
+        "timestamp": "2026-12-07T20:26:39.000Z",
+        "shortHash": "cdf46e4",
+        "contributorId": "jeremy",
+        "added": 34,
+        "deleted": 45,
+        "cumAdded": 216337,
+        "cumDeleted": 30125,
+        "netLines": 186212
+      },
+      {
+        "timestamp": "2026-12-07T22:22:16.000Z",
+        "shortHash": "7ca8b5d",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 216337,
+        "cumDeleted": 30125,
+        "netLines": 186212
+      },
+      {
+        "timestamp": "2026-12-07T22:22:16.000Z",
+        "shortHash": "cf509a0",
+        "contributorId": "jeremy",
+        "added": 32,
+        "deleted": 31,
+        "cumAdded": 216369,
+        "cumDeleted": 30156,
+        "netLines": 186213
+      },
+      {
+        "timestamp": "2026-12-07T22:22:40.000Z",
+        "shortHash": "69fc0e3",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 216369,
+        "cumDeleted": 30156,
+        "netLines": 186213
+      },
+      {
+        "timestamp": "2026-12-07T23:16:46.000Z",
+        "shortHash": "e8d4f8f",
+        "contributorId": "jeremy",
+        "added": 2,
+        "deleted": 2,
+        "cumAdded": 216371,
+        "cumDeleted": 30158,
+        "netLines": 186213
+      },
+      {
+        "timestamp": "2026-12-07T23:17:33.000Z",
+        "shortHash": "cf47929",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 216371,
+        "cumDeleted": 30158,
+        "netLines": 186213
+      },
+      {
+        "timestamp": "2026-12-07T23:22:48.000Z",
+        "shortHash": "317de70",
+        "contributorId": "daniel",
+        "added": 10113,
+        "deleted": 1,
+        "cumAdded": 226484,
+        "cumDeleted": 30159,
+        "netLines": 196325
+      },
+      {
+        "timestamp": "2026-12-07T23:22:55.000Z",
+        "shortHash": "cb0dc2a",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226484,
+        "cumDeleted": 30159,
+        "netLines": 196325
+      },
+      {
+        "timestamp": "2026-12-07T23:25:40.000Z",
+        "shortHash": "b6198e5",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226484,
+        "cumDeleted": 30159,
+        "netLines": 196325
+      },
+      {
+        "timestamp": "2026-12-07T23:27:06.000Z",
+        "shortHash": "a3d839c",
+        "contributorId": "daniel",
+        "added": 2,
+        "deleted": 1,
+        "cumAdded": 226486,
+        "cumDeleted": 30160,
+        "netLines": 196326
+      },
+      {
+        "timestamp": "2026-12-07T23:27:06.000Z",
+        "shortHash": "ba51b6e",
+        "contributorId": "daniel",
+        "added": 2,
+        "deleted": 1,
+        "cumAdded": 226488,
+        "cumDeleted": 30161,
+        "netLines": 196327
+      },
+      {
+        "timestamp": "2026-12-07T23:27:18.000Z",
+        "shortHash": "b414ed1",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226488,
+        "cumDeleted": 30161,
+        "netLines": 196327
+      },
+      {
+        "timestamp": "2026-12-07T23:31:47.000Z",
+        "shortHash": "9feef4b",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226488,
+        "cumDeleted": 30161,
+        "netLines": 196327
+      },
+      {
+        "timestamp": "2026-12-07T23:32:41.000Z",
+        "shortHash": "b235ec9",
+        "contributorId": "daniel",
+        "added": 1,
+        "deleted": 0,
+        "cumAdded": 226489,
+        "cumDeleted": 30161,
+        "netLines": 196328
+      },
+      {
+        "timestamp": "2026-12-07T23:32:49.000Z",
+        "shortHash": "7733623",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226489,
+        "cumDeleted": 30161,
+        "netLines": 196328
+      },
+      {
+        "timestamp": "2026-12-07T23:34:33.000Z",
+        "shortHash": "ce47102",
+        "contributorId": "jeremy",
+        "added": 6,
+        "deleted": 6,
+        "cumAdded": 226495,
+        "cumDeleted": 30167,
+        "netLines": 196328
+      },
+      {
+        "timestamp": "2026-12-07T23:34:52.000Z",
+        "shortHash": "d3cefff",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226495,
+        "cumDeleted": 30167,
+        "netLines": 196328
+      },
+      {
+        "timestamp": "2026-12-07T23:44:44.000Z",
+        "shortHash": "6b6531d",
+        "contributorId": "jeremy",
+        "added": 119,
+        "deleted": 3,
+        "cumAdded": 226614,
+        "cumDeleted": 30170,
+        "netLines": 196444
+      },
+      {
+        "timestamp": "2026-12-07T23:45:24.000Z",
+        "shortHash": "8a4dea3",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226614,
+        "cumDeleted": 30170,
+        "netLines": 196444
+      },
+      {
+        "timestamp": "2026-12-08T00:35:20.000Z",
+        "shortHash": "2801b49",
+        "contributorId": "jeremy",
+        "added": 56,
+        "deleted": 4,
+        "cumAdded": 226670,
+        "cumDeleted": 30174,
+        "netLines": 196496
+      },
+      {
+        "timestamp": "2026-12-08T00:35:53.000Z",
+        "shortHash": "ad8ad4b",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226670,
+        "cumDeleted": 30174,
+        "netLines": 196496
+      },
+      {
+        "timestamp": "2026-12-08T00:42:12.000Z",
+        "shortHash": "294d102",
+        "contributorId": "jeremy",
+        "added": 90,
+        "deleted": 16,
+        "cumAdded": 226760,
+        "cumDeleted": 30190,
+        "netLines": 196570
+      },
+      {
+        "timestamp": "2026-12-08T00:45:01.000Z",
+        "shortHash": "07d4c4a",
+        "contributorId": "daniel",
+        "added": 7,
+        "deleted": 7,
+        "cumAdded": 226767,
+        "cumDeleted": 30197,
+        "netLines": 196570
+      },
+      {
+        "timestamp": "2026-12-08T00:45:19.000Z",
+        "shortHash": "e1134a0",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226767,
+        "cumDeleted": 30197,
+        "netLines": 196570
+      },
+      {
+        "timestamp": "2026-12-08T00:54:03.000Z",
+        "shortHash": "a648b9e",
+        "contributorId": "daniel",
+        "added": 3,
+        "deleted": 1,
+        "cumAdded": 226770,
+        "cumDeleted": 30198,
+        "netLines": 196572
+      },
+      {
+        "timestamp": "2026-12-08T00:54:16.000Z",
+        "shortHash": "d4a993b",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 226770,
+        "cumDeleted": 30198,
+        "netLines": 196572
+      },
+      {
+        "timestamp": "2026-12-08T01:35:39.000Z",
+        "shortHash": "3bd7f8d",
+        "contributorId": "daniel",
+        "added": 615,
+        "deleted": 68,
+        "cumAdded": 227385,
+        "cumDeleted": 30266,
+        "netLines": 197119
+      },
+      {
+        "timestamp": "2026-12-08T01:42:31.000Z",
+        "shortHash": "3eeebfd",
+        "contributorId": "daniel",
+        "added": 716,
+        "deleted": 6,
+        "cumAdded": 228101,
+        "cumDeleted": 30272,
+        "netLines": 197829
+      },
+      {
+        "timestamp": "2026-12-08T01:44:57.000Z",
+        "shortHash": "f9eb8e6",
+        "contributorId": "jeremy",
+        "added": 2,
+        "deleted": 2,
+        "cumAdded": 228103,
+        "cumDeleted": 30274,
+        "netLines": 197829
+      },
+      {
+        "timestamp": "2026-12-08T02:00:00.000Z",
+        "shortHash": "93d0123",
+        "contributorId": "daniel",
+        "added": 109,
+        "deleted": 29,
+        "cumAdded": 228212,
+        "cumDeleted": 30303,
+        "netLines": 197909
+      },
+      {
+        "timestamp": "2026-12-08T02:49:05.000Z",
+        "shortHash": "3cf8504",
+        "contributorId": "daniel",
+        "added": 2231,
+        "deleted": 28,
+        "cumAdded": 230443,
+        "cumDeleted": 30331,
+        "netLines": 200112
+      },
+      {
+        "timestamp": "2026-12-08T03:08:02.000Z",
+        "shortHash": "d384606",
+        "contributorId": "jeremy",
+        "added": 2,
+        "deleted": 1,
+        "cumAdded": 230445,
+        "cumDeleted": 30332,
+        "netLines": 200113
+      },
+      {
+        "timestamp": "2026-12-08T03:09:20.000Z",
+        "shortHash": "76292df",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 230445,
+        "cumDeleted": 30332,
+        "netLines": 200113
+      },
+      {
+        "timestamp": "2026-12-08T03:10:31.000Z",
+        "shortHash": "014336b",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 230445,
+        "cumDeleted": 30332,
+        "netLines": 200113
+      },
+      {
+        "timestamp": "2026-12-08T03:10:51.000Z",
+        "shortHash": "aa69daa",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 230445,
+        "cumDeleted": 30332,
+        "netLines": 200113
+      },
+      {
+        "timestamp": "2026-12-08T03:12:02.000Z",
+        "shortHash": "04c0aa7",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 230445,
+        "cumDeleted": 30332,
+        "netLines": 200113
+      },
+      {
+        "timestamp": "2026-12-08T04:10:42.000Z",
+        "shortHash": "1c05f50",
+        "contributorId": "jeremy",
+        "added": 516,
+        "deleted": 5,
+        "cumAdded": 230961,
+        "cumDeleted": 30337,
+        "netLines": 200624
+      },
+      {
+        "timestamp": "2026-12-08T04:13:36.000Z",
+        "shortHash": "fa1e26f",
+        "contributorId": "daniel",
+        "added": 143,
+        "deleted": 0,
+        "cumAdded": 231104,
+        "cumDeleted": 30337,
+        "netLines": 200767
+      },
+      {
+        "timestamp": "2026-12-08T04:15:28.000Z",
+        "shortHash": "41d412a",
+        "contributorId": "daniel",
+        "added": 291,
+        "deleted": 0,
+        "cumAdded": 231395,
+        "cumDeleted": 30337,
+        "netLines": 201058
+      },
+      {
+        "timestamp": "2026-12-08T04:18:28.000Z",
+        "shortHash": "e53e4e0",
+        "contributorId": "daniel",
+        "added": 805,
+        "deleted": 0,
+        "cumAdded": 232200,
+        "cumDeleted": 30337,
+        "netLines": 201863
+      },
+      {
+        "timestamp": "2026-12-08T04:19:41.000Z",
+        "shortHash": "1378974",
+        "contributorId": "daniel",
+        "added": 372,
+        "deleted": 0,
+        "cumAdded": 232572,
+        "cumDeleted": 30337,
+        "netLines": 202235
+      },
+      {
+        "timestamp": "2026-12-08T04:20:45.000Z",
+        "shortHash": "7601ccf",
+        "contributorId": "daniel",
+        "added": 672,
+        "deleted": 0,
+        "cumAdded": 233244,
+        "cumDeleted": 30337,
+        "netLines": 202907
+      },
+      {
+        "timestamp": "2026-12-08T04:21:01.000Z",
+        "shortHash": "c2a38e0",
+        "contributorId": "daniel",
+        "added": 660,
+        "deleted": 0,
+        "cumAdded": 233904,
+        "cumDeleted": 30337,
+        "netLines": 203567
+      },
+      {
+        "timestamp": "2026-12-08T04:25:26.000Z",
+        "shortHash": "8862019",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 233904,
+        "cumDeleted": 30337,
+        "netLines": 203567
+      },
+      {
+        "timestamp": "2026-12-08T04:27:17.000Z",
+        "shortHash": "92e0494",
+        "contributorId": "daniel",
+        "added": 5,
+        "deleted": 1,
+        "cumAdded": 233909,
+        "cumDeleted": 30338,
+        "netLines": 203571
+      },
+      {
+        "timestamp": "2026-12-08T04:35:47.000Z",
+        "shortHash": "1f4c986",
+        "contributorId": "daniel",
+        "added": 481,
+        "deleted": 255,
+        "cumAdded": 234390,
+        "cumDeleted": 30593,
+        "netLines": 203797
+      },
+      {
+        "timestamp": "2026-12-08T04:46:33.000Z",
+        "shortHash": "3474ae9",
+        "contributorId": "jeremy",
+        "added": 216,
+        "deleted": 16,
+        "cumAdded": 234606,
+        "cumDeleted": 30609,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T04:47:32.000Z",
+        "shortHash": "bed573e",
+        "contributorId": "jeremy",
+        "added": 26,
+        "deleted": 26,
+        "cumAdded": 234632,
+        "cumDeleted": 30635,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T04:50:25.000Z",
+        "shortHash": "a2102f0",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 234632,
+        "cumDeleted": 30635,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T04:51:12.000Z",
+        "shortHash": "fc8d6c9",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 234632,
+        "cumDeleted": 30635,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T04:51:26.000Z",
+        "shortHash": "9d216c2",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 234632,
+        "cumDeleted": 30635,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T04:52:12.000Z",
+        "shortHash": "f10ca65",
+        "contributorId": "jeremy",
+        "added": 13,
+        "deleted": 13,
+        "cumAdded": 234645,
+        "cumDeleted": 30648,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T04:52:24.000Z",
+        "shortHash": "6722910",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 234645,
+        "cumDeleted": 30648,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T04:53:22.000Z",
+        "shortHash": "c8a426a",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 234645,
+        "cumDeleted": 30648,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T05:06:52.000Z",
+        "shortHash": "eb3f649",
+        "contributorId": "daniel",
+        "added": 8,
+        "deleted": 8,
+        "cumAdded": 234653,
+        "cumDeleted": 30656,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T05:12:59.000Z",
+        "shortHash": "71dc646",
+        "contributorId": "daniel",
+        "added": 3,
+        "deleted": 3,
+        "cumAdded": 234656,
+        "cumDeleted": 30659,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T05:20:45.000Z",
+        "shortHash": "32435c2",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 234656,
+        "cumDeleted": 30659,
+        "netLines": 203997
+      },
+      {
+        "timestamp": "2026-12-08T05:32:00.000Z",
+        "shortHash": "2effe56",
+        "contributorId": "jeremy",
+        "added": 1066,
+        "deleted": 284,
+        "cumAdded": 235722,
+        "cumDeleted": 30943,
+        "netLines": 204779
+      },
+      {
+        "timestamp": "2026-12-08T05:33:55.000Z",
+        "shortHash": "f4a04cd",
+        "contributorId": "daniel",
+        "added": 473,
+        "deleted": 46,
+        "cumAdded": 236195,
+        "cumDeleted": 30989,
+        "netLines": 205206
+      },
+      {
+        "timestamp": "2026-12-08T05:47:17.000Z",
+        "shortHash": "cb8c7c9",
+        "contributorId": "jeremy",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 236195,
+        "cumDeleted": 30989,
+        "netLines": 205206
+      },
+      {
+        "timestamp": "2026-12-08T06:40:04.000Z",
+        "shortHash": "1c405c2",
+        "contributorId": "daniel",
+        "added": 241,
+        "deleted": 40,
+        "cumAdded": 236436,
+        "cumDeleted": 31029,
+        "netLines": 205407
       }
     ],
     "files": [
@@ -24021,12 +28871,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "AGENTS.md",
         "dir": ".",
-        "survivingLines": 201,
-        "totalAdded": 404,
-        "totalDeleted": 203,
-        "editCount": 24,
-        "churn": 607,
-        "lastModified": "2026-12-07T03:05:53.000Z",
+        "survivingLines": 207,
+        "totalAdded": 411,
+        "totalDeleted": 204,
+        "editCount": 25,
+        "churn": 615,
+        "lastModified": "2026-12-08T02:00:00.000Z",
         "dominantModel": "claude-sonnet-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1,
@@ -24093,48 +28943,48 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/claus-street/app.css",
         "dir": "apps/claus-street",
-        "survivingLines": 853,
-        "totalAdded": 1312,
-        "totalDeleted": 434,
-        "editCount": 3,
-        "churn": 1746,
-        "lastModified": "2026-12-07T16:37:13.000Z",
+        "survivingLines": 1014,
+        "totalAdded": 1474,
+        "totalDeleted": 435,
+        "editCount": 5,
+        "churn": 1909,
+        "lastModified": "2026-12-08T02:49:05.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "apps/claus-street/app.js",
         "dir": "apps/claus-street",
-        "survivingLines": 867,
-        "totalAdded": 1059,
-        "totalDeleted": 47,
-        "editCount": 3,
-        "churn": 1106,
-        "lastModified": "2026-12-07T16:37:13.000Z",
+        "survivingLines": 1098,
+        "totalAdded": 1323,
+        "totalDeleted": 80,
+        "editCount": 5,
+        "churn": 1403,
+        "lastModified": "2026-12-08T02:49:05.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "apps/claus-street/audio.js",
         "dir": "apps/claus-street",
-        "survivingLines": 111,
-        "totalAdded": 111,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 111,
-        "lastModified": "2026-12-07T16:04:36.000Z",
+        "survivingLines": 131,
+        "totalAdded": 133,
+        "totalDeleted": 2,
+        "editCount": 2,
+        "churn": 135,
+        "lastModified": "2026-12-08T01:35:39.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "apps/claus-street/bots.js",
         "dir": "apps/claus-street",
-        "survivingLines": 164,
-        "totalAdded": 164,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 164,
-        "lastModified": "2026-12-07T16:04:36.000Z",
+        "survivingLines": 157,
+        "totalAdded": 183,
+        "totalDeleted": 26,
+        "editCount": 2,
+        "churn": 209,
+        "lastModified": "2026-12-08T01:35:39.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -24153,24 +29003,24 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/claus-street/data.js",
         "dir": "apps/claus-street",
-        "survivingLines": 82,
-        "totalAdded": 87,
-        "totalDeleted": 5,
-        "editCount": 2,
-        "churn": 92,
-        "lastModified": "2026-12-07T16:37:13.000Z",
+        "survivingLines": 159,
+        "totalAdded": 171,
+        "totalDeleted": 12,
+        "editCount": 3,
+        "churn": 183,
+        "lastModified": "2026-12-08T01:35:39.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "apps/claus-street/engine.js",
         "dir": "apps/claus-street",
-        "survivingLines": 543,
-        "totalAdded": 639,
-        "totalDeleted": 12,
-        "editCount": 2,
-        "churn": 651,
-        "lastModified": "2026-12-07T16:18:07.000Z",
+        "survivingLines": 577,
+        "totalAdded": 676,
+        "totalDeleted": 15,
+        "editCount": 3,
+        "churn": 691,
+        "lastModified": "2026-12-08T01:35:39.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -24187,50 +29037,902 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
-        "path": "apps/job-board/app.css",
-        "dir": "apps/job-board",
-        "survivingLines": 1096,
-        "totalAdded": 1096,
+        "path": "apps/claus-street/tips.js",
+        "dir": "apps/claus-street",
+        "survivingLines": 118,
+        "totalAdded": 118,
         "totalDeleted": 0,
-        "editCount": 3,
-        "churn": 1096,
-        "lastModified": "2026-12-07T00:31:56.000Z",
+        "editCount": 1,
+        "churn": 118,
+        "lastModified": "2026-12-08T01:35:39.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/job-board/app.js",
-        "dir": "apps/job-board",
-        "survivingLines": 820,
-        "totalAdded": 862,
-        "totalDeleted": 42,
-        "editCount": 3,
-        "churn": 904,
-        "lastModified": "2026-12-07T00:31:56.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
-      },
-      {
-        "path": "apps/job-board/copy.js",
-        "dir": "apps/job-board",
-        "survivingLines": 497,
-        "totalAdded": 690,
-        "totalDeleted": 193,
+        "path": "apps/clausbook/app.css",
+        "dir": "apps/clausbook",
+        "survivingLines": 1422,
+        "totalAdded": 1429,
+        "totalDeleted": 7,
         "editCount": 4,
-        "churn": 883,
-        "lastModified": "2026-12-07T00:31:56.000Z",
+        "churn": 1436,
+        "lastModified": "2026-12-08T01:35:39.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/app.js",
+        "dir": "apps/clausbook",
+        "survivingLines": 1453,
+        "totalAdded": 1456,
+        "totalDeleted": 3,
+        "editCount": 3,
+        "churn": 1459,
+        "lastModified": "2026-12-08T01:35:39.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/art.js",
+        "dir": "apps/clausbook",
+        "survivingLines": 223,
+        "totalAdded": 224,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 225,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/BRIEF-NEON.md",
+        "dir": "apps/clausbook/sites/claus",
+        "survivingLines": 83,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/app.css",
+        "dir": "apps/clausbook/sites/claus",
+        "survivingLines": 866,
+        "totalAdded": 866,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 866,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/app.js",
+        "dir": "apps/clausbook/sites/claus",
+        "survivingLines": 831,
+        "totalAdded": 9,
+        "totalDeleted": 8,
+        "editCount": 1,
+        "churn": 17,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/copy.js",
+        "dir": "apps/clausbook/sites/claus",
+        "survivingLines": 327,
+        "totalAdded": 37,
+        "totalDeleted": 37,
+        "editCount": 4,
+        "churn": 74,
+        "lastModified": "2026-12-08T05:12:59.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/beacon-pro.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/carbon-mini.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/carrot-pro.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/fluescan-pro.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-beacon-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-beacon-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-beacon-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-beacon-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carbon-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carbon-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:12:59.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carbon-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carbon-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:12:59.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carrot-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carrot-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carrot-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-carrot-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:12:59.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-fluescan-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-fluescan-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-fluescan-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-fluescan-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-orbitcam-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-orbitcam-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-orbitcam-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-orbitcam-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sack-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sack-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sack-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sack-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sleigh-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sleigh-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sleigh-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-sleigh-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-timemaster-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-timemaster-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:06:52.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-timemaster-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-timemaster-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-wrapbox-1.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-wrapbox-2.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-wrapbox-3.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/hl-wrapbox-4.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/orbitcam-4k.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/sack-air.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/sleigh-pro.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/timemaster.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/tv-asleep.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/tv-closet.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/tv-cookies.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-08T04:47:32.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/tv-fries.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/tv-toothbrush.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/img/wrapbox-studio.jpg",
+        "dir": "apps/clausbook/sites/claus/img",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/inter-LICENSE.txt",
+        "dir": "apps/clausbook/sites/claus",
+        "survivingLines": 93,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/inter-font.js",
+        "dir": "apps/clausbook/sites/claus",
+        "survivingLines": 8,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/claus/preview.jpg",
+        "dir": "apps/clausbook/sites/claus",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfdeed/app.css",
+        "dir": "apps/clausbook/sites/elfdeed",
+        "survivingLines": 1100,
+        "totalAdded": 1100,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 1100,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfdeed/app.js",
+        "dir": "apps/clausbook/sites/elfdeed",
+        "survivingLines": 821,
+        "totalAdded": 7,
+        "totalDeleted": 6,
+        "editCount": 1,
+        "churn": 13,
+        "lastModified": "2026-12-07T19:28:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfdeed/copy.js",
+        "dir": "apps/clausbook/sites/elfdeed",
+        "survivingLines": 497,
+        "totalAdded": 241,
+        "totalDeleted": 40,
+        "editCount": 2,
+        "churn": 281,
+        "lastModified": "2026-12-08T06:40:04.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfdeed/preview.jpg",
+        "dir": "apps/clausbook/sites/elfdeed",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 2,
+        "churn": 0,
+        "lastModified": "2026-12-08T06:40:04.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfipedia/app.css",
+        "dir": "apps/clausbook/sites/elfipedia",
+        "survivingLines": 832,
+        "totalAdded": 832,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 832,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfipedia/app.js",
+        "dir": "apps/clausbook/sites/elfipedia",
+        "survivingLines": 794,
+        "totalAdded": 794,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 794,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfipedia/copy.js",
+        "dir": "apps/clausbook/sites/elfipedia",
+        "survivingLines": 256,
+        "totalAdded": 256,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 256,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/elfipedia/preview.jpg",
+        "dir": "apps/clausbook/sites/elfipedia",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 0,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/sites.js",
+        "dir": "apps/clausbook/sites",
+        "survivingLines": 31,
+        "totalAdded": 33,
+        "totalDeleted": 2,
+        "editCount": 2,
+        "churn": 35,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/sleddit/app.css",
+        "dir": "apps/clausbook/sites/sleddit",
+        "survivingLines": 925,
+        "totalAdded": 925,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 925,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/sleddit/app.js",
+        "dir": "apps/clausbook/sites/sleddit",
+        "survivingLines": 1088,
+        "totalAdded": 1088,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 1088,
+        "lastModified": "2026-12-07T19:46:14.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/sleddit/copy.js",
+        "dir": "apps/clausbook/sites/sleddit",
+        "survivingLines": 449,
+        "totalAdded": 922,
+        "totalDeleted": 46,
+        "editCount": 2,
+        "churn": 968,
+        "lastModified": "2026-12-08T05:33:55.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/clausbook/sites/sleddit/preview.jpg",
+        "dir": "apps/clausbook/sites/sleddit",
+        "survivingLines": 0,
+        "totalAdded": 0,
+        "totalDeleted": 0,
+        "editCount": 2,
+        "churn": 0,
+        "lastModified": "2026-12-08T05:33:55.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "apps/polar-observatory/app.css",
         "dir": "apps/polar-observatory",
-        "survivingLines": 800,
-        "totalAdded": 900,
-        "totalDeleted": 100,
-        "editCount": 10,
-        "churn": 1000,
-        "lastModified": "2026-12-06T04:44:46.000Z",
+        "survivingLines": 801,
+        "totalAdded": 902,
+        "totalDeleted": 101,
+        "editCount": 11,
+        "churn": 1003,
+        "lastModified": "2026-12-08T01:35:39.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 2
@@ -24240,14 +29942,14 @@ window.SANTA_TELEMETRY = {
         "path": "apps/polar-observatory/app.js",
         "dir": "apps/polar-observatory",
         "survivingLines": 2197,
-        "totalAdded": 2776,
-        "totalDeleted": 579,
-        "editCount": 10,
-        "churn": 3355,
-        "lastModified": "2026-12-06T04:44:46.000Z",
+        "totalAdded": 2777,
+        "totalDeleted": 580,
+        "editCount": 11,
+        "churn": 3357,
+        "lastModified": "2026-12-08T01:44:57.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 6
+          "claude-opus-5-5": 9
         }
       },
       {
@@ -24317,14 +30019,16 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/santa-tracker/app.js",
         "dir": "apps/santa-tracker",
-        "survivingLines": 710,
-        "totalAdded": 2233,
-        "totalDeleted": 1505,
-        "editCount": 18,
-        "churn": 3738,
-        "lastModified": "2026-12-07T06:15:41.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "survivingLines": 737,
+        "totalAdded": 2264,
+        "totalDeleted": 1509,
+        "editCount": 19,
+        "churn": 3773,
+        "lastModified": "2026-12-07T17:19:57.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
       },
       {
         "path": "apps/santa-tracker/copy.js",
@@ -24377,12 +30081,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/santa-tracker/overlay.js",
         "dir": "apps/santa-tracker",
-        "survivingLines": 493,
-        "totalAdded": 493,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 493,
-        "lastModified": "2026-12-07T03:36:45.000Z",
+        "survivingLines": 541,
+        "totalAdded": 565,
+        "totalDeleted": 24,
+        "editCount": 2,
+        "churn": 589,
+        "lastModified": "2026-12-07T17:19:57.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -24425,12 +30129,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/app.css",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 820,
-        "totalAdded": 3595,
-        "totalDeleted": 4006,
-        "editCount": 15,
-        "churn": 7601,
-        "lastModified": "2026-12-07T16:33:22.000Z",
+        "survivingLines": 990,
+        "totalAdded": 3794,
+        "totalDeleted": 4034,
+        "editCount": 23,
+        "churn": 7828,
+        "lastModified": "2026-12-08T00:54:03.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 14
@@ -24439,12 +30143,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/app.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 258,
-        "totalAdded": 2104,
-        "totalDeleted": 2417,
-        "editCount": 17,
-        "churn": 4521,
-        "lastModified": "2026-12-07T13:56:37.000Z",
+        "survivingLines": 321,
+        "totalAdded": 2169,
+        "totalDeleted": 2419,
+        "editCount": 20,
+        "churn": 4588,
+        "lastModified": "2026-12-07T23:32:41.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 14
@@ -24475,6 +30179,20 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-07T12:52:32.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/credits.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 47,
+        "totalAdded": 47,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 47,
+        "lastModified": "2026-12-07T20:14:09.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
       },
       {
         "path": "apps/sprint-telemetry/ex1-scale.js",
@@ -24535,26 +30253,26 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/ex5-lineup.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 278,
-        "totalAdded": 286,
-        "totalDeleted": 8,
-        "editCount": 4,
-        "churn": 294,
-        "lastModified": "2026-12-07T16:33:22.000Z",
+        "survivingLines": 495,
+        "totalAdded": 578,
+        "totalDeleted": 83,
+        "editCount": 10,
+        "churn": 661,
+        "lastModified": "2026-12-07T23:16:46.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
-          "claude-opus-5-5": 15
+          "claude-opus-5-5": 26
         }
       },
       {
         "path": "apps/sprint-telemetry/ledger.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 129,
-        "totalAdded": 149,
-        "totalDeleted": 20,
-        "editCount": 7,
-        "churn": 169,
-        "lastModified": "2026-12-07T16:49:26.000Z",
+        "survivingLines": 170,
+        "totalAdded": 292,
+        "totalDeleted": 122,
+        "editCount": 10,
+        "churn": 414,
+        "lastModified": "2026-12-07T22:22:16.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 14
@@ -24589,244 +30307,326 @@ window.SANTA_TELEMETRY = {
         }
       },
       {
-        "path": "apps/storefront/BRIEF-NEON.md",
-        "dir": "apps/storefront",
-        "survivingLines": 83,
-        "totalAdded": 84,
-        "totalDeleted": 1,
-        "editCount": 2,
-        "churn": 85,
-        "lastModified": "2026-12-06T22:45:24.000Z",
+        "path": "apps/sprint-telemetry/stage/act0.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 287,
+        "totalAdded": 287,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 287,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/app.css",
-        "dir": "apps/storefront",
-        "survivingLines": 864,
-        "totalAdded": 868,
-        "totalDeleted": 4,
-        "editCount": 3,
-        "churn": 872,
-        "lastModified": "2026-12-07T15:55:31.000Z",
+        "path": "apps/sprint-telemetry/stage/act0.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 343,
+        "totalAdded": 343,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 343,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/app.js",
-        "dir": "apps/storefront",
-        "survivingLines": 790,
-        "totalAdded": 827,
-        "totalDeleted": 37,
-        "editCount": 3,
-        "churn": 864,
-        "lastModified": "2026-12-07T00:34:08.000Z",
+        "path": "apps/sprint-telemetry/stage/act1.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 269,
+        "totalAdded": 269,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 269,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/copy.js",
-        "dir": "apps/storefront",
-        "survivingLines": 327,
-        "totalAdded": 507,
-        "totalDeleted": 180,
-        "editCount": 7,
-        "churn": 687,
-        "lastModified": "2026-12-07T15:52:13.000Z",
-        "dominantModel": "gemini-4-neon-high",
-        "modelEdits": {
-          "gemini-4-neon-high": 7
-        }
+        "path": "apps/sprint-telemetry/stage/act1.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 1156,
+        "totalAdded": 1156,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 1156,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/beacon-pro.jpg",
-        "dir": "apps/storefront/img",
+        "path": "apps/sprint-telemetry/stage/act2.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 485,
+        "totalAdded": 485,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 485,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/act2.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 1458,
+        "totalAdded": 1458,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 1458,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/act3-browser.png",
+        "dir": "apps/sprint-telemetry/stage",
         "survivingLines": 0,
         "totalAdded": 0,
         "totalDeleted": 0,
         "editCount": 1,
         "churn": 0,
-        "lastModified": "2026-12-07T00:13:19.000Z",
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/carbon-mini.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
+        "path": "apps/sprint-telemetry/stage/act3-check.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 96,
+        "totalAdded": 96,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 0,
-        "lastModified": "2026-12-07T00:13:19.000Z",
+        "churn": 96,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/carrot-pro.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
-        "totalDeleted": 0,
-        "editCount": 2,
-        "churn": 0,
-        "lastModified": "2026-12-07T01:05:15.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
-      },
-      {
-        "path": "apps/storefront/img/fluescan-pro.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
-        "totalDeleted": 0,
-        "editCount": 2,
-        "churn": 0,
-        "lastModified": "2026-12-07T01:05:15.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
-      },
-      {
-        "path": "apps/storefront/img/orbitcam-4k.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
-        "totalDeleted": 0,
-        "editCount": 2,
-        "churn": 0,
-        "lastModified": "2026-12-07T01:05:15.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
-      },
-      {
-        "path": "apps/storefront/img/sack-air.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
+        "path": "apps/sprint-telemetry/stage/act3-session.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 119,
+        "totalAdded": 119,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 0,
-        "lastModified": "2026-12-07T00:13:19.000Z",
+        "churn": 119,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/sleigh-pro.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
+        "path": "apps/sprint-telemetry/stage/act3.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 757,
+        "totalAdded": 757,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 0,
-        "lastModified": "2026-12-07T00:13:19.000Z",
+        "churn": 757,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/timemaster.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
-        "totalDeleted": 0,
-        "editCount": 2,
-        "churn": 0,
-        "lastModified": "2026-12-07T01:05:15.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
-      },
-      {
-        "path": "apps/storefront/img/tv-asleep.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
+        "path": "apps/sprint-telemetry/stage/act3.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 753,
+        "totalAdded": 753,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 0,
-        "lastModified": "2026-12-07T04:28:20.000Z",
+        "churn": 753,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/tv-closet.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
+        "path": "apps/sprint-telemetry/stage/act4.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 808,
+        "totalAdded": 808,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 0,
-        "lastModified": "2026-12-07T04:28:20.000Z",
+        "churn": 808,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/tv-fries.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
+        "path": "apps/sprint-telemetry/stage/act4.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 641,
+        "totalAdded": 641,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 0,
-        "lastModified": "2026-12-07T04:28:20.000Z",
+        "churn": 641,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/tv-toothbrush.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
+        "path": "apps/sprint-telemetry/stage/ascii.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 581,
+        "totalAdded": 581,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 0,
-        "lastModified": "2026-12-07T04:28:20.000Z",
+        "churn": 581,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/img/wrapbox-studio.jpg",
-        "dir": "apps/storefront/img",
-        "survivingLines": 0,
-        "totalAdded": 0,
-        "totalDeleted": 0,
-        "editCount": 2,
-        "churn": 0,
-        "lastModified": "2026-12-07T01:05:15.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
-      },
-      {
-        "path": "apps/storefront/inter-LICENSE.txt",
-        "dir": "apps/storefront",
-        "survivingLines": 93,
-        "totalAdded": 93,
+        "path": "apps/sprint-telemetry/stage/baseline.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 15,
+        "totalAdded": 15,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 93,
-        "lastModified": "2026-12-06T22:41:59.000Z",
+        "churn": 15,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
-        "path": "apps/storefront/inter-font.js",
-        "dir": "apps/storefront",
-        "survivingLines": 8,
-        "totalAdded": 8,
+        "path": "apps/sprint-telemetry/stage/cues.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 79,
+        "totalAdded": 79,
         "totalDeleted": 0,
         "editCount": 1,
-        "churn": 8,
-        "lastModified": "2026-12-06T22:41:59.000Z",
+        "churn": 79,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/data.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 494,
+        "totalAdded": 494,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 494,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/model-scores.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 24,
+        "totalAdded": 24,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 24,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/names.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 40,
+        "totalAdded": 40,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 40,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/phone.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 135,
+        "totalAdded": 135,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 135,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/phone.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 88,
+        "totalAdded": 88,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 88,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/receipts.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 458,
+        "totalAdded": 458,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 458,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/receipts.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 408,
+        "totalAdded": 408,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 408,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/sfx.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 152,
+        "totalAdded": 152,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 152,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/show.css",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 44,
+        "totalAdded": 44,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 44,
+        "lastModified": "2026-12-07T23:22:48.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "apps/sprint-telemetry/stage/show.js",
+        "dir": "apps/sprint-telemetry/stage",
+        "survivingLines": 311,
+        "totalAdded": 311,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 311,
+        "lastModified": "2026-12-07T23:22:48.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "apps/wishlist-globe/app.css",
         "dir": "apps/wishlist-globe",
-        "survivingLines": 901,
-        "totalAdded": 1697,
-        "totalDeleted": 806,
-        "editCount": 9,
-        "churn": 2503,
-        "lastModified": "2026-12-07T15:57:00.000Z",
+        "survivingLines": 1297,
+        "totalAdded": 2157,
+        "totalDeleted": 870,
+        "editCount": 11,
+        "churn": 3027,
+        "lastModified": "2026-12-08T04:35:47.000Z",
         "dominantModel": "gemini-4-neon-medium",
         "modelEdits": {
           "gemini-4-neon-medium": 9,
@@ -24837,12 +30637,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/wishlist-globe/app.js",
         "dir": "apps/wishlist-globe",
-        "survivingLines": 1157,
-        "totalAdded": 3951,
-        "totalDeleted": 2841,
-        "editCount": 10,
-        "churn": 6792,
-        "lastModified": "2026-12-07T15:57:00.000Z",
+        "survivingLines": 1191,
+        "totalAdded": 4019,
+        "totalDeleted": 2875,
+        "editCount": 14,
+        "churn": 6894,
+        "lastModified": "2026-12-08T04:35:47.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "gemini-4-neon-medium": 14,
@@ -24853,12 +30653,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/wishlist-globe/bloom.js",
         "dir": "apps/wishlist-globe",
-        "survivingLines": 752,
-        "totalAdded": 784,
-        "totalDeleted": 32,
-        "editCount": 6,
-        "churn": 816,
-        "lastModified": "2026-12-07T15:48:27.000Z",
+        "survivingLines": 754,
+        "totalAdded": 789,
+        "totalDeleted": 35,
+        "editCount": 7,
+        "churn": 824,
+        "lastModified": "2026-12-08T04:35:47.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 11
@@ -24877,14 +30677,26 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
+        "path": "apps/wishlist-globe/guestbook.js",
+        "dir": "apps/wishlist-globe",
+        "survivingLines": 638,
+        "totalAdded": 677,
+        "totalDeleted": 39,
+        "editCount": 2,
+        "churn": 716,
+        "lastModified": "2026-12-08T04:35:47.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
         "path": "constitution.md",
         "dir": ".",
-        "survivingLines": 189,
-        "totalAdded": 310,
-        "totalDeleted": 121,
-        "editCount": 14,
-        "churn": 431,
-        "lastModified": "2026-12-07T03:05:53.000Z",
+        "survivingLines": 206,
+        "totalAdded": 355,
+        "totalDeleted": 149,
+        "editCount": 15,
+        "churn": 504,
+        "lastModified": "2026-12-08T02:00:00.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -24893,12 +30705,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/audio.js",
         "dir": "core",
-        "survivingLines": 101,
-        "totalAdded": 116,
+        "survivingLines": 125,
+        "totalAdded": 140,
         "totalDeleted": 15,
-        "editCount": 2,
-        "churn": 131,
-        "lastModified": "2026-12-05T06:47:49.000Z",
+        "editCount": 3,
+        "churn": 155,
+        "lastModified": "2026-12-07T01:09:10.000Z",
         "dominantModel": "claude-sonnet-5-5",
         "modelEdits": {
           "claude-sonnet-5-5": 1
@@ -24921,12 +30733,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/boot.js",
         "dir": "core",
-        "survivingLines": 38,
-        "totalAdded": 49,
-        "totalDeleted": 11,
-        "editCount": 5,
-        "churn": 60,
-        "lastModified": "2026-12-05T20:51:27.000Z",
+        "survivingLines": 61,
+        "totalAdded": 79,
+        "totalDeleted": 18,
+        "editCount": 10,
+        "churn": 97,
+        "lastModified": "2026-12-08T04:18:28.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 4
@@ -24935,12 +30747,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/contract.js",
         "dir": "core",
-        "survivingLines": 66,
-        "totalAdded": 129,
-        "totalDeleted": 8,
-        "editCount": 7,
-        "churn": 137,
-        "lastModified": "2026-12-07T02:49:49.000Z",
+        "survivingLines": 116,
+        "totalAdded": 180,
+        "totalDeleted": 9,
+        "editCount": 8,
+        "churn": 189,
+        "lastModified": "2026-12-08T02:49:05.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -24949,16 +30761,42 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/desk.js",
         "dir": "core",
-        "survivingLines": 391,
-        "totalAdded": 463,
-        "totalDeleted": 73,
-        "editCount": 3,
-        "churn": 536,
-        "lastModified": "2026-12-06T04:53:00.000Z",
+        "survivingLines": 396,
+        "totalAdded": 471,
+        "totalDeleted": 76,
+        "editCount": 4,
+        "churn": 547,
+        "lastModified": "2026-12-07T00:59:01.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 5
         }
+      },
+      {
+        "path": "core/desk3d/arm.js",
+        "dir": "core/desk3d",
+        "survivingLines": 76,
+        "totalAdded": 77,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 78,
+        "lastModified": "2026-12-07T18:41:30.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/desk3d/bites.js",
+        "dir": "core/desk3d",
+        "survivingLines": 248,
+        "totalAdded": 3,
+        "totalDeleted": 3,
+        "editCount": 1,
+        "churn": 6,
+        "lastModified": "2026-12-08T04:52:12.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
       },
       {
         "path": "core/desk3d/blotter.js",
@@ -24975,52 +30813,134 @@ window.SANTA_TELEMETRY = {
         }
       },
       {
+        "path": "core/desk3d/boombox.js",
+        "dir": "core/desk3d",
+        "survivingLines": 261,
+        "totalAdded": 262,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 263,
+        "lastModified": "2026-12-08T00:42:12.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/desk3d/carols.js",
+        "dir": "core/desk3d",
+        "survivingLines": 334,
+        "totalAdded": 334,
+        "totalDeleted": 0,
+        "editCount": 2,
+        "churn": 334,
+        "lastModified": "2026-12-07T01:23:15.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
         "path": "core/desk3d/clock.js",
         "dir": "core/desk3d",
         "survivingLines": 113,
-        "totalAdded": 115,
-        "totalDeleted": 2,
-        "editCount": 2,
-        "churn": 117,
-        "lastModified": "2026-12-06T02:24:29.000Z",
+        "totalAdded": 117,
+        "totalDeleted": 4,
+        "editCount": 3,
+        "churn": 121,
+        "lastModified": "2026-12-06T23:49:47.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
+        "path": "core/desk3d/decorations.js",
+        "dir": "core/desk3d",
+        "survivingLines": 951,
+        "totalAdded": 1052,
+        "totalDeleted": 101,
+        "editCount": 9,
+        "churn": 1153,
+        "lastModified": "2026-12-08T04:52:12.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 7
+        }
+      },
+      {
         "path": "core/desk3d/desk3d.js",
         "dir": "core/desk3d",
-        "survivingLines": 234,
-        "totalAdded": 419,
-        "totalDeleted": 110,
-        "editCount": 21,
-        "churn": 529,
-        "lastModified": "2026-12-06T22:43:06.000Z",
+        "survivingLines": 417,
+        "totalAdded": 558,
+        "totalDeleted": 137,
+        "editCount": 39,
+        "churn": 695,
+        "lastModified": "2026-12-08T04:46:33.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 13
         }
       },
       {
+        "path": "core/desk3d/feel.js",
+        "dir": "core/desk3d",
+        "survivingLines": 217,
+        "totalAdded": 224,
+        "totalDeleted": 7,
+        "editCount": 6,
+        "churn": 231,
+        "lastModified": "2026-12-07T04:29:36.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/desk3d/globe.js",
+        "dir": "core/desk3d",
+        "survivingLines": 65,
+        "totalAdded": 66,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 67,
+        "lastModified": "2026-12-08T00:42:12.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/glow.js",
+        "dir": "core/desk3d",
+        "survivingLines": 242,
+        "totalAdded": 242,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 242,
+        "lastModified": "2026-12-07T02:59:26.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
         "path": "core/desk3d/inspect.js",
         "dir": "core/desk3d",
-        "survivingLines": 369,
-        "totalAdded": 419,
-        "totalDeleted": 50,
-        "editCount": 4,
-        "churn": 469,
-        "lastModified": "2026-12-06T02:04:56.000Z",
+        "survivingLines": 480,
+        "totalAdded": 547,
+        "totalDeleted": 67,
+        "editCount": 11,
+        "churn": 614,
+        "lastModified": "2026-12-08T00:42:12.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "core/desk3d/keyboard.js",
         "dir": "core/desk3d",
-        "survivingLines": 131,
-        "totalAdded": 131,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 131,
-        "lastModified": "2026-12-06T01:27:41.000Z",
+        "survivingLines": 127,
+        "totalAdded": 146,
+        "totalDeleted": 19,
+        "editCount": 3,
+        "churn": 165,
+        "lastModified": "2026-12-07T00:53:56.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -25029,12 +30949,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/desk3d/labels.js",
         "dir": "core/desk3d",
-        "survivingLines": 79,
-        "totalAdded": 86,
-        "totalDeleted": 7,
-        "editCount": 3,
-        "churn": 93,
-        "lastModified": "2026-12-05T21:26:56.000Z",
+        "survivingLines": 80,
+        "totalAdded": 92,
+        "totalDeleted": 12,
+        "editCount": 4,
+        "churn": 104,
+        "lastModified": "2026-12-06T22:45:06.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -25055,52 +30975,358 @@ window.SANTA_TELEMETRY = {
         }
       },
       {
+        "path": "core/desk3d/models.js",
+        "dir": "core/desk3d",
+        "survivingLines": 71,
+        "totalAdded": 76,
+        "totalDeleted": 5,
+        "editCount": 2,
+        "churn": 81,
+        "lastModified": "2026-12-07T18:15:59.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "core/desk3d/models/arm.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 7,
+        "totalDeleted": 5,
+        "editCount": 6,
+        "churn": 12,
+        "lastModified": "2026-12-07T20:19:40.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/atlas.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 3,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 4,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/book.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 3,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 4,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/bow.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/candy-cane.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/computer.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/crumpled-paper.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/curly-ribbon.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/ink-quill.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/milk.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/mug.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-06T20:25:27.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/pencil.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/presents.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/quote-terminal.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 3,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 4,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/ribbon-spool.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/scissors.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/snow-globe.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/tape.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/telescope.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 3,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 4,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/ticker.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 3,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 4,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/treat-plate.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-08T04:52:12.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/models/tree.js",
+        "dir": "core/desk3d/models",
+        "survivingLines": 2,
+        "totalAdded": 2,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 2,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/desk3d/mute.js",
+        "dir": "core/desk3d",
+        "survivingLines": 56,
+        "totalAdded": 56,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 56,
+        "lastModified": "2026-12-07T01:09:10.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
         "path": "core/desk3d/objectapi.js",
         "dir": "core/desk3d",
-        "survivingLines": 61,
-        "totalAdded": 65,
-        "totalDeleted": 4,
-        "editCount": 3,
-        "churn": 69,
-        "lastModified": "2026-12-06T02:04:56.000Z",
+        "survivingLines": 62,
+        "totalAdded": 68,
+        "totalDeleted": 6,
+        "editCount": 4,
+        "churn": 74,
+        "lastModified": "2026-12-08T00:42:12.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "core/desk3d/objects.js",
         "dir": "core/desk3d",
-        "survivingLines": 188,
-        "totalAdded": 200,
-        "totalDeleted": 29,
-        "editCount": 8,
-        "churn": 229,
-        "lastModified": "2026-12-06T22:43:06.000Z",
+        "survivingLines": 213,
+        "totalAdded": 247,
+        "totalDeleted": 34,
+        "editCount": 10,
+        "churn": 281,
+        "lastModified": "2026-12-08T04:10:42.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 5
         }
       },
       {
+        "path": "core/desk3d/opening.js",
+        "dir": "core/desk3d",
+        "survivingLines": 304,
+        "totalAdded": 337,
+        "totalDeleted": 34,
+        "editCount": 5,
+        "churn": 371,
+        "lastModified": "2026-12-07T04:29:36.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
         "path": "core/desk3d/outside-ladder.js",
         "dir": "core/desk3d",
-        "survivingLines": 50,
-        "totalAdded": 53,
-        "totalDeleted": 3,
-        "editCount": 2,
-        "churn": 56,
-        "lastModified": "2026-12-06T03:29:50.000Z",
+        "survivingLines": 79,
+        "totalAdded": 96,
+        "totalDeleted": 17,
+        "editCount": 3,
+        "churn": 113,
+        "lastModified": "2026-12-07T02:56:42.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "core/desk3d/outside-math.js",
         "dir": "core/desk3d",
-        "survivingLines": 33,
-        "totalAdded": 33,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 33,
-        "lastModified": "2026-12-05T23:53:42.000Z",
+        "survivingLines": 57,
+        "totalAdded": 61,
+        "totalDeleted": 4,
+        "editCount": 3,
+        "churn": 65,
+        "lastModified": "2026-12-07T04:52:22.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -25121,12 +31347,40 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/desk3d/outside.js",
         "dir": "core/desk3d",
-        "survivingLines": 379,
-        "totalAdded": 452,
-        "totalDeleted": 51,
-        "editCount": 9,
-        "churn": 503,
-        "lastModified": "2026-12-06T03:29:50.000Z",
+        "survivingLines": 418,
+        "totalAdded": 515,
+        "totalDeleted": 75,
+        "editCount": 12,
+        "churn": 590,
+        "lastModified": "2026-12-07T04:58:01.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/desk3d/paper.js",
+        "dir": "core/desk3d",
+        "survivingLines": 1027,
+        "totalAdded": 1036,
+        "totalDeleted": 9,
+        "editCount": 2,
+        "churn": 1045,
+        "lastModified": "2026-12-07T01:01:49.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 9
+        }
+      },
+      {
+        "path": "core/desk3d/phone.js",
+        "dir": "core/desk3d",
+        "survivingLines": 112,
+        "totalAdded": 113,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 114,
+        "lastModified": "2026-12-07T04:29:36.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -25135,12 +31389,26 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/desk3d/picking.js",
         "dir": "core/desk3d",
-        "survivingLines": 67,
-        "totalAdded": 69,
-        "totalDeleted": 2,
-        "editCount": 2,
-        "churn": 71,
-        "lastModified": "2026-12-05T23:57:26.000Z",
+        "survivingLines": 124,
+        "totalAdded": 156,
+        "totalDeleted": 32,
+        "editCount": 9,
+        "churn": 188,
+        "lastModified": "2026-12-08T04:46:33.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/desk3d/pickup.js",
+        "dir": "core/desk3d",
+        "survivingLines": 315,
+        "totalAdded": 345,
+        "totalDeleted": 30,
+        "editCount": 4,
+        "churn": 375,
+        "lastModified": "2026-12-07T18:15:59.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -25149,12 +31417,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/desk3d/room.js",
         "dir": "core/desk3d",
-        "survivingLines": 126,
-        "totalAdded": 195,
-        "totalDeleted": 71,
-        "editCount": 9,
-        "churn": 266,
-        "lastModified": "2026-12-06T18:01:31.000Z",
+        "survivingLines": 131,
+        "totalAdded": 206,
+        "totalDeleted": 75,
+        "editCount": 10,
+        "churn": 281,
+        "lastModified": "2026-12-06T23:49:47.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 4
@@ -25163,12 +31431,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/desk3d/scene.js",
         "dir": "core/desk3d",
-        "survivingLines": 172,
-        "totalAdded": 192,
-        "totalDeleted": 20,
-        "editCount": 8,
-        "churn": 212,
-        "lastModified": "2026-12-06T00:03:47.000Z",
+        "survivingLines": 350,
+        "totalAdded": 402,
+        "totalDeleted": 52,
+        "editCount": 15,
+        "churn": 454,
+        "lastModified": "2026-12-08T00:42:12.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 2
@@ -25187,6 +31455,34 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
+        "path": "core/desk3d/sound.js",
+        "dir": "core/desk3d",
+        "survivingLines": 487,
+        "totalAdded": 506,
+        "totalDeleted": 19,
+        "editCount": 6,
+        "churn": 525,
+        "lastModified": "2026-12-07T03:10:07.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/desk3d/style.js",
+        "dir": "core/desk3d",
+        "survivingLines": 145,
+        "totalAdded": 163,
+        "totalDeleted": 21,
+        "editCount": 9,
+        "churn": 184,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 6
+        }
+      },
+      {
         "path": "core/desk3d/testobjects.js",
         "dir": "core/desk3d",
         "survivingLines": 122,
@@ -25199,14 +31495,150 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
+        "path": "core/desk3d/treats.js",
+        "dir": "core/desk3d",
+        "survivingLines": 916,
+        "totalAdded": 988,
+        "totalDeleted": 72,
+        "editCount": 6,
+        "churn": 1060,
+        "lastModified": "2026-12-08T04:52:12.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/desk3d/watchdog.js",
+        "dir": "core/desk3d",
+        "survivingLines": 101,
+        "totalAdded": 101,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 101,
+        "lastModified": "2026-12-07T23:44:44.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "core/dev/dev-backend.js",
+        "dir": "core/dev",
+        "survivingLines": 406,
+        "totalAdded": 406,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 406,
+        "lastModified": "2026-12-08T04:20:45.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/dev/dev-desk.js",
+        "dir": "core/dev",
+        "survivingLines": 159,
+        "totalAdded": 159,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 159,
+        "lastModified": "2026-12-08T04:21:01.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/dev/dev-foyer.js",
+        "dir": "core/dev",
+        "survivingLines": 256,
+        "totalAdded": 256,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 256,
+        "lastModified": "2026-12-08T04:21:01.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/dev/dev-perf.js",
+        "dir": "core/dev",
+        "survivingLines": 372,
+        "totalAdded": 372,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 372,
+        "lastModified": "2026-12-08T04:19:41.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/dev/dev-radar.js",
+        "dir": "core/dev",
+        "survivingLines": 245,
+        "totalAdded": 245,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 245,
+        "lastModified": "2026-12-08T04:21:01.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/dev/dev-screen.js",
+        "dir": "core/dev",
+        "survivingLines": 270,
+        "totalAdded": 271,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 272,
+        "lastModified": "2026-12-08T04:27:17.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/dev/dev.css",
+        "dir": "core/dev",
+        "survivingLines": 509,
+        "totalAdded": 509,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 509,
+        "lastModified": "2026-12-08T04:18:28.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/dev/dev.js",
+        "dir": "core/dev",
+        "survivingLines": 285,
+        "totalAdded": 285,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 285,
+        "lastModified": "2026-12-08T04:18:28.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "core/foyer.js",
+        "dir": "core",
+        "survivingLines": 801,
+        "totalAdded": 804,
+        "totalDeleted": 3,
+        "editCount": 2,
+        "churn": 807,
+        "lastModified": "2026-12-08T04:35:47.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
         "path": "core/fullscreen.js",
         "dir": "core",
-        "survivingLines": 166,
-        "totalAdded": 200,
-        "totalDeleted": 34,
-        "editCount": 5,
-        "churn": 234,
-        "lastModified": "2026-12-06T01:27:41.000Z",
+        "survivingLines": 172,
+        "totalAdded": 208,
+        "totalDeleted": 36,
+        "editCount": 7,
+        "churn": 244,
+        "lastModified": "2026-12-08T02:49:05.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -25216,11 +31648,11 @@ window.SANTA_TELEMETRY = {
         "path": "core/manifest.js",
         "dir": "core",
         "survivingLines": 36,
-        "totalAdded": 63,
-        "totalDeleted": 23,
-        "editCount": 21,
-        "churn": 86,
-        "lastModified": "2026-12-07T16:44:30.000Z",
+        "totalAdded": 70,
+        "totalDeleted": 29,
+        "editCount": 26,
+        "churn": 99,
+        "lastModified": "2026-12-08T05:32:00.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 3,
@@ -25231,12 +31663,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/noel.js",
         "dir": "core",
-        "survivingLines": 413,
-        "totalAdded": 426,
-        "totalDeleted": 13,
-        "editCount": 10,
-        "churn": 439,
-        "lastModified": "2026-12-06T02:14:25.000Z",
+        "survivingLines": 417,
+        "totalAdded": 432,
+        "totalDeleted": 15,
+        "editCount": 11,
+        "churn": 447,
+        "lastModified": "2026-12-08T00:35:20.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 5,
@@ -25247,12 +31679,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/shell.css",
         "dir": "core",
-        "survivingLines": 814,
-        "totalAdded": 836,
-        "totalDeleted": 22,
-        "editCount": 10,
-        "churn": 858,
-        "lastModified": "2026-12-06T04:53:00.000Z",
+        "survivingLines": 1113,
+        "totalAdded": 1138,
+        "totalDeleted": 25,
+        "editCount": 17,
+        "churn": 1163,
+        "lastModified": "2026-12-08T02:49:05.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 8
@@ -25361,24 +31793,24 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/world/places.js",
         "dir": "core/world",
-        "survivingLines": 1154,
-        "totalAdded": 550,
-        "totalDeleted": 78,
-        "editCount": 6,
-        "churn": 628,
-        "lastModified": "2026-12-07T15:48:27.000Z",
+        "survivingLines": 1158,
+        "totalAdded": 556,
+        "totalDeleted": 80,
+        "editCount": 7,
+        "churn": 636,
+        "lastModified": "2026-12-08T04:35:47.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "core/world/town.js",
         "dir": "core/world",
-        "survivingLines": 1476,
-        "totalAdded": 448,
-        "totalDeleted": 74,
-        "editCount": 5,
-        "churn": 522,
-        "lastModified": "2026-12-07T15:48:27.000Z",
+        "survivingLines": 1705,
+        "totalAdded": 809,
+        "totalDeleted": 206,
+        "editCount": 8,
+        "churn": 1015,
+        "lastModified": "2026-12-08T04:35:47.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -25429,6 +31861,18 @@ window.SANTA_TELEMETRY = {
         "editCount": 1,
         "churn": 102,
         "lastModified": "2026-12-07T00:13:19.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "docs/foyer-pivot.md",
+        "dir": "docs",
+        "survivingLines": 57,
+        "totalAdded": 57,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 57,
+        "lastModified": "2026-12-08T02:00:00.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -25535,6 +31979,90 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
+        "path": "docs/superpowers/plans/2026-12-06-desk-phase-3-decorations.md",
+        "dir": "docs/superpowers/plans",
+        "survivingLines": 161,
+        "totalAdded": 250,
+        "totalDeleted": 89,
+        "editCount": 2,
+        "churn": 339,
+        "lastModified": "2026-12-06T19:45:48.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 5
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-12-06-desk-phase-4-feel.md",
+        "dir": "docs/superpowers/plans",
+        "survivingLines": 160,
+        "totalAdded": 160,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 160,
+        "lastModified": "2026-12-06T22:05:01.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 3
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-12-06-desk-phase-5-fixes.md",
+        "dir": "docs/superpowers/plans",
+        "survivingLines": 159,
+        "totalAdded": 159,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 159,
+        "lastModified": "2026-12-07T02:56:42.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-12-06-desk-phase-5-round-2.md",
+        "dir": "docs/superpowers/plans",
+        "survivingLines": 55,
+        "totalAdded": 55,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 55,
+        "lastModified": "2026-12-07T03:44:43.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-12-06-desk-phase-5-sound.md",
+        "dir": "docs/superpowers/plans",
+        "survivingLines": 156,
+        "totalAdded": 156,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 156,
+        "lastModified": "2026-12-06T22:05:01.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "docs/superpowers/plans/2026-12-06-desk-phase-6-phones.md",
+        "dir": "docs/superpowers/plans",
+        "survivingLines": 174,
+        "totalAdded": 174,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 174,
+        "lastModified": "2026-12-07T04:20:55.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
         "path": "docs/superpowers/plans/2026-12-06-santa-tracker-practice-flight.md",
         "dir": "docs/superpowers/plans",
         "survivingLines": 370,
@@ -25567,6 +32095,18 @@ window.SANTA_TELEMETRY = {
         "editCount": 1,
         "churn": 33,
         "lastModified": "2026-12-07T16:04:36.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "docs/superpowers/plans/2026-12-07-comprehensive-dev-mode.md",
+        "dir": "docs/superpowers/plans",
+        "survivingLines": 291,
+        "totalAdded": 291,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 291,
+        "lastModified": "2026-12-08T04:15:28.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -25659,6 +32199,20 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
+        "path": "docs/superpowers/specs/2026-12-06-desk-phase-6-phones-design.md",
+        "dir": "docs/superpowers/specs",
+        "survivingLines": 76,
+        "totalAdded": 94,
+        "totalDeleted": 18,
+        "editCount": 4,
+        "churn": 112,
+        "lastModified": "2026-12-07T04:58:01.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
         "path": "docs/superpowers/specs/2026-12-06-santa-tracker-practice-flight-design.md",
         "dir": "docs/superpowers/specs",
         "survivingLines": 145,
@@ -25679,6 +32233,18 @@ window.SANTA_TELEMETRY = {
         "editCount": 1,
         "churn": 137,
         "lastModified": "2026-12-07T02:30:53.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "docs/superpowers/specs/2026-12-07-comprehensive-dev-mode-design.md",
+        "dir": "docs/superpowers/specs",
+        "survivingLines": 143,
+        "totalAdded": 143,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 143,
+        "lastModified": "2026-12-08T04:13:36.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -25709,12 +32275,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "index.html",
         "dir": ".",
-        "survivingLines": 47,
-        "totalAdded": 70,
-        "totalDeleted": 0,
-        "editCount": 20,
-        "churn": 70,
-        "lastModified": "2026-12-07T02:37:27.000Z",
+        "survivingLines": 162,
+        "totalAdded": 180,
+        "totalDeleted": 14,
+        "editCount": 41,
+        "churn": 194,
+        "lastModified": "2026-12-08T05:32:00.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 5,
@@ -25724,12 +32290,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "package.json",
         "dir": ".",
-        "survivingLines": 17,
-        "totalAdded": 20,
-        "totalDeleted": 2,
-        "editCount": 3,
-        "churn": 22,
-        "lastModified": "2026-12-06T20:25:27.000Z",
+        "survivingLines": 19,
+        "totalAdded": 22,
+        "totalDeleted": 3,
+        "editCount": 4,
+        "churn": 25,
+        "lastModified": "2026-12-07T01:00:39.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -25784,14 +32350,56 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
+        "path": "tools/check-carols.mjs",
+        "dir": "tools",
+        "survivingLines": 161,
+        "totalAdded": 162,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 163,
+        "lastModified": "2026-12-07T23:34:33.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/check-feel.mjs",
+        "dir": "tools",
+        "survivingLines": 679,
+        "totalAdded": 688,
+        "totalDeleted": 9,
+        "editCount": 8,
+        "churn": 697,
+        "lastModified": "2026-12-07T00:54:35.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/check-sound.mjs",
+        "dir": "tools",
+        "survivingLines": 414,
+        "totalAdded": 416,
+        "totalDeleted": 0,
+        "editCount": 5,
+        "churn": 416,
+        "lastModified": "2026-12-07T01:09:10.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
         "path": "tools/check.mjs",
         "dir": "tools",
-        "survivingLines": 1412,
-        "totalAdded": 2129,
-        "totalDeleted": 243,
-        "editCount": 43,
-        "churn": 2372,
-        "lastModified": "2026-12-07T01:25:30.000Z",
+        "survivingLines": 1911,
+        "totalAdded": 2250,
+        "totalDeleted": 255,
+        "editCount": 55,
+        "churn": 2505,
+        "lastModified": "2026-12-07T23:34:33.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 50,
@@ -25799,14 +32407,348 @@ window.SANTA_TELEMETRY = {
         }
       },
       {
+        "path": "tools/models.mjs",
+        "dir": "tools",
+        "survivingLines": 148,
+        "totalAdded": 148,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 148,
+        "lastModified": "2026-12-06T20:25:27.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/arm.py",
+        "dir": "tools/models",
+        "survivingLines": 425,
+        "totalAdded": 507,
+        "totalDeleted": 82,
+        "editCount": 6,
+        "churn": 589,
+        "lastModified": "2026-12-07T20:19:40.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/atlas.py",
+        "dir": "tools/models",
+        "survivingLines": 215,
+        "totalAdded": 258,
+        "totalDeleted": 43,
+        "editCount": 2,
+        "churn": 301,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/book.py",
+        "dir": "tools/models",
+        "survivingLines": 180,
+        "totalAdded": 240,
+        "totalDeleted": 60,
+        "editCount": 2,
+        "churn": 300,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/bow.py",
+        "dir": "tools/models",
+        "survivingLines": 94,
+        "totalAdded": 94,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 94,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/candy-cane.py",
+        "dir": "tools/models",
+        "survivingLines": 100,
+        "totalAdded": 100,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 100,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/common.py",
+        "dir": "tools/models",
+        "survivingLines": 302,
+        "totalAdded": 302,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 302,
+        "lastModified": "2026-12-06T20:25:27.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/computer.py",
+        "dir": "tools/models",
+        "survivingLines": 210,
+        "totalAdded": 210,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 210,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 3
+        }
+      },
+      {
+        "path": "tools/models/crumpled-paper.py",
+        "dir": "tools/models",
+        "survivingLines": 66,
+        "totalAdded": 66,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 66,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/curly-ribbon.py",
+        "dir": "tools/models",
+        "survivingLines": 82,
+        "totalAdded": 82,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 82,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/ink-quill.py",
+        "dir": "tools/models",
+        "survivingLines": 186,
+        "totalAdded": 186,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 186,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/milk.py",
+        "dir": "tools/models",
+        "survivingLines": 31,
+        "totalAdded": 31,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 31,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/mug.py",
+        "dir": "tools/models",
+        "survivingLines": 50,
+        "totalAdded": 50,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 50,
+        "lastModified": "2026-12-06T20:25:27.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/pencil.py",
+        "dir": "tools/models",
+        "survivingLines": 125,
+        "totalAdded": 125,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 125,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/presents.py",
+        "dir": "tools/models",
+        "survivingLines": 186,
+        "totalAdded": 186,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 186,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/quote-terminal.py",
+        "dir": "tools/models",
+        "survivingLines": 164,
+        "totalAdded": 201,
+        "totalDeleted": 37,
+        "editCount": 2,
+        "churn": 238,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/ribbon-spool.py",
+        "dir": "tools/models",
+        "survivingLines": 30,
+        "totalAdded": 30,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 30,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/scissors.py",
+        "dir": "tools/models",
+        "survivingLines": 109,
+        "totalAdded": 109,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 109,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/snow-globe.py",
+        "dir": "tools/models",
+        "survivingLines": 93,
+        "totalAdded": 93,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 93,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/tape.py",
+        "dir": "tools/models",
+        "survivingLines": 153,
+        "totalAdded": 153,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 153,
+        "lastModified": "2026-12-07T00:26:25.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
+        "path": "tools/models/telescope.py",
+        "dir": "tools/models",
+        "survivingLines": 227,
+        "totalAdded": 265,
+        "totalDeleted": 38,
+        "editCount": 2,
+        "churn": 303,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/ticker.py",
+        "dir": "tools/models",
+        "survivingLines": 225,
+        "totalAdded": 261,
+        "totalDeleted": 36,
+        "editCount": 2,
+        "churn": 297,
+        "lastModified": "2026-12-08T05:32:00.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 2
+        }
+      },
+      {
+        "path": "tools/models/treat-plate.py",
+        "dir": "tools/models",
+        "survivingLines": 198,
+        "totalAdded": 2,
+        "totalDeleted": 2,
+        "editCount": 1,
+        "churn": 4,
+        "lastModified": "2026-12-08T04:52:12.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "tools/models/tree.py",
+        "dir": "tools/models",
+        "survivingLines": 144,
+        "totalAdded": 144,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 144,
+        "lastModified": "2026-12-07T00:26:06.000Z",
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 1
+        }
+      },
+      {
         "path": "tools/pack.mjs",
         "dir": "tools",
-        "survivingLines": 34,
-        "totalAdded": 35,
+        "survivingLines": 57,
+        "totalAdded": 58,
         "totalDeleted": 1,
-        "editCount": 2,
-        "churn": 36,
-        "lastModified": "2026-12-05T06:50:43.000Z",
+        "editCount": 3,
+        "churn": 59,
+        "lastModified": "2026-12-08T00:35:20.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1,
@@ -25816,12 +32758,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "tools/tests/claus-street-engine.test.mjs",
         "dir": "tools/tests",
-        "survivingLines": 143,
-        "totalAdded": 231,
-        "totalDeleted": 0,
-        "editCount": 2,
-        "churn": 231,
-        "lastModified": "2026-12-07T16:18:07.000Z",
+        "survivingLines": 174,
+        "totalAdded": 264,
+        "totalDeleted": 2,
+        "editCount": 3,
+        "churn": 266,
+        "lastModified": "2026-12-08T01:35:39.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -25834,6 +32776,18 @@ window.SANTA_TELEMETRY = {
         "editCount": 5,
         "churn": 334,
         "lastModified": "2026-12-07T06:15:41.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
+        "path": "tools/tests/sprint-telemetry-credits.test.mjs",
+        "dir": "tools/tests",
+        "survivingLines": 57,
+        "totalAdded": 57,
+        "totalDeleted": 0,
+        "editCount": 1,
+        "churn": 57,
+        "lastModified": "2026-12-07T20:14:09.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -25865,12 +32819,12 @@ window.SANTA_TELEMETRY = {
     "mostRewrittenFile": {
       "path": "apps/sprint-telemetry/app.css",
       "dir": "apps/sprint-telemetry",
-      "survivingLines": 820,
-      "totalAdded": 3595,
-      "totalDeleted": 4006,
-      "editCount": 15,
-      "churn": 7601,
-      "lastModified": "2026-12-07T16:33:22.000Z",
+      "survivingLines": 990,
+      "totalAdded": 3794,
+      "totalDeleted": 4034,
+      "editCount": 23,
+      "churn": 7828,
+      "lastModified": "2026-12-08T00:54:03.000Z",
       "dominantModel": "claude-opus-5-5",
       "modelEdits": {
         "claude-opus-5-5": 14
@@ -25882,48 +32836,48 @@ window.SANTA_TELEMETRY = {
       {
         "id": "jeremy",
         "name": "Jeremy",
-        "commits": 109,
-        "prsMerged": 12,
-        "linesAdded": 124691,
-        "linesDeleted": 14183,
-        "humanWordsTyped": 6356,
-        "promptWords": 6356,
-        "pastedWords": 6473,
-        "githubWords": 14162,
-        "humanActiveHours": 23.896508611111113,
-        "tokens": 1585008814,
-        "costUSD": 657.2302759500001,
-        "agentComputeHours": 41.99300694444444,
-        "sessions": 80,
-        "subagents": 63,
-        "actions": 6833,
+        "commits": 190,
+        "prsMerged": 28,
+        "linesAdded": 134909,
+        "linesDeleted": 15266,
+        "humanWordsTyped": 7274,
+        "promptWords": 7274,
+        "pastedWords": 6905,
+        "githubWords": 18576,
+        "humanActiveHours": 29.123906666666667,
+        "tokens": 1820016858,
+        "costUSD": 761.0302967500003,
+        "agentComputeHours": 46.09729916666669,
+        "sessions": 134,
+        "subagents": 110,
+        "actions": 8001,
         "topModels": [
           {
             "model": "claude-opus-5-5",
-            "tokens": 1534462730
+            "tokens": 1753782877
           },
           {
             "model": "gemini-4-neon-high",
-            "tokens": 50267376
+            "tokens": 65459909
           },
           {
             "model": "gemini-4-hydrogen-tiered-high",
-            "tokens": 195974
+            "tokens": 691338
           }
         ]
       },
       {
         "id": "daniel",
         "name": "Daniel",
-        "commits": 160,
-        "prsMerged": 23,
-        "linesAdded": 63788,
-        "linesDeleted": 12001,
+        "commits": 203,
+        "prsMerged": 33,
+        "linesAdded": 93505,
+        "linesDeleted": 14591,
         "humanWordsTyped": 20327,
         "promptWords": 20327,
         "pastedWords": 0,
-        "githubWords": 32883,
-        "humanActiveHours": 25.12858388888889,
+        "githubWords": 40695,
+        "humanActiveHours": 29.209695,
         "tokens": 217206766,
         "costUSD": 89.69223439000001,
         "agentComputeHours": 9.644999722222224,
@@ -25977,15 +32931,15 @@ window.SANTA_TELEMETRY = {
       {
         "id": "gretsky",
         "name": "Gretsky",
-        "commits": 15,
+        "commits": 16,
         "prsMerged": 4,
-        "linesAdded": 5484,
-        "linesDeleted": 785,
+        "linesAdded": 5534,
+        "linesDeleted": 795,
         "humanWordsTyped": 4625,
         "promptWords": 4625,
         "pastedWords": 0,
         "githubWords": 3602,
-        "humanActiveHours": 8.598055555555556,
+        "humanActiveHours": 8.68138888888889,
         "tokens": 43426044,
         "costUSD": 13.875703000000001,
         "agentComputeHours": 3.5375,
@@ -26013,17 +32967,17 @@ window.SANTA_TELEMETRY = {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 1659045082,
-        "sharePct": 84.13319593053546,
-        "costUSD": 691.5370822000002,
-        "computeHours": 46.70806769749062
+        "totalTokens": 1878365229,
+        "sharePct": 85.11194564028499,
+        "costUSD": 789.8699544000004,
+        "computeHours": 50.093237119308476
       },
       {
         "model": "gpt-6.2-sol",
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 113030325,
-        "sharePct": 5.731973520486347,
+        "sharePct": 5.121597615084338,
         "costUSD": 39.7426254,
         "computeHours": 1.1537913888888889
       },
@@ -26031,17 +32985,17 @@ window.SANTA_TELEMETRY = {
         "model": "gemini-4-neon-high",
         "provider": "google",
         "pricingBasis": "exact",
-        "totalTokens": 76767207,
-        "sharePct": 3.8930047999569513,
-        "costUSD": 32.34317420000001,
-        "computeHours": 2.0331549552557986
+        "totalTokens": 91959740,
+        "sharePct": 4.166853320715266,
+        "costUSD": 37.018019800000005,
+        "computeHours": 2.3620438441446874
       },
       {
         "model": "gemini-4-hydrogen-medium",
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 45185720,
-        "sharePct": 2.291450109022604,
+        "sharePct": 2.0474423637007915,
         "costUSD": 15.422851750000001,
         "computeHours": 2.2010995833428364
       },
@@ -26050,7 +33004,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "exact",
         "totalTokens": 31188256,
-        "sharePct": 1.5816132311585358,
+        "sharePct": 1.4131932961197782,
         "costUSD": 10.608191624999998,
         "computeHours": 1.9534139157660584
       },
@@ -26059,7 +33013,7 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "mixed",
         "totalTokens": 24642859,
-        "sharePct": 1.249684235244645,
+        "sharePct": 1.1166101476153376,
         "costUSD": 7.653603800000001,
         "computeHours": 1.4068814295781573
       },
@@ -26068,7 +33022,7 @@ window.SANTA_TELEMETRY = {
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 13254903,
-        "sharePct": 0.6721802579317987,
+        "sharePct": 0.6006023568716999,
         "costUSD": 3.1336049999999998,
         "computeHours": 2.6587716666666665
       },
@@ -26077,51 +33031,51 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 3941870,
-        "sharePct": 0.19989940275938795,
+        "sharePct": 0.1786128810208455,
         "costUSD": 0.999708625,
         "computeHours": 0.12066487896863995
+      },
+      {
+        "model": "gemini-4-hydrogen-tiered-high",
+        "provider": "google",
+        "pricingBasis": "family-tier",
+        "totalTokens": 2762296,
+        "sharePct": 0.12516436280048743,
+        "costUSD": 2.1914681249999988,
+        "computeHours": 0.9105555555555553
       },
       {
         "model": "claude-haiku-5-5",
         "provider": "anthropic",
         "pricingBasis": "logged",
         "totalTokens": 2520964,
-        "sharePct": 0.1278426731419143,
+        "sharePct": 0.1142291965462673,
         "costUSD": 0.232234815,
         "computeHours": 0.23040228028706652
       },
       {
-        "model": "gemini-4-hydrogen-tiered-high",
-        "provider": "google",
-        "pricingBasis": "family-tier",
-        "totalTokens": 2266932,
-        "sharePct": 0.11496024802851056,
-        "costUSD": 1.399165125,
-        "computeHours": 0.5202777777777776
-      },
-      {
         "model": "claude-fable-5-2",
         "provider": "anthropic",
-        "pricingBasis": "exact",
+        "pricingBasis": "logged",
         "totalTokens": 82734,
-        "sharePct": 0.004195591733845917,
+        "sharePct": 0.0037488192402029058,
         "costUSD": 0.6022012,
-        "computeHours": 0.0015441481997102275
+        "computeHours": 0.0015002819373929343
       }
     ],
     "githubSummary": {
-      "prsTotal": 49,
-      "prsMerged": 42,
-      "issuesTotal": 20,
-      "commentsTotal": 85,
+      "prsTotal": 78,
+      "prsMerged": 68,
+      "issuesTotal": 25,
+      "commentsTotal": 123,
       "checkRunsTotal": 200,
-      "checkRunsPassed": 119,
-      "checkRunsFailed": 56
+      "checkRunsPassed": 118,
+      "checkRunsFailed": 47
     },
     "sprintTimeframe": {
       "start": "2026-12-04T20:15:17.449Z",
-      "end": "2026-12-07T16:54:52.032Z",
-      "calendarHours": 68.65960638888889
+      "end": "2026-12-08T16:05:55.391Z",
+      "calendarHours": 91.84387277777778
     }
   }
 };

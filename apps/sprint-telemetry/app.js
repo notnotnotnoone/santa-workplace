@@ -11,7 +11,7 @@
   'use strict';
 
   var BASE = 'apps/sprint-telemetry/';
-  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'credits.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js'];
+  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'credits.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js', 'ex6-shipped.js'];
 
   var loaded = {};
   function loadScript(src) {
@@ -31,7 +31,8 @@
     { n: '02', key: 'sessions', name: 'Parallel Sessions' },
     { n: '03', key: 'actions', name: 'Every Action' },
     { n: '04', key: 'codebase', name: 'The Codebase' },
-    { n: '05', key: 'lineup', name: 'The Lineup' }
+    { n: '05', key: 'lineup', name: 'The Lineup' },
+    { n: '06', key: 'shipped', name: 'What Shipped' }
   ];
 
   var ICON_SOUND_OFF = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" fill="currentColor"/><path d="M13.5 8l4 4m0-4l-4 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';

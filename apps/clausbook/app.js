@@ -19,9 +19,16 @@
   var ID = 'clausbook';
   var BASE = 'apps/clausbook/';
   var WALLS = [
+    { id: 'ridges', name: 'Aurora Ridges' },
     { id: 'aurora', name: 'Aurora Glass' },
     { id: 'hills', name: 'Sunny Snow Hills' },
-    { id: 'bubbles', name: 'Aqua Ice Bubbles' }
+    { id: 'bubbles', name: 'Aqua Ice Bubbles' },
+    { id: 'trails', name: 'Polaris Star Trails' },
+    { id: 'dusk', name: 'Polar Dusk' },
+    { id: 'ribbons', name: 'Aqua Ribbons' },
+    { id: 'lights', name: 'Workshop Lights' },
+    { id: 'crystal', name: 'Ice Crystal' },
+    { id: 'stripes', name: 'Candy Pinstripe' }
   ];
   var MB = 24;          // menu bar height (px), matches --cb-mb in app.css
   var MAG = 1.75;       // Dock magnification at the pointer
@@ -92,7 +99,7 @@
           muted: ctx.store.get('muted', false),
           widgets: ctx.store.get('widgets', true)
         };
-        if (!WALLS.some(function (w) { return w.id === prefs.wall; })) prefs.wall = 'aurora';
+        if (!WALLS.some(function (w) { return w.id === prefs.wall; })) prefs.wall = 'ridges';
         var W = root.clientWidth || 1280;
         var H = root.clientHeight || 800;
 
@@ -207,6 +214,9 @@
           }
           return out;
         }
+        function svgWall(defs, body) {
+          return '<svg class="cb-wp__art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' + defs + '</defs>' + body + '</svg>';
+        }
         var WALL_ART = {
           aurora: function () {
             return '<div class="cb-wp__base"></div><canvas class="cb-wp__aurora"></canvas>' +
@@ -240,6 +250,50 @@
               '<span class="cb-wp__cloud" style="--y:14%;--t:120s;--o:-30s;--w:38%"></span><span class="cb-wp__cloud" style="--y:30%;--t:160s;--o:-100s;--w:30%"></span>' +
               '<span class="cb-wp__orb" style="--x:14%;--y:22%;--s:150px;--t:11s"></span><span class="cb-wp__orb" style="--x:72%;--y:42%;--s:96px;--t:9s"></span>' +
               '<span class="cb-wp__orb" style="--x:36%;--y:50%;--s:58px;--t:13s"></span><span class="cb-wp__orb" style="--x:86%;--y:16%;--s:70px;--t:10s"></span>';
+          },
+          ridges: function () {
+            var stars = ''; for (var i = 0; i < 70; i++) stars += '<circle cx="' + (rnd(i + 300) * 1600).toFixed(0) + '" cy="' + (rnd(i + 400) * 420).toFixed(0) + '" r="' + (0.6 + rnd(i + 500) * 1.4).toFixed(1) + '" opacity="' + (0.3 + rnd(i + 600) * 0.7).toFixed(2) + '"/>';
+            return svgWall('<linearGradient id="cbw-rs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cb-night-1)"/><stop offset=".7" style="stop-color:var(--cb-night-3)"/><stop offset="1" style="stop-color:var(--cb-teal)"/></linearGradient>' +
+              '<linearGradient id="cbw-ra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cb-emerald);stop-opacity:0"/><stop offset=".6" style="stop-color:var(--cb-emerald);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--cb-ice);stop-opacity:0"/></linearGradient>' +
+              '<linearGradient id="cbw-rr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cb-snow-1)"/><stop offset="1" style="stop-color:var(--cb-snow-2)"/></linearGradient>',
+              '<rect width="1600" height="900" fill="url(#cbw-rs)"/><g style="fill:var(--cb-white)">' + stars + '</g>' +
+              '<path d="M-50 330C240 170 520 380 800 230S1320 120 1650 260L1650 520C1300 400 1000 560 760 470S260 420 -50 560Z" fill="url(#cbw-ra)"/>' +
+              '<path d="M0 640L210 520 330 590 520 450 700 600 860 500 1040 620 1230 480 1400 590 1600 520V900H0Z" style="fill:var(--cb-night-2)" opacity=".85"/>' +
+              '<path d="M0 720L180 640 380 700 600 600 820 710 1020 640 1250 730 1440 650 1600 700V900H0Z" fill="url(#cbw-rr)"/>' +
+              '<path d="M1180 642l6-22 4 10 6-14 3 14 10 2-12 6-4 12h-6z" style="fill:var(--cb-night-1)"/>');
+          },
+          trails: function () {
+            var arcs = ''; for (var i = 0; i < 46; i++) { var r = 40 + i * 19 + rnd(i + 700) * 10, a0 = rnd(i + 800) * 6.28, a1 = a0 + 0.5 + rnd(i + 900) * 0.6; arcs += '<path d="M' + (800 + r * Math.cos(a0)).toFixed(1) + ' ' + (160 + r * Math.sin(a0)).toFixed(1) + 'A' + r.toFixed(1) + ' ' + r.toFixed(1) + ' 0 0 1 ' + (800 + r * Math.cos(a1)).toFixed(1) + ' ' + (160 + r * Math.sin(a1)).toFixed(1) + '" opacity="' + (0.25 + rnd(i + 950) * 0.6).toFixed(2) + '"/>'; }
+            return svgWall('<linearGradient id="cbw-ts" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cb-night-1)"/><stop offset="1" style="stop-color:var(--cb-night-2)"/></linearGradient>',
+              '<rect width="1600" height="900" fill="url(#cbw-ts)"/><g style="fill:none;stroke:var(--cb-ice);stroke-width:1.6;stroke-linecap:round">' + arcs + '</g>' +
+              '<circle cx="800" cy="160" r="5" style="fill:var(--cb-white)"/><circle cx="800" cy="160" r="18" style="fill:var(--cb-ice)" opacity=".2"/>' +
+              '<path d="M0 760C300 700 600 740 900 720S1400 690 1600 720V900H0Z" style="fill:var(--cb-night-3)"/>');
+          },
+          dusk: function () {
+            return svgWall('<linearGradient id="cbw-ds" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--cb-night-2)"/><stop offset=".55" style="stop-color:var(--cb-rose)"/><stop offset=".8" style="stop-color:var(--cb-orange-1)"/><stop offset="1" style="stop-color:var(--cb-yellow-1)"/></linearGradient>',
+              '<rect width="1600" height="900" fill="url(#cbw-ds)"/><circle cx="1100" cy="640" r="90" style="fill:var(--cb-yellow-2)" opacity=".8"/>' +
+              '<path d="M0 660L260 560 420 620 640 500 900 640 1150 560 1400 650 1600 590V900H0Z" style="fill:var(--cb-night-3)" opacity=".75"/>' +
+              '<path d="M0 760C320 700 700 780 1000 740S1450 720 1600 750V900H0Z" style="fill:var(--cb-night-1)"/>');
+          },
+          ribbons: function () {
+            var rib = ''; for (var i = 0; i < 6; i++) rib += '<path d="M-80 ' + (420 + i * 40) + 'C300 ' + (200 + i * 70) + ' 900 ' + (700 - i * 50) + ' 1680 ' + (300 + i * 30) + '" style="fill:none;stroke:var(--cb-aqua-' + (i % 5 + 1) + ');stroke-width:' + (60 - i * 8) + '" opacity="' + (0.5 - i * 0.06).toFixed(2) + '"/>';
+            return svgWall('<linearGradient id="cbw-bs" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--cb-aqua-5)"/><stop offset="1" style="stop-color:var(--cb-night-2)"/></linearGradient>',
+              '<rect width="1600" height="900" fill="url(#cbw-bs)"/>' + rib);
+          },
+          lights: function () {
+            var dots = ''; var cs = ['--cb-yellow-2', '--cb-orange-2', '--cb-red-2', '--cb-emerald', '--cb-gold-1'];
+            for (var i = 0; i < 34; i++) dots += '<circle cx="' + (rnd(i + 1100) * 1600).toFixed(0) + '" cy="' + (rnd(i + 1200) * 900).toFixed(0) + '" r="' + (20 + rnd(i + 1300) * 70).toFixed(0) + '" style="fill:var(' + cs[i % 5] + ')" opacity="' + (0.12 + rnd(i + 1400) * 0.3).toFixed(2) + '"/>';
+            return svgWall('<filter id="cbw-bk"><feGaussianBlur stdDeviation="6"/></filter>',
+              '<rect width="1600" height="900" style="fill:var(--cb-night-1)"/><g filter="url(#cbw-bk)">' + dots + '</g>');
+          },
+          crystal: function () {
+            var arms = ''; for (var i = 0; i < 6; i++) arms += '<g transform="rotate(' + i * 60 + ' 800 450)"><path d="M800 450V130M800 240l-60-60M800 240l60-60M800 330l-45-45M800 330l45-45"/></g>';
+            return svgWall('<radialGradient id="cbw-cs" cx=".5" cy=".5" r=".7"><stop offset="0" style="stop-color:var(--cb-aqua-2)"/><stop offset="1" style="stop-color:var(--cb-aqua-5)"/></radialGradient>',
+              '<rect width="1600" height="900" fill="url(#cbw-cs)"/><g style="fill:none;stroke:var(--cb-white);stroke-width:10;stroke-linecap:round" opacity=".55">' + arms + '</g>');
+          },
+          stripes: function () {
+            return svgWall('<pattern id="cbw-pp" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="44" height="44" style="fill:var(--cb-white)"/><rect width="14" height="44" style="fill:var(--cb-red-2)"/><rect x="22" width="4" height="44" style="fill:var(--cb-red-1)" opacity=".6"/></pattern>',
+              '<rect width="1600" height="900" fill="url(#cbw-pp)"/><rect width="1600" height="900" style="fill:var(--cb-white)" opacity=".35"/>');
           },
           bubbles: function () {
             return '<div class="cb-wp__sea"></div><div class="cb-wp__caus"></div><div class="cb-wp__caus is-b"></div>' +
@@ -415,6 +469,7 @@
             return [
               { label: 'About This ClausBook', run: openAbout },
               { sep: true },
+              { label: 'Wallpapers…', run: openWallpapers },
               { label: 'Switch Wallpaper', sub: wallItems() },
               { sep: true },
               { label: 'Shut Down…', run: function () {
@@ -542,7 +597,8 @@
         var apps = {
           sleighfari: { title: 'Sleighfari', win: null },
           notes: { title: 'Notes', win: null },
-          trash: { title: 'Trash', win: null }
+          trash: { title: 'Trash', win: null },
+          wallpapers: { title: 'Wallpapers', win: null }
         };
         function activeApp() { return activeWin && !activeWin.min ? activeWin.app : null; }
         function anyMaxed() { return wins.some(function (w) { return w.max && !w.min; }); }
@@ -1132,6 +1188,24 @@
           { name: 'Rejected reindeer names.txt', icon: 'doc', body: 'REINDEER NAMES, NOT APPROVED\n\nBlitzen II\nDave\nComet Jr.\nSpreadsheet\nDancer (Remix)\nRudolph 2: Blue Nose\nGarry\nKevin' },
           { name: 'Cocoa budget.txt', icon: 'doc', body: 'COCOA BUDGET, DECEMBER\n\nCocoa: 4,000,000 mugs\nMarshmallows: yes\nMini marshmallows: also yes\n\nApproved: Mrs. Claus\n~Rejected: Santa (wanted more)~' }
         ];
+        /* Wallpapers: a Desktop preferences window with a thumbnail of every wallpaper. */
+        function openWallpapers() {
+          if (apps.wallpapers.win) { restoreWin(apps.wallpapers.win); return; }
+          var dr = desktopRect();
+          var w = makeWin({ app: 'wallpapers', title: 'Wallpapers', cls: 'cb-win--finder', minW: 360, minH: 260, w: Math.min(600, dr.w * 0.6), h: Math.min(400, dr.h * 0.8), x: dr.w * 0.2, y: dr.y + 50 });
+          apps.wallpapers.win = w;
+          function draw() {
+            w.body.innerHTML = '<div class="cb-walls">' + WALLS.map(function (wl) {
+              return '<button class="cb-walls__pick' + (prefs.wall === wl.id ? ' is-on' : '') + '" data-wall="' + wl.id + '" aria-pressed="' + (prefs.wall === wl.id) + '">' +
+                '<span class="cb-walls__sw cb-spot__sw cb-spot__sw--' + wl.id + '"></span><span>' + esc(wl.name) + '</span></button>';
+            }).join('') + '</div>';
+          }
+          draw();
+          ctx.on(w.body, 'click', function (e) {
+            var b = e.target.closest('[data-wall]');
+            if (b) { setWall(b.getAttribute('data-wall')); draw(); }
+          });
+        }
         function openTrash() {
           if (apps.trash.win) { restoreWin(apps.trash.win); return; }
           bounce('trash', true);
