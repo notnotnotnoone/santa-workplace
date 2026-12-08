@@ -1,5 +1,5 @@
 """
-tools/models/cookies.py: a plate of cookies for Santa, part of the busy desk's clutter (a Decoration).
+tools/models/treat-plate.py: a plate of cookies for Santa, part of the busy desk's clutter (a Decoration).
 A white Christmas plate with a red band painted round its rim, three chunky chocolate-chip cookies on it (one a shade
 darker) and a fourth lying across them, tilted, with a bite taken out of it toward the Seat. The approved preview's
 plate at its real size: 0.193 m across, 0.034 m tall to the top cookie. Round the plate's middle, standing on z = 0
@@ -7,7 +7,7 @@ plate at its real size: 0.193 m across, 0.034 m tall to the top cookie. Round th
 Materials (3): 'snow' (the plate), 'red' (its band), 'frame' (the cookies; the darker cookie and the chocolate chips are
 the same colour baked darker into their vertex shading, to keep to three materials). Nothing to recolour.
 Options: none.
-Made by tools/models.mjs (npm run models -- cookies) into core/desk3d/models/cookies.js.
+Made by tools/models.mjs (npm run models -- treat-plate) into core/desk3d/models/treat-plate.js.
 """
 import math
 import os
