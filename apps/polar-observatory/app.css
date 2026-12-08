@@ -162,7 +162,7 @@
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -26px -24px -22px -56px;
+  inset: -26px -20px -22px -56px;  /* right edge stops exactly at the screen edge (plate sits 20px in): no 4px sideways wiggle */
   background: radial-gradient(closest-side, var(--obs-feather), transparent);
   pointer-events: none;
 }
@@ -756,6 +756,7 @@
     right: 12px;
     padding: 10px 12px 10px 14px;
   }
+  .app-polar-observatory .po-plate::before { right: -12px; }
 
   .app-polar-observatory .po-bottom {
     bottom: 12px;

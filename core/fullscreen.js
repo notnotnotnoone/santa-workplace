@@ -71,7 +71,9 @@
       '<span class="putdown__more"><span class="putdown__label">Put down</span> <kbd>Esc</kbd></span>';
     parent.appendChild(button);
 
-    var compactTimer = coarseQuery.matches ? 0 : setTimeout(function () {
+    // Never on touch screens, and never at a foyer kiosk (core/foyer.js): there Put down stays fully labelled.
+    var stayFull = coarseQuery.matches || document.documentElement.classList.contains('is-kiosk');
+    var compactTimer = stayFull ? 0 : setTimeout(function () {
       button.classList.add('is-compact');
     }, PUTDOWN.compactAfter);
 

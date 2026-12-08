@@ -708,6 +708,8 @@
 }
 .app-clausbook .cb-win:not(.is-active) .cb-win__title { color: var(--cb-ink-3); }
 .app-clausbook .cb-lights { position: absolute; left: 8px; top: 4px; display: flex; gap: 7px; z-index: 2; }
+/* a maximized window's lights sit right under core's Put down arrow: step them out of its corner */
+.app-clausbook .cb-win.is-max .cb-lights { left: var(--cb-safe); }
 .app-clausbook .cb-light {
   --l: var(--cb-tl-red);
   --d: var(--cb-tl-red-d);

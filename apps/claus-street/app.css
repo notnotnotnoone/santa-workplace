@@ -745,7 +745,10 @@
   animation: cs-fade 0.4s ease;
 }
 .app-claus-street .cs-summary-card {
-  width: min(860px, 100%);
+  width: min(1150px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 24px;
   max-height: 100%;
   overflow: auto;
   padding: 28px 30px 24px;
@@ -798,10 +801,113 @@
 .app-claus-street .cs-bell-btn .cs-ico { font-size: 18px; }
 .app-claus-street .cs-free-btn { height: 44px; padding: 0 18px; }
 
+/* ------------------------------------------------------------------ insider tips */
+
+.app-claus-street .cs-tip {
+  --tip: var(--cs-brass);
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  z-index: 6;
+  width: min(640px, calc(100% - 120px));
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--cs-brass-deep);
+  border-left: 3px solid var(--tip);
+  background:
+    linear-gradient(180deg, var(--cs-walnut-2), var(--cs-walnut) 70%);
+  box-shadow: 0 18px 44px var(--cs-shadow), 0 0 0 1px var(--cs-sheen) inset;
+  transform: translate(-50%, -14px);
+  opacity: 0;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, border-color 0.3s ease;
+  pointer-events: none;
+}
+.app-claus-street .cs-tip.is-in { transform: translate(-50%, 0); opacity: 1; }
+.app-claus-street .cs-tip.is-flash { --tip: var(--cs-warn); }
+.app-claus-street .cs-tip.is-rumor { --tip: var(--cs-brass-hi); }
+.app-claus-street .cs-tip.is-whisper { --tip: var(--cs-ind-1); }
+.app-claus-street .cs-tip-head { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+.app-claus-street .cs-tip-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: var(--cs-brass-hi); }
+.app-claus-street .cs-tip-badge .cs-ico { font-size: 15px; animation: cs-pulse 1.4s ease-in-out infinite; }
+.app-claus-street .cs-tip-tag { padding: 2px 7px; border-radius: 4px; font-weight: 800; color: var(--cs-panel); background: var(--tip); }
+.app-claus-street .cs-tip-src { color: var(--cs-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.app-claus-street .cs-tip-only { margin-left: auto; color: var(--cs-dim); white-space: nowrap; letter-spacing: 0.1em; }
+.app-claus-street .cs-tip-text { font-size: 15.5px; line-height: 1.38; font-weight: 500; color: var(--cs-ink); text-wrap: pretty; }
+.app-claus-street .cs-tip-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.app-claus-street .cs-tip-bar { height: 6px; border-radius: 3px; background: var(--cs-line-soft); overflow: hidden; }
+.app-claus-street .cs-tip-bar span { display: block; height: 100%; background: var(--tip); transform-origin: left center; box-shadow: 0 0 10px var(--tip); }
+.app-claus-street .cs-tip-count { font-family: var(--cs-font-num); font-size: 12px; color: var(--cs-ink-2); white-space: nowrap; }
+.app-claus-street .cs-tip-count b { color: var(--tip); font-size: 14px; font-variant-numeric: tabular-nums; }
+.app-claus-street .cs-tip.is-hot .cs-tip-bar span { background: var(--cs-down); box-shadow: 0 0 12px var(--cs-down-glow); }
+.app-claus-street .cs-tip.is-hot .cs-tip-count b { color: var(--cs-down); }
+.app-claus-street .cs-tip.is-hot { animation: cs-tip-hot 1s ease-in-out infinite; }
+.app-claus-street .cs-tip-help { font-size: 11.5px; color: var(--cs-muted); }
+.app-claus-street .cs-tip kbd,
+.app-claus-street .cs-watch-id kbd,
+.app-claus-street .cs-seg kbd,
+.app-claus-street .cs-cashout kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  font-family: var(--cs-font-num);
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  opacity: 0.6;
+}
+.app-claus-street .cs-tip-help kbd { color: var(--cs-brass-hi); opacity: 0.9; }
+.app-claus-street .cs-watch-id b { display: inline-flex; align-items: center; gap: 6px; }
+.app-claus-street .cs-watch-id kbd { color: var(--cs-dim); opacity: 1; }
+.app-claus-street .cs-watch-row.is-spot .cs-watch-id kbd { color: var(--cs-brass); }
+.app-claus-street .cs-seg kbd { margin-left: 6px; }
+.app-claus-street .cs-cashout { position: relative; }
+.app-claus-street .cs-cashout kbd { position: absolute; top: -7px; right: -6px; background: var(--cs-panel); color: var(--cs-brass-hi); opacity: 1; }
+
+.app-claus-street .cs-tip.is-public { border-left-color: var(--cs-brass-hi); }
+.app-claus-street .cs-tip.is-public.is-right { border-color: var(--cs-up); box-shadow: 0 18px 44px var(--cs-shadow), 0 0 28px var(--cs-up-soft); }
+.app-claus-street .cs-tip.is-public.is-wrong { border-color: var(--cs-down); }
+.app-claus-street .cs-tip.is-public .cs-tip-text { color: var(--cs-ink-2); font-size: 13.5px; }
+.app-claus-street .cs-tip.is-public .cs-tip-badge .cs-ico { animation: none; }
+.app-claus-street .cs-tip-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; animation: cs-stamp 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+.app-claus-street .cs-tip-public { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 5px; background: var(--cs-brass); color: var(--cs-walnut); font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
+.app-claus-street .cs-tip-public .cs-ico { font-size: 14px; }
+.app-claus-street .cs-tip-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: 5px; font-family: var(--cs-font-num); font-size: 12px; border: 1px solid currentColor; }
+.app-claus-street .cs-tip-chip .cs-emblem { width: 16px; height: 16px; }
+.app-claus-street .cs-tip-chip .cs-ico { font-size: 13px; }
+.app-claus-street .cs-tip-chip span { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; }
+.app-claus-street .cs-tip-chip.is-up { color: var(--cs-up); background: var(--cs-up-soft); }
+.app-claus-street .cs-tip-chip.is-down { color: var(--cs-down); background: var(--cs-down-soft); }
+.app-claus-street .cs-tip-verdict { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--cs-muted); }
+.app-claus-street .cs-tip-verdict .cs-ico { font-size: 15px; }
+.app-claus-street .cs-tip.is-right .cs-tip-verdict { color: var(--cs-up); }
+.app-claus-street .cs-tip.is-wrong .cs-tip-verdict { color: var(--cs-down); }
+
+/* the headline flash steps out of the tip card's way */
+.app-claus-street .cs-chart-well.has-tip .cs-spot-flash { top: auto; bottom: 30px; }
+.app-claus-street .cs-floor.is-rip .cs-chart-well { animation: cs-rip 0.9s ease-out; }
+
+/* a hotkey press lands on its button */
+.app-claus-street .is-kbd { animation: cs-kbd 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+
+.app-claus-street .cs-summary-you { display: grid; gap: 6px; justify-items: center; }
+.app-claus-street .cs-summary-line { display: inline-flex; align-items: center; gap: 8px; }
+.app-claus-street .cs-summary-line .cs-ico { font-size: 16px; color: var(--cs-brass); }
+.app-claus-street .cs-summary-line.is-roast { color: var(--cs-warn); }
+.app-claus-street .cs-summary-line.is-roast .cs-ico { color: var(--cs-warn); }
+
 /* ------------------------------------------------------------------ responsive */
 
 .app-claus-street .cs-floor.is-narrow .cs-spot { grid-template-columns: auto auto minmax(0, 1fr); }
 .app-claus-street .cs-floor.is-narrow .cs-spot-stats { display: none; }
+.app-claus-street .cs-floor.is-mid .cs-spot { grid-template-columns: auto auto minmax(0, 1fr); }
+.app-claus-street .cs-floor.is-mid .cs-spot-stats { display: none; }
 .app-claus-street .cs-floor.is-narrow .cs-brand-sub { display: none; }
 .app-claus-street .cs-floor.is-narrow .cs-dock { grid-template-columns: minmax(170px, 200px) minmax(0, 1fr); }
 .app-claus-street .cs-floor.is-narrow:not(.has-contracts):not([data-tab="options"]) .cs-contracts { display: none; }
@@ -825,6 +931,10 @@
 .app-claus-street .cs-floor.is-short .cs-spot-emblem { width: 40px; height: 40px; }
 .app-claus-street .cs-floor.is-short .cs-dock { margin-top: 8px; margin-bottom: 8px; padding-top: 8px; padding-bottom: 8px; }
 .app-claus-street .cs-floor.is-short .cs-watch-row { padding-top: 5px; padding-bottom: 5px; }
+.app-claus-street .cs-floor.is-short .cs-tip { top: 6px; padding: 9px 14px; gap: 6px; }
+.app-claus-street .cs-floor.is-short .cs-tip-text { font-size: 14.5px; }
+.app-claus-street .cs-floor.is-tight .cs-tip { width: calc(100% - 24px); }
+.app-claus-street .cs-floor.is-tight .cs-tip-only { display: none; }
 
 /* ------------------------------------------------------------------ motion */
 
@@ -838,6 +948,10 @@
 @keyframes cs-rise { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes cs-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cs-card { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes cs-tip-hot { 0%, 100% { border-color: var(--cs-brass-deep); } 50% { border-color: var(--cs-down); } }
+@keyframes cs-stamp { 0% { opacity: 0; transform: scale(1.08); } 60% { opacity: 1; transform: scale(0.99); } 100% { transform: none; } }
+@keyframes cs-rip { 0% { box-shadow: inset 0 0 0 2px var(--cs-brass-hi), inset 0 0 70px var(--cs-brass-glow); } 100% { box-shadow: inset 0 2px 14px var(--cs-shadow); } }
+@keyframes cs-kbd { 0% { transform: scale(0.94); filter: brightness(1.5); } 100% { transform: none; filter: none; } }
 @keyframes cs-bust {
   0% { box-shadow: inset 0 0 0 2px var(--cs-down), inset 0 0 60px var(--cs-down-glow); transform: translateX(0); }
   15% { transform: translateX(-5px); }
@@ -851,3 +965,50 @@
   .app-claus-street *::before,
   .app-claus-street *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- Wolf of Wonderville: the all-day board beside the Closing Bell awards (core/foyer.js) ---- */
+.app-claus-street .cs-summary-main { min-width: 0; }
+.app-claus-street .cs-wolf {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 14px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--cs-brass-deep);
+  background: linear-gradient(180deg, var(--cs-walnut), var(--cs-panel));
+  text-align: left;
+}
+.app-claus-street .cs-wolf-kicker { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--cs-brass-hi); font-family: var(--cs-font-brand); font-size: 19px; }
+.app-claus-street .cs-wolf-kicker .cs-ico { font-size: 18px; color: var(--cs-brass); }
+.app-claus-street .cs-wolf-live { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-family: var(--cs-font-ui); font-style: normal; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cs-up); }
+.app-claus-street .cs-wolf-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-up); box-shadow: 0 0 8px var(--cs-up-glow); }
+.app-claus-street .cs-wolf-live[hidden] { display: none; }
+.app-claus-street .cs-wolf-sub { margin: 2px 0 10px; color: var(--cs-muted); font-size: 12px; }
+.app-claus-street .cs-wolf-list { flex: 1; margin: 0; padding: 0; list-style: none; display: grid; align-content: start; gap: 2px; }
+.app-claus-street .cs-wolf-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: var(--cs-ink-2);
+}
+.app-claus-street .cs-wolf-row:nth-child(odd) { background: var(--cs-line-soft); }
+.app-claus-street .cs-wolf-row.is-top { color: var(--cs-brass-hi); }
+.app-claus-street .cs-wolf-row.is-you { background: var(--cs-brass-glow); color: var(--cs-ink); box-shadow: inset 0 0 0 1px var(--cs-brass-deep); }
+.app-claus-street .cs-wolf-rank { display: grid; place-items: center; font-family: var(--cs-font-num); font-size: 12px; color: var(--cs-muted); }
+.app-claus-street .cs-wolf-row.is-top .cs-wolf-rank { color: var(--cs-brass); font-size: 15px; }
+.app-claus-street .cs-wolf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-claus-street .cs-wolf-worth { font-family: var(--cs-font-num); font-variant-numeric: tabular-nums; font-size: 13px; }
+.app-claus-street .cs-wolf-empty { padding: 14px 6px; color: var(--cs-muted); font-size: 13px; line-height: 1.45; }
+.app-claus-street .cs-wolf-you { margin-top: 10px; min-height: 34px; display: flex; align-items: center; }
+.app-claus-street .cs-wolf-note { margin: 0; color: var(--cs-ink-2); font-size: 13px; }
+.app-claus-street .cs-wolf-note b { font-family: var(--cs-font-num); color: var(--cs-brass-hi); }
+.app-claus-street .cs-wolf-note.is-good { color: var(--cs-ink); }
+.app-claus-street .cs-wolf-note.is-bad { color: var(--cs-warn); }
+.app-claus-street .cs-wolf-sign { width: 100%; justify-content: center; gap: 7px; border-color: var(--cs-brass); color: var(--cs-brass-hi); }
+.app-claus-street .cs-wolf-sign .cs-ico { font-size: 15px; }
+.app-claus-street .cs-floor.is-tight .cs-summary-card { grid-template-columns: minmax(0, 1fr); }
+.app-claus-street .cs-floor.is-short .cs-wolf-row { padding-top: 4px; padding-bottom: 4px; }
