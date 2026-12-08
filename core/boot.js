@@ -6,8 +6,16 @@
   // desk takes over, with its windows. ?desk=classic asks for the classic desk; ?desk=3d still works as before.
   var el = document.getElementById('desk');
   // watchdog.js: a browser session that already had to fall back stays on the classic desk.
-  var want3d = new URLSearchParams(location.search).get('desk') !== 'classic' && !NOEL.desk3d.watchdog.failedBefore();
-  var is3d = want3d && NOEL.desk3d.mount(el);
+  var watchdog = NOEL.desk3d && NOEL.desk3d.watchdog;
+  var want3d = new URLSearchParams(location.search).get('desk') !== 'classic' && !(watchdog && watchdog.failedBefore());
+  var is3d = false;
+  try {
+    is3d = !!(want3d && NOEL.desk3d.mount(el));
+  } catch (e) { // anything the 3D desk throws while mounting: the classic desk, never a blank page
+    console.error('[NOEL] the 3D desk failed to start; using the classic desk', e);
+    el.innerHTML = '';
+    el.className = el.className.replace(/\bdesk--\S+/g, '').trim();
+  }
   if (!is3d) {
     NOEL.desk.mount(el);
     NOEL.host = NOEL.windows;

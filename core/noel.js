@@ -131,13 +131,17 @@
     apps[def.id] = def;
   }
 
+  // The deployed site's build (tools/pack.mjs writes window.NOEL_BUILD into dist/index.html): each App's files are
+  // fetched as ?v=<build>, so a browser never mixes an old cached App with a new core. Unset from a local folder.
+  var version = window.NOEL_BUILD ? '?v=' + window.NOEL_BUILD : '';
+
   function loadApps() {
     return Promise.all(slots.map(function (slot) {
       return new Promise(function (resolve) {
         // Toys and Gadgets are core code, not apps/<id>/; so is an App that core registered itself (the dev test App).
         if (slot.kind !== 'app' || apps[slot.id]) { slot.status = 'ready'; return resolve(); }
         var script = document.createElement('script');
-        script.src = 'apps/' + slot.id + '/app.js';
+        script.src = 'apps/' + slot.id + '/app.js' + version;
         script.onload = function () {
           if (!apps[slot.id]) {
             slot.status = 'broken';
@@ -146,7 +150,7 @@
           }
           var link = document.createElement('link');
           link.rel = 'stylesheet';
-          link.href = 'apps/' + slot.id + '/app.css';
+          link.href = 'apps/' + slot.id + '/app.css' + version;
           link.onload = function () { slot.status = 'ready'; resolve(); };
           link.onerror = function () { slot.status = 'ready'; fail('apps/' + slot.id + '/app.css is missing'); resolve(); };
           document.head.appendChild(link);
