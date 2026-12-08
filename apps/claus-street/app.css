@@ -1012,3 +1012,23 @@
 .app-claus-street .cs-wolf-sign .cs-ico { font-size: 15px; }
 .app-claus-street .cs-floor.is-tight .cs-summary-card { grid-template-columns: minmax(0, 1fr); }
 .app-claus-street .cs-floor.is-short .cs-wolf-row { padding-top: 4px; padding-bottom: 4px; }
+
+/* Shorting and leverage on share trading, and the always-visible key strip. */
+.app-claus-street .cs-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--cs-line); border-radius: 8px; background: var(--cs-raise); color: var(--cs-ink-2); font-size: 11.5px; }
+.app-claus-street .cs-keys span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.app-claus-street .cs-keys kbd,
+.app-claus-street .cs-lev-k kbd,
+.app-claus-street .cs-close-pos kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--cs-brass-deep); border-bottom-width: 2px; border-radius: 4px; background: var(--cs-raise-2); color: var(--cs-brass-hi); font: 700 11px var(--cs-font-num, monospace); }
+.app-claus-street .cs-lev-row { align-items: center; gap: 10px; margin-bottom: 8px; }
+.app-claus-street .cs-lev-k { display: inline-flex; align-items: center; gap: 6px; color: var(--cs-muted); font-size: 12px; white-space: nowrap; }
+.app-claus-street .cs-lev-note { color: var(--cs-muted); font-size: 11.5px; }
+.app-claus-street .cs-side { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 4px; font-weight: 800; font-size: 11px; letter-spacing: 0.06em; }
+.app-claus-street .cs-side.is-long { background: var(--cs-up-soft); color: var(--cs-up); }
+.app-claus-street .cs-side.is-short { background: var(--cs-down-soft); color: var(--cs-down); }
+.app-claus-street .cs-liq { color: var(--cs-warn); }
+.app-claus-street .cs-health { display: inline-block; width: 46px; height: 5px; margin-left: 6px; border-radius: 3px; background: var(--cs-line); vertical-align: middle; overflow: hidden; }
+.app-claus-street .cs-health i { display: block; height: 100%; background: var(--cs-up); }
+.app-claus-street .cs-health.is-low i { background: var(--cs-down); }
+.app-claus-street .cs-close-pos { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 2px 8px; border: 1px solid var(--cs-line); border-radius: 6px; background: var(--cs-raise-2); color: var(--cs-ink); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.app-claus-street .cs-close-pos:hover { border-color: var(--cs-brass); }
+.app-claus-street .cs-go kbd { min-width: 22px; height: 22px; font-size: 12.5px; }
