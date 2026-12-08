@@ -51,7 +51,7 @@
     { name: 'kids-letters', at: [-0.5, 0.75, -0.12], rotY: 0.2 }, // clear of toy6's name
     { name: 'crumpled-paper', at: [-0.6, 0.75, 0.47], opts: { radius: 0.034, seed: 3 } },
     { name: 'crumpled-paper', at: [-0.07, 0.75, 0.46], opts: { radius: 0.03, seed: 8, colour: 'letter' } },
-    { name: 'crumpled-paper', at: [-0.5, 0.75, 0.15], opts: { radius: 0.032, seed: 13 } },
+    { name: 'crumpled-paper', at: [-0.52, 0.75, 0.3], opts: { radius: 0.032, seed: 13 } },
     { name: 'crumpled-paper', at: [0.34, 0.75, 0.27], opts: { radius: 0.03, seed: 21, print: 'dots' } },
     { name: 'pencil', at: [-0.64, 0.75, 0.36], rotY: 0.25, opts: { colour: 'bulbGold' } },
     { name: 'pencil', at: [0.2, 0.75, 0.49], rotY: -0.25, opts: { colour: 'giftGreen' } }, // before toy1's name
@@ -74,13 +74,13 @@
     { name: 'ribbon-spool', at: [0.23, 0.75, -0.18], rotY: 0.4, opts: { colour: 'red', onEdge: true } },
     { name: 'curly-ribbon', at: [0.54, 0.7514, 0.12], rotY: -2.89, opts: { colour: 'giftGreen' } },
     { name: 'bow', at: [0.37, 0.7514, 0.01], rotY: 0.2, opts: { colour: 'gold' } }, // makes way for a Toy on toy3
-    { name: 'bow', at: [0.01, 0.75, 0.24], rotY: -0.4, opts: { colour: 'giftGreen' } },
+    { name: 'bow', at: [0.03, 0.75, 0.24], rotY: -0.4, opts: { colour: 'giftGreen' } },
     { name: 'gift-tag', at: [0.3, 0.7518, -0.04], rotY: 0.5 },
     { name: 'gift-tag', at: [-0.12, 0.7508, 0.08], rotY: -0.7, opts: { colour: 'letter', string: 'gold' } },
     // a snack at the back: cookies (one bitten), milk, candy canes
     { name: 'cookies', at: [-0.22, 0.75, 0.46], rotY: 0 }, // clear of app1
     { name: 'milk', at: [-0.02, 0.75, 0.36] }, // beside the plate, as before
-    { name: 'candy-cane', at: [-0.74, 0.75, -0.12], rotY: 0.5 },
+    { name: 'candy-cane', at: [-0.77, 0.75, -0.14], rotY: 0.5 },
     { name: 'candy-cane', at: [0.215, 0.75, 0.36], rotY: 0.0 }
   ];
 
