@@ -7,6 +7,8 @@
  * resting FOV instead so the whole desk fits.
  * After an App is put down the head holds the centre until the pointer has moved SEAT.holdPx from where it was
  * (holdUntilMoved), so putting down with the top-left arrow doesn't swing the view toward that corner (checkpoint d).
+ * While something is held in Inspect the head stays exactly where it is (keepHead(true)): dragging the held Object
+ * never swings the room behind it.
  * Phones (phase 6, phone.js) get the map view instead: the camera looks down at SEAT.map.pitch degrees, set back just
  * far enough that the whole desk top and the window's lower part fit the screen whatever its shape (mapView), with a slow idle sway (sway) and no
  * head-follow (a finger never turns the head). Off under reduced motion, the sway holds still. The view is chosen on
@@ -192,11 +194,18 @@
       hold.known = pointer.known;
     }
 
+    var kept = false; // keepHead(true): the head stays put whatever the pointer does
+    function keepHead(on) {
+      kept = !!on;
+      if (kept) { head.toYaw = head.yaw; head.toPitch = head.pitch; }
+    }
+
     window.addEventListener('pointermove', function (e) {
       if (e.pointerType !== 'mouse') return;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.known = true;
+      if (kept) return;
       if (hold.on) {
         if (!hold.known) { hold.x = e.clientX; hold.y = e.clientY; hold.known = true; }
         if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) < SEAT.holdPx) return;
@@ -297,6 +306,7 @@
       running: function () { return raf !== 0; },
       frames: function () { return frameCount; },
       holdUntilMoved: holdUntilMoved,
+      keepHead: keepHead,
       /* A copy of the camera at the Seat's resting view, whatever the head is doing (for the check's measurements). */
       restCamera: function () {
         var c = camera.clone();

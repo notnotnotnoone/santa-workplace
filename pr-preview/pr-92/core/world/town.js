@@ -133,19 +133,23 @@
 
     var LANDMASK_GLSL = [
       'uniform sampler2D uSdf; uniform vec3 uCityUp; uniform vec3 uCityE; uniform vec3 uCityN;',
-      'float landHere(vec2 p) {',
+      'vec2 globeUV(vec2 p) {',
       '  vec3 n = normalize(uCityUp + (uCityE * p.x + uCityN * p.y) / 6371000.0);',
-      '  vec2 uv = vec2(atan(n.x, n.z) * 0.15915494 + 0.5, 0.5 - asin(clamp(n.y, -1.0, 1.0)) * 0.31830989);',
-      '  return texture(uSdf, uv).r;',
-      '}'
+      '  return vec2(atan(n.x, n.z) * 0.15915494 + 0.5, 0.5 - asin(clamp(n.y, -1.0, 1.0)) * 0.31830989);',
+      '}',
+      'float landHere(vec2 p) { return texture2D(uSdf, globeUV(p)).r; }'
     ].join('\n');
 
     /* flat ground pieces: city base, blocks, yards, paths (kind in aInfo.x) */
-    function groundMaterial(cu) {
+    function groundMaterial(cu, aptZone) {
       return new THREE.ShaderMaterial({
         uniforms: Object.assign({
-          uSdf: earthU.uSdf, uAsphalt: { value: v3(C.asphalt) }, uYard: { value: v3(C.yard) }, uYard2: { value: v3(C.yard2) },
-          uPath: { value: v3(C.path) }, uSnowYard: { value: v3(C.snowYard) }, uRoofSpeck: { value: v3(C.wall1) }, uWin: { value: v3(C.window) }, uSnowCol: { value: v3(C.snow) },
+          uSdf: earthU.uSdf, uBiome: earthU.uBiome,
+          uDeepSage: earthU.uDeepSage, uOchre: earthU.uOchre, uTerra: earthU.uTerra, uTundra: earthU.uTundra, uIce: earthU.uIce,
+          uAsphalt: { value: v3(C.asphalt) }, uYard: { value: v3(C.yard) }, uYard2: { value: v3(C.yard2) },
+          uPath: { value: v3(C.path) }, uSnowYard: { value: v3(C.snowYard) }, uWin: { value: v3(C.window) }, uSnowCol: { value: v3(C.snow) },
+          uRoofs: { value: palette.roofs },
+          uAptRoof1: { value: v3(C.roof2) }, uAptRoof2: { value: v3(C.wall4) }, uAptZone: { value: aptZone || new THREE.Vector4(0, 0, 1, 2) },
           uLotMode: { value: 0 }, uSpan: { value: 1e4 }, uMask: { value: 1 }
         }, shared, cu),
         vertexShader: [
@@ -164,38 +168,78 @@
           '}'
         ].join('\n'),
         fragmentShader: [
-          'uniform vec3 uSnowYard; uniform vec3 uAsphalt; uniform vec3 uYard; uniform vec3 uYard2; uniform vec3 uPath; uniform vec3 uRoofSpeck; uniform vec3 uWin; uniform vec3 uSnowCol;',
+          'uniform sampler2D uBiome; uniform vec3 uDeepSage; uniform vec3 uOchre; uniform vec3 uTerra; uniform vec3 uTundra; uniform vec3 uIce;',
+          'uniform vec3 uSnowYard; uniform vec3 uAsphalt; uniform vec3 uYard; uniform vec3 uYard2; uniform vec3 uPath; uniform vec3 uWin; uniform vec3 uSnowCol;',
+          'uniform vec3 uRoofs[4]; uniform vec3 uAptRoof1; uniform vec3 uAptRoof2; uniform vec4 uAptZone;',
           'uniform float uSpan; uniform float uSnow; uniform float uAmt; uniform float uTime; uniform float uMask;',
           LANDMASK_GLSL, LIGHT_GLSL, NWG.Earth.NOISE_GLSL,
           'varying vec2 vP; varying vec4 vInfo; varying vec3 vViewPos; varying vec2 vUV; varying vec2 vL;',
+          'vec3 biomeYard(vec2 uv, vec3 base) {',
+          '  vec4 b = texture2D(uBiome, uv);',
+          '  vec3 c = mix(base, uDeepSage, b.b * 0.85);',
+          '  c = mix(c, uOchre, b.r * 0.82);',
+          '  c = mix(c, uTerra, b.g * 0.5);',
+          '  c = mix(c, uTundra, smoothstep(0.0, 0.5, b.a));',
+          '  c = mix(c, uIce, smoothstep(0.5, 1.0, b.a));',
+          '  return c;',
+          '}',
+          'vec3 pickRoof(float h) {',
+          '  return h < 0.25 ? uRoofs[0] : (h < 0.5 ? uRoofs[1] : (h < 0.75 ? uRoofs[2] : uRoofs[3]));',
+          '}',
           'void main() {',
-          '  if (uMask > 0.5 && landHere(vP) < 0.05) discard;',
+          '  vec2 uvG = globeUV(vP);',
+          '  if (uMask > 0.5 && texture2D(uSdf, uvG).r < 0.05) discard;',
           '  vec3 nv = normalize((viewMatrix * vec4(uCityUp, 0.0)).xyz);',
           '  float kind = vInfo.x; vec3 col;',
           '  if (kind < 0.5) {', // asphalt under a block (its streets)
           '    col = uAsphalt * (0.9 + 0.1 * wgNoise2(vP / 7.0));',
-          '  } else if (kind < 1.5) {', // a block seen from afar: roofs and lit windows in a lot grid
+          '  } else if (kind < 1.5) {', // a block seen from afar: suburban houses vs downtown apartment towers
           '    vec2 cell = vL / vec2(24.0, 30.0); vec2 id = floor(cell); vec2 f = fract(cell);',
           '    float px = fwidth(cell.x);',
-          '    float roof = step(0.22, f.x) * step(f.x, 0.78) * step(0.3, f.y) * step(f.y, 0.72);',
           '    float h = wgHash2(id + vInfo.z * 13.0);',
-          '    vec3 yard = mix(uYard, uYard2, wgHash2(id * 0.7));',
-          '    vec3 roofC = mix(uRoofSpeck * 0.55, uRoofSpeck * 0.8, h);',
-          '    vec3 detail = mix(yard, roofC, roof);',
-          '    float lit = step(0.55, h) * step(0.4, f.x) * step(f.x, 0.6) * step(0.25, f.y) * step(f.y, 0.36);',
-          '    vec3 avg = mix(yard, roofC, 0.3);',
+          '    float h2 = wgHash2(id * 1.7 + 7.1);',
+          '    float core = clamp(1.0 - length(vL - uAptZone.xy) / max(uAptZone.z, 1.0), 0.0, 1.0);',
+          '    float isApt = step(uAptZone.w, core);',
           '    float far = smoothstep(0.25, 0.6, px);',
-          '    col = mix(detail, avg, far);',
-          '    col = townLight(col, nv);',
-          '    col += uWin * lit * (1.0 - far) * 0.9 + uWin * far * 0.06 * vInfo.w;',
-          '    col = mix(col, uSnowCol * 0.62, uSnow * 0.55 * (1.0 - roof * 0.3));',
+          '    if (isApt > 0.5) {', // downtown apartment blocks: dense flat rooftops, paved lots, warm window bands
+          '      float bldg = step(0.08, f.x) * step(f.x, 0.92) * step(0.10, f.y) * step(f.y, 0.90);',
+          '      float inner = step(0.15, f.x) * step(f.x, 0.85) * step(0.17, f.y) * step(f.y, 0.83);',
+          '      float rim = bldg * (1.0 - inner);',
+          '      float mech = step(0.24, f.x) * step(f.x, 0.50) * step(0.54, f.y) * step(f.y, 0.76) * step(0.35, h2);',
+          '      vec3 plaza = uAsphalt * (1.12 + 0.1 * h2);',
+          '      vec3 roofC = mix(uAptRoof1 * 0.72, uAptRoof2 * 0.78, h);',
+          '      roofC = mix(roofC, roofC * 1.25, rim);',
+          '      roofC = mix(roofC, uPath * 0.65, mech);',
+          '      vec3 detail = mix(plaza, roofC, bldg);',
+          '      float wx = step(0.25, fract(f.x * 5.0)) * step(0.12, f.x) * step(f.x, 0.88);',
+          '      float edgeLit = bldg * (step(f.y, 0.19) + step(0.81, f.y)) * wx * step(0.32, wgHash2(id * 3.1 + floor(f.x * 5.0)));',
+          '      vec3 avg = mix(plaza, roofC, 0.72);',
+          '      col = mix(detail, avg, far);',
+          '      col = townLight(col, nv);',
+          '      col += uWin * edgeLit * (1.0 - far) * 0.85 + uWin * far * 0.11 * max(vInfo.w, 0.35);',
+          '      col = mix(col, uSnowCol * 0.58, uSnow * 0.42 * bldg);',
+          '    } else {', // suburban house blocks: biome-matched yards with dark asphalt lot gaps & matching roof colors
+          '      float inLot = step(0.07, f.x) * step(f.x, 0.93) * step(0.09, f.y) * step(f.y, 0.91);',
+          '      float showRoof = smoothstep(1050.0, 1300.0, uSpan);',
+          '      float roof = step(0.26, f.x) * step(f.x, 0.74) * step(0.30, f.y) * step(f.y, 0.68) * showRoof;',
+          '      vec3 yard = biomeYard(uvG, mix(uYard, uYard2, wgHash2(id * 0.7)));',
+          '      yard = mix(yard, uSnowYard, uSnow * 0.85);',
+          '      vec3 roofC = mix(pickRoof(h), uSnowCol * 0.75, uSnow * 0.55);',
+          '      vec3 lotCol = mix(yard, roofC, roof);',
+          '      vec3 streetC = uAsphalt * (0.92 + 0.08 * h2);',
+          '      vec3 detail = mix(streetC, lotCol, inLot);',
+          '      float lit = step(0.55, h) * step(0.42, f.x) * step(f.x, 0.58) * step(0.25, f.y) * step(f.y, 0.34) * showRoof;',
+          '      vec3 avg = mix(streetC, mix(yard, roofC, 0.28 * showRoof), 0.72);',
+          '      col = mix(detail, avg, far);',
+          '      col = townLight(col, nv);',
+          '      col += uWin * lit * (1.0 - far) * 0.85 + uWin * far * 0.06 * vInfo.w;',
+          '    }',
           '    gl_FragColor = vec4(townFog(col, length(vViewPos)), uAmt);',
           '    return;',
           '  } else if (kind < 2.5) {', // a yard (lot mode)
           '    float g1 = wgNoise2(vP / 3.0) * 0.6 + wgNoise2(vP / 0.9) * 0.4;',
-          '    col = mix(uYard, uYard2, g1);',
+          '    col = biomeYard(uvG, mix(uYard, uYard2, g1));',
           '    col = mix(col, uSnowYard, uSnow * 0.85);',
-          '    float edge = min(min(vUV.x, vUV.y), 0.0);',
           '  } else {', // a garden path / driveway
           '    col = uPath * (0.85 + 0.15 * wgNoise2(vP / 0.6));',
           '    col = mix(col, uSnowCol * 0.8, uSnow * 0.4);',
@@ -544,7 +588,9 @@
       group.matrix.set(fr.e.x, fr.n.x, fr.u.x, fr.c.x, fr.e.y, fr.n.y, fr.u.y, fr.c.y, fr.e.z, fr.n.z, fr.u.z, fr.c.z, 0, 0, 0, 1);
       group.matrixWorldNeedsUpdate = true;
       var cu = cityUniforms(fr);
-      var gm = groundMaterial(cu), lm = lampMaterial(cu);
+      var wp = city.wp || { cx: 0, cy: 0, h: 1 };
+      var aptLine = city.kids >= 25000 ? 0.8 - 0.32 * Math.min(1, Math.sqrt(city.kids / 250000)) : 2.0;
+      var gm = groundMaterial(cu, new THREE.Vector4(wp.cx, wp.cy, wp.h, aptLine)), lm = lampMaterial(cu);
       var L = {
         city: city, group: group, gm: gm, lm: lm, lastUsed: 0,
         ground: growable(QUAD, { aRect: 4, aInfo: 4, aQa: 4, aQb: 4 }, gm, 4),
@@ -618,8 +664,13 @@
       vb.x0 -= padX; vb.x1 += padX; vb.y0 -= padY; vb.y1 += padY;
       L.built = { x0: vb.x0, y0: vb.y0, x1: vb.x1, y1: vb.y1, span: view.span, hard: L.hardKey };
       walk(places.rootOf(city), vb, view);
-      // bend pieces ~20px on screen, snapped to powers of two so a block's bent grid can be reused while zooming
-      var piece = Math.pow(2, Math.round(Math.log(geo.clamp(view.span / Math.min(Wpx, Hpx) * 20, 12, 400)) / Math.LN2));
+      // bend pieces ~20px on screen, snapped to powers of two so a block's bent grid can be reused while zooming.
+      // Diving in, the pieces may grow to ~40px before the size steps down, so a dive re-bends every block half as
+      // often (each re-bend of a whole city view was one of the dive's stutters on a slow laptop); climbing out
+      // steps as before, so newly seen blocks never get extra-fine pieces.
+      var want = Math.log(geo.clamp(view.span / Math.min(Wpx, Hpx) * 20, 12, 400)) / Math.LN2;
+      var drift = L.bentPiece ? want - Math.log(L.bentPiece) / Math.LN2 : 9;
+      var piece = drift >= -1 && drift <= 0.5 ? L.bentPiece : Math.pow(2, Math.round(want));
       if (L.bentPiece !== piece || L.bent.size > 6000) { L.bent.clear(); L.bentPiece = piece; }
       L.pending = out.budget <= 0;
 
@@ -642,29 +693,28 @@
       // a straight layout rectangle, bent: a grid of pieces whose corners are bent exactly, so neighbours share edges
       var GX = [], GY = [], Q8 = [0, 0, 0, 0, 0, 0, 0, 0];
       function bentRect(x0, y0, x1, y1, kind, seed, light, cacheKey) {
-        var hit = cacheKey && L.bent.get(cacheKey), j, i, o;
-        if (hit) {   // same block, same piece size: replay its bent pieces
-          for (o = 0; o < hit.r.length; o += 4) {
-            for (j = 0; j < 8; j++) Q8[j] = hit.q[o * 2 + j];
-            pushRect(hit.r[o], hit.r[o + 1], hit.r[o + 2], hit.r[o + 3], kind, seed, light, 0, Q8);
-          }
+        var hit = cacheKey && L.bent.get(cacheKey), j, i, o, n;
+        if (hit) {   // same block, same piece size: copy its bent pieces straight in (every rebuild replays most blocks)
+          n = hit.n;
+          if ((nGround + n) * 4 > R.length) { L.ground.ensure((nGround + n) * 2 + 64); A = L.ground.arrays(); R = A.aRect; I = A.aInfo; QA = A.aQa; QB = A.aQb; }
+          o = nGround * 4;
+          R.set(hit.r, o); QA.set(hit.qa, o); QB.set(hit.qb, o);
+          for (i = 0; i < n; i++, o += 4) { I[o] = kind; I[o + 1] = 0; I[o + 2] = seed; I[o + 3] = light; }
+          nGround += n;
           return;
         }
         var nx = Math.max(1, Math.min(48, Math.ceil((x1 - x0) / piece))), ny = Math.max(1, Math.min(48, Math.ceil((y1 - y0) / piece)));
-        var sx = (x1 - x0) / nx, sy = (y1 - y0) / ny, k = 0;
-        var save = cacheKey ? { r: new Float32Array(nx * ny * 4), q: new Float32Array(nx * ny * 8) } : null;
+        var sx = (x1 - x0) / nx, sy = (y1 - y0) / ny, k = 0, start = nGround;
         for (j = 0; j <= ny; j++) for (i = 0; i <= nx; i++, k++) { places.warp(city, x0 + sx * i, y0 + sy * j, B0); GX[k] = B0.x; GY[k] = B0.y; }
         for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
           var a = j * (nx + 1) + i, b = a + 1, c = a + nx + 2, d = a + nx + 1;
           Q8[0] = GX[a]; Q8[1] = GY[a]; Q8[2] = GX[b]; Q8[3] = GY[b]; Q8[4] = GX[c]; Q8[5] = GY[c]; Q8[6] = GX[d]; Q8[7] = GY[d];
           pushRect(x0 + sx * i, y0 + sy * j, x0 + sx * (i + 1), y0 + sy * (j + 1), kind, seed, light, 0, Q8);
-          if (save) {
-            o = (j * nx + i) * 4;
-            save.r[o] = x0 + sx * i; save.r[o + 1] = y0 + sy * j; save.r[o + 2] = x0 + sx * (i + 1); save.r[o + 3] = y0 + sy * (j + 1);
-            for (var qk = 0; qk < 8; qk++) save.q[o * 2 + qk] = Q8[qk];
-          }
         }
-        if (save) L.bent.set(cacheKey, save);
+        if (cacheKey) {   // keep a copy of what was just written, in the buffers' own layout
+          var s0 = start * 4, s1 = nGround * 4;
+          L.bent.set(cacheKey, { n: nGround - start, r: R.slice(s0, s1), qa: QA.slice(s0, s1), qb: QB.slice(s0, s1) });
+        }
       }
       // the streets themselves: every gap a split opened, clipped to what the camera sees
       for (var ci = 0; ci < out.cuts.length; ci++) {
@@ -688,9 +738,9 @@
           var kids = places.children(b);
           for (var k = 0; k < kids.length; k++) {
             var kd = kids[k], h = places.houseOf(kd), kr = kd.rot || 0, kc = Math.cos(kr), ks = Math.sin(kr);
-            // the yard, turned with the house (centred a little behind the house, away from the street)
+            // the yard, turned with the house (apartments sit on paved plazas instead of green suburban lawns)
             var yx = kd.x - ks * kd.lotD * 0.08, yy = kd.y + kc * kd.lotD * 0.08, yw = kd.lotW / 2 - 1.2, yh = kd.lotD / 2 + 0.3;
-            pushRect(yx - yw, yy - yh, yx + yw, yy + yh, 2, kd.seed % 97, 0, kr);
+            pushRect(yx - yw, yy - yh, yx + yw, yy + yh, h.apartment ? 0 : 2, kd.seed % 97, 0, kr);
             // the garden path from the street to the front door
             var p0 = -kd.lotD * 0.42 - 0.6, p1 = -h.d / 2 - 0.3, pc = housePt(h, h.doorX - h.x, (p0 + p1) / 2), ph = Math.max(0.2, (p1 - p0) / 2);
             pushRect(pc.x - 0.7, pc.y - ph, pc.x + 0.7, pc.y + ph, 3, 0, 0, kr);
@@ -805,10 +855,12 @@
         var kid = kids[i];
         var h = places.houseOf(kid), o = m * 4;
         var hero = heroKid && kid.id === heroKid.id;
-        // the visited kid's house keeps its shingled roof (with lights) and chimney; the hand-built house adds the rest
-        write(RA, o, h, kid, hero ? 0.5 : (kid.seed % 1000) / 1000); // 0.5: no painted bulbs, the 3D ones hang there
-        write(CA, o, h, kid, (kid.seed % 1000) / 1000);
-        m++;
+        // the visited kid's house keeps its shingled roof (with lights) and chimney; hero apartments build their own flat roof
+        if (!(hero && h.apartment)) {
+          write(RA, o, h, kid, hero ? 0.5 : (kid.seed % 1000) / 1000); // 0.5: no painted bulbs, the 3D ones hang there
+          write(CA, o, h, kid, (kid.seed % 1000) / 1000);
+          m++;
+        }
         if (hero) continue;
         write(HA, mb * 4, h, kid, (kid.seed % 1000) / 1000);
         mb++;
@@ -1202,6 +1254,21 @@
 
     var heroKid = null, hero = null;
 
+    /* One of each kind of material the hand-built house uses, kept (never drawn) for the life of the town. A shader
+     * stays compiled while any material still uses it, so the house can be torn down and rebuilt for every kid
+     * visited without the graphics card compiling it again (a 50-450 ms freeze on a school Chromebook). The app's
+     * warm-up compile meets these too, so even the first doorstep visit is smooth. */
+    var keepers = new THREE.Group();
+    keepers.visible = false;
+    (function () {
+      var g = track(new THREE.PlaneGeometry(1, 1));
+      var tex = track(new THREE.CanvasTexture(document.createElement('canvas')));
+      [litMaterial(C.trim), new THREE.MeshBasicMaterial({ map: tex, transparent: true })].forEach(function (m) {
+        keepers.add(new THREE.Mesh(g, track(m)));
+      });
+    })();
+    scene.add(keepers);
+
     function buildHero(kid) {
       var h = places.houseOf(kid), fr = kid.frame, frameGroup = new THREE.Group(), mats = [], geos = [];
       frameGroup.matrixAutoUpdate = false;
@@ -1232,58 +1299,225 @@
       var mWreath = mat(C.wreath), mBrass = mat(C.gold, true), mStep = mat(C.path), mLeaf = mat(C.leaf), mSnow = mat(C.snow), mTrunk = mat(C.trunk);
       var mRibbon = mat(C.door1);
       var x0 = h.x, y0 = h.y, w = h.w, d = h.d, H = h.wallH, front = y0 - d / 2;
+      var dx = h.doorX;
+      var gPos = [], gInf = [];
+      function glow(x, y, z, size, b) { gPos.push(x, y, z); gInf.push(size, b); }
 
-      // walls (the instanced walls are hidden while this one shows; its shingled roof and chimney stay)
-      box(w, d, H, x0, y0, 0, mWall);
-      var over = 0.55;
-      // windows: frames + glowing panes on the front and sides
-      var floors = Math.max(1, Math.floor((H - 0.3) / 2.9));
-      var nWin = Math.max(1, Math.floor((w - 0.8) / 2.7)), spacing = w / nWin;
-      for (var f = 0; f < floors; f++) {
-        for (var i = 0; i < nWin; i++) {
-          var cx = x0 - w / 2 + spacing * (i + 0.5);
-          if (f === 0 && Math.abs(cx - h.doorX) < 1.3) continue;
-          var zb = f * 2.9 + 0.95;
-          box(1.32, 0.12, 1.42, cx, front - 0.04, zb - 0.1, mTrim);
-          box(1.08, 0.08, 1.2, cx, front - 0.1, zb, mGlow);
-          box(0.06, 0.1, 1.2, cx, front - 0.14, zb, mTrim);
-          box(1.08, 0.1, 0.06, cx, front - 0.14, zb + 0.6, mTrim);
-          box(1.5, 0.35, 0.1, cx, front - 0.2, zb - 0.14, mTrim); // sill
+      if (h.apartment) {
+        // High-detail apartment building: stone plinth, recessed glazed lobby + canopy, multi-story
+        // framed windows & balconies on front and sides, parapet cornice, rooftop penthouse + tree.
+        var mDim = mat(C.roof2);
+        var floorsA = h.floors || Math.max(3, Math.floor((H - 0.3) / 2.9));
+        var rndA = geo.rng(geo.mix(kid.seed, 901));
+        var plinthH = 3.05;
+
+        // Ground-floor stone plinth & main tower shaft
+        box(w + 0.28, d + 0.28, plinthH, x0, y0, 0, mStep);
+        box(w + 0.44, d + 0.44, 0.22, x0, y0, plinthH, mTrim);
+        box(w, d, Math.max(0.5, H - plinthH), x0, y0, plinthH, mWall);
+
+        // Corner pilasters for architectural depth
+        [-1, 1].forEach(function (sx) {
+          [-1, 1].forEach(function (sy) {
+            box(0.55, 0.55, H, x0 + sx * (w / 2 - 0.14), y0 + sy * (d / 2 - 0.14), 0, mTrim);
+          });
+        });
+
+        // Subtle horizontal string-courses every 3 floors + projecting roof cornice & parapet
+        for (var fb = 3; fb < floorsA; fb += 3) {
+          box(w + 0.26, d + 0.26, 0.18, x0, y0, fb * 2.9 + 0.1, mTrim);
+        }
+        box(w + 0.65, d + 0.65, 0.34, x0, y0, H - 0.16, mTrim);
+        var parH = 0.72, parT = 0.36;
+        box(w + 0.24, parT, parH, x0, y0 - d / 2 + parT / 2 - 0.1, H + 0.18, mWall);
+        box(w + 0.24, parT, parH, x0, y0 + d / 2 - parT / 2 + 0.1, H + 0.18, mWall);
+        box(parT, d + 0.24, parH, x0 - w / 2 + parT / 2 - 0.1, y0, H + 0.18, mWall);
+        box(parT, d + 0.24, parH, x0 + w / 2 - parT / 2 + 0.1, y0, H + 0.18, mWall);
+        box(w - 0.3, d - 0.3, 0.12, x0, y0, H + 0.18, kid.snow > 0.25 ? mSnow : mRoof);
+
+        // Front & side windows with sills, mullions, and alternating balconies
+        var nWinF = Math.max(2, Math.floor((w - 1.4) / 2.6)), spF = (w - 1.0) / nWinF;
+        for (var fa = 0; fa < floorsA; fa++) {
+          var zf = fa * 2.9 + 0.95;
+          for (var ia = 0; ia < nWinF; ia++) {
+            var cxf = x0 - (w - 1.0) / 2 + spF * (ia + 0.5);
+            if (fa === 0 && Math.abs(cxf - dx) < 2.2) continue;
+            var litF = fa === 0 || rndA() < 0.72;
+            var paneMat = litF ? mGlow : mDim;
+            box(1.36, 0.14, 1.5, cxf, front - 0.05, zf - 0.1, mTrim);
+            box(1.12, 0.09, 1.28, cxf, front - 0.11, zf, paneMat);
+            box(0.06, 0.11, 1.28, cxf, front - 0.15, zf, mTrim);
+            box(1.12, 0.11, 0.06, cxf, front - 0.15, zf + 0.64, mTrim);
+            box(1.54, 0.28, 0.1, cxf, front - 0.18, zf - 0.14, mTrim);
+            if (litF && (fa < 6 || (fa + ia) % 2 === 0)) glow(cxf, front - 0.35, zf + 0.64, 1.85, 0.34);
+
+            // Projecting balconies on upper floors (checkerboard pattern)
+            if (fa >= 1 && fa < floorsA && (fa + ia) % 2 === 1 && spF >= 2.2) {
+              var bw = Math.min(2.1, spF * 0.78), bd = 0.95, bz = fa * 2.9 + 0.12;
+              box(bw, bd, 0.14, cxf, front - bd / 2, bz, mStep);
+              box(bw, 0.07, 0.07, cxf, front - bd + 0.05, bz + 0.95, mTrim);
+              box(0.07, bd, 0.07, cxf - bw / 2 + 0.04, front - bd / 2, bz + 0.95, mTrim);
+              box(0.07, bd, 0.07, cxf + bw / 2 - 0.04, front - bd / 2, bz + 0.95, mTrim);
+              for (var rp = -2; rp <= 2; rp++) {
+                box(0.05, 0.05, 0.85, cxf + rp * (bw * 0.22), front - bd + 0.05, bz + 0.14, mTrim);
+              }
+              if (rndA() < 0.45) {
+                for (var lb = 0; lb < 5; lb++) {
+                  sphere(0.045, cxf - bw * 0.4 + lb * (bw * 0.2), front - bd - 0.02, bz + 0.92, mBulbs[(fa + lb) % 3], 6);
+                }
+              }
+            }
+          }
+        }
+        // Side-wall windows (left and right) so orbiting around the building looks detailed
+        var nWinS = Math.max(2, Math.floor((d - 1.8) / 3.0)), spS = (d - 1.2) / nWinS;
+        [-1, 1].forEach(function (side) {
+          var sx = x0 + side * (w / 2);
+          for (var fs = 1; fs < floorsA; fs++) {
+            var zs = fs * 2.9 + 0.95;
+            for (var is = 0; is < nWinS; is++) {
+              var cys = y0 - (d - 1.2) / 2 + spS * (is + 0.5);
+              var litS = rndA() < 0.6;
+              box(0.14, 1.32, 1.46, sx + side * 0.04, cys, zs - 0.1, mTrim);
+              box(0.08, 1.08, 1.24, sx + side * 0.1, cys, zs, litS ? mGlow : mDim);
+            }
+          }
+        });
+
+        // Recessed glazed lobby entrance + awning canopy + flanking planters
+        var lobW = 3.4, canD = 2.0;
+        box(lobW + 0.4, 0.26, 2.78, dx, front - 0.12, 0, mTrim);
+        box(lobW, 0.16, 2.58, dx, front - 0.2, 0, mGlow);
+        box(1.9, 0.18, 2.2, dx, front - 0.24, 0, mDoor);
+        box(0.08, 0.22, 2.2, dx, front - 0.26, 0, mTrim); // double-door split
+        sphere(0.055, dx - 0.18, front - 0.38, 1.05, mBrass, 8);
+        sphere(0.055, dx + 0.18, front - 0.38, 1.05, mBrass, 8);
+        // Lobby steps & landing
+        box(lobW + 0.6, canD + 0.2, 0.2, dx, front - canD / 2 - 0.1, 0, mStep);
+        box(lobW + 0.1, 0.55, 0.1, dx, front - canD - 0.42, 0, mStep);
+        // Projecting entrance canopy
+        box(lobW + 0.7, canD, 0.24, dx, front - canD / 2, 2.72, mRoof);
+        box(lobW + 0.78, canD + 0.08, 0.12, dx, front - canD / 2, 2.68, mTrim);
+        [-1, 1].forEach(function (s) {
+          cyl(0.075, 0.075, 2.52, dx + s * (lobW / 2 + 0.18), front - canD + 0.18, 0.2, mTrim, 8);
+        });
+        glow(dx, front - canD * 0.5, 2.55, 2.4, 1.0);
+        // Wreath on lobby entrance
+        var torA = new THREE.TorusGeometry(0.32, 0.085, 8, 20); geos.push(torA);
+        var wreathA = new THREE.Mesh(torA, mWreath);
+        wreathA.rotation.x = Math.PI / 2; wreathA.position.set(dx, front - 0.36, 1.65); wreathA.renderOrder = 8; group.add(wreathA);
+        box(0.16, 0.05, 0.12, dx, front - 0.44, 1.32, mRibbon);
+        // Flanking planter boxes with lit mini-evergreens
+        [-1, 1].forEach(function (s) {
+          var px = dx + s * (lobW / 2 + 0.85), py = front - 0.85;
+          box(0.85, 0.85, 0.55, px, py, 0, mStep);
+          var cSmall = new THREE.ConeGeometry(0.45, 1.35, 8); cSmall.rotateX(Math.PI / 2); geos.push(cSmall);
+          var tSmall = new THREE.Mesh(cSmall, mLeaf); tSmall.position.set(px, py, 1.2); tSmall.renderOrder = 8; group.add(tSmall);
+          for (var pb = 0; pb < 6; pb++) {
+            var pa = pb * 2.1, pz = 0.72 + (pb / 6) * 1.05, pr2 = 0.42 * (1 - (pz - 0.55) / 1.35);
+            sphere(0.04, px + Math.cos(pa) * pr2, py + Math.sin(pa) * pr2, pz, mBulbs[pb % 3], 6);
+          }
+        });
+
+        // Rooftop penthouse, water tower (tall buildings), and lit rooftop Christmas tree
+        var phW = Math.min(5.2, w * 0.36), phD = Math.min(4.4, d * 0.34);
+        box(phW, phD, 2.4, x0 - w * 0.2, y0 + d * 0.15, H + 0.24, mWall);
+        box(phW + 0.3, phD + 0.3, 0.2, x0 - w * 0.2, y0 + d * 0.15, H + 2.64, mTrim);
+        box(0.95, 0.1, 1.9, x0 - w * 0.2, y0 + d * 0.15 - phD / 2 - 0.04, H + 0.24, mDoor);
+        if (floorsA >= 6) {
+          var wtx = x0 + w * 0.24, wty = y0 + d * 0.2;
+          [-0.55, 0.55].forEach(function (lx) {
+            [-0.55, 0.55].forEach(function (ly) {
+              cyl(0.07, 0.07, 1.5, wtx + lx, wty + ly, H + 0.24, mTrunk, 6);
+            });
+          });
+          cyl(0.95, 0.95, 1.7, wtx, wty, H + 1.7, mTrunk, 12);
+          var wtRoof = new THREE.ConeGeometry(1.08, 0.75, 12); wtRoof.rotateX(Math.PI / 2); geos.push(wtRoof);
+          var wtMesh = new THREE.Mesh(wtRoof, mRoof); wtMesh.position.set(wtx, wty, H + 3.75); wtMesh.renderOrder = 8; group.add(wtMesh);
+        }
+        // Rooftop festive tree near front corner
+        var rtx = x0 + w * 0.26, rty = y0 - d * 0.22;
+        cyl(0.08, 0.08, 0.45, rtx, rty, H + 0.24, mTrunk, 6);
+        var rCone = new THREE.ConeGeometry(0.85, 2.3, 9); rCone.rotateX(Math.PI / 2); geos.push(rCone);
+        var rTree = new THREE.Mesh(rCone, mLeaf); rTree.position.set(rtx, rty, H + 1.8); rTree.renderOrder = 8; group.add(rTree);
+        sphere(0.13, rtx, rty, H + 3.05, mBrass, 8);
+        glow(rtx, rty, H + 3.05, 1.6, 0.85);
+      } else {
+        // walls (the instanced walls are hidden while this one shows; its shingled roof and chimney stay)
+        box(w, d, H, x0, y0, 0, mWall);
+        var over = 0.55;
+        // windows: frames + glowing panes on the front and sides
+        var floors = Math.max(1, Math.floor((H - 0.3) / 2.9));
+        var nWin = Math.max(1, Math.floor((w - 0.8) / 2.7)), spacing = w / nWin;
+        for (var f = 0; f < floors; f++) {
+          for (var i = 0; i < nWin; i++) {
+            var cx = x0 - w / 2 + spacing * (i + 0.5);
+            if (f === 0 && Math.abs(cx - dx) < 1.3) continue;
+            var zb = f * 2.9 + 0.95;
+            box(1.32, 0.12, 1.42, cx, front - 0.04, zb - 0.1, mTrim);
+            box(1.08, 0.08, 1.2, cx, front - 0.1, zb, mGlow);
+            box(0.06, 0.1, 1.2, cx, front - 0.14, zb, mTrim);
+            box(1.08, 0.1, 0.06, cx, front - 0.14, zb + 0.6, mTrim);
+            box(1.5, 0.35, 0.1, cx, front - 0.2, zb - 0.14, mTrim); // sill
+          }
+        }
+        // door, frame, wreath, knob
+        box(1.34, 0.16, 2.32, dx, front - 0.05, 0, mTrim);
+        box(1.04, 0.12, 2.12, dx, front - 0.12, 0, mDoor);
+        box(0.5, 0.06, 0.38, dx, front - 0.19, 1.55, mGlow);
+        sphere(0.055, dx + 0.36, front - 0.24, 1.02, mBrass, 10);
+        var tor = new THREE.TorusGeometry(0.3, 0.085, 8, 22); geos.push(tor);
+        var wreath = new THREE.Mesh(tor, mWreath);
+        wreath.rotation.x = Math.PI / 2; wreath.position.set(dx, front - 0.22, 1.5); wreath.renderOrder = 8; group.add(wreath);
+        box(0.16, 0.05, 0.12, dx, front - 0.3, 1.18, mRibbon);
+        for (var b = 0; b < 7; b++) {
+          var ba = b / 7 * Math.PI * 2;
+          sphere(0.035, dx + Math.cos(ba) * 0.3, front - 0.3, 1.5 + Math.sin(ba) * 0.3, mBulbs[b % 3], 6);
+        }
+        // porch: slab, steps, posts, little roof, lantern
+        var pw = 2.6, pd = 1.7;
+        box(pw, pd, 0.22, dx, front - pd / 2, 0, mStep);
+        box(pw * 0.7, 0.5, 0.11, dx, front - pd - 0.25, 0, mStep);
+        [-1, 1].forEach(function (s) { cyl(0.07, 0.07, 2.55, dx + s * (pw / 2 - 0.15), front - pd + 0.15, 0.22, mTrim, 8); });
+        var pr = new THREE.BoxGeometry(pw + 0.4, pd + 0.4, 0.14); geos.push(pr);
+        var porchRoof = new THREE.Mesh(pr, mRoof);
+        porchRoof.position.set(dx, front - pd / 2 + 0.05, 2.85); porchRoof.rotation.x = -0.18; porchRoof.renderOrder = 8; group.add(porchRoof);
+        box(0.22, 0.22, 0.32, dx - 0.95, front - 0.16, 2.0, mTrim);
+        sphere(0.1, dx - 0.95, front - 0.2, 2.17, mGlow, 10);
+        // eave string lights across the front, hanging in soft swags under the gutter
+        var nb = Math.floor((w + 1) / 0.42);
+        for (var k = 0; k <= nb; k++) {
+          var bx = x0 - (w + 1) / 2 + k * (w + 1) / nb, sw = Math.sin((k % 6) / 6 * Math.PI);
+          sphere(0.055, bx, front - over * 0.9, H - 0.12 - 0.16 * sw, mBulbs[k % 3], 6);
+        }
+        // path & bushes
+        box(1.3, Math.max(0.5, front - (y0 - kid.lotD * 0.42) - pd), 0.04, dx, (front - pd + y0 - kid.lotD * 0.42) / 2, 0, mStep);
+        [-1, 1].forEach(function (s) { sphere(0.55, dx + s * 2.1, front - 0.7, 0.4, mLeaf, 10); });
+        // a decorated tree in the front garden, and a snowman when it is snowy
+        var tx = dx + (dx < x0 ? 3.6 : -3.6);
+        cyl(0.09, 0.09, 0.5, tx, front - 3.2, 0, mTrunk, 6);
+        var cone = new THREE.ConeGeometry(0.85, 2.4, 9); cone.rotateX(Math.PI / 2); geos.push(cone);
+        var tree = new THREE.Mesh(cone, mLeaf); tree.position.set(tx, front - 3.2, 1.65); tree.renderOrder = 8; group.add(tree);
+        for (var j = 0; j < 16; j++) {
+          var ta = j * 2.3, tz = 0.6 + (j / 16) * 1.9, tr = 0.8 * (1 - (tz - 0.45) / 2.4);
+          sphere(0.05, tx + Math.cos(ta) * tr, front - 3.2 + Math.sin(ta) * tr, tz, mBulbs[j % 3], 6);
+        }
+        sphere(0.12, tx, front - 3.2, 2.9, mBrass, 8);
+        if (kid.snow > 0.3) {
+          var sx = dx - (dx < x0 ? -3.4 : 3.4) * 0.8, sy = front - 3.6;
+          sphere(0.45, sx, sy, 0.42, mSnow, 14); sphere(0.33, sx, sy, 1.08, mSnow, 14); sphere(0.22, sx, sy, 1.55, mSnow, 12);
+          sphere(0.035, sx - 0.08, sy - 0.2, 1.6, mDoor, 6); sphere(0.035, sx + 0.08, sy - 0.2, 1.6, mDoor, 6);
+          cyl(0.035, 0.01, 0.2, sx, sy - 0.22, 1.52, mat(C.terra), 6).rotation.x = Math.PI / 2;
+        }
+        glow(dx - 0.95, front - 0.3, 2.17, 1.6, 1);
+        for (var f2 = 0; f2 < floors; f2++) for (var i2 = 0; i2 < nWin; i2++) {
+          var cx2 = x0 - w / 2 + spacing * (i2 + 0.5);
+          if (f2 === 0 && Math.abs(cx2 - dx) < 1.3) continue;
+          glow(cx2, front - 0.35, f2 * 2.9 + 1.55, 1.9, 0.38);
         }
       }
-      // door, frame, wreath, knob
-      var dx = h.doorX;
-      box(1.34, 0.16, 2.32, dx, front - 0.05, 0, mTrim);
-      box(1.04, 0.12, 2.12, dx, front - 0.12, 0, mDoor);
-      box(0.5, 0.06, 0.38, dx, front - 0.19, 1.55, mGlow);
-      sphere(0.055, dx + 0.36, front - 0.24, 1.02, mBrass, 10);
-      var tor = new THREE.TorusGeometry(0.3, 0.085, 8, 22); geos.push(tor);
-      var wreath = new THREE.Mesh(tor, mWreath);
-      wreath.rotation.x = Math.PI / 2; wreath.position.set(dx, front - 0.22, 1.5); wreath.renderOrder = 8; group.add(wreath);
-      box(0.16, 0.05, 0.12, dx, front - 0.3, 1.18, mRibbon);
-      for (var b = 0; b < 7; b++) {
-        var ba = b / 7 * Math.PI * 2;
-        sphere(0.035, dx + Math.cos(ba) * 0.3, front - 0.3, 1.5 + Math.sin(ba) * 0.3, mBulbs[b % 3], 6);
-      }
-      // porch: slab, steps, posts, little roof, lantern
-      var pw = 2.6, pd = 1.7;
-      box(pw, pd, 0.22, dx, front - pd / 2, 0, mStep);
-      box(pw * 0.7, 0.5, 0.11, dx, front - pd - 0.25, 0, mStep);
-      [-1, 1].forEach(function (s) { cyl(0.07, 0.07, 2.55, dx + s * (pw / 2 - 0.15), front - pd + 0.15, 0.22, mTrim, 8); });
-      var pr = new THREE.BoxGeometry(pw + 0.4, pd + 0.4, 0.14); geos.push(pr);
-      var porchRoof = new THREE.Mesh(pr, mRoof);
-      porchRoof.position.set(dx, front - pd / 2 + 0.05, 2.85); porchRoof.rotation.x = -0.18; porchRoof.renderOrder = 8; group.add(porchRoof);
-      box(0.22, 0.22, 0.32, dx - 0.95, front - 0.16, 2.0, mTrim);
-      sphere(0.1, dx - 0.95, front - 0.2, 2.17, mGlow, 10);
-      // eave string lights across the front, hanging in soft swags under the gutter
-      var nb = Math.floor((w + 1) / 0.42);
-      for (var k = 0; k <= nb; k++) {
-        var bx = x0 - (w + 1) / 2 + k * (w + 1) / nb, sw = Math.sin((k % 6) / 6 * Math.PI);
-        sphere(0.055, bx, front - over * 0.9, H - 0.12 - 0.16 * sw, mBulbs[k % 3], 6);
-      }
-      // path, bushes, mailbox with the kid's name
-      box(1.3, Math.max(0.5, front - (y0 - kid.lotD * 0.42) - pd), 0.04, dx, (front - pd + y0 - kid.lotD * 0.42) / 2, 0, mStep);
-      [-1, 1].forEach(function (s) { sphere(0.55, dx + s * 2.1, front - 0.7, 0.4, mLeaf, 10); });
+
+      // mailbox with the kid's name (and big name board for visitor wishes)
       var mx = dx + 2.4, my = y0 - kid.lotD * 0.42 + 0.8;
       cyl(0.05, 0.05, 1.05, mx, my, 0, mTrunk, 6);
       box(0.32, 0.48, 0.3, mx, my, 1.05, mat(C.door3));
@@ -1300,31 +1534,7 @@
       var lmat = new THREE.MeshBasicMaterial({ map: label, transparent: true }); mats.push(lmat);
       var lmesh = new THREE.Mesh(lg, lmat);
       lmesh.rotation.x = Math.PI / 2; lmesh.position.set(mx, guest ? my - 0.065 : my - 0.25, lz); lmesh.renderOrder = 9; group.add(lmesh);
-      // a decorated tree in the front garden, and a snowman when it is snowy
-      var tx = dx + (dx < x0 ? 3.6 : -3.6);
-      cyl(0.09, 0.09, 0.5, tx, front - 3.2, 0, mTrunk, 6);
-      var cone = new THREE.ConeGeometry(0.85, 2.4, 9); cone.rotateX(Math.PI / 2); geos.push(cone);
-      var tree = new THREE.Mesh(cone, mLeaf); tree.position.set(tx, front - 3.2, 1.65); tree.renderOrder = 8; group.add(tree);
-      for (var j = 0; j < 16; j++) {
-        var ta = j * 2.3, tz = 0.6 + (j / 16) * 1.9, tr = 0.8 * (1 - (tz - 0.45) / 2.4);
-        sphere(0.05, tx + Math.cos(ta) * tr, front - 3.2 + Math.sin(ta) * tr, tz, mBulbs[j % 3], 6);
-      }
-      sphere(0.12, tx, front - 3.2, 2.9, mBrass, 8);
-      if (kid.snow > 0.3) {
-        var sx = dx - (dx < x0 ? -3.4 : 3.4) * 0.8, sy = front - 3.6;
-        sphere(0.45, sx, sy, 0.42, mSnow, 14); sphere(0.33, sx, sy, 1.08, mSnow, 14); sphere(0.22, sx, sy, 1.55, mSnow, 12);
-        sphere(0.035, sx - 0.08, sy - 0.2, 1.6, mDoor, 6); sphere(0.035, sx + 0.08, sy - 0.2, 1.6, mDoor, 6);
-        cyl(0.035, 0.01, 0.2, sx, sy - 0.22, 1.52, mat(C.terra), 6).rotation.x = Math.PI / 2;
-      }
-      // glow sprites: porch light, windows, bulbs (additive points)
-      var gPos = [], gInf = [];
-      function glow(x, y, z, size, b) { gPos.push(x, y, z); gInf.push(size, b); }
-      glow(dx - 0.95, front - 0.3, 2.17, 1.6, 1);
-      for (var f2 = 0; f2 < floors; f2++) for (var i2 = 0; i2 < nWin; i2++) {
-        var cx2 = x0 - w / 2 + spacing * (i2 + 0.5);
-        if (f2 === 0 && Math.abs(cx2 - h.doorX) < 1.3) continue;
-        glow(cx2, front - 0.35, f2 * 2.9 + 1.55, 1.9, 0.38);
-      }
+      // glow sprites (additive points)
       var gg = new THREE.BufferGeometry(); geos.push(gg);
       gg.setAttribute('position', new THREE.Float32BufferAttribute(gPos, 3));
       gg.setAttribute('aInfo', new THREE.Float32BufferAttribute(gInf, 2));
@@ -1459,7 +1669,7 @@
       if ((wantHeroKid && wantHeroKid.id) !== (heroKid && heroKid.id) || (wantHeroKid && wantHeroKid.name) !== (heroKid && heroKid.name)) {
         disposeHero();
         heroKid = wantHeroKid;
-        if (heroKid) hero = buildHero(heroKid);
+        if (heroKid) { var __h0 = performance.now(); hero = buildHero(heroKid); (window.__tl = window.__tl || []).push(['hero', Math.round(performance.now() - __h0)]); }
         layers.forEach(function (L) { L.houseSig = ''; });
       }
       if (hero) {
@@ -1476,6 +1686,7 @@
       disposeVillage();
       disposeHero();
       disposeRoads();
+      scene.remove(keepers);
       disposables.forEach(function (d) { if (d && d.dispose) d.dispose(); });
       disposables.length = 0;
     }

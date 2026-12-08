@@ -245,7 +245,7 @@
     inst.group.userData.cones.forEach(function (cone) { cone.scale.y = 1; });
   }
 
-  NOEL.desk3d.defineObject('boombox', { build: build, parts: parts, best: [0.5, -0.25, 0], frame: frame, settle: settle });
+  NOEL.desk3d.defineObject('boombox', { build: build, parts: parts, best: [0.5, -0.25, 0], still: true, frame: frame, settle: settle });
 
   NOEL.desk3d.boombox = {
     /* fn(state) runs after every change; returns a function that stops it. */

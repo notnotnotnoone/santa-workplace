@@ -356,9 +356,11 @@
       g.save();
       g.globalAlpha = a;
       var granted = isGranted(it);
-      r = Math.round(r * 2) / 2;   // half-pixel steps, so the painted orb can be reused (see orbSprite)
-      var spr = orbSprite(r, granted, fmtCount(it.count));
-      g.drawImage(spr, s.x - spr.half, s.y - spr.half, spr.half * 2, spr.half * 2);
+      // painted at its resting size in half-pixel steps and scaled while it pops in, so the painted orb is reused
+      // (see orbSprite) instead of a fresh one painted every frame of the pop for every orb
+      var rs = Math.round(r / (scale / (hov ? 1.14 : 1)) * 2) / 2;
+      var spr = orbSprite(rs, granted, fmtCount(it.count)), sh = spr.half * r / rs;
+      g.drawImage(spr, s.x - sh, s.y - sh, sh * 2, sh * 2);
       if (granted) drawGrantRing(s.x, s.y, r, t);
       if (hov) {
         g.strokeStyle = rgba(C.orbCore, 0.9);

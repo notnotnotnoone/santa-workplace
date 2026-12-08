@@ -815,35 +815,19 @@
       flyTo(ll.lat, ll.lon, DOOR_SPAN, { duration: 1.6, heading: h.rot || 0 });
     });
 
-    /* ------------------------------------------------------------ Granted: cities Santa Tracker delivered to */
+    /* ------------------------------------------------------------ Granted: kept off so all wishes stay ungranted */
     var granted = new Set(), grantedPoints = [];
-    function readDelivered(list) {
-      var next = new Set(), pts = [];
-      (Array.isArray(list) ? list : []).forEach(function (d) {
-        if (!d || typeof d !== 'object') return;
-        var lat = +d.lat, lon = +d.lon;
-        if (isFinite(lat) && isFinite(lon)) pts.push([lat, lon]);
-        var c = places.cityFor(d.city, lat, lon, 80);
-        if (c) next.add(c.id);
-      });
-      granted = next; grantedPoints = pts;
+    function readDelivered() {
+      granted = new Set(); grantedPoints = [];
       earth.setGranted(granted);
       if (selected) syncGranted(selected);
     }
-    function isKidGranted(kid) {
-      if (kid.city) return granted.has(kid.city.id);
-      for (var i = 0; i < grantedPoints.length; i++) {
-        if (geo.greatCircleKm(kid.lat, kid.lon, grantedPoints[i][0], grantedPoints[i][1]) < 80) return true;
-      }
-      return false;
+    function isKidGranted() { return false; }
+    function syncGranted() {
+      cardEl.classList.remove('is-granted');
+      $('.wg-granted').setAttribute('aria-hidden', 'true');
     }
-    function syncGranted(kid) {
-      var on = isKidGranted(kid);
-      cardEl.classList.toggle('is-granted', on);
-      $('.wg-granted').setAttribute('aria-hidden', on ? 'false' : 'true');
-    }
-    readDelivered(ctx.state.get('tracker.delivered'));
-    ctx.state.watch('tracker.delivered', function (now) { readDelivered(now); });
+    readDelivered();
 
     function updateTally() {
       $('.wg-tally-granted').textContent = Object.keys(store.stars).length;

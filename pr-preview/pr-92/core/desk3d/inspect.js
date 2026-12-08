@@ -19,6 +19,8 @@
  * openPiece(id, group, def, title) holds a Decoration the same way (the snow globe, globe.js): `def` is an Object
  * definition of its own ({ parts, best, frame, settle, tap }). A tap on the held thing (a press and release on it,
  * quick and without dragging) calls def.tap, if it has one: the globe shakes.
+ * An Object or piece whose def has `still: true` (the snow globe, the boombox) is never turned by a drag: it stays held
+ * at its best angle, and its playable parts and tap still work.
  */
 (function () {
   'use strict';
@@ -266,7 +268,7 @@
       down.x = e.clientX; down.y = e.clientY; down.t = e.timeStamp; down.on = hits.length > 0;
       speed.x = speed.y = 0;
       a.spin.x = a.spin.y = 0; // grabbing it stops it
-      canvas.style.cursor = 'grabbing';
+      canvas.style.cursor = a.drag === 'turn' && a.inst.def.still ? '' : 'grabbing';
       if (a.dragPart && a.dragPart.spec.onPress) a.dragPart.spec.onPress(partEvent(a, 0, 0));
     });
 
@@ -281,6 +283,7 @@
         if (a.dragPart.spec.onDrag) a.dragPart.spec.onDrag(partEvent(a, dx, dy));
         return;
       }
+      if (a.inst.def.still) return; // held still: a drag doesn't turn it
       turnBy(a, dx * INSPECT.turnRate, dy * INSPECT.turnRate);
       speed.x += (dx / dt - speed.x) * 0.4;
       speed.y += (dy / dt - speed.y) * 0.4;
@@ -304,6 +307,7 @@
         a.inst.def.tap(a.inst);
         return;
       }
+      if (a.inst.def.still) return; // no flick either
       var cap = INSPECT.maxSpin;
       var stale = e && e.timeStamp - last.t > 80; // held still before letting go: no flick
       a.spin.x = stale ? 0 : Math.max(-cap, Math.min(cap, speed.x * INSPECT.turnRate));
@@ -384,6 +388,7 @@
     a.putdown.button.setAttribute('aria-label', 'Put down ' + title);
     history.pushState({ noelInspect: id }, '', location.href);
     NOEL.desk3d.sound.play('lift');
+    sceneApi.keepHead(true); // the room behind stays still while it is held
     moveTo(a, 'held', INSPECT.lift);
     overlay.el.focus({ preventScroll: true });
     return true;
@@ -412,6 +417,7 @@
     a.putdown.button.remove();
     // Set it back on its Spot exactly as it was, with whatever you did to it (a needle, a knob, a lever) kept.
     if (a.inst.def.settle) a.inst.def.settle(a.inst);
+    sceneApi.keepHead(false);
     overlay.scene.remove(a.pivot);
     mittsAway(a);
     a.home.parent.add(a.inst.group);

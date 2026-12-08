@@ -1,7 +1,7 @@
 /*
  * core/desk3d/globe.js: the snow globe you can pick up and shake (Jeremy's fix list).
  * The globe stays a Decoration (decorations.js), but a click on it lifts it into Inspect like a Toy: it comes up in
- * front of the Seat, the desk dims behind it, a drag turns it over, and the usual put-down control, Escape or Back
+ * front of the Seat, the desk dims behind it, it stays still while held (a drag doesn't turn it), and the usual put-down control, Escape or Back
  * sets it back where it stood. A tap on the held globe (a press and release that doesn't drag) shakes it: it jiggles
  * side to side for a moment, the snow is thrown up through the glass and whirls round before it settles again
  * (decorations.js's storm), and a glassy swish plays. Tap again to shake again.
@@ -38,6 +38,7 @@
     var def = {
       parts: {},
       best: GLOBE.best,
+      still: true, // a drag doesn't turn it: it stays upright, and a tap shakes it
       tap: function () {
         snow.stir();
         NOEL.desk3d.sound.play('shake');

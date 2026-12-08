@@ -2,7 +2,9 @@
  * core/desk3d/objects.js: the placeholder Objects on their Spots, each with its handwritten label, and the
  * placeholder tree and presents. Daniel-owned.
  * An Object is a rounded box sized to its Spot's footprint, coloured by kind, taller toward the back; real models
- * replace them. Its label lies on the Blotter just in front of it, turned with it.
+ * replace them. An App whose roster `object` names a Blender model (core/desk3d/models/<object>.js: the telescope,
+ * the atlas...) stands as that model instead, fitted inside its Spot (fitModel); the box holds its place until the
+ * model has loaded, and stays if it can't. Its label lies on the Blotter just in front of it, turned with it.
  * placeholderTree() and placeholderPresents() build the old code-made tree and pile of presents, standing on y = 0;
  * decorations.js places them until their Blender models arrive, and then falls back to them if a model can't load.
  * Units are metres; the desk top is at y 0.75.
@@ -21,7 +23,9 @@
     labelWidth: 0.24,     // a label is as wide as its Object's footprint, but never narrower than this (before growth)
     labelDepth: 0.05,     // and no deeper than this (before growth): a short title is scaled down to it, rather
                           // than written in huge letters
-    labelGrow: 0.4        // labels are written bigger toward the back (+40% at the back), against the perspective
+    labelGrow: 0.4,       // labels are written bigger toward the back (+40% at the back), against the perspective
+    modelHeight: 1.6,     // an App's model may stand this many times its Spot's box height (a telescope is tall)
+    modelGrow: 1.15       // and is never scaled up more than this to fill its Spot
   };
 
   var TREE = {
@@ -80,8 +84,37 @@
     return size.z > 0 ? size.z : fallback;
   }
 
+  /* Scales `model` evenly to fit inside w x h x d and stands it centred on its own origin. */
+  function fitModel(model, w, h, d) {
+    var box = new THREE.Box3().setFromObject(model);
+    var size = box.getSize(new THREE.Vector3());
+    var s = Math.min(w / size.x, h / size.y, d / size.z, OBJECT.modelGrow);
+    var centre = box.getCenter(new THREE.Vector3());
+    model.scale.setScalar(s);
+    model.position.set(-centre.x * s, -box.min.y * s, -centre.z * s);
+  }
+
+  /*
+   * Swaps the stand-in box inside `holder` (an App's Object, a Group) for the Blender model `name` once it loads. The
+   * Group itself stays, so the glow, the hover lift and the pick-up keep the same Object; if the box was already
+   * glowing, the model's meshes join that glow. A model that can't load leaves the box (after a warning).
+   */
+  function swapInModel(holder, stand, name, spot, h, slotId) {
+    NOEL.desk3d.models.load(name).then(function (model) {
+      fitModel(model, spot.footprint[0], h * OBJECT.modelHeight, spot.footprint[1]);
+      model.traverse(function (o) { o.userData.slotId = slotId; }); // a click on any part picks the Object
+      var glowing = stand.userData.glowKey === slotId;
+      holder.remove(stand);
+      stand.geometry.dispose(); // its material is the shared one: never disposed
+      holder.add(model);
+      if (glowing) NOEL.desk3d.glow.add(slotId, holder);
+    }).catch(function (err) {
+      console.warn('[NOEL] desk: the "' + name + '" model did not load; keeping the box (' + err.message + ')');
+    });
+  }
+
   /* One Object (plus its label) per assignment from assignSpots: built from the Toy/Gadget API when the slot has
-   * one (objectapi.js), a placeholder box otherwise. */
+   * one (objectapi.js), from its Blender model when it is an App whose `object` has one, a placeholder box otherwise. */
   function buildObjects(scene, assignments) {
     var tags = {}; // slot id -> its label
     var meshes = assignments.map(function (a) {
@@ -90,11 +123,20 @@
       var d = spot.footprint[1];
       var h = heightAt(spot);
       var made = NOEL.desk3d.hasObject(a.slot.id) ? NOEL.desk3d.instantiateObject(a.slot.id) : null;
+      var model = !made && a.slot.kind === 'app' && a.slot.object && NOEL.desk3d.models.has(a.slot.object) ? a.slot.object : null;
       var mesh = made ? made.group : new THREE.Mesh(
         new THREE.RoundedBoxGeometry(w, h, d, OBJECT.segments, OBJECT.radius),
         material(a.slot.kind)
       );
-      if (made) {
+      if (model) { // a Group standing on the desk, holding the box until the model arrives
+        var stand = mesh;
+        stand.position.y = h / 2;
+        stand.userData.slotId = a.slot.id;
+        mesh = new THREE.Group();
+        mesh.add(stand);
+        mesh.position.set(spot.x, OBJECT.desk, spot.z);
+        swapInModel(mesh, stand, model, spot, h, a.slot.id);
+      } else if (made) {
         d = Math.max(footprintDepth(made.group, d), d); // a slim Object's label still sits where its Spot's would
         mesh.position.set(spot.x, spot.y === undefined ? OBJECT.desk : spot.y, spot.z);
         mesh.traverse(function (o) { o.userData.slotId = a.slot.id; }); // a click on any part picks the Object

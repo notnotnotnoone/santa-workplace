@@ -594,7 +594,8 @@
 .app-wishlist-globe .wg-card-paper {
   position: relative;
   flex: 1;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 18px 22px 16px;
   border-radius: 4px 4px 10px 4px;
   color: var(--wg-paper-ink);
@@ -1112,44 +1113,6 @@
 }
 .app-wishlist-globe .wg-guests-first svg { width: 15px; height: 15px; }
 
-/* ---- the AI Shield (online only): one live line under the switch ---- */
-.app-wishlist-globe .wg-shield {
-  position: absolute;
-  top: calc(var(--wg-pad) + 86px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  align-items: center;
-  gap: 14px;
-  padding: 6px 14px 6px 10px;
-  border: 1px solid color-mix(in oklab, var(--wg-live) 30%, var(--wg-line));
-  border-radius: 999px;
-  background: var(--wg-glass-strong);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 10px 26px var(--wg-shadow-soft);
-  font-size: 12px;
-  color: var(--wg-ink-dim);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.app-wishlist-globe.has-shield .wg-shield { display: flex; animation: wg-fade-in 420ms var(--wg-ease); }
-@keyframes wg-fade-in { from { opacity: 0; } }
-.app-wishlist-globe .wg-shield-head { display: inline-flex; align-items: center; gap: 6px; font-family: var(--wg-serif); font-size: 13px; color: var(--wg-ink); }
-.app-wishlist-globe .wg-shield-head svg { width: 16px; height: 16px; color: var(--wg-live); }
-.app-wishlist-globe .wg-shield-live {
-  display: inline-flex; align-items: center; gap: 4px; margin-left: 2px;
-  font-family: var(--wg-sans); font-style: normal; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--wg-live);
-}
-.app-wishlist-globe .wg-shield-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--wg-live); animation: wg-live 1.6s ease-in-out infinite; }
-@keyframes wg-live { 50% { opacity: 0.3; } }
-.app-wishlist-globe .wg-shield-stat { position: relative; }
-.app-wishlist-globe .wg-shield-stat::before { content: ""; position: absolute; left: -8px; top: 50%; width: 2px; height: 2px; border-radius: 50%; background: var(--wg-gold-ui); }
-.app-wishlist-globe .wg-shield-stat b { display: inline-block; font-weight: 600; color: var(--wg-ink); font-variant-numeric: tabular-nums; }
-.app-wishlist-globe .wg-shield-model b { font-weight: 500; color: var(--wg-gold-ui-hi); }
-.app-wishlist-globe .wg-shield-stat b.is-tick { animation: wg-tick 700ms var(--wg-ease); }
-@keyframes wg-tick { 0% { color: var(--wg-live); transform: translateY(-3px); } 100% { transform: none; } }
-.app-wishlist-globe.is-narrow .wg-shield-model { display: none; }
-
 /* ---- the guest letter on the shared card ---- */
 .app-wishlist-globe.is-guest-card .wg-grant,
 .app-wishlist-globe.is-guest-card .wg-fly,
@@ -1251,21 +1214,28 @@
 .app-wishlist-globe .wg-compose-send:disabled { opacity: 0.6; cursor: progress; }
 .app-wishlist-globe .wg-compose-edits { font-size: 12px; color: var(--wg-paper-dim); }
 
-/* checking: a gold scan line reads the letter, then the verdict is stamped on it */
+@keyframes wg-live { 50% { opacity: 0.35; } }
+/* checking: a warm stationery sheet with a gold scan line, then friendly stat bars */
 .app-wishlist-globe .wg-check {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: color-mix(in oklab, var(--wg-paper) 72%, transparent);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 46px 22px 18px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 33px, var(--wg-paper-rule) 33px, var(--wg-paper-rule) 34px),
+    linear-gradient(160deg, var(--wg-paper) 0%, var(--wg-paper-2) 100%);
+  background-position: 0 6px, 0 0;
   opacity: 0;
   pointer-events: none;
   transition: opacity 240ms var(--wg-ease);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   border-radius: inherit;
 }
-.app-wishlist-globe .wg-compose.is-checking .wg-check { opacity: 1; pointer-events: auto; }
+.app-wishlist-globe.is-composing .wg-compose.is-checking .wg-check { opacity: 1; pointer-events: auto; }
+.app-wishlist-globe .wg-compose .wg-card-head { position: relative; z-index: 2; }
 .app-wishlist-globe .wg-check-scan {
   position: absolute;
   left: 0;
@@ -1278,26 +1248,43 @@
 }
 .app-wishlist-globe .wg-compose.is-verdict .wg-check-scan { animation: none; opacity: 0; }
 @keyframes wg-scan { from { transform: translateY(-60px); } to { transform: translateY(520px); } }
-.app-wishlist-globe .wg-check-panel { position: relative; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.app-wishlist-globe .wg-check-panel { position: relative; display: flex; flex-direction: column; gap: 14px; width: 100%; }
 .app-wishlist-globe .wg-check-line {
-  display: flex; align-items: center; gap: 8px; margin: 0; max-width: 270px;
-  padding: 10px 14px; border-radius: 12px; background: var(--wg-glass-strong); color: var(--wg-ink);
-  font-size: 13.5px; line-height: 1.35; text-align: left; box-shadow: 0 10px 24px var(--wg-shadow-soft);
+  display: flex; align-items: center; gap: 10px; margin: 0;
+  padding: 12px 14px; border: 1px solid var(--wg-paper-rule); border-radius: 10px;
+  background: color-mix(in oklab, var(--wg-paper) 82%, transparent);
+  color: var(--wg-paper-ink); font-family: var(--wg-serif); font-size: 14.5px; line-height: 1.4;
 }
-.app-wishlist-globe .wg-check-line svg { flex: none; width: 20px; height: 20px; color: var(--wg-live); animation: wg-live 1.1s ease-in-out infinite; }
-.app-wishlist-globe .wg-compose.is-verdict .wg-check-line { opacity: 0.55; }
-.app-wishlist-globe .wg-compose.is-verdict .wg-check-line svg { animation: none; }
-.app-wishlist-globe .wg-stamp { display: none; justify-items: center; gap: 4px; }
-.app-wishlist-globe .wg-compose.is-verdict .wg-stamp { display: grid; animation: wg-stamp 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-@keyframes wg-stamp { from { opacity: 0; transform: scale(1.8) rotate(-14deg); } to { opacity: 1; transform: scale(1) rotate(-5deg); } }
-.app-wishlist-globe .wg-stamp-medal { width: 72px; height: 72px; }
+.app-wishlist-globe .wg-check-line svg { flex: none; width: 20px; height: 20px; color: var(--wg-ok); animation: wg-live 1.1s ease-in-out infinite; }
+.app-wishlist-globe .wg-compose.is-verdict .wg-check-line { display: none; }
+.app-wishlist-globe .wg-report { display: none; flex-direction: column; gap: 14px; }
+.app-wishlist-globe .wg-compose.is-verdict .wg-report { display: flex; animation: wg-letter 360ms var(--wg-ease) both; }
+.app-wishlist-globe .wg-report-head { display: flex; align-items: center; gap: 12px; }
+.app-wishlist-globe .wg-stamp-medal { flex: none; width: 56px; height: 56px; }
 .app-wishlist-globe .wg-compose.is-no .wg-stamp-medal { display: none; }
 .app-wishlist-globe .wg-stamp-word {
-  padding: 2px 14px; border: 3px solid var(--wg-ok); border-radius: 8px; color: var(--wg-ok);
-  font-family: var(--wg-serif); font-size: 26px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  margin: 0; font-family: var(--wg-serif); font-size: 22px; font-weight: 700; line-height: 1.15; color: var(--wg-ok);
 }
-.app-wishlist-globe .wg-compose.is-no .wg-stamp-word { border-color: var(--wg-seal); color: var(--wg-seal); }
-.app-wishlist-globe .wg-stamp-sub { max-width: 260px; font-size: 13px; color: var(--wg-paper-ink); }
+.app-wishlist-globe .wg-compose.is-no .wg-stamp-word { color: var(--wg-seal); }
+.app-wishlist-globe .wg-stamp-sub { margin: 3px 0 0; font-size: 12.5px; line-height: 1.35; color: var(--wg-paper-dim); }
+.app-wishlist-globe .wg-bars { display: flex; flex-direction: column; gap: 10px; }
+.app-wishlist-globe .wg-bar { display: flex; flex-direction: column; gap: 4px; }
+.app-wishlist-globe .wg-bar-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--wg-paper-ink); }
+.app-wishlist-globe .wg-bar-row b { font-weight: 600; color: var(--wg-paper-ink); font-variant-numeric: tabular-nums; }
+.app-wishlist-globe .wg-bar-track {
+  height: 8px; border-radius: 999px; overflow: hidden;
+  background: var(--wg-paper-rule);
+}
+.app-wishlist-globe .wg-bar-fill {
+  display: block; height: 100%; width: 0; border-radius: inherit;
+  transition: width 520ms var(--wg-ease);
+}
+.app-wishlist-globe .wg-bar-fill--ok { background: var(--wg-ok); }
+.app-wishlist-globe .wg-bar-fill--gold { background: linear-gradient(90deg, var(--wg-gold-ui), var(--wg-gold-tier)); }
+.app-wishlist-globe .wg-bar-fill--speed { background: var(--wg-seal); }
+.app-wishlist-globe .wg-report-foot { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--wg-paper-dim); }
+.app-wishlist-globe .wg-report-go { align-self: flex-start; }
+.app-wishlist-globe .wg-compose.is-no .wg-report-go { display: none; }
 
 .app-wishlist-globe.is-short .wg-compose-text { min-height: 102px; font-size: 20px; line-height: 29px; }
 .app-wishlist-globe.is-short .wg-compose-dear,
@@ -1305,8 +1292,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app-wishlist-globe .wg-check-scan { animation: none; opacity: 0.3; }
-  .app-wishlist-globe .wg-compose.is-verdict .wg-stamp { animation: none; transform: rotate(-5deg); }
   .app-wishlist-globe .wg-leave { animation: none; }
-  .app-wishlist-globe .wg-shield-live::before,
   .app-wishlist-globe .wg-check-line svg { animation: none; }
 }
