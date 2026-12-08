@@ -72,6 +72,8 @@
     phosphor: '#8ff0a8', // the stock monitor's price line: glows
     bondi: '#2a9ca6',    // ClausBook's bubbly computer: its teal shell, speakers, keyboard rim and mouse
     frost: '#dde7ea',    // its frosted-white belly and keyboard
+    fog: '#e6edf3',      // the mist on the window (fog.js)
+    towel: '#f4eee2',    // the tea towel that wipes it
     desktop: '#3f9a6c'   // its screen: a bright green desktop that glows a little
   };
 

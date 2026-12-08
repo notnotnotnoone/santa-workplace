@@ -62,6 +62,7 @@
     decorations.ready.then(function () {
       NOEL.desk3d.globe.enable(scene, decorations);
       if (NOEL.desk3d.treats) NOEL.desk3d.treats.enable(scene, decorations); // before the glow: it splits the cookies
+      if (NOEL.desk3d.fog) NOEL.desk3d.fog.enable(scene); // the foggy window and the towel that wipes it (glows itself)
       ['snow-globe', 'cookies', 'milk', 'mug', 'candy-cane'].forEach(function (name) {
         if (!NOEL.desk3d.pieces.has(name)) return;
         decorations.copies(name).forEach(function (group) { NOEL.desk3d.glow.add('piece:' + name, group); });

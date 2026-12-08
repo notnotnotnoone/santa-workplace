@@ -67,6 +67,7 @@
     'snow-globe': { title: 'Snow globe', hook: 'A tiny North Pole that remembers every shake.', cue: 'Click to shake' },
     'cookies': { title: 'Cookies', hook: 'Still warm. Santa will not say no.', cue: 'Click to take a bite' },
     'milk': { title: 'Glass of milk', hook: 'The other half of the cookie rule.', cue: 'Click to sip' },
+    'towel': { title: 'Tea towel', hook: 'The window keeps fogging up.', cue: 'Click, then rub the window' },
     'mug': { title: 'Hot cocoa', hook: 'Steaming, and a little too hot to rush.', cue: 'Click to sip' },
     'candy-cane': { title: 'Candy cane', hook: 'Peppermint, for emergencies.', cue: 'Click to bite' }
   };

@@ -150,6 +150,7 @@
 
     canvas.addEventListener('click', function (e) {
       if (NOEL.desk3d.treats && NOEL.desk3d.treats.busy()) return; // Santa is eating or drinking: one thing at a time
+      if (NOEL.desk3d.fog && NOEL.desk3d.fog.holding()) { NOEL.desk3d.fog.drop(); return; } // the towel goes back down
       var touch = (e.pointerType || pressedBy) === 'touch';
       var thing = touch ? thingNear(e.clientX, e.clientY) : thingAt(e.clientX, e.clientY);
       if (!thing) return;
