@@ -27,6 +27,15 @@
   --wg-ribbon-hi: #983a33;
   --wg-shadow: rgba(5, 3, 8, 0.55);
   --wg-shadow-soft: rgba(5, 3, 8, 0.28);
+  /* the foyer guestbook (guestbook.js): wish tiers and the AI verdict */
+  --wg-bronze: #c4834f;
+  --wg-bronze-hi: #e6ab7a;
+  --wg-silver: #aab4c0;
+  --wg-silver-hi: #e3e9f0;
+  --wg-gold-tier: #e9b44c;
+  --wg-gold-tier-hi: #ffe39a;
+  --wg-ok: #3f8a5c;
+  --wg-live: #6fdc9b;
 
   --wg-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --wg-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -898,4 +907,406 @@
 .app-wishlist-globe.is-sending .wg-where { opacity: 0; pointer-events: none; transition: opacity 200ms var(--wg-ease); }
 
 @media (prefers-reduced-motion: reduce) {
+}
+
+
+/* ======================================================================= the foyer guestbook (guestbook.js) */
+
+/* ---- All / Human-written switch, under the title ---- */
+.app-wishlist-globe .wg-filter {
+  position: absolute;
+  top: calc(var(--wg-pad) + 46px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--wg-line);
+  border-radius: 999px;
+  background: var(--wg-glass);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px var(--wg-shadow-soft);
+}
+.app-wishlist-globe .wg-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--wg-ink-dim);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 200ms var(--wg-ease), color 200ms var(--wg-ease);
+}
+.app-wishlist-globe .wg-filter-tab svg { width: 14px; height: 14px; }
+.app-wishlist-globe .wg-filter-tab b { font-weight: 600; color: var(--wg-ink); font-variant-numeric: tabular-nums; }
+.app-wishlist-globe .wg-filter-tab[aria-selected="true"] { background: var(--wg-gold-ui); color: var(--wg-night-deep); }
+.app-wishlist-globe .wg-filter-tab[aria-selected="true"] b { color: var(--wg-night-deep); }
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-filter-tab[aria-selected="false"]:hover { color: var(--wg-ink); background: var(--wg-ink-faint); }
+}
+
+/* Human-written only: the 150 built-in letters fade back so the real wishes stand out */
+.app-wishlist-globe .wg-overlay { transition: opacity 500ms var(--wg-ease); }
+.app-wishlist-globe.is-human .wg-overlay { opacity: 0.12; }
+
+/* ---- Leave a wish (beside Visit a kid) ---- */
+.app-wishlist-globe .wg-actions { display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+.app-wishlist-globe .wg-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 18px 10px 14px;
+  border: 1px solid var(--wg-gold-ui-hi);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--wg-gold-ui-hi), var(--wg-gold-ui));
+  color: var(--wg-night-deep);
+  font-family: var(--wg-serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 10px 26px var(--wg-shadow), inset 0 1px 0 var(--wg-paper);
+  transition: transform 160ms var(--wg-ease), box-shadow 200ms var(--wg-ease);
+  animation: wg-invite 2.8s var(--wg-ease-in-out) 3s 3;
+}
+.app-wishlist-globe .wg-leave svg { width: 17px; height: 17px; }
+.app-wishlist-globe .wg-leave:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-leave:hover { box-shadow: 0 0 0 5px var(--wg-ink-faint), 0 12px 30px var(--wg-shadow), inset 0 1px 0 var(--wg-paper); }
+}
+.app-wishlist-globe.is-composing .wg-actions { opacity: 0; pointer-events: none; }
+.app-wishlist-globe .wg-actions { transition: opacity 260ms var(--wg-ease); }
+
+/* ---- gold pins: one per visitor house (or per city, zoomed out) ---- */
+.app-wishlist-globe .wg-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.app-wishlist-globe .wg-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -13px 0 0 -13px;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+}
+.app-wishlist-globe .wg-pin[hidden] { display: none; }
+.app-wishlist-globe .wg-pin-dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--wg-gold-ui-hi);
+  background: radial-gradient(circle at 35% 30%, var(--wg-glass-strong), var(--wg-night-deep));
+  color: var(--wg-gold-ui-hi);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--wg-gold-ui) 18%, transparent), 0 6px 14px var(--wg-shadow);
+  transition: transform 160ms var(--wg-ease);
+}
+.app-wishlist-globe .wg-pin-dot svg { width: 15px; height: 15px; }
+.app-wishlist-globe .wg-pin.is-gold .wg-pin-dot { background: radial-gradient(circle at 35% 30%, var(--wg-gold-tier-hi), var(--wg-gold-tier)); color: var(--wg-night-deep); border-color: var(--wg-gold-tier-hi); }
+.app-wishlist-globe .wg-pin-label {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--wg-glass-strong);
+  color: var(--wg-ink);
+  font-family: var(--wg-serif);
+  font-size: 12.5px;
+  white-space: nowrap;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 12px var(--wg-shadow-soft);
+}
+.app-wishlist-globe .wg-pin:active .wg-pin-dot { transform: scale(0.92); }
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-pin:hover .wg-pin-dot { transform: scale(1.12); }
+}
+.app-wishlist-globe.has-card .wg-pin-label { opacity: 0.7; }
+
+/* ---- the Human-written list (right side) ---- */
+.app-wishlist-globe .wg-guests {
+  position: absolute;
+  top: calc(var(--wg-pad) + 96px);
+  right: var(--wg-pad);
+  bottom: var(--wg-pad);
+  width: min(310px, 34%);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--wg-line);
+  border-radius: 14px;
+  background: var(--wg-glass-strong);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px var(--wg-shadow);
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+  transition: opacity 260ms var(--wg-ease), transform 420ms var(--wg-ease);
+}
+.app-wishlist-globe.is-human:not(.has-card):not(.is-composing) .wg-guests { opacity: 1; transform: none; pointer-events: auto; }
+.app-wishlist-globe .wg-guests-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 8px 14px; }
+.app-wishlist-globe .wg-guests-title { margin: 0; font-family: var(--wg-serif); font-size: 15px; color: var(--wg-ink); }
+.app-wishlist-globe .wg-guests-sort { display: flex; gap: 2px; }
+.app-wishlist-globe .wg-guests-sort button {
+  white-space: nowrap;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--wg-ink-dim);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.app-wishlist-globe .wg-guests-sort button[aria-pressed="true"] { border-color: var(--wg-line); color: var(--wg-gold-ui-hi); }
+.app-wishlist-globe .wg-guests-list { flex: 1; min-height: 0; margin: 0; padding: 0 6px 8px; overflow: auto; list-style: none; }
+.app-wishlist-globe .wg-guest {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms var(--wg-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-wishlist-globe .wg-guest:hover { background: var(--wg-ink-faint); }
+}
+.app-wishlist-globe .wg-guest:active { transform: scale(0.99); }
+.app-wishlist-globe .wg-guest-tier { width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; border: 2px solid var(--wg-bronze); background: var(--wg-bronze-hi); }
+.app-wishlist-globe .wg-guest-tier--silver { border-color: var(--wg-silver); background: var(--wg-silver-hi); }
+.app-wishlist-globe .wg-guest-tier--gold { border-color: var(--wg-gold-tier); background: var(--wg-gold-tier-hi); box-shadow: 0 0 10px color-mix(in oklab, var(--wg-gold-tier) 60%, transparent); }
+.app-wishlist-globe .wg-guest-main { display: grid; gap: 2px; min-width: 0; }
+.app-wishlist-globe .wg-guest-name { font-family: var(--wg-serif); font-size: 14px; color: var(--wg-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-wishlist-globe .wg-guest-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--wg-hand);
+  font-size: 17px;
+  line-height: 1.15;
+  color: var(--wg-ink-dim);
+}
+.app-wishlist-globe .wg-guest-where { font-size: 11px; line-height: 1.4; color: var(--wg-ink-dim); text-align: right; white-space: nowrap; }
+.app-wishlist-globe .wg-guests-empty { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; color: var(--wg-ink-dim); font-size: 13.5px; }
+.app-wishlist-globe .wg-guests.is-empty .wg-guests-empty { display: flex; }
+.app-wishlist-globe .wg-guests.is-empty .wg-guests-list { display: none; }
+.app-wishlist-globe .wg-guests-empty p { margin: 0; }
+.app-wishlist-globe .wg-guests-first {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border: 1px solid var(--wg-gold-ui); border-radius: 999px; background: none;
+  color: var(--wg-gold-ui-hi); font-family: var(--wg-serif); font-size: 14px; cursor: pointer;
+}
+.app-wishlist-globe .wg-guests-first svg { width: 15px; height: 15px; }
+
+/* ---- the AI Shield (online only): one live line under the switch ---- */
+.app-wishlist-globe .wg-shield {
+  position: absolute;
+  top: calc(var(--wg-pad) + 86px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid color-mix(in oklab, var(--wg-live) 30%, var(--wg-line));
+  border-radius: 999px;
+  background: var(--wg-glass-strong);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 26px var(--wg-shadow-soft);
+  font-size: 12px;
+  color: var(--wg-ink-dim);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.app-wishlist-globe.has-shield .wg-shield { display: flex; animation: wg-fade-in 420ms var(--wg-ease); }
+@keyframes wg-fade-in { from { opacity: 0; } }
+.app-wishlist-globe .wg-shield-head { display: inline-flex; align-items: center; gap: 6px; font-family: var(--wg-serif); font-size: 13px; color: var(--wg-ink); }
+.app-wishlist-globe .wg-shield-head svg { width: 16px; height: 16px; color: var(--wg-live); }
+.app-wishlist-globe .wg-shield-live {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 2px;
+  font-family: var(--wg-sans); font-style: normal; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--wg-live);
+}
+.app-wishlist-globe .wg-shield-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--wg-live); animation: wg-live 1.6s ease-in-out infinite; }
+@keyframes wg-live { 50% { opacity: 0.3; } }
+.app-wishlist-globe .wg-shield-stat { position: relative; }
+.app-wishlist-globe .wg-shield-stat::before { content: ""; position: absolute; left: -8px; top: 50%; width: 2px; height: 2px; border-radius: 50%; background: var(--wg-gold-ui); }
+.app-wishlist-globe .wg-shield-stat b { display: inline-block; font-weight: 600; color: var(--wg-ink); font-variant-numeric: tabular-nums; }
+.app-wishlist-globe .wg-shield-model b { font-weight: 500; color: var(--wg-gold-ui-hi); }
+.app-wishlist-globe .wg-shield-stat b.is-tick { animation: wg-tick 700ms var(--wg-ease); }
+@keyframes wg-tick { 0% { color: var(--wg-live); transform: translateY(-3px); } 100% { transform: none; } }
+.app-wishlist-globe.is-narrow .wg-shield-model { display: none; }
+
+/* ---- the guest letter on the shared card ---- */
+.app-wishlist-globe.is-guest-card .wg-grant,
+.app-wishlist-globe.is-guest-card .wg-fly,
+.app-wishlist-globe.is-guest-card .wg-granted { display: none; }
+.app-wishlist-globe.is-guest-card .wg-letter-note { font-size: 23px; color: var(--wg-paper-ink); margin-top: 0; }
+.app-wishlist-globe .wg-card-medal { position: absolute; top: 44px; right: 16px; width: 54px; height: 54px; transform: rotate(-8deg); pointer-events: none; }
+.app-wishlist-globe .wg-tier-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--wg-bronze); color: var(--wg-paper-ink); font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; }
+.app-wishlist-globe .wg-tier-chip--silver { border-color: var(--wg-silver); }
+.app-wishlist-globe .wg-tier-chip--gold { border-color: var(--wg-gold-tier); background: color-mix(in oklab, var(--wg-gold-tier-hi) 45%, transparent); }
+
+/* the tier medal (card, composer stamp) */
+.app-wishlist-globe .wg-medal { width: 100%; height: 100%; display: block; overflow: visible; }
+.app-wishlist-globe .wg-medal-ring { fill: none; stroke: var(--wg-bronze); stroke-width: 5; stroke-dasharray: 3 3.6; }
+.app-wishlist-globe .wg-medal-inner { fill: var(--wg-bronze); stroke: var(--wg-bronze-hi); stroke-width: 2; }
+.app-wishlist-globe .wg-medal-star { fill: var(--wg-paper); }
+.app-wishlist-globe .wg-medal--silver .wg-medal-ring { stroke: var(--wg-silver); }
+.app-wishlist-globe .wg-medal--silver .wg-medal-inner { fill: var(--wg-silver); stroke: var(--wg-silver-hi); }
+.app-wishlist-globe .wg-medal--gold .wg-medal-ring { stroke: var(--wg-gold-tier); }
+.app-wishlist-globe .wg-medal--gold .wg-medal-inner { fill: var(--wg-gold-tier); stroke: var(--wg-gold-tier-hi); }
+.app-wishlist-globe .wg-medal--gold { filter: drop-shadow(0 0 8px color-mix(in oklab, var(--wg-gold-tier) 70%, transparent)); }
+
+/* ---- the composer: a fresh sheet of the same paper ---- */
+.app-wishlist-globe .wg-compose {
+  position: absolute;
+  right: var(--wg-pad);
+  top: 50%;
+  width: min(360px, calc(100% - 2 * var(--wg-pad)));
+  max-height: calc(100% - 2 * var(--wg-pad) - 60px);
+  display: flex;
+  transform: translate(28px, -50%) rotate(1.5deg);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 420ms var(--wg-ease), opacity 260ms var(--wg-ease);
+}
+.app-wishlist-globe.is-composing .wg-compose { transform: translate(0, -50%) rotate(-0.5deg); opacity: 1; pointer-events: auto; }
+.app-wishlist-globe .wg-compose-paper {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+  padding: 16px 22px 16px;
+  border-radius: 4px 4px 10px 4px;
+  color: var(--wg-paper-ink);
+  background:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 33px, var(--wg-paper-rule) 33px, var(--wg-paper-rule) 34px),
+    linear-gradient(160deg, var(--wg-paper) 0%, var(--wg-paper-2) 100%);
+  background-position: 0 6px, 0 0;
+  box-shadow: 0 1px 0 var(--wg-paper), 0 24px 50px var(--wg-paper-shadow), 0 4px 10px var(--wg-shadow-soft);
+  user-select: text;
+}
+.app-wishlist-globe .wg-compose-kicker { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wg-seal); }
+.app-wishlist-globe .wg-compose-kicker svg { width: 15px; height: 15px; }
+.app-wishlist-globe .wg-compose-dear { margin: 6px 0 0; font-family: var(--wg-hand); font-size: 25px; line-height: 34px; }
+.app-wishlist-globe .wg-compose-text {
+  display: block;
+  width: 100%;
+  min-height: 136px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  resize: none;
+  color: var(--wg-paper-ink);
+  font-family: var(--wg-hand);
+  font-size: 23px;
+  line-height: 34px;
+  caret-color: var(--wg-seal);
+}
+.app-wishlist-globe .wg-compose-text::placeholder { color: var(--wg-paper-dim); }
+.app-wishlist-globe .wg-compose-text:focus { outline: none; }
+.app-wishlist-globe .wg-compose-sign { display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; margin: 0; font-family: var(--wg-hand); font-size: 23px; line-height: 34px; }
+.app-wishlist-globe .wg-compose-name { font-weight: 600; color: var(--wg-seal); }
+.app-wishlist-globe .wg-compose-switch { padding: 0 4px; border: 0; background: none; color: var(--wg-paper-dim); font-family: var(--wg-sans); font-size: 11.5px; text-decoration: underline; cursor: pointer; }
+.app-wishlist-globe .wg-compose-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.app-wishlist-globe .wg-compose-city {
+  display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
+  padding: 6px 10px; border: 1px solid var(--wg-paper-rule); border-radius: 999px; background: color-mix(in oklab, var(--wg-paper) 70%, transparent);
+}
+.app-wishlist-globe .wg-compose-city:focus-within { border-color: var(--wg-gold-ui-deep); }
+.app-wishlist-globe .wg-compose-city svg { flex: none; width: 15px; height: 15px; color: var(--wg-seal); }
+.app-wishlist-globe .wg-compose-city input { flex: 1; min-width: 0; border: 0; background: none; color: var(--wg-paper-ink); font: inherit; font-size: 14px; }
+.app-wishlist-globe .wg-compose-city input:focus { outline: none; }
+.app-wishlist-globe .wg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.app-wishlist-globe .wg-compose-count { font-size: 11.5px; color: var(--wg-paper-dim); font-variant-numeric: tabular-nums; }
+.app-wishlist-globe .wg-compose-msg { min-height: 1.4em; margin: 8px 0 0; font-size: 13px; color: var(--wg-paper-dim); }
+.app-wishlist-globe .wg-compose-msg.is-bad { color: var(--wg-seal); }
+.app-wishlist-globe .wg-compose-actions { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.app-wishlist-globe .wg-compose-send {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 16px 10px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  color: var(--wg-paper);
+  background: radial-gradient(circle at 30% 25%, var(--wg-seal-hi), var(--wg-seal) 70%);
+  box-shadow: inset 0 -2px 0 var(--wg-shadow-soft), 0 6px 14px var(--wg-shadow-soft);
+  font-family: var(--wg-serif); font-size: 15px;
+  transition: transform 160ms var(--wg-ease), opacity 200ms var(--wg-ease);
+}
+.app-wishlist-globe .wg-compose-send svg { width: 17px; height: 17px; }
+.app-wishlist-globe .wg-compose-send:active { transform: scale(0.96); }
+.app-wishlist-globe .wg-compose-send:disabled { opacity: 0.6; cursor: progress; }
+.app-wishlist-globe .wg-compose-edits { font-size: 12px; color: var(--wg-paper-dim); }
+
+/* checking: a gold scan line reads the letter, then the verdict is stamped on it */
+.app-wishlist-globe .wg-check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in oklab, var(--wg-paper) 72%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--wg-ease);
+  overflow: hidden;
+  border-radius: inherit;
+}
+.app-wishlist-globe .wg-compose.is-checking .wg-check { opacity: 1; pointer-events: auto; }
+.app-wishlist-globe .wg-check-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 60px;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--wg-gold-tier) 35%, transparent) 70%, var(--wg-gold-tier) 96%, transparent);
+  opacity: 0.7;
+  animation: wg-scan 1.3s var(--wg-ease-in-out) infinite;
+}
+.app-wishlist-globe .wg-compose.is-verdict .wg-check-scan { animation: none; opacity: 0; }
+@keyframes wg-scan { from { transform: translateY(-60px); } to { transform: translateY(520px); } }
+.app-wishlist-globe .wg-check-panel { position: relative; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.app-wishlist-globe .wg-check-line {
+  display: flex; align-items: center; gap: 8px; margin: 0; max-width: 270px;
+  padding: 10px 14px; border-radius: 12px; background: var(--wg-glass-strong); color: var(--wg-ink);
+  font-size: 13.5px; line-height: 1.35; text-align: left; box-shadow: 0 10px 24px var(--wg-shadow-soft);
+}
+.app-wishlist-globe .wg-check-line svg { flex: none; width: 20px; height: 20px; color: var(--wg-live); animation: wg-live 1.1s ease-in-out infinite; }
+.app-wishlist-globe .wg-compose.is-verdict .wg-check-line { opacity: 0.55; }
+.app-wishlist-globe .wg-compose.is-verdict .wg-check-line svg { animation: none; }
+.app-wishlist-globe .wg-stamp { display: none; justify-items: center; gap: 4px; }
+.app-wishlist-globe .wg-compose.is-verdict .wg-stamp { display: grid; animation: wg-stamp 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes wg-stamp { from { opacity: 0; transform: scale(1.8) rotate(-14deg); } to { opacity: 1; transform: scale(1) rotate(-5deg); } }
+.app-wishlist-globe .wg-stamp-medal { width: 72px; height: 72px; }
+.app-wishlist-globe .wg-compose.is-no .wg-stamp-medal { display: none; }
+.app-wishlist-globe .wg-stamp-word {
+  padding: 2px 14px; border: 3px solid var(--wg-ok); border-radius: 8px; color: var(--wg-ok);
+  font-family: var(--wg-serif); font-size: 26px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.app-wishlist-globe .wg-compose.is-no .wg-stamp-word { border-color: var(--wg-seal); color: var(--wg-seal); }
+.app-wishlist-globe .wg-stamp-sub { max-width: 260px; font-size: 13px; color: var(--wg-paper-ink); }
+
+.app-wishlist-globe.is-short .wg-compose-text { min-height: 102px; font-size: 20px; line-height: 29px; }
+.app-wishlist-globe.is-short .wg-compose-dear,
+.app-wishlist-globe.is-short .wg-compose-sign { font-size: 20px; line-height: 29px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-wishlist-globe .wg-check-scan { animation: none; opacity: 0.3; }
+  .app-wishlist-globe .wg-compose.is-verdict .wg-stamp { animation: none; transform: rotate(-5deg); }
+  .app-wishlist-globe .wg-leave { animation: none; }
+  .app-wishlist-globe .wg-shield-live::before,
+  .app-wishlist-globe .wg-check-line svg { animation: none; }
 }

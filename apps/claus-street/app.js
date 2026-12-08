@@ -302,14 +302,22 @@
 
         <div class="cs-summary" data-summary hidden>
           <div class="cs-summary-card" role="dialog" aria-labelledby="cs-summary-title">
-            <p class="cs-summary-kicker">${icon('bell')}${D.COPY.subtitle}</p>
-            <h2 id="cs-summary-title" class="cs-summary-title">${D.COPY.summaryTitle}</h2>
-            <div class="cs-summary-grid" data-summary-grid></div>
-            <p class="cs-summary-you" data-summary-you></p>
-            <div class="cs-summary-actions">
-              <button type="button" class="cs-go cs-bell-btn" data-new-session>${icon('bell')}<span class="cs-go-main">${D.COPY.newSession}</span></button>
-              <button type="button" class="cs-chip cs-free-btn" data-free>${D.COPY.keepTrading}</button>
+            <div class="cs-summary-main">
+              <p class="cs-summary-kicker">${icon('bell')}${D.COPY.subtitle}</p>
+              <h2 id="cs-summary-title" class="cs-summary-title">${D.COPY.summaryTitle}</h2>
+              <div class="cs-summary-grid" data-summary-grid></div>
+              <p class="cs-summary-you" data-summary-you></p>
+              <div class="cs-summary-actions">
+                <button type="button" class="cs-go cs-bell-btn" data-new-session>${icon('bell')}<span class="cs-go-main">${D.COPY.newSession}</span></button>
+                <button type="button" class="cs-chip cs-free-btn" data-free>${D.COPY.keepTrading}</button>
+              </div>
             </div>
+            <aside class="cs-wolf" aria-label="Wolf of Wonderville, today's board">
+              <p class="cs-wolf-kicker">${icon('crown')}<span>Wolf of Wonderville</span><i class="cs-wolf-live" data-wolf-live>Live</i></p>
+              <p class="cs-wolf-sub" data-wolf-sub></p>
+              <ol class="cs-wolf-list" data-wolf-list></ol>
+              <div class="cs-wolf-you" data-wolf-you></div>
+            </aside>
           </div>
         </div>
       </div>`;
@@ -330,6 +338,7 @@
       contracts: $('[data-contracts]'), wolves: $('[data-wolves]'), bags: $('[data-bags]'), youRow: $('[data-you-row]'),
       spotMode: $('[data-spot-mode]'), tape: $('[data-tape]'), toasts: $('[data-toasts]'),
       summary: $('[data-summary]'), summaryGrid: $('[data-summary-grid]'), summaryYou: $('[data-summary-you]'),
+      wolfList: $('[data-wolf-list]'), wolfYou: $('[data-wolf-you]'), wolfSub: $('[data-wolf-sub]'), wolfLive: $('[data-wolf-live]'),
       well: $('[data-well]'), tip: $('[data-tip]'), tipTag: $('[data-tip-tag]'), tipSrc: $('[data-tip-src]'), tipOnly: $('[data-tip-only]'),
       tipText: $('[data-tip-text]'), tipFoot: $('[data-tip-foot]'), tipBar: $('[data-tip-bar]'), tipCount: $('[data-tip-count]'),
       tipResult: $('[data-tip-result]'), tipHelp: $('[data-tip-help]')
@@ -943,7 +952,72 @@
       const tipsLine = ui.tipsSeen ? `<span class="cs-summary-line">${icon('signal')}<span>Insider tips you beat the elves on: <b>${ui.tipsRight} of ${ui.tipsSeen}</b></span></span>` : '';
       el.summaryYou.innerHTML = `<span class="cs-summary-line"><span>You finished <b>#${youAt + 1} of ${board.length}</b> at <b>${money(you.worth, 0)}</b> (<span class="is-${tone(you.ret)}">${pct(you.ret, 1)}</span>)${record ? ' · <b class="cs-record">New personal best</b>' : ` · Best <b>${money(ui.best, 0)}</b>`}</span></span>${tipsLine}${grandma}`;
       el.summary.hidden = false;
+      // the all-day board: this Closing Bell is the visitor's entry (their best of the day stays)
+      wolf.pending = { worth: Math.round(you.worth * 100) / 100, ret: you.ret };
+      wolf.status = null;
+      if (ctx.state.get('visitor.name')) postScore();
+      renderWolf();
     }
+
+    /* ---------------------------------------------------------------- Wolf of Wonderville (all day, core/foyer.js) */
+
+    const wolf = { pending: null, status: null };
+
+    function postScore() {
+      if (!wolf.pending) return;
+      const p = wolf.pending;
+      wolf.pending = null;
+      wolf.status = { posting: true, worth: p.worth };
+      ctx.events.emit('foyer:score', p);
+    }
+
+    function renderWolf() {
+      const board = ctx.state.get('foyer.board') || { rows: [] };
+      const online = !!ctx.state.get('foyer.online');
+      const name = ctx.state.get('visitor.name');
+      const me = name ? name.toLowerCase() : null;
+      el.wolfLive.hidden = !online;
+      el.wolfSub.textContent = online ? 'Today\'s best, across every foyer laptop' : 'Today\'s best on this laptop';
+      const rows = (board.rows || []).slice(0, 8);
+      el.wolfList.innerHTML = rows.length
+        ? rows.map((r, i) => `<li class="cs-wolf-row${me && String(r.name).toLowerCase() === me ? ' is-you' : ''}${i === 0 ? ' is-top' : ''}">
+            <span class="cs-wolf-rank">${i === 0 ? icon('crown') : i + 1}</span>
+            <span class="cs-wolf-name">${escapeHtml(r.name)}</span>
+            <b class="cs-wolf-worth">${money(r.worth, 0)}</b></li>`).join('')
+        : `<li class="cs-wolf-empty">No wolves yet today. The first Closing Bell takes the crown.</li>`;
+      const st = wolf.status;
+      let you = '';
+      if (wolf.pending && !name) {
+        you = `<button type="button" class="cs-chip cs-wolf-sign" data-wolf-sign>${icon('crown')}Sign in to post ${money(wolf.pending.worth, 0)}</button>`;
+      } else if (st && st.posting) {
+        you = `<p class="cs-wolf-note">Posting ${money(st.worth, 0)}...</p>`;
+      } else if (st && st.ok) {
+        you = st.improved
+          ? `<p class="cs-wolf-note is-good">${st.rank ? `You're <b>#${st.rank}</b> today, ${escapeHtml(name || 'wolf')}.` : 'Posted.'}</p>`
+          : `<p class="cs-wolf-note">Posted. Your best today is still higher${st.rank ? ` (<b>#${st.rank}</b>)` : ''}.</p>`;
+      } else if (st && st.code) {
+        you = `<p class="cs-wolf-note is-bad">${st.code === 'signed_out' ? 'You were signed out before it posted.' : st.code === 'cooldown' ? 'Posted a moment ago. Try the next bell.' : 'That score could not go on the board.'}</p>`;
+      } else if (!name) {
+        you = `<p class="cs-wolf-note">Sign in on the desk to join the board.</p>`;
+      }
+      el.wolfYou.innerHTML = you;
+    }
+
+    ctx.on(el.wolfYou, 'click', e => {
+      if (!e.target.closest('[data-wolf-sign]') || !wolf.pending) return;
+      ctx.events.emit('visitor:sign-in', { reason: `Sign in to put your ${money(wolf.pending.worth, 0)} on today's Wolf of Wonderville board.` });
+    });
+    ctx.state.watch('foyer.board', renderWolf);
+    ctx.state.watch('foyer.online', renderWolf);
+    ctx.state.watch('visitor.name', name => {
+      if (name && wolf.pending && !el.summary.hidden) postScore();
+      renderWolf();
+    });
+    ctx.events.on('foyer:score-status', s => {
+      if (!wolf.status || !wolf.status.posting) return;
+      wolf.status = s;
+      renderWolf();
+    });
 
     /* ---------------------------------------------------------------- the loop */
 

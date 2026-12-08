@@ -23,7 +23,33 @@ NOEL.declare({
     'wishes.live': {
       owner: 'core',
       default: [],
-      doc: 'Approved live wishes from phones (Stage Live), oldest first: [{ id, username, avatar?, grade?, text, city, lat, lon, tier: "bronze"|"silver"|"gold", at }]. `city` is a shared-world city id when it matches one, else a name; `at` = Date.now() when approved.'
+      doc: 'Approved live wishes from phones (Stage Live), oldest first: [{ id, username, avatar?, grade?, text, city, lat, lon, tier: "bronze"|"silver"|"gold", at }]. `city` is a shared-world city id when it matches one, else a name; `at` = Date.now() when approved. Wishes left by foyer visitors (core/foyer.js, the Leave a Wish card in Wishlist Globe) join this list too, with an extra `source: "foyer"` (phone wishes may carry `source: "stage"`).'
+    },
+
+    /* The Wonderville foyer (core/foyer.js): one visitor identity across the desk, the all-day Claus Street board and
+     * the live AI Shield. Offline everything lives on this laptop; online (a foyer server address was given) it syncs
+     * across the foyer laptops and home visitors. */
+    'visitor.name': {
+      owner: 'core',
+      default: null,
+      type: 'string|null',
+      doc: 'The username of the signed-in visitor, or null when nobody is signed in. Ask core to sign someone in with the visitor:sign-in event.'
+    },
+    'foyer.online': {
+      owner: 'core',
+      default: false,
+      type: 'boolean',
+      doc: 'True while this desk is connected to the foyer server (cross-laptop sync and live AI moderation). False offline.'
+    },
+    'foyer.board': {
+      owner: 'core',
+      default: { day: '', rows: [] },
+      doc: 'The all-day Wolf of Wonderville board: { day: "YYYY-MM-DD", rows: [{ name, worth, ret, at }] }, best first, at most 10. Online it is every foyer laptop and home visitor; offline, this laptop.'
+    },
+    'foyer.shield': {
+      owner: 'core',
+      default: null,
+      doc: 'Live AI moderation telemetry while online, else null: { screened, allowed, blocked, lastLatencyMs, avgLatencyMs, model }.'
     },
     'tracker.delivered': {
       owner: 'santa-tracker',
@@ -42,6 +68,30 @@ NOEL.declare({
       from: ['core'],
       payload: '{ id: string }',
       doc: 'A window for app `id` was closed.'
+    },
+    'visitor:sign-in': {
+      payload: '{ reason?: string }',
+      doc: 'Ask core to open the visitor sign-in sheet (username + optional 4-digit PIN). Watch visitor.name for the result.'
+    },
+    'foyer:wish': {
+      from: ['wishlist-globe'],
+      payload: '{ requestId: string, text: string, city: string, lat?: number, lon?: number }',
+      doc: 'The signed-in visitor leaves (or edits) their wish. Core moderates it (AI online, a local word guard offline) and answers with foyer:wish-status; approved wishes appear in wishes.live.'
+    },
+    'foyer:wish-status': {
+      from: ['core'],
+      payload: '{ requestId: string, phase: "checking"|"done"|"refused", model?: string, online: boolean, tier?: string, latencyMs?: number, code?: string, wish?: object, remainingEdits?: number }',
+      doc: 'Progress for a foyer:wish. "checking" arrives first (show "<model> is checking your message..."), then "done" with the approved wish or "refused" with a code (ask_to_change, wish_blocked, signed_out, cooldown, edit_limit, empty).'
+    },
+    'foyer:score': {
+      from: ['claus-street'],
+      payload: '{ worth: number, ret: number }',
+      doc: 'A Closing Bell net worth for the all-day Wolf of Wonderville entry. Core keeps their best of the day and answers with foyer:score-status.'
+    },
+    'foyer:score-status': {
+      from: ['core'],
+      payload: '{ ok: boolean, improved?: boolean, rank?: number, code?: string, online: boolean }',
+      doc: 'The result of a foyer:score: where the visitor ranks on the board for today (code signed_out when nobody is signed in).'
     },
     'desk:notify': {
       payload: '{ title: string, body?: string }',

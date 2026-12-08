@@ -745,7 +745,10 @@
   animation: cs-fade 0.4s ease;
 }
 .app-claus-street .cs-summary-card {
-  width: min(860px, 100%);
+  width: min(1150px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 24px;
   max-height: 100%;
   overflow: auto;
   padding: 28px 30px 24px;
@@ -962,3 +965,50 @@
   .app-claus-street *::before,
   .app-claus-street *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- Wolf of Wonderville: the all-day board beside the Closing Bell awards (core/foyer.js) ---- */
+.app-claus-street .cs-summary-main { min-width: 0; }
+.app-claus-street .cs-wolf {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 14px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--cs-brass-deep);
+  background: linear-gradient(180deg, var(--cs-walnut), var(--cs-panel));
+  text-align: left;
+}
+.app-claus-street .cs-wolf-kicker { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--cs-brass-hi); font-family: var(--cs-font-brand); font-size: 19px; }
+.app-claus-street .cs-wolf-kicker .cs-ico { font-size: 18px; color: var(--cs-brass); }
+.app-claus-street .cs-wolf-live { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-family: var(--cs-font-ui); font-style: normal; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cs-up); }
+.app-claus-street .cs-wolf-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-up); box-shadow: 0 0 8px var(--cs-up-glow); }
+.app-claus-street .cs-wolf-live[hidden] { display: none; }
+.app-claus-street .cs-wolf-sub { margin: 2px 0 10px; color: var(--cs-muted); font-size: 12px; }
+.app-claus-street .cs-wolf-list { flex: 1; margin: 0; padding: 0; list-style: none; display: grid; align-content: start; gap: 2px; }
+.app-claus-street .cs-wolf-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  color: var(--cs-ink-2);
+}
+.app-claus-street .cs-wolf-row:nth-child(odd) { background: var(--cs-line-soft); }
+.app-claus-street .cs-wolf-row.is-top { color: var(--cs-brass-hi); }
+.app-claus-street .cs-wolf-row.is-you { background: var(--cs-brass-glow); color: var(--cs-ink); box-shadow: inset 0 0 0 1px var(--cs-brass-deep); }
+.app-claus-street .cs-wolf-rank { display: grid; place-items: center; font-family: var(--cs-font-num); font-size: 12px; color: var(--cs-muted); }
+.app-claus-street .cs-wolf-row.is-top .cs-wolf-rank { color: var(--cs-brass); font-size: 15px; }
+.app-claus-street .cs-wolf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-claus-street .cs-wolf-worth { font-family: var(--cs-font-num); font-variant-numeric: tabular-nums; font-size: 13px; }
+.app-claus-street .cs-wolf-empty { padding: 14px 6px; color: var(--cs-muted); font-size: 13px; line-height: 1.45; }
+.app-claus-street .cs-wolf-you { margin-top: 10px; min-height: 34px; display: flex; align-items: center; }
+.app-claus-street .cs-wolf-note { margin: 0; color: var(--cs-ink-2); font-size: 13px; }
+.app-claus-street .cs-wolf-note b { font-family: var(--cs-font-num); color: var(--cs-brass-hi); }
+.app-claus-street .cs-wolf-note.is-good { color: var(--cs-ink); }
+.app-claus-street .cs-wolf-note.is-bad { color: var(--cs-warn); }
+.app-claus-street .cs-wolf-sign { width: 100%; justify-content: center; gap: 7px; border-color: var(--cs-brass); color: var(--cs-brass-hi); }
+.app-claus-street .cs-wolf-sign .cs-ico { font-size: 15px; }
+.app-claus-street .cs-floor.is-tight .cs-summary-card { grid-template-columns: minmax(0, 1fr); }
+.app-claus-street .cs-floor.is-short .cs-wolf-row { padding-top: 4px; padding-bottom: 4px; }
