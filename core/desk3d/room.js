@@ -14,9 +14,9 @@
     wall: { z: -1.1, x: [-2.4, 2.4], y: [0, 3] },
     // The opening; the frame sits around it. About 4x the original area (Daniel: "a lot bigger"; Jeremy: wider still). The top stays
     // just under the screen's top edge at the back wall (about 1.59 m from the Seat), so it grows wide, not tall.
-    window: { x: [-1.7, 1.7], y: [0.84, 1.56] },
+    window: { x: [-2.05, 2.05], y: [0.84, 1.9] }, // Jeremy 2026-12-08: bigger again, framed by the tree and telescope
     frame: { width: 0.06, depth: 0.08, mullions: 2, mullionWidth: 0.03 },
-    sill: { size: [3.8, 0.04, 0.18] },              // the ledge along the bottom of the window
+    sill: { size: [4.3, 0.04, 0.18] },              // the ledge along the bottom of the window
     behindSeat: 1.6, // side walls and floor run from the back wall to here, past the Seat
     hemisphere: 1.6,
     lamp: { at: [-0.45, 1.25, 0.2], intensity: 0.9, decay: 1 }, // the future lamp position, front-left on the desk
