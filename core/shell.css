@@ -1103,11 +1103,152 @@ html, body { height: 100%; height: 100dvh; overscroll-behavior: none; }
 .visitor-idle__arc { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 100; transition: stroke-dashoffset 250ms linear; }
 .visitor-idle__secs { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-mono); font-size: var(--text-lg); color: var(--gold); }
 
+/* The front door (nobody signed in): the desk stays visible and alive behind a soft dim, without a blur so an old
+   Chromebook's GPU isn't redrawing a blurred 3D scene every frame. */
+.visitor-sheet.is-gate .visitor-sheet__scrim {
+  background:
+    radial-gradient(70% 60% at 50% 45%, color-mix(in oklab, var(--desk) 40%, transparent), color-mix(in oklab, var(--desk) 78%, transparent));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.visitor-sheet.is-gate .visitor-sheet__card { width: min(440px, 100%); }
+.visitor-sheet.is-leaving .visitor-sheet__scrim,
+.visitor-sheet.is-leaving .visitor-sheet__card { transition-duration: 240ms; }
+.visitor-sheet__known { margin: 0 0 var(--space-3); }
+.visitor-sheet__known-title { margin: 0 0 var(--space-2); color: var(--ink-muted); font-size: var(--text-xs); }
+.visitor-sheet__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-height: 104px;
+  overflow-y: auto;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+.visitor-sheet__person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid color-mix(in oklab, var(--gold) 28%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--gold) 7%, var(--surface-sunken));
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.visitor-sheet__person:hover { border-color: var(--gold); background: color-mix(in oklab, var(--gold) 16%, var(--surface-sunken)); }
+.visitor-sheet__person:active { transform: scale(0.96); }
+.visitor-sheet__person:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.visitor-sheet__person.is-match { border-color: var(--gold); color: var(--gold); }
+.visitor-sheet__person-name { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visitor-sheet__person svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; opacity: 0.7; }
+.visitor-sheet__none { color: var(--ink-faint); font-size: var(--text-xs); line-height: 30px; }
+.visitor-sheet.needs-pin .visitor-sheet__field--pin input { border-color: var(--gold); box-shadow: 0 0 0 3px color-mix(in oklab, var(--gold) 18%, transparent); }
+.visitor-sheet.needs-pin .visitor-sheet__field--pin em { visibility: hidden; }
+/* Short screens (a Chromebook with its shelf and tabs): tighten the door so Start never falls below the fold. */
+@media (max-height: 700px) {
+  .visitor-sheet__card { padding: var(--space-4) var(--space-4) var(--space-3); }
+  .visitor-sheet__lede { margin-bottom: var(--space-3); }
+  .visitor-sheet__field input { height: 40px; }
+  .visitor-sheet__names { max-height: 68px; }
+  .visitor-sheet__actions { margin-top: var(--space-3); }
+}
+
+/* The welcome: a quiet card under the top edge that greets each visitor by name, then lets the desk be. */
+.visitor-welcome {
+  position: fixed;
+  top: var(--space-5);
+  left: 50%;
+  z-index: 41;
+  min-width: 240px;
+  max-width: min(440px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid color-mix(in oklab, var(--gold) 30%, var(--line));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 50% -20%, color-mix(in oklab, var(--gold) 12%, transparent), transparent 70%),
+    color-mix(in oklab, var(--surface) 92%, transparent);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  transition: opacity 320ms var(--ease-out), transform 420ms var(--ease-out);
+}
+.visitor-welcome.is-open { opacity: 1; transform: translate(-50%, 0); }
+.visitor-welcome__hi { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; color: var(--gold); }
+.visitor-welcome__line { margin: 2px 0 0; color: var(--ink-muted); font-size: var(--text-sm); }
+
+.visitor-idle__hint { margin: 0; color: var(--ink-faint); font-size: var(--text-xs); }
+.visitor-idle.is-leaving { pointer-events: none; }
+.visitor-idle.is-leaving .visitor-idle__scrim,
+.visitor-idle.is-leaving .visitor-idle__card { opacity: 0; transition-duration: 160ms; }
+
 /* At a foyer kiosk, Put down stays labelled and easy to find. */
 .is-kiosk .putdown { border-color: color-mix(in oklab, var(--gold) 40%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   .visitor-sheet__card,
   .visitor-idle__card { transform: none; }
+  .visitor-welcome { transform: translate(-50%, 0); }
   .visitor-sheet__checking svg { animation: none; }
+}
+
+/* The Boombox's now-playing pill (core/desk3d/sound.js): top centre, over the desk and every App, while carols play. */
+.carol-pill {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  z-index: 39;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 4px 0 var(--space-3);
+  border: 1px solid color-mix(in oklab, var(--gold) 26%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.35);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  opacity: 0;
+  transform: translate(-50%, -8px);
+  transition: opacity 220ms var(--ease-out), transform 320ms var(--ease-out);
+}
+.carol-pill.is-open { opacity: 1; transform: translate(-50%, 0); }
+.carol-pill[hidden] { display: none; }
+.carol-pill__bars { display: flex; align-items: flex-end; gap: 2px; width: 14px; height: 12px; }
+.carol-pill__bars i { flex: 1; height: 100%; border-radius: 1px; background: var(--gold); transform-origin: bottom; animation: carol-bar 0.9s var(--ease-in-out) infinite; }
+.carol-pill__bars i:nth-child(2) { animation-delay: -0.3s; }
+.carol-pill__bars i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes carol-bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+.carol-pill__text { display: grid; line-height: 1.15; }
+.carol-pill__kicker { color: var(--ink-faint); font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+.carol-pill__title { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.carol-pill__btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.carol-pill__btn svg { width: 15px; height: 15px; fill: currentColor; }
+.carol-pill__btn:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.carol-pill__btn:active { transform: scale(0.92); }
+.carol-pill__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.carol-pill__stop { color: var(--ink); background: color-mix(in oklab, var(--gold) 18%, transparent); }
+.carol-pill__stop:hover { background: color-mix(in oklab, var(--gold) 32%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .carol-pill { transform: translate(-50%, 0); }
+  .carol-pill__bars i { animation: none; transform: scaleY(0.7); }
 }

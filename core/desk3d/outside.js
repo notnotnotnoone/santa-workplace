@@ -13,6 +13,9 @@
  * steps the Outside down (a smaller picture, drawn every other or every third frame, then a still that is drawn again
  * only when the size or the view changes), and back up once the frames are fast again. Software WebGL and reduced
  * motion start at the still. The picture is drawn at the screen's own pixel density (up to OUTSIDE.maxDpr).
+ * Between drawn pictures (every other frame, or a still) the canvas slides with the head by exactly how far the view
+ * has turned since it was drawn, so the world outside moves smoothly with the room instead of sticking to the window
+ * frame and jumping when the next picture lands. When the slide would show the canvas's edge, it is drawn afresh.
  */
 (function () {
   'use strict';
@@ -31,10 +34,11 @@
     azOffset: 0,                  // degrees added to the Cabin's facing at the Seat's resting view
     altOffset: -18,               // degrees the resting view looks above (+) or below (-) the horizon
     zoom: 0.7,                    // 1 = the world at the desk camera's scale; below 1 the window shows a wider slice of it (see above)
-    margin: 1.05,                 // extra on the buffer over the window's largest on-screen box (measured over the head's range)
+    margin: 1.14,                 // extra on the buffer over the window's largest on-screen box (measured over the head's range):
+                                  // the slack lets a picture drawn a frame or two ago slide with the view instead of jumping
     maxDpr: 2,                    // drawn at the screen's own pixel density (a Retina screen's 2), up to this
     maxDprPhone: 3,               // the same on a phone, whose window is small (most phones are 3)
-    maxMegapixels: 1.6,           // the buffer is scaled down to fit this many million pixels
+    maxMegapixels: 2.6,           // the buffer is scaled down to fit this many million pixels
     grace: 3,                     // seconds after going live (and after each resume) before the ladder judges frames:
                                   // shader compiles and models still loading are not the Outside's fault
     brightness: 1                 // CSS brightness() on the Outside's canvas (projectors crush dark colours)
@@ -154,7 +158,8 @@
     var cabinHidden = false;
     var ladder = null;      // the degrade ladder, made when the world goes live
     var frameNo = 0;
-    var painted = { az: NaN, alt: NaN, maps: false }; // what the last drawn picture showed (for the still level)
+    var painted = { az: NaN, alt: NaN, maps: false, left: 0, top: 0, px: 0 }; // what the last drawn picture showed, where
+    // it was put (CSS px) and how many CSS px one radian of view spans in it
     var lastAim = { az: NaN, alt: NaN }; // the head's aim last frame, and how many frames it has held still since
     var restFrames = 0;
     var paints = 0;                      // pictures drawn so far (debug)
@@ -301,9 +306,9 @@
       // (size.fit), and the canvas the piece of it around the window there.
       var k = size.k;
       var fit = size.fit;
+      var canvasH = fit ? size.bh * fit.sy : size.bh;
       var left = rect.left + rect.width / 2 - size.bw / 2;
-      var top = rect.top + rect.height / 2 - (fit ? size.bh * fit.sy : size.bh) / 2;
-      canvas.style.transform = 'translate(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px)';
+      var top = rect.top + rect.height / 2 - canvasH / 2;
       if (fit) {
         crop.fullW = fit.fullW * k;
         crop.fullH = fit.fullH * k;
@@ -326,14 +331,32 @@
       var moved = Math.abs(aim.az - painted.az) > 0.25 || Math.abs(aim.alt - painted.alt) > 0.25;
       var mapsIn = !world.mapsReady || world.mapsReady();
       var paint = force || resized || (still ? (mapsIn && !painted.maps) || (moved && restFrames >= 10) : frameNo % spec.every === 0);
-      if (!paint) return;
+      if (!paint) {
+        // Slide the last picture with the view (see the header); if that would bare the canvas's edge, draw afresh.
+        var slideX = painted.left - (aim.az - painted.az) * DEG * painted.px;
+        var slideY = painted.top + (aim.alt - painted.alt) * DEG * painted.px;
+        var covers = !fit && isFinite(slideX) && isFinite(slideY) &&
+          slideX <= rect.left + 0.5 && slideX + size.bw >= rect.left + rect.width - 0.5 &&
+          slideY <= rect.top + 0.5 && slideY + canvasH >= rect.top + rect.height - 0.5;
+        if (covers) {
+          canvas.style.transform = 'translate(' + slideX.toFixed(2) + 'px,' + slideY.toFixed(2) + 'px)';
+          return;
+        }
+        if (fit) {
+          canvas.style.transform = 'translate(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px)';
+          return;
+        }
+      }
+      canvas.style.transform = 'translate(' + left.toFixed(2) + 'px,' + top.toFixed(2) + 'px)';
       paints++;
       painted.az = aim.az; painted.alt = aim.alt; painted.maps = mapsIn;
+      painted.left = left; painted.top = top;
       s.calm = spec.calm;
 
       s.r = basis.r; s.u = basis.u; s.f = basis.f;
       s.S = (fit ? (fit.fullH / 2) / Math.tan(size.fov * DEG / 2) : (innerHeight / 2) / Math.tan(camera.fov * DEG / 2)) *
         k * OUTSIDE.zoom;
+      painted.px = s.S / k;
       s.W = size.W; s.H = size.H;
       s.t = clock;
 

@@ -15,11 +15,11 @@
    * quality: the buffer's scale; every: draw every n-th frame (0: a still, drawn again only when something changes);
    * calm: the world's own calm flag (its wildlife stands still).
    */
-  var LEVELS = [
+  var LEVELS = [ // the picture stays sharp all the way down (0.4 was visibly blurry); it is drawn less often instead
     { quality: 1, every: 1, calm: false },
-    { quality: 0.75, every: 2, calm: false },
-    { quality: 0.4, every: 3, calm: true },
-    { quality: 0.4, every: 0, calm: true }
+    { quality: 0.85, every: 2, calm: false },
+    { quality: 0.7, every: 3, calm: true },
+    { quality: 0.7, every: 0, calm: true }
   ];
   var WINDOW = 2;      // seconds of frames averaged before a decision to step down
   var SLOW = 0.020;    // a mean frame time over this (in seconds) steps down one level

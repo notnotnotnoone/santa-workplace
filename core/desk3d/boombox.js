@@ -256,6 +256,18 @@
         if (i !== -1) listeners.splice(i, 1);
       };
     },
-    state: snapshot
+    state: snapshot,
+    /* Switch it on or off from outside the desk (the now-playing pill in sound.js). */
+    setOn: function (on) {
+      if (state.on === !!on) return;
+      state.on = !!on;
+      changed();
+    },
+    /* The next track, as the next key does. */
+    next: function () {
+      var count = trackCount();
+      state.track = count ? (state.track + 1) % count : state.track + 1;
+      changed();
+    }
   };
 })();

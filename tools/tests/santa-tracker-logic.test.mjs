@@ -64,13 +64,14 @@ test('boostMultiplier', () => {
   assert.ok(L.boostMultiplier(1000) < 1.6);
 });
 
-test('governor steps down under slow frames and back up', () => {
+test('governor steps down under slow frames and never back up (no resize churn)', () => {
   const g = L.createGovernor({ levels: 3 });
   let level = 2;
-  for (let i = 0; i < 120; i++) level = g.sample(0.033);
+  for (let i = 0; i < 200; i++) level = g.sample(0.033);
   assert.ok(level < 2);
+  const low = level;
   for (let i = 0; i < 1500; i++) level = g.sample(0.008);
-  assert.equal(level, 2);
+  assert.equal(level, low);
 });
 
 test('governor ignores a single long frame (tab switch)', () => {
@@ -118,28 +119,43 @@ test('open tally: 300 votes over 100 cities stays fast', () => {
   assert.equal(t.leaders(5).length, 5);
 });
 
-const W3 = [
+const HUMAN = [
   { id: 'w1', city: 'x', tier: 'bronze', at: 1 }, { id: 'w2', city: 'x', tier: 'gold', at: 2 },
-  { id: 'w3', city: 'x', tier: 'silver', at: 3 }, { id: 'w4', city: 'near', tier: 'gold', at: 4 },
-  { id: 'w5', city: 'far', tier: 'gold', at: 5 }
+  { id: 'w3', city: 'x', tier: 'silver', at: 3 }, { id: 'w4', city: 'near', tier: 'gold', at: 4 }
 ];
-const CITIES = [{ id: 'x', lat: 0, lon: 0 }, { id: 'near', lat: 0, lon: 5 }, { id: 'far', lat: 0, lon: 90 }];
-const PRETEND = [{ id: 'p1', city: 'far' }, { id: 'p2', city: 'far' }, { id: 'p3', city: 'far' }, { id: 'p4' }, { id: 'p5' }];
+const LETTERS = [{ id: 'l1' }, { id: 'l2' }, { id: 'l3' }, { id: 'l4' }, { id: 'l5' }];
 
-test('bestFive: tier order, then nearest city, then pretend', () => {
-  const five = plain(L.bestFive('x', CITIES, W3, PRETEND)).map(w => w.id);
-  assert.deepEqual(five, ['w2', 'w3', 'w1', 'w4', 'w5']);
+test('deliveryFive: human wishes from the city by tier, then the Wish Globe letters', () => {
+  const five = plain(L.deliveryFive('x', HUMAN, LETTERS)).map(w => w.id);
+  assert.deepEqual(five, ['w2', 'w3', 'w1', 'l1', 'l2']);
 });
 
-test('bestFive: newest first within a tier', () => {
-  const ws = [{ id: 'a', city: 'x', tier: 'gold', at: 1 }, { id: 'b', city: 'x', tier: 'gold', at: 9 }];
-  assert.deepEqual(plain(L.bestFive('x', CITIES, ws, PRETEND)).slice(0, 2).map(w => w.id), ['b', 'a']);
+test('deliveryFive: the visitor\'s own wish comes first, even from another city', () => {
+  const five = plain(L.deliveryFive('x', HUMAN, LETTERS, 'w4')).map(w => w.id);
+  assert.deepEqual(five, ['w4', 'w2', 'w3', 'w1', 'l1']);
 });
 
-test('bestFive: empty world fills with pretend, always five, no repeats', () => {
-  const five = plain(L.bestFive('x', CITIES, [], PRETEND));
+test('deliveryFive: no human wishes means five letters, no repeats', () => {
+  const five = plain(L.deliveryFive('x', [], LETTERS.concat(LETTERS)));
   assert.equal(five.length, 5);
   assert.equal(new Set(five.map(w => w.id)).size, 5);
+});
+
+test('pickLetters: distinct, stable, within range', () => {
+  const a = plain(L.pickLetters(12, 150, i => i * 7919 + 3));
+  assert.equal(a.length, 12);
+  assert.equal(new Set(a).size, 12);
+  assert.ok(a.every(k => k >= 0 && k < 150));
+  assert.deepEqual(plain(L.pickLetters(12, 150, i => i * 7919 + 3)), a);
+  assert.deepEqual(plain(L.pickLetters(5, 3, () => 1)).sort(), [0, 1, 2]);
+  assert.deepEqual(plain(L.pickLetters(4, 0, () => 1)), []);
+});
+
+test('formatCount', () => {
+  assert.equal(L.formatCount(0), '0');
+  assert.equal(L.formatCount(999), '999');
+  assert.equal(L.formatCount(1000), '1,000');
+  assert.equal(L.formatCount(1234567.4), '1,234,567');
 });
 
 test('director: stamps follow drop, per-round flight seconds', () => {
@@ -165,12 +181,6 @@ test('flightSecondsFor: short hops are quick, long hauls cap at 10 s', () => {
   assert.ok(L.flightSecondsFor(1500) > 4 && L.flightSecondsFor(1500) < 7);
   assert.equal(L.flightSecondsFor(20000), 10);
   assert.ok(L.flightSecondsFor(8000) > L.flightSecondsFor(3000));
-});
-
-test('bestFive: pretend filler comes from the nearest cities first', () => {
-  const pretend = [{ id: 'f1', city: 'far' }, { id: 'n1', city: 'near' }, { id: 'f2', city: 'far' }, { id: 'n2', city: 'near' }, { id: 'f3', city: 'far' }];
-  const five = plain(L.bestFive('x', CITIES, [], pretend)).map(w => w.id);
-  assert.deepEqual(five.slice(0, 2), ['n1', 'n2']);
 });
 
 test('stamps phase holds long enough to read the last card', () => {

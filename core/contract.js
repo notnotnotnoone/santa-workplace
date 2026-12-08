@@ -74,7 +74,7 @@ NOEL.declare({
       doc: 'Ask core to open the visitor sign-in sheet (username + optional 4-digit PIN). Watch visitor.name for the result.'
     },
     'foyer:wish': {
-      from: ['wishlist-globe'],
+      from: ['wishlist-globe', 'santa-tracker'],
       payload: '{ requestId: string, text: string, city: string, lat?: number, lon?: number }',
       doc: 'The signed-in visitor leaves (or edits) their wish. Core moderates it (AI online, a local word guard offline) and answers with foyer:wish-status; approved wishes appear in wishes.live.'
     },
@@ -92,6 +92,10 @@ NOEL.declare({
       from: ['core'],
       payload: '{ ok: boolean, improved?: boolean, rank?: number, code?: string, online: boolean }',
       doc: 'The result of a foyer:score: where the visitor ranks on the board for today (code signed_out when nobody is signed in).'
+    },
+    'desk:activity': {
+      payload: '{ what?: string }',
+      doc: 'Something the visitor is watching is moving on screen (a flight, a replay, a race), so the foyer kiosk must not ask "Still here?" yet. Emit it while the motion lasts (about once a second is plenty). Never for always-moving ambient things.'
     },
     'desk:notify': {
       payload: '{ title: string, body?: string }',

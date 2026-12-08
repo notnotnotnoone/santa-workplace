@@ -101,7 +101,7 @@
     order: 4,
     mount: function (root) {
       var el = D.el;
-      var isKiosk = new URLSearchParams(location.search).get('kiosk') === '1';
+      var isKiosk = !!(window.NOEL && NOEL.foyer && NOEL.foyer.isKiosk && NOEL.foyer.isKiosk());
 
       var idleStatus = el('div', { class: 'noel-dev__muted', text: 'Foyer idle hooks auto-wire when PR #92 merges; triggers also emit noel:dev-idle-trigger.' });
 
@@ -115,7 +115,7 @@
             type: 'button',
             class: 'noel-dev__btn' + (isKiosk ? ' noel-dev__btn--active' : ''),
             text: isKiosk ? 'Exit ?kiosk=1' : 'Reload with ?kiosk=1',
-            onClick: function () { toggleQueryFlag('kiosk', isKiosk ? null : '1'); }
+            onClick: function () { toggleQueryFlag('kiosk', isKiosk ? '0' : '1'); }
           }),
           el('button', {
             type: 'button',
@@ -248,7 +248,7 @@
   D.registerReport('Foyer & State', function () {
     var wishes = window.NOEL && NOEL.state ? NOEL.state.get('wishes.live') : [];
     return [
-      '- Kiosk Mode (?kiosk=1): ' + (new URLSearchParams(location.search).get('kiosk') === '1' ? 'ON' : 'OFF'),
+      '- Kiosk Mode (?kiosk=1): ' + (window.NOEL && NOEL.foyer && NOEL.foyer.isKiosk() ? 'ON' : 'OFF'),
       '- Live Wishes Count: ' + (Array.isArray(wishes) ? wishes.length : 0),
       '- Saved noel:* Storage Keys: ' + listNoelStorage().length
     ].join('\n');

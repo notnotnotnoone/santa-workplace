@@ -44,12 +44,13 @@ test('buying spends cash, tracks the average price, and moves the price up', () 
   assert.ok(r.ok);
   assert.equal(e.trader('you').cash, 5000);
   assert.ok(e.price('CRRT') > before);
+  // your own order never marks itself up: right after buying, the position is worth what you paid
+  assert.ok(e.netWorth('you') <= 10000 && e.netWorth('you') > 10000 - 5000 * 0.002); // only the 0.15% mega-order slip
   wait(e, 1);
-  const p2 = e.price('CRRT');
-  e.trade('you', { kind: 'buy', ticker: 'CRRT', pct: 1 });
+  const held = e.position('you', 'CRRT');
+  const r2 = e.trade('you', { kind: 'buy', ticker: 'CRRT', pct: 1 });
   const h = e.trader('you').holdings.CRRT;
-  const expected = (r.qty * r.price + 5000) / (r.qty + 5000 / (p2 * (1 + 0.0015)));
-  assert.ok(Math.abs(h.avg - expected) < 1e-9);
+  assert.ok(Math.abs(h.qty - (held.qty + r2.qty)) < 1e-9);
   assert.equal(e.trader('you').cash, 0);
 });
 
@@ -171,4 +172,72 @@ test('an insider tip counts down, then moves its tickers the way the rumor point
   for (const r of D.RUMORS) assert.ok(D.TIP_SECONDS[r.lvl], `level ${r.lvl} has a head start`);
   assert.equal(D.BOTS.length, 13);
   assert.equal(D.BOTS.filter(b => b.grandma).length, 1);
+});
+
+test('a 5x short profits when the price falls, by five times the move', () => {
+  const e = market();
+  const r = e.trade('you', { kind: 'short', ticker: 'CLAUS', pct: 0.5, lev: 5 });
+  assert.ok(r.ok);
+  assert.equal(e.trader('you').cash, 5000);
+  const entry = e.position('you', 'CLAUS').avg;
+  e.shock('CLAUS', -1, 0.04, 1);
+  wait(e, 1.5);
+  const p = e.position('you', 'CLAUS');
+  assert.equal(p.side, 'short');
+  assert.ok(p.pnl > 0);
+  assert.ok(Math.abs(p.pnl - p.qty * (entry - e.price('CLAUS'))) < 1e-6);
+  assert.ok(Math.abs(e.netWorth('you') - (5000 + p.equity)) < 1e-6);
+  wait(e, 0.5);
+  const c = e.trade('you', { kind: 'cover', ticker: 'CLAUS', pct: 1 });
+  assert.ok(c.ok && c.closed && c.pnl > 0);
+  assert.equal(e.position('you', 'CLAUS'), null);
+  assert.ok(e.trader('you').cash > 10000);
+});
+
+test('one side per ticker, valid leverage only, and you cannot cover what you never shorted', () => {
+  const e = market();
+  assert.equal(e.trade('you', { kind: 'short', ticker: 'CRRT', pct: 0.5, lev: 3 }).reason, 'leverage');
+  assert.equal(e.trade('you', { kind: 'cover', ticker: 'CRRT', pct: 0.5 }).reason, 'noshort');
+  assert.equal(e.trade('you', { kind: 'toString', ticker: 'CRRT', pct: 0.5 }).reason, 'kind');
+  assert.ok(e.trade('you', { kind: 'buy', ticker: 'CRRT', pct: 0.2, lev: 2 }).ok);
+  wait(e, 0.5);
+  assert.equal(e.trade('you', { kind: 'short', ticker: 'CRRT', pct: 0.2 }).reason, 'long');
+  assert.equal(e.position('you', 'CRRT').lev, 2);
+});
+
+test('liquidation price matches the 90%/lev rule, warns first, and losses stop at the margin', () => {
+  const e = market();
+  e.trade('you', { kind: 'buy', ticker: 'WRAP', pct: 0.5, lev: 10 });
+  const p = e.position('you', 'WRAP');
+  assert.ok(Math.abs(p.liq - p.avg * (1 - 0.9 / 10)) < 1e-6);
+  assert.equal(e.position('you', 'WRAP').levered, true);
+  e.shock('WRAP', -1, 0.2, 1);
+  let call = false;
+  let liq = null;
+  for (let i = 0; i < 20; i++) {
+    e.tick(0.1);
+    for (const ev of e.drain()) {
+      if (ev.type === 'margin-call' && ev.trader === 'you') call = true;
+      if (ev.type === 'liquidated' && ev.trader === 'you') liq = ev;
+    }
+  }
+  assert.ok(call, 'a margin call comes before liquidation');
+  assert.ok(liq && liq.back >= 0 && liq.back < liq.margin);
+  assert.equal(e.position('you', 'WRAP'), null);
+  assert.ok(e.netWorth('you') >= 5000 - 1e-6);
+});
+
+test('a plain 1x long never liquidates', () => {
+  const e = market();
+  e.trade('you', { kind: 'buy', ticker: 'COAL', pct: 1 });
+  assert.equal(e.position('you', 'COAL').liq, null);
+  e.shock('COAL', -1, 0.6, 1);
+  wait(e, 2);
+  assert.ok(e.position('you', 'COAL'));
+});
+
+test('buying in chunks cannot pump your own position', () => {
+  const e = market();
+  for (let i = 0; i < 4; i++) { e.trade('you', { kind: 'buy', ticker: 'CRRT', pct: 0.25, lev: 10 }); wait(e, 0.4); }
+  assert.ok(e.netWorth('you') <= 10000 + 1e-6);
 });

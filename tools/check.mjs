@@ -536,7 +536,7 @@ for (const { desk, vp, vi } of RUNS) {
         if (lad.pauses !== 0) fail(where, `two 100 ms pauses among 19 ms frames should not step the ladder down (got ${lad.pauses})`);
         if (lad.frozen.level !== 3) fail(where, `a ladder started at 3 should stay at 3 (got ${lad.frozen.level})`);
         if (JSON.stringify(lad.spec0) !== JSON.stringify({ quality: 1, every: 1, calm: false })) fail(where, `level 0 spec is ${JSON.stringify(lad.spec0)}`);
-        if (JSON.stringify(lad.spec3) !== JSON.stringify({ quality: 0.4, every: 0, calm: true })) fail(where, `level 3 spec is ${JSON.stringify(lad.spec3)}`);
+        if (JSON.stringify(lad.spec3) !== JSON.stringify({ quality: 0.7, every: 0, calm: true })) fail(where, `level 3 spec is ${JSON.stringify(lad.spec3)}`);
       }
     }
 

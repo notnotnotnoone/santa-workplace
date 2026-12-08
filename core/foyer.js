@@ -9,9 +9,13 @@
  *    kept here; approved wishes join 'wishes.live', the day's board is 'foyer.board', the AI telemetry 'foyer.shield'.
  *  - Online only when a foyer server address is given: ?foyer=wss://host/ws (remembered on this laptop; ?foyer=off
  *    forgets it). Never on file:// by default, and offline it makes zero network calls.
- *  - Kiosk mode (?kiosk=1, remembered; ?kiosk=0 turns it off): after 30 s without a touch a "Still here?" card counts
- *    down 60 s, then the visitor is signed out, any open App is put down and the desk is ready for the next person.
- *    Wishes and scores stay.
+ *  - Signing in is the desk's front door: until someone is signed in, a sign-in card sits over the desk. It lists every
+ *    name this laptop has seen (tap yours to come back) and greets each visitor by name. Automated browsers (the
+ *    check) skip the door.
+ *  - Kiosk mode (?kiosk=1, remembered; ?kiosk=0 turns it off): after 60 s with no input AND nothing the visitor is
+ *    watching moving on screen (finite animations, desk:activity from Apps; endless ambient motion doesn't count), a
+ *    "Still here?" card counts down 30 s. Any mouse movement, key or touch dismisses it at once. If nobody answers, the
+ *    visitor is signed out, any open App is put down and the door opens for the next person. Wishes and scores stay.
  *
  * Classic script, loaded before boot.js. Core-owned: it writes only core keys.
  */
@@ -19,8 +23,11 @@
   'use strict';
 
   var PREFIX = 'noel:foyer:';
-  var IDLE_ASK_MS = 30000;     // no touch for this long: "Still here?"
-  var IDLE_GIVE_MS = 60000;    // then this long to answer before the next visitor gets the desk (90 s in all)
+  var IDLE_ASK_MS = 60000;     // no input and nothing moving for this long: "Still here?"
+  var IDLE_GIVE_MS = 30000;    // then this long to answer before the next visitor gets the desk (90 s in all)
+  var ACTIVITY_HOLD_MS = 2500; // a desk:activity counts as movement for this long
+  var MOVE_SLOP = 6;           // px of pointer travel that counts as a real move (not sensor jitter)
+  var GATE_DELAY_MS = 1600;    // the desk's opening plays before the sign-in card slides in
   var MIN_HOLD_MS = 1500;      // the "checking your message" moment always lasts at least this long
   var REQUEST_TIMEOUT_MS = 12000;
   var WISH_EDITS = 3;          // same rules as the server
@@ -73,6 +80,8 @@
   if (params.get('kiosk') === '0') kiosk = false;
   save('kiosk', kiosk || null);
   if (kiosk) document.documentElement.classList.add('is-kiosk');
+  /* Sign-in is required, except for automated browsers (the check drives the desk directly). */
+  var gateOn = !navigator.webdriver;
 
   function parseUrl(raw) {
     var s = String(raw || '').trim();
@@ -185,6 +194,31 @@
     save('session', s);
     NOEL.state.set('visitor.name', s ? s.name : null);
     syncChip();
+    if (!s) openGate(300); // signed out (here, or by the server): the door opens for the next person
+  }
+
+  /* Everyone who has signed in on this laptop, most recent first: [{ name, key, hasPin, last, visits }]. */
+  function knownVisitors() {
+    var visitors = load('visitors', {});
+    return Object.keys(visitors).map(function (key) {
+      var v = visitors[key];
+      return { name: v.name, key: key, hasPin: !!(v.pinHash || v.hasPin), last: v.last || v.created || 0, visits: v.visits || 1 };
+    }).sort(function (a, b) { return b.last - a.last || a.name.localeCompare(b.name); });
+  }
+
+  /* Note a successful sign-in: the name joins the list on the door. Returns how many times they have visited. */
+  function noteVisit(name, pinHash, pinSalt, hasPin) {
+    var visitors = load('visitors', {});
+    var key = nameKey(name);
+    var v = visitors[key] || { name: name, pinHash: null, pinSalt: null, created: now(), visits: 0 };
+    v.name = name;
+    if (pinHash) { v.pinHash = pinHash; v.pinSalt = pinSalt; }
+    if (hasPin) v.hasPin = true;
+    v.visits = (v.visits || 0) + 1;
+    v.last = now();
+    visitors[key] = v;
+    save('visitors', visitors);
+    return v.visits;
   }
 
   /* ---------------------------------------------------------------- the server link */
@@ -490,8 +524,12 @@
         if (res.type === 'action_error') return { ok: false, code: res.code || 'slow_down' };
         return hold(res.created ? started : now()).then(function () {
           if (!res.ok) return { ok: false, code: res.code, triesLeft: res.triesLeft };
-          setSession({ name: res.name, key: nameKey(res.name), token: res.token, mode: 'online', hasPin: !!res.hasPin });
-          return { ok: true, created: res.created, name: res.name };
+          var salt = rid('s');
+          return (pin ? hashPin(pin, salt) : Promise.resolve(null)).then(function (h) {
+            var visits = noteVisit(res.name, h, salt, !!res.hasPin);
+            setSession({ name: res.name, key: nameKey(res.name), token: res.token, mode: 'online', hasPin: !!res.hasPin });
+            return { ok: true, created: res.created && visits === 1, name: res.name, visits: visits };
+          });
         });
       });
     }
@@ -508,8 +546,9 @@
 
     if (v) {
       if (!v.pinHash) {
-        setSession({ name: v.name, key: key, token: null, mode: 'offline', hasPin: false });
-        return Promise.resolve({ ok: true, created: false, name: v.name });
+        var visits0 = noteVisit(v.name, null, null, false);
+        setSession({ name: v.name, key: key, token: null, mode: 'offline', hasPin: !!v.hasPin });
+        return Promise.resolve({ ok: true, created: false, name: v.name, visits: visits0 });
       }
       if (!pin) return Promise.resolve({ ok: false, code: 'pin_required' });
       return hashPin(pin, v.pinSalt).then(function (h) {
@@ -522,8 +561,9 @@
         }
         delete locks[key];
         save('locks', locks);
+        var visits1 = noteVisit(v.name, null, null, true);
         setSession({ name: v.name, key: key, token: null, mode: 'offline', hasPin: true });
-        return { ok: true, created: false, name: v.name };
+        return { ok: true, created: false, name: v.name, visits: visits1 };
       });
     }
 
@@ -534,11 +574,9 @@
       if (verdict.verdict !== 'allow') return { ok: false, code: 'name_rejected' };
       var salt = rid('s');
       return (pin ? hashPin(pin, salt) : Promise.resolve(null)).then(function (h) {
-        visitors = load('visitors', {});
-        visitors[key] = { name: name, pinHash: h, pinSalt: h ? salt : null, created: now() };
-        save('visitors', visitors);
+        noteVisit(name, h, h ? salt : null, !!h);
         setSession({ name: name, key: key, token: null, mode: 'offline', hasPin: !!h });
-        return { ok: true, created: true, name: name };
+        return { ok: true, created: true, name: name, visits: 1 };
       });
     });
   }
@@ -548,43 +586,68 @@
     setSession(null);
   }
 
-  /* ---------------------------------------------------------------- UI: the sign-in sheet */
+  /* ---------------------------------------------------------------- UI: the sign-in card (the desk's front door) */
 
   var ICON_PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1.2-3.6 3.8-5.4 7-5.4s5.8 1.8 7 5.4"/></svg>';
   var ICON_SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l7 2.6v5.4c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6.1z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>';
+  var ICON_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="10.5" width="12" height="9" rx="2"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/></svg>';
 
-  var sheet = null;
+  var sheet = null;       // the open card's element
+  var sheetGate = false;  // true when it is the front door (nobody signed in: it can't be dismissed)
   var sheetReturn = null;
+  var gateTimer = 0;
 
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  /*
+   * Opens the sign-in card. With nobody signed in it is the front door: no "Not now", no Escape, no click-away.
+   * With someone signed in (an App asked to switch names), it is a sheet they can cancel.
+   */
   function openSheet(reason) {
-    if (sheet) { sheet.querySelector('[name="name"]').focus(); return; }
+    var gate = !session;
+    if (sheet) {
+      if (reason && !sheetGate) sheet.querySelector('.visitor-sheet__lede').textContent = reason;
+      sheet.querySelector('[name="name"]').focus({ preventScroll: true });
+      return;
+    }
+    clearTimeout(gateTimer);
+    sheetGate = gate;
     sheetReturn = document.activeElement;
-    sheet = document.createElement('div');
-    sheet.className = 'visitor-sheet';
+    sheet = el('div', 'visitor-sheet' + (gate ? ' is-gate' : ''));
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-labelledby', 'visitor-sheet-title');
     sheet.innerHTML =
       '<div class="visitor-sheet__scrim"></div>' +
       '<form class="visitor-sheet__card" novalidate autocomplete="off">' +
-        '<p class="visitor-sheet__kicker">' + ICON_PERSON + '<span>Visitor sign-in</span></p>' +
+        '<p class="visitor-sheet__kicker">' + ICON_PERSON + '<span>' + (gate ? 'Welcome to Santa\'s desk' : 'Switch visitor') + '</span></p>' +
         '<h2 class="visitor-sheet__title" id="visitor-sheet-title">Who\'s at the desk?</h2>' +
         '<p class="visitor-sheet__lede"></p>' +
-        '<label class="visitor-sheet__field"><span>Your name</span>' +
+        '<div class="visitor-sheet__known" hidden>' +
+          '<p class="visitor-sheet__known-title">Been here before? Tap your name.</p>' +
+          '<div class="visitor-sheet__names" role="list"></div>' +
+        '</div>' +
+        '<label class="visitor-sheet__field"><span class="visitor-sheet__name-label">Your name</span>' +
           '<input name="name" type="text" maxlength="20" spellcheck="false" autocapitalize="words" autocomplete="off" placeholder="Snow Queen">' +
         '</label>' +
-        '<label class="visitor-sheet__field"><span>4-digit PIN <em>optional</em></span>' +
+        '<label class="visitor-sheet__field visitor-sheet__field--pin"><span>4-digit PIN <em>optional</em></span>' +
           '<input name="pin" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" spellcheck="false" placeholder="- - - -">' +
         '</label>' +
-        '<p class="visitor-sheet__hint">Add a 4-digit PIN to sign back in on another laptop or at home. Not a password, just four numbers.</p>' +
+        '<p class="visitor-sheet__hint">New here? Pick any name. Add a 4-digit PIN to keep it yours on other laptops or at home. Not a password, just four numbers.</p>' +
         '<p class="visitor-sheet__status" role="status" aria-live="polite"></p>' +
         '<div class="visitor-sheet__actions">' +
-          '<button type="button" class="visitor-sheet__ghost" data-cancel>Not now</button>' +
-          '<button type="submit" class="visitor-sheet__go">Sign in</button>' +
+          (gate ? '' : '<button type="button" class="visitor-sheet__ghost" data-cancel>Cancel</button>') +
+          '<button type="submit" class="visitor-sheet__go">' + (gate ? 'Start' : 'Sign in') + '</button>' +
         '</div>' +
       '</form>';
-    var lede = sheet.querySelector('.visitor-sheet__lede');
-    lede.textContent = reason || 'Your name goes on your wish and on today\'s Claus Street board.';
+    sheet.querySelector('.visitor-sheet__lede').textContent = reason ||
+      (gate ? 'Sign in to use the desk. Your name goes on your wish and on today\'s Claus Street board.'
+            : 'Your name goes on your wish and on today\'s Claus Street board.');
     document.body.appendChild(sheet);
 
     var form = sheet.querySelector('form');
@@ -592,13 +655,66 @@
     var pinIn = form.querySelector('[name="pin"]');
     var status = form.querySelector('.visitor-sheet__status');
     var go = form.querySelector('.visitor-sheet__go');
+    var known = sheet.querySelector('.visitor-sheet__known');
+    var namesEl = sheet.querySelector('.visitor-sheet__names');
     var busy = false;
+    var people = knownVisitors();
 
-    pinIn.addEventListener('input', function () { pinIn.value = pinIn.value.replace(/\D/g, '').slice(0, 4); });
-    sheet.querySelector('[data-cancel]').addEventListener('click', closeSheet);
-    sheet.querySelector('.visitor-sheet__scrim').addEventListener('click', function () { if (!busy) closeSheet(); });
+    /* The names this laptop knows, filtered by what's typed. A name with a PIN shows a small lock. */
+    function drawNames() {
+      var q = nameKey(nameIn.value);
+      namesEl.textContent = '';
+      var shown = people.filter(function (p) { return !q || p.key.indexOf(q) !== -1; });
+      known.hidden = !people.length;
+      if (!shown.length && people.length) {
+        namesEl.appendChild(el('span', 'visitor-sheet__none', q ? 'No one called that yet. Press Start to make it yours.' : ''));
+      }
+      shown.forEach(function (p) {
+        var b = el('button', 'visitor-sheet__person' + (p.key === q ? ' is-match' : ''));
+        b.type = 'button';
+        b.setAttribute('role', 'listitem');
+        b.setAttribute('aria-label', 'Sign in as ' + p.name + (p.hasPin ? ' (has a PIN)' : ''));
+        b.appendChild(el('span', 'visitor-sheet__person-name', p.name));
+        if (p.hasPin) b.insertAdjacentHTML('beforeend', ICON_LOCK);
+        b.addEventListener('click', function () { pickPerson(p); });
+        namesEl.appendChild(b);
+      });
+    }
+
+    function pickPerson(p) {
+      if (busy) return;
+      nameIn.value = p.name;
+      drawNames();
+      if (p.hasPin) {
+        sheet.classList.add('needs-pin');
+        sheet.classList.remove('is-error');
+        status.textContent = 'Hi ' + p.name + '. Type your 4-digit PIN.';
+        pinIn.focus({ preventScroll: true });
+      } else {
+        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
+
+    nameIn.addEventListener('input', function () {
+      var match = people.filter(function (p) { return p.key === nameKey(nameIn.value); })[0];
+      sheet.classList.toggle('needs-pin', !!(match && match.hasPin));
+      drawNames();
+    });
+    pinIn.addEventListener('input', function () {
+      pinIn.value = pinIn.value.replace(/\D/g, '').slice(0, 4);
+      if (pinIn.value.length === 4 && sheet.classList.contains('needs-pin') && nameIn.value) {
+        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    });
+    if (!gate) {
+      sheet.querySelector('[data-cancel]').addEventListener('click', function () { if (!busy) closeSheet(); });
+      sheet.querySelector('.visitor-sheet__scrim').addEventListener('click', function () { if (!busy) closeSheet(); });
+    }
     sheet.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!busy) closeSheet(); }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (!gate && !busy) closeSheet();
+      }
       e.stopPropagation(); // the desk and Apps' hotkeys stay out of the way while typing here
     });
 
@@ -611,42 +727,86 @@
       go.disabled = true;
       status.textContent = 'One moment...';
       signIn(nameIn.value, pinIn.value, function (model) {
-        status.innerHTML = '';
-        var line = document.createElement('span');
-        line.className = 'visitor-sheet__checking';
+        status.textContent = '';
+        var line = el('span', 'visitor-sheet__checking');
         line.innerHTML = ICON_SHIELD;
         line.appendChild(document.createTextNode(model + ' is checking your name for anything unkind...'));
         status.appendChild(line);
       }).then(function (res) {
         busy = false;
+        if (!sheet) return;
         go.disabled = false;
         sheet.classList.remove('is-busy');
         if (res.ok) {
-          status.textContent = 'Welcome, ' + res.name + '.';
           closeSheet();
+          welcome(res);
           return;
         }
         sheet.classList.add('is-error');
+        if (res.code === 'pin_required' || res.code === 'wrong_pin') sheet.classList.add('needs-pin');
         var msg = NAME_ERRORS[res.code] || NAME_ERRORS.no_answer;
         if (res.code === 'wrong_pin' && res.triesLeft) msg += ' ' + res.triesLeft + (res.triesLeft === 1 ? ' try' : ' tries') + ' left.';
         status.textContent = msg;
-        (res.code === 'pin_required' || res.code === 'wrong_pin' || res.code === 'bad_pin' ? pinIn : nameIn).focus();
+        if (res.code === 'wrong_pin') pinIn.value = '';
+        (res.code === 'pin_required' || res.code === 'wrong_pin' || res.code === 'bad_pin' ? pinIn : nameIn).focus({ preventScroll: true });
       });
     });
 
+    drawNames();
     requestAnimationFrame(function () { if (sheet) sheet.classList.add('is-open'); });
     nameIn.focus({ preventScroll: true });
   }
 
   function closeSheet() {
     if (!sheet) return;
-    var el = sheet;
+    var node = sheet;
     sheet = null;
-    el.classList.remove('is-open');
-    el.classList.add('is-leaving');
-    setTimeout(function () { el.remove(); }, 200);
+    sheetGate = false;
+    node.classList.remove('is-open');
+    node.classList.add('is-leaving');
+    setTimeout(function () { node.remove(); }, 260);
     if (sheetReturn && document.contains(sheetReturn) && sheetReturn.focus) sheetReturn.focus({ preventScroll: true });
     sheetReturn = null;
+  }
+
+  /* The front door opens whenever nobody is signed in (after the desk's opening on first load). */
+  function openGate(delay) {
+    if (!gateOn || session || sheet) return;
+    clearTimeout(gateTimer);
+    gateTimer = setTimeout(function () { if (!session && !sheet) openSheet(); }, delay || 0);
+  }
+
+  /* ---------------------------------------------------------------- UI: the welcome */
+
+  var welcomeEl = null;
+  var welcomeTimer = 0;
+
+  function welcomeLine(res) {
+    if (res.created) return 'Pick up anything on the desk to start.';
+    var key = nameKey(res.name);
+    var wish = (NOEL.state.get('wishes.live') || []).filter(function (w) { return nameKey(w.username) === key; })[0];
+    if (wish) return 'Your wish is still glowing on the Wishlist Globe.';
+    var rows = (NOEL.state.get('foyer.board') || {}).rows || [];
+    for (var i = 0; i < rows.length; i++) {
+      if (nameKey(rows[i].name) === key) return 'You\'re number ' + (i + 1) + ' on today\'s Claus Street board.';
+    }
+    return res.visits > 1 ? 'Visit number ' + res.visits + '. The desk kept your spot warm.' : 'Good to see you again.';
+  }
+
+  function welcome(res) {
+    if (welcomeEl) { welcomeEl.remove(); clearTimeout(welcomeTimer); }
+    var node = el('div', 'visitor-welcome');
+    node.setAttribute('role', 'status');
+    node.setAttribute('aria-live', 'polite');
+    node.appendChild(el('p', 'visitor-welcome__hi', (res.created ? 'Welcome, ' : 'Welcome back, ') + res.name));
+    node.appendChild(el('p', 'visitor-welcome__line', welcomeLine(res)));
+    document.body.appendChild(node);
+    welcomeEl = node;
+    requestAnimationFrame(function () { node.classList.add('is-open'); });
+    welcomeTimer = setTimeout(function () {
+      node.classList.remove('is-open');
+      setTimeout(function () { node.remove(); if (welcomeEl === node) welcomeEl = null; }, 400);
+    }, 3600);
   }
 
   /* ---------------------------------------------------------------- UI: the visitor chip (desk, top right) */
@@ -678,66 +838,112 @@
     who.title = online ? 'Synced across the foyer' : 'Saved on this laptop';
   }
 
-  /* Sign out, put any App down, and leave a fresh desk for the next person. */
+  /* Sign out, put any App down, and open the door for the next person. */
   function nextVisitor() {
     closeIdle();
     closeSheet();
     signOut();
     NOEL.slots().forEach(function (s) { if (NOEL.isRunning(s.id)) NOEL.close(s.id); });
+    openGate(300);
   }
 
   /* ---------------------------------------------------------------- kiosk: "Still here?" */
 
   var lastTouch = now();
+  var lastActivity = 0;
+  var lastCheck = now();
   var idleCard = null;
   var idleEnds = 0;
   var idleTick = 0;
+  var moveFrom = null; // where the pointer was when the last move was counted
 
   function touched() {
     lastTouch = now();
+    if (idleCard) closeIdle();
   }
 
-  function anyAppOpen() {
-    return NOEL.slots().some(function (s) { return NOEL.isRunning(s.id); });
+  /*
+   * Is something the visitor is watching moving? Finite animations (CSS, Web Animations, GSAP tweens) and a playing,
+   * non-looping video count, and so does an App's desk:activity. Endless ambient motion (infinite animations, looping
+   * video, canvas loops) does not. Only asked once the desk has been quiet for IDLE_ASK_MS, so it costs nothing while
+   * someone is playing.
+   */
+  function somethingMoving() {
+    if (now() - lastActivity < ACTIVITY_HOLD_MS) return true;
+    try {
+      if (document.getAnimations) {
+        var anims = document.getAnimations();
+        for (var i = 0; i < anims.length; i++) {
+          var a = anims[i];
+          if (a.playState !== 'running') continue;
+          var t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+          if (!t || !isFinite(t.endTime) || t.iterations === Infinity) continue; // ambient: loops forever
+          var target = a.effect.target;
+          if (target && target.closest && target.closest('.visitor-idle, .visitor-chip, .visitor-welcome')) continue;
+          return true;
+        }
+      }
+    } catch (e) { /* older browsers: fall through */ }
+    try {
+      if (window.gsap && gsap.globalTimeline) {
+        var tweens = gsap.globalTimeline.getChildren(true, true, false);
+        for (var j = 0; j < tweens.length; j++) {
+          if (tweens[j].isActive() && tweens[j].repeat() !== -1) return true;
+        }
+      }
+    } catch (e2) { /* no gsap */ }
+    var videos = document.getElementsByTagName('video');
+    for (var k = 0; k < videos.length; k++) {
+      var v = videos[k];
+      if (!v.paused && !v.ended && !v.loop && v.readyState > 2) return true;
+    }
+    return false;
   }
 
   function idleCheck() {
-    if (idleCard) return;
-    if (!session && !anyAppOpen() && !sheet) { lastTouch = now(); return; }
-    if (now() - lastTouch >= IDLE_ASK_MS) openIdle();
+    var t = now();
+    // The laptop slept or the tab was in the background: a long gap is not a visitor walking away.
+    if (t - lastCheck > 5000) lastTouch = t;
+    lastCheck = t;
+    if (idleCard || document.hidden) return;
+    if (!session) {
+      // Nobody to sign out. A half-typed name left on the door is cleared for the next person.
+      if (t - lastTouch >= IDLE_ASK_MS && sheet && sheetGate) {
+        var inputs = sheet.querySelectorAll('input');
+        for (var i = 0; i < inputs.length; i++) inputs[i].value = '';
+        sheet.classList.remove('is-error', 'needs-pin');
+        var st = sheet.querySelector('.visitor-sheet__status');
+        if (st) st.textContent = '';
+        lastTouch = t;
+      }
+      return;
+    }
+    if (t - lastTouch < IDLE_ASK_MS) return;
+    if (somethingMoving()) { lastTouch = t - IDLE_ASK_MS + 5000; return; } // look again in a few seconds
+    openIdle();
   }
 
   function openIdle() {
     idleEnds = now() + IDLE_GIVE_MS;
-    idleCard = document.createElement('div');
-    idleCard.className = 'visitor-idle';
+    idleCard = el('div', 'visitor-idle');
     idleCard.setAttribute('role', 'alertdialog');
-    idleCard.setAttribute('aria-modal', 'true');
     idleCard.setAttribute('aria-labelledby', 'visitor-idle-title');
+    idleCard.setAttribute('aria-describedby', 'visitor-idle-lede');
     idleCard.innerHTML =
       '<div class="visitor-idle__scrim"></div>' +
       '<div class="visitor-idle__card">' +
         '<div class="visitor-idle__ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="visitor-idle__track" cx="32" cy="32" r="28"/>' +
-          '<circle class="visitor-idle__arc" cx="32" cy="32" r="28" pathLength="100"/></svg><span class="visitor-idle__secs">60</span></div>' +
+          '<circle class="visitor-idle__arc" cx="32" cy="32" r="28" pathLength="100"/></svg><span class="visitor-idle__secs"></span></div>' +
         '<h2 class="visitor-idle__title" id="visitor-idle-title">Still here?</h2>' +
-        '<p class="visitor-idle__lede"></p>' +
-        '<div class="visitor-idle__actions">' +
-          '<button type="button" class="visitor-idle__out">Next visitor</button>' +
-          '<button type="button" class="visitor-idle__stay">Keep playing</button>' +
-        '</div>' +
+        '<p class="visitor-idle__lede" id="visitor-idle-lede"></p>' +
+        '<p class="visitor-idle__hint">Move the mouse, tap, or press any key to keep going.</p>' +
       '</div>';
     idleCard.querySelector('.visitor-idle__lede').textContent = session
       ? 'We\'ll sign ' + session.name + ' out so the next visitor gets a fresh desk. Your wish and score stay.'
       : 'We\'ll tidy the desk for the next visitor.';
-    idleCard.querySelector('.visitor-idle__stay').addEventListener('click', closeIdle);
-    idleCard.querySelector('.visitor-idle__out').addEventListener('click', nextVisitor);
-    idleCard.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.preventDefault(); closeIdle(); }
-      e.stopPropagation();
-    });
     document.body.appendChild(idleCard);
+    moveFrom = null;
     requestAnimationFrame(function () { if (idleCard) idleCard.classList.add('is-open'); });
-    idleCard.querySelector('.visitor-idle__stay').focus({ preventScroll: true });
     idleTick = setInterval(renderIdle, 250);
     renderIdle();
   }
@@ -753,24 +959,27 @@
   function closeIdle() {
     if (!idleCard) return;
     clearInterval(idleTick);
-    idleCard.remove();
+    var node = idleCard;
     idleCard = null;
+    node.classList.remove('is-open');
+    node.classList.add('is-leaving');
+    setTimeout(function () { node.remove(); }, 200);
     lastTouch = now();
   }
 
   function startKiosk() {
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (type) {
-      window.addEventListener(type, function (e) {
-        // any click or key answers "Still here?" with yes, except the Next visitor button itself
-        if (idleCard && !(e.target && e.target.closest && e.target.closest('.visitor-idle__out'))) closeIdle();
-        touched();
-      }, { capture: true, passive: true });
+      window.addEventListener(type, touched, { capture: true, passive: true });
     });
-    var lastMove = 0;
-    window.addEventListener('pointermove', function () {
-      var t = now();
-      if (t - lastMove > 500 && !idleCard) { lastMove = t; touched(); }
+    // Any real mouse movement counts (a few px, so a jittery sensor can't keep the desk awake forever).
+    window.addEventListener('pointermove', function (e) {
+      if (!moveFrom) { moveFrom = { x: e.clientX, y: e.clientY }; return; }
+      if (Math.abs(e.clientX - moveFrom.x) + Math.abs(e.clientY - moveFrom.y) < MOVE_SLOP) return;
+      moveFrom = { x: e.clientX, y: e.clientY };
+      touched();
     }, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) lastTouch = now(); });
+    NOEL.events.on('desk:activity', function () { lastActivity = now(); });
     setInterval(idleCheck, 1000);
   }
 
@@ -787,6 +996,14 @@
     mountChip();
     if (kiosk) startKiosk();
     connect();
+    // The front door: after the desk's opening has played, unless someone is already signed in.
+    if (!session) {
+      var waitBoot = function (tries) {
+        if (document.documentElement.classList.contains('is-booted') || tries > 60) openGate(GATE_DELAY_MS);
+        else setTimeout(function () { waitBoot(tries + 1); }, 250);
+      };
+      waitBoot(0);
+    }
   });
 
   NOEL.foyer = {
@@ -796,6 +1013,10 @@
     openSheet: openSheet,
     isKiosk: function () { return kiosk; },
     isOnline: function () { return online; },
+    knownVisitors: knownVisitors,
+    /* ?dev=1 Foyer tab: jump straight to "Still here?" or to the auto sign-out. */
+    triggerIdleWarning: function () { if (!idleCard) openIdle(); },
+    triggerAutoSignOut: function () { nextVisitor(); },
     _guard: localGuard // for tools/tests
   };
 })();
