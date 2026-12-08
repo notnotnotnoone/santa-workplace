@@ -21,7 +21,7 @@
   var SEAT = {
     eye: [0, 1.38, 1.15],
     target: [0, 0.88, -0.25],
-    fov: 50,        // vertical, degrees, at 16:9 and wider
+    fov: 56,        // vertical, degrees, at 16:9 and wider (Jeremy: wider, to take in the whole window)
     fovReduced: 74, // the same under reduced motion (no head-follow), so both desk ends fit (usable surface)
     aspect: 16 / 9, // narrower screens widen the vertical FOV to keep this horizontal framing
     // Head-follow, as degrees per unit of pointer offset (-1 at one screen edge .. 1 at the other):

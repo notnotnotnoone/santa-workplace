@@ -21,14 +21,14 @@
 
   var GLOW = {
     layer: 5,          // the layer the glowing meshes join (the desk camera draws layer 0)
-    rest: 0.26,        // strength at rest: a hint, not a highlighter
-    breathe: 0.06,     // at rest it rises and falls this much either side
-    period: 3.2,       // seconds per breath
-    hover: 0.75,       // strength under the pointer
+    rest: 0.65,        // strength at rest: bright enough that anyone can tell what picks up (Jeremy)
+    breathe: 0.18,     // at rest it rises and falls this much either side
+    period: 2.4,       // seconds per breath
+    hover: 1.2,        // strength under the pointer
     ease: 0.14,        // seconds: the time constant it eases toward its goal with
     fadeIn: 0.8,       // seconds: the whole glow fading in after the opening
-    gain: 1.5,         // how strongly the blurred mask turns into glow
-    spread: 1.25,      // the blur's step, in quarter-size texels (wider is softer)
+    gain: 2.6,         // how strongly the blurred mask turns into glow
+    spread: 1.7,       // the blur's step, in quarter-size texels (wider is softer)
     mask: 2,           // the mask is drawn at 1 / this of the drawing buffer
     blur: 4            // and blurred at 1 / this
   };
