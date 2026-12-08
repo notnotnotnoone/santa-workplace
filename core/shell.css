@@ -1252,3 +1252,306 @@ html, body { height: 100%; height: 100dvh; overscroll-behavior: none; }
   .carol-pill { transform: translate(-50%, 0); }
   .carol-pill__bars i { animation: none; transform: scaleY(0.7); }
 }
+
+/* ======================================================================================================== */
+/* The hands-off guide (core/guide.js, issue #110): the desk's welcome, "?", Rate, hover cards, Workshop Guide, */
+/* the Guestbook, and each App's "How to use" card with its "?" and Rate pills. Quiet by design: nothing here */
+/* dims the desk or takes a click that wasn't aimed at it.                                                    */
+/* ======================================================================================================== */
+
+/* Shared bits ------------------------------------------------------------------------------------------- */
+.guide-dock__btn,
+.guide-pill,
+.guide-whisper,
+.guide-tip,
+.guide-panel,
+.guide-nudge,
+.guide-card,
+.guide-pop,
+.guide-book__card {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: color-mix(in oklab, var(--surface) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+}
+.guide-dock button, .guide-pills button, .guide-panel button, .guide-nudge button, .guide-card button, .guide-pop button,
+.guide-book button { font: inherit; color: inherit; cursor: pointer; }
+.guide-dock button:focus-visible, .guide-pills button:focus-visible, .guide-panel button:focus-visible,
+.guide-nudge button:focus-visible, .guide-card button:focus-visible, .guide-pop button:focus-visible,
+.guide-book button:focus-visible, .guide-book a:focus-visible, .guide-book input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.guide-kicker {
+  display: flex; align-items: center; gap: var(--space-2); margin: 0;
+  color: var(--gold); font-size: var(--text-xs); letter-spacing: 0.06em;
+}
+.guide-kicker svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.guide-x {
+  display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--ink-muted);
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.guide-x:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.guide-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.guide-link {
+  display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; border: 0; background: none;
+  color: var(--ink-muted); font-size: var(--text-sm); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--ink) 25%, transparent);
+  text-underline-offset: 3px; transition: color var(--dur-fast) var(--ease-out);
+}
+.guide-link:hover { color: var(--ink); }
+.guide-link--gold { color: var(--gold); text-decoration-color: color-mix(in oklab, var(--gold) 45%, transparent); }
+.guide-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.guide-link--gold svg { fill: color-mix(in oklab, var(--gold) 30%, transparent); }
+kbd.guide-kbd, .guide-whisper kbd, .guide-card kbd, .guide-keys kbd {
+  display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent);
+  border-bottom-width: 2px; border-radius: var(--radius-sm); background: color-mix(in oklab, var(--ink) 8%, transparent);
+  color: var(--ink); font: inherit; font-size: 0.85em; text-align: center;
+}
+
+/* Stars and hearts */
+.guide-stars { display: inline-flex; gap: 2px; }
+.guide-star {
+  width: 28px; height: 28px; padding: 3px; border: 0; background: none; color: var(--ink-faint);
+  transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.guide-star svg, .guide-heart svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.guide-star:hover { color: var(--gold); transform: scale(1.12); }
+.guide-star.is-on { color: var(--gold); }
+.guide-star.is-on svg { fill: currentColor; }
+.guide-stars.is-small .guide-star { width: 20px; height: 20px; padding: 2px; }
+.guide-heart {
+  width: 30px; height: 30px; padding: 4px; border: 0; background: none; color: var(--ink-faint);
+  transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.guide-heart.is-small { width: 24px; height: 24px; padding: 3px; }
+.guide-heart:hover { color: var(--danger); transform: scale(1.12); }
+.guide-heart.is-on { color: var(--danger); }
+.guide-heart.is-on svg { fill: currentColor; }
+
+/* The desk corner: Rate and "?" sit just left of the mute button ---------------------------------------- */
+.guide-dock {
+  position: absolute;
+  right: calc(max(var(--space-4), env(safe-area-inset-right)) + 44px);
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex; gap: var(--space-2);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.guide-dock.is-in { opacity: 1; pointer-events: auto; }
+.guide-dock__btn {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2); height: 36px; min-width: 36px; padding: 0;
+  border-radius: 999px; font-size: var(--text-sm); opacity: 0.55;
+  transition: opacity var(--dur) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.guide-dock__rate { padding: 0 var(--space-3); }
+.guide-dock__rate svg { width: 16px; height: 16px; fill: color-mix(in oklab, var(--gold) 30%, transparent); stroke: var(--gold); stroke-width: 1.6; stroke-linejoin: round; }
+.guide-dock__help { font-family: var(--font-display); font-size: var(--text-md); }
+.guide-dock__btn:hover, .guide-dock__btn:focus-visible, .guide-dock__btn.is-open { opacity: 1; border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+.guide-dock__btn:active { transform: scale(0.95); }
+
+/* The welcome line */
+.guide-whisper {
+  position: absolute; left: 50%; bottom: max(var(--space-6), env(safe-area-inset-bottom)); z-index: 3;
+  width: max-content; max-width: min(560px, calc(100vw - 2 * var(--space-4)));
+  margin: 0; padding: var(--space-3) var(--space-5); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow); text-align: center; font-size: var(--text-sm); line-height: 1.55; pointer-events: none;
+  opacity: 0; transform: translate(-50%, 8px);
+  transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
+}
+.guide-whisper.is-in { opacity: 1; transform: translate(-50%, 0); }
+
+/* The hover preview card */
+.guide-tip {
+  position: fixed; left: 0; top: 0; z-index: 4; width: max-content; max-width: 280px; padding: 0; border-radius: var(--radius);
+  box-shadow: var(--shadow); pointer-events: none; opacity: 0; transition: opacity var(--dur) var(--ease-out);
+  border-color: color-mix(in oklab, var(--gold) 26%, transparent);
+}
+.guide-tip.is-in { opacity: 1; }
+.guide-tip__inner { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
+.guide-tip__head { display: flex; align-items: center; gap: var(--space-3); margin: 0; }
+.guide-tip__title { font-family: var(--font-display); font-size: var(--text-md); }
+.guide-tip__seen { display: inline-flex; align-items: center; gap: 4px; color: var(--success); font-size: var(--text-xs); }
+.guide-tip__seen svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.guide-tip__stars { display: flex; gap: 1px; margin: 0; }
+.guide-tip__stars span { width: 12px; height: 12px; color: var(--ink-faint); }
+.guide-tip__stars span.is-on { color: var(--gold); }
+.guide-tip__stars svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.guide-tip__stars span.is-on svg { fill: currentColor; }
+.guide-tip__hook { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.45; }
+.guide-tip__cue { display: flex; align-items: center; gap: 6px; margin: var(--space-1) 0 0; color: var(--accent); font-size: var(--text-xs); }
+.guide-tip__cue svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The Workshop Guide */
+.guide-panel {
+  position: absolute;
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + 36px + var(--space-3));
+  z-index: 4; width: min(380px, calc(100vw - 2 * var(--space-4))); max-height: min(560px, calc(100vh - 110px)); overflow: auto;
+  padding: var(--space-4); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  opacity: 0; transform: translateY(8px); transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.guide-panel.is-in { opacity: 1; transform: none; }
+.guide-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.guide-panel__title { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; }
+.guide-panel__lede { margin: 2px 0 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.guide-apps { display: grid; gap: 2px; margin: var(--space-3) 0; padding: 0; list-style: none; }
+.guide-apps__row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); border-radius: var(--radius); }
+.guide-apps__row:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.guide-apps__tick {
+  display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent); color: var(--success);
+}
+.guide-apps__row.is-seen .guide-apps__tick { border-color: color-mix(in oklab, var(--success) 55%, transparent); background: color-mix(in oklab, var(--success) 14%, transparent); }
+.guide-apps__tick svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.guide-apps__words { display: grid; flex: 1; min-width: 0; gap: 1px; line-height: 1.35; }
+.guide-apps__words b { font-weight: 600; font-size: var(--text-sm); }
+.guide-apps__words > span { color: var(--ink-muted); font-size: var(--text-xs); }
+.guide-apps__rated { color: var(--gold); font-style: normal; font-weight: 400; font-size: var(--text-xs); }
+.guide-apps__go {
+  flex: none; padding: 5px var(--space-3); border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent); border-radius: 999px;
+  background: none; color: var(--accent); font-size: var(--text-xs);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.guide-apps__go:hover { background: var(--accent); color: var(--accent-ink); }
+.guide-keys { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: var(--text-xs); }
+.guide-keys__item { display: inline-flex; align-items: center; gap: var(--space-2); }
+.guide-panel__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+
+/* The one-time nudge */
+.guide-nudge {
+  position: absolute; right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: calc(max(var(--space-4), env(safe-area-inset-bottom)) + 36px + var(--space-3)); z-index: 4;
+  width: min(320px, calc(100vw - 2 * var(--space-4))); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow); border-color: color-mix(in oklab, var(--gold) 28%, transparent);
+  opacity: 0; transform: translateY(8px); transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+.guide-nudge.is-in { opacity: 1; transform: none; }
+.guide-nudge__text { margin: 0; font-size: var(--text-sm); line-height: 1.5; }
+.guide-nudge__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2); }
+.guide-nudge__go { padding: 5px var(--space-3); border: 1px solid color-mix(in oklab, var(--gold) 50%, transparent); border-radius: 999px; background: none; color: var(--gold); font-size: var(--text-xs); }
+.guide-nudge__go:hover { background: color-mix(in oklab, var(--gold) 16%, transparent); }
+
+/* Inside an App: "?" and Rate, tucked beside Core's Put down control ------------------------------------ */
+.guide-pills {
+  position: absolute;
+  top: max(var(--space-4), env(safe-area-inset-top));
+  left: calc(max(var(--space-4), env(safe-area-inset-left)) + 160px); /* clear of the full "Put down  Esc" label */
+  z-index: 2; display: flex; align-items: flex-start; gap: var(--space-2);
+  transition: left var(--dur-slow) var(--ease-out);
+}
+.putdown.is-compact:not(:hover):not(:focus-visible) ~ .guide-pills { left: calc(max(var(--space-4), env(safe-area-inset-left)) + 52px); } /* it shrank to its arrow */
+.guide-pill {
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2); height: 36px; min-width: 36px; padding: 0;
+  border-radius: 999px; font-size: var(--text-sm); opacity: 0.5;
+  transition: opacity var(--dur) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.guide-pill--rate { padding: 0 var(--space-3); }
+.guide-pill--rate svg { width: 15px; height: 15px; fill: color-mix(in oklab, var(--gold) 30%, transparent); stroke: var(--gold); stroke-width: 1.6; stroke-linejoin: round; }
+.guide-pill--help { font-family: var(--font-display); font-size: var(--text-md); }
+.guide-pill--help .guide-pill__label { display: none; }
+.guide-pill:hover, .guide-pill:focus-visible, .guide-pill.is-open { opacity: 1; border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+.guide-pill:active { transform: scale(0.95); }
+.is-kiosk .guide-pill { opacity: 0.8; }
+
+.guide-card {
+  position: absolute; left: max(var(--space-4), env(safe-area-inset-left)); bottom: max(var(--space-4), env(safe-area-inset-bottom)); z-index: 2;
+  width: min(340px, calc(100vw - 2 * var(--space-4))); max-height: calc(100% - 90px); overflow: auto; padding: var(--space-4);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); border-color: color-mix(in oklab, var(--gold) 28%, transparent);
+  opacity: 0; transform: translateY(12px);
+  transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+}
+.guide-card.is-in { opacity: 1; transform: none; }
+.guide-card__title { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; line-height: 1.2; }
+.guide-card__what { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.5; }
+.guide-card__try { margin: var(--space-3) 0 var(--space-1); color: var(--accent); font-size: var(--text-xs); letter-spacing: 0.06em; }
+.guide-card__list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.guide-card__list li { position: relative; padding-left: var(--space-4); font-size: var(--text-sm); line-height: 1.45; }
+.guide-card__list li::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.guide-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); color: var(--ink-muted); font-size: var(--text-xs); }
+.guide-card__got {
+  padding: 6px var(--space-4); border: 1px solid color-mix(in oklab, var(--accent) 45%, transparent); border-radius: 999px; background: none;
+  color: var(--accent); font-size: var(--text-sm);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.guide-card__got:hover { background: var(--accent); color: var(--accent-ink); }
+
+.guide-pop {
+  position: absolute; top: calc(100% + var(--space-2)); left: 0; width: 244px; padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(-6px);
+  transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+.guide-pop.is-in { opacity: 1; transform: none; }
+.guide-pop__title { margin: 0 0 var(--space-2); font-family: var(--font-display); font-size: var(--text-md); }
+.guide-pop__row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+
+/* The Guestbook ----------------------------------------------------------------------------------------- */
+.guide-book { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: var(--space-4); opacity: 0; transition: opacity var(--dur) var(--ease-out); }
+.guide-book.is-in { opacity: 1; }
+.guide-book__scrim { position: absolute; inset: 0; background: color-mix(in oklab, var(--desk) 55%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.guide-book__card {
+  position: relative; width: min(600px, 100%); max-height: min(92vh, 760px); overflow: auto; padding: var(--space-5); border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--surface) 94%, transparent); box-shadow: var(--shadow-lg); border-color: color-mix(in oklab, var(--gold) 26%, transparent);
+  transform: translateY(10px); transition: transform var(--dur-slow) var(--ease-out);
+}
+.guide-book.is-in .guide-book__card { transform: none; }
+.guide-book__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.guide-book__title { margin: var(--space-1) 0 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; line-height: 1.15; }
+.guide-book__sub { margin: var(--space-5) 0 var(--space-2); color: var(--ink-muted); font-size: var(--text-xs); letter-spacing: 0.06em; }
+.guide-book__foot { margin: var(--space-4) 0 0; color: var(--ink-faint); font-size: var(--text-xs); }
+.guide-github {
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid color-mix(in oklab, var(--gold) 38%, transparent);
+  border-radius: var(--radius); background: color-mix(in oklab, var(--gold) 9%, transparent); color: var(--ink); text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.guide-github:hover { background: color-mix(in oklab, var(--gold) 16%, transparent); border-color: color-mix(in oklab, var(--gold) 60%, transparent); }
+.guide-github > svg:first-child { flex: none; width: 22px; height: 22px; fill: color-mix(in oklab, var(--gold) 35%, transparent); stroke: var(--gold); stroke-width: 1.6; stroke-linejoin: round; }
+.guide-github > svg:last-child { flex: none; width: 16px; height: 16px; margin-left: auto; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.guide-github span { display: grid; gap: 1px; font-size: var(--text-sm); }
+.guide-github i { color: var(--ink-muted); font-style: normal; font-size: var(--text-xs); }
+.guide-overall { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
+.guide-overall__label { flex: 1 1 140px; font-family: var(--font-display); font-size: var(--text-md); }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px var(--space-5); margin: 0; padding: 0; list-style: none; }
+.guide-grid__row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 2px 0; }
+.guide-grid__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
+.guide-form { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 2fr) auto; gap: var(--space-2); }
+.guide-form input {
+  min-width: 0; padding: 9px var(--space-3); border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); border-radius: var(--radius);
+  background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: var(--text-sm);
+}
+.guide-form input::placeholder { color: var(--ink-faint); }
+.guide-send {
+  padding: 0 var(--space-5); border: 0; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-size: var(--text-sm); font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
+}
+.guide-send:hover { filter: brightness(1.1); }
+.guide-send:active { transform: scale(0.97); }
+.guide-form__status { grid-column: 1 / -1; min-height: 1.4em; margin: 0; color: var(--ink-muted); font-size: var(--text-xs); }
+.guide-form__status.is-good { color: var(--success); }
+.guide-form__status.is-bad { color: var(--warning); }
+.guide-notes { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.guide-notes[hidden] { display: none; }
+.guide-notes__item { padding: var(--space-2) var(--space-3); border-left: 2px solid color-mix(in oklab, var(--gold) 50%, transparent); background: color-mix(in oklab, var(--ink) 4%, transparent); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.guide-notes__who { display: flex; gap: var(--space-2); align-items: baseline; margin: 0; font-size: var(--text-xs); color: var(--ink-faint); }
+.guide-notes__who b { color: var(--gold); font-weight: 600; }
+.guide-notes__text { margin: 2px 0 0; font-size: var(--text-sm); line-height: 1.45; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .guide-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-form { grid-template-columns: minmax(0, 1fr) auto; }
+  .guide-form .guide-book__name { grid-column: 1 / -1; }
+  .guide-pill--rate .guide-pill__label { display: none; }
+  .guide-pill--rate { padding: 0; width: 36px; }
+}
+@media (max-height: 700px) {
+  .guide-card { padding: var(--space-3) var(--space-4); }
+  .guide-card__list { gap: var(--space-1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-whisper, .guide-panel, .guide-nudge, .guide-card, .guide-pop, .guide-book__card { transform: none !important; transition: opacity var(--dur) var(--ease-out); }
+  .guide-whisper { transform: translate(-50%, 0) !important; }
+  .guide-star:hover, .guide-heart:hover, .guide-dock__btn:active, .guide-pill:active { transform: none; }
+}

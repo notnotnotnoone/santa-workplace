@@ -11,7 +11,7 @@
   'use strict';
 
   var BASE = 'apps/sprint-telemetry/';
-  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'credits.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js', 'ex6-shipped.js'];
+  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'credits.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js', 'ex6-shipped.js', 'plaques.js'];
 
   var loaded = {};
   function loadScript(src) {
@@ -56,6 +56,7 @@
         '<div class="st-vignette" aria-hidden="true"></div>' +
         '<header class="st-bar">' +
           '<div class="st-mark"><span class="st-mark-word">Workshop Telemetry</span><span class="st-mark-dates"></span></div>' +
+          '<p class="st-navcue" aria-hidden="true">Scroll to explore<i></i>Jump with the chapters on the right<i></i>Or press Presenter, then Space</p>' +
           '<div class="st-bar-tools">' +
             '<button type="button" class="st-tool st-open-stage">Stage show (unfinished)</button>' +
             '<button type="button" class="st-tool st-tool-present" aria-pressed="false" title="Presenter mode: Space and arrow keys glide between exhibits">' + ICON_PRESENT + '<span>Presenter</span></button>' +
@@ -279,6 +280,8 @@
             return null;
           }
         });
+        /* Museum plaques, "Why this matters" (plaques.js): the exhibits explain themselves to a judge who is on their own. */
+        if (ST.plaques) ST.plaques(sections, M, ctx, app);
         root.querySelector('.st-loading').classList.add('is-done');
 
         /* Which exhibits are on screen: only those animate. */
