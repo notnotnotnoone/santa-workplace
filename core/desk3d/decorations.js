@@ -861,6 +861,7 @@
     var effects = []; // the moving parts of the pieces on the desk
     var shownGroups = Object.create(null);  // piece name -> its first copy on the desk
     var shownEffects = Object.create(null); // piece name -> that copy's effect
+    var allGroups = Object.create(null);    // piece name -> every copy of it on the desk
     var clock = 0;    // the effects' clock (s): runs with the scene's frames, held under reduced motion
 
     /* The effects' time: the clock, or under reduced motion each effect's own still moment. */
@@ -886,6 +887,7 @@
         effect.update(now, 0);
         effects.push(effect);
       }
+      (allGroups[place.name] = allGroups[place.name] || []).push(group);
       if (!shownGroups[place.name]) {
         shownGroups[place.name] = group;
         shownEffects[place.name] = effect;
@@ -931,6 +933,8 @@
       },
       /* The piece `name` on the desk (its first copy), or null if it is left out or not here yet. */
       piece: function (name) { return shownGroups[name] || null; },
+      /* Every copy of the piece `name` on the desk (the two candy canes); [] if none. */
+      copies: function (name) { return (allGroups[name] || []).slice(); },
       /* That piece's effect (the globe's snow: { stir, storm, shaker, ... }), or null. */
       effect: function (name) { return shownEffects[name] || null; },
       debug: function () {
