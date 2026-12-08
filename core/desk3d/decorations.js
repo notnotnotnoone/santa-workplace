@@ -41,8 +41,8 @@
   var PLACES = [
     // the five from the plan, bigger
     { name: 'mug', at: [0.38, 0.75, 0.42], rotY: -0.45 },
-    { name: 'tree', at: [0.70, 0.75, -0.54], rotY: -0.2 },
-    { name: 'snow-globe', at: [0.94, 0.75, -0.48], rotY: 0 }, // on the desk, back right, beside the tree
+    { name: 'tree', at: [1.04, 0.75, -0.54], rotY: -0.2 },
+    { name: 'snow-globe', at: [0.98, 0.75, -0.26], rotY: 0 }, // on the desk, back right, beside the tree
     { name: 'presents', spot: 'sideLeft', opts: { variant: 0 } },
     { name: 'presents', spot: 'sideRight', opts: { variant: 1 } },
     { name: 'letter', at: [-0.37, 0.75, 0.28], rotY: 0.22 },
@@ -51,8 +51,8 @@
     { name: 'kids-letters', at: [-0.5, 0.75, -0.12], rotY: 0.2 }, // clear of toy6's name
     { name: 'crumpled-paper', at: [-0.6, 0.75, 0.47], opts: { radius: 0.034, seed: 3 } },
     { name: 'crumpled-paper', at: [-0.07, 0.75, 0.46], opts: { radius: 0.03, seed: 8, colour: 'letter' } },
-    { name: 'crumpled-paper', at: [-0.22, 0.75, -0.03], opts: { radius: 0.032, seed: 13 } },
-    { name: 'crumpled-paper', at: [0.17, 0.75, 0.27], opts: { radius: 0.03, seed: 21, print: 'dots' } },
+    { name: 'crumpled-paper', at: [-0.5, 0.75, 0.15], opts: { radius: 0.032, seed: 13 } },
+    { name: 'crumpled-paper', at: [0.34, 0.75, 0.27], opts: { radius: 0.03, seed: 21, print: 'dots' } },
     { name: 'pencil', at: [-0.64, 0.75, 0.36], rotY: 0.25, opts: { colour: 'bulbGold' } },
     { name: 'pencil', at: [0.2, 0.75, 0.49], rotY: -0.25, opts: { colour: 'giftGreen' } }, // before toy1's name
     // wrapping: the roll and its sheet, cut sheets and offcuts, ribbon, scissors, tape, loose bows and tags
@@ -67,20 +67,20 @@
       opts: { print: 'stars', points: [[-0.07, -0.012], [0.07, -0.016], [0.068, 0.01], [-0.066, 0.016]] } },
     { name: 'offcut', at: [0.12, 0.7508, -0.06], rotY: 0.9,
       opts: { print: 'stripes', points: [[-0.04, -0.03], [0.05, -0.025], [0.035, 0.03], [-0.03, 0.025]] } },
-    { name: 'scissors', at: [0.36, 0.7505, -0.11], rotY: 0.5 },
-    { name: 'tape', at: [0.28, 0.75, 0.14], rotY: -0.3 }, // makes way for a Toy on toy3
-    { name: 'ribbon-spool', at: [0.62, 0.7516, -0.12], opts: { colour: 'gold' } }, // clear of app3
-    { name: 'ribbon-spool', at: [0.57, 0.7514, -0.02], opts: { colour: 'giftGreen' } },
-    { name: 'ribbon-spool', at: [0.64, 0.75, -0.33], rotY: 0.4, opts: { colour: 'red', onEdge: true } },
-    { name: 'curly-ribbon', at: [0.535, 0.7514, -0.01], rotY: -2.89, opts: { colour: 'giftGreen' } },
-    { name: 'bow', at: [0.48, 0.7514, -0.135], rotY: 0.2, opts: { colour: 'gold' } }, // makes way for a Toy on toy3
-    { name: 'bow', at: [-0.05, 0.75, -0.03], rotY: -0.4, opts: { colour: 'giftGreen' } },
+    { name: 'scissors', at: [-0.62, 0.7505, -0.50], rotY: 0.5 },
+    { name: 'tape', at: [0.18, 0.75, 0.14], rotY: -0.3 }, // makes way for a Toy on toy3
+    { name: 'ribbon-spool', at: [0.59, 0.7516, 0.03], opts: { colour: 'gold' } }, // clear of app3
+    { name: 'ribbon-spool', at: [0.50, 0.7514, 0.03], opts: { colour: 'giftGreen' } },
+    { name: 'ribbon-spool', at: [0.23, 0.75, -0.18], rotY: 0.4, opts: { colour: 'red', onEdge: true } },
+    { name: 'curly-ribbon', at: [0.54, 0.7514, 0.12], rotY: -2.89, opts: { colour: 'giftGreen' } },
+    { name: 'bow', at: [0.37, 0.7514, 0.01], rotY: 0.2, opts: { colour: 'gold' } }, // makes way for a Toy on toy3
+    { name: 'bow', at: [0.01, 0.75, 0.24], rotY: -0.4, opts: { colour: 'giftGreen' } },
     { name: 'gift-tag', at: [0.3, 0.7518, -0.04], rotY: 0.5 },
     { name: 'gift-tag', at: [-0.12, 0.7508, 0.08], rotY: -0.7, opts: { colour: 'letter', string: 'gold' } },
     // a snack at the back: cookies (one bitten), milk, candy canes
-    { name: 'cookies', at: [-0.255, 0.75, -0.5], rotY: 0 }, // clear of app1
-    { name: 'milk', at: [-0.345, 0.75, -0.42] }, // beside the plate, as before
-    { name: 'candy-cane', at: [-0.29, 0.75, -0.3], rotY: 0.5 },
+    { name: 'cookies', at: [-0.22, 0.75, 0.46], rotY: 0 }, // clear of app1
+    { name: 'milk', at: [-0.02, 0.75, 0.36] }, // beside the plate, as before
+    { name: 'candy-cane', at: [-0.74, 0.75, -0.12], rotY: 0.5 },
     { name: 'candy-cane', at: [0.215, 0.75, 0.36], rotY: 0.0 }
   ];
 

@@ -17,12 +17,12 @@
   /* x, z: the Spot's centre. rotY: its turn (radians). footprint: [width, depth] in its own turned frame. */
   var SPOTS = {
     // ClausBook's computer: centre of the desk, a bit bigger than the other Objects (modelGrow).
-    app1: { x: 0.0, z: -0.36, rotY: 0.0, size: 'app', footprint: [0.28, 0.24], modelGrow: 1.5 },
+    app1: { x: -0.30, z: -0.14, rotY: 0.55, size: 'app', footprint: [0.46, 0.46], modelGrow: 2.3, modelHeight: 4.0 },
     app2: { x: -0.76, z: 0.09, rotY: 0.22, size: 'app', footprint: [0.24, 0.16] },
     app3: { x: 0.81, z: 0.01, rotY: -0.20, size: 'app', footprint: [0.26, 0.16] },
-    app4: { x: -0.60, z: -0.51, rotY: 0.05, size: 'app', footprint: [0.28, 0.15] },
+    app4: { x: 0.10, z: -0.48, rotY: 0.0, size: 'app', footprint: [0.28, 0.15] }, // back centre, clear of the computer
     // The Polar Observatory's telescope: back right, turned (modelRotY) to look out of the window.
-    app5: { x: 0.64, z: -0.46, rotY: -0.10, size: 'app', footprint: [0.24, 0.20], modelRotY: 1.0 },
+    app5: { x: 0.55, z: -0.40, rotY: -0.10, size: 'app', footprint: [0.42, 0.42], modelGrow: 1.8, modelHeight: 2.8, modelRotY: 1.0 },
     app6: { x: 0.00, z: 0.23, rotY: -0.06, size: 'app', footprint: [0.21, 0.12] },
     app7: { x: -1.04, z: -0.37, rotY: 0.25, size: 'app', footprint: [0.20, 0.20] },
     app8: { x: 0.95, z: -0.50, rotY: -0.10, size: 'app', footprint: [0.33, 0.15] },
