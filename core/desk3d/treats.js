@@ -5,7 +5,7 @@
  *   - Cookies, bite by bite in first person (Jeremy's note): the top cookie comes up off the plate and is held in
  *     front of Santa's face; it goes up to his mouth (just below the view), a bite comes out of it with a crunch and a
  *     spray of crumbs, and it comes back so you can see the bite; four times, the fourth taking the rest; then a small
- *     burp. One cookie per click. The cookie in hand is one that can lose bites (cookie.js), swapped in for the plate's
+ *     burp. One cookie per click. The cookie in hand is one that can lose bites (bites.js), swapped in for the plate's
  *     in its place. The crumbs fly out over the desk and stay where they land, until there are TREATS.crumbs.max of
  *     them (then the oldest is reused).
  *     When the plate is empty it fills itself again after TREATS.refill seconds, the cookies popping back one by one.
@@ -20,7 +20,7 @@
  * One snack at a time: while one is at the mouth (busy()), a click on the desk does nothing (picking.js). Everything runs on the scene's frames (at most
  * TREATS.maxStep per frame), so it waits while an App is open and carries on when it is put down. A snack at the mouth
  * has no glow (glow.js), nor does an empty plate, glass or mug.
- * The plate's cookies are one mesh in the model (tools/models/cookies.py); splitCookies() cuts it into one mesh per
+ * The plate's cookies are one mesh in the model (tools/models/treat-plate.py); splitCookies() cuts it into one mesh per
  * cookie, each with its own chocolate chips. The milk is lowered by squashing its mesh toward the glass's floor, keeping
  * it inside the glass's flaring wall (tools/models/milk.py's profile). The mug's model has no inside below its
  * coffee, so an inside wall and floor are added before its coffee is lowered (tools/models/mug.py's numbers).
@@ -491,7 +491,7 @@
         var layouts = NOEL.desk3d.cookie.match(split.map(function (c) { return c.mesh; }));
         plate = { group: plateGroup, wait: -1, cookies: split.map(function (c, i) {
           plateGroup.add(c.mesh);
-          return { mesh: c.mesh, layout: layouts[i], eaten: false, pop: -1 }; // layout: which cookie.js LAYOUT cookie it is
+          return { mesh: c.mesh, layout: layouts[i], eaten: false, pop: -1 }; // layout: which bites.js LAYOUT cookie it is
         }) };
       } else {
         console.warn('[NOEL] treats: the cookies could not be told apart; the plate stays as it is');

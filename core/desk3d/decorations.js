@@ -115,7 +115,7 @@
     bow: { model: 'bow', tint: 'gold' },
     'gift-tag': paperGood('gift-tag', true),
     // the snack
-    cookies: { model: 'cookies' },
+    cookies: { model: 'treat-plate' }, // its files avoid the word "cookie": cookie-banner blockers block them
     milk: { model: 'milk' },
     'candy-cane': { model: 'candy-cane' }
   };
