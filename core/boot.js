@@ -2,6 +2,17 @@
 (function () {
   'use strict';
 
+  // Dev mode (?dev=1 only): zero scripts, styles or listeners load unless explicitly requested.
+  if (new URLSearchParams(location.search).get('dev') === '1') {
+    var devLink = document.createElement('link');
+    devLink.rel = 'stylesheet';
+    devLink.href = 'core/dev/dev.css' + (window.NOEL_BUILD ? '?v=' + window.NOEL_BUILD : '');
+    document.head.appendChild(devLink);
+    var devScript = document.createElement('script');
+    devScript.src = 'core/dev/dev.js' + (window.NOEL_BUILD ? '?v=' + window.NOEL_BUILD : '');
+    document.head.appendChild(devScript);
+  }
+
   // The 3D desk is the default (it makes NOEL.fullscreen the host); without WebGL it returns false and the classic
   // desk takes over, with its windows. ?desk=classic asks for the classic desk; ?desk=3d still works as before.
   var el = document.getElementById('desk');
