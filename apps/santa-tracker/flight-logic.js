@@ -74,24 +74,21 @@
 
   /* ----------------------------------------------------------- governor */
 
+  /* Picture quality that only ever steps DOWN (like Wishlist Globe): every change resizes the drawing buffer,
+   * which costs a hitch, so a borderline laptop must never bounce up and down. Starts at the top level and drops
+   * one level when the last ~1.5 s averaged slower than ~42 fps. */
   function createGovernor({ levels = 3 } = {}) {
     let level = levels - 1;
-    let samples = [];   // frame times in seconds since the last change
-    let span = 0;       // seconds covered by samples
-    const mean = window => {
-      let sum = 0, n = 0;
-      for (let i = samples.length - 1; i >= 0 && sum < window; i--) { sum += samples[i]; n++; }
-      return n ? sum / n : 0;
-    };
-    const change = to => { level = to; samples = []; span = 0; };
+    let sum = 0, n = 0;
     return {
+      get level() { return level; },
       sample(dt) {
         if (!(dt > 0) || dt > 0.25) return level; // tab switches and stalls say nothing about the GPU
-        samples.push(dt);
-        span += dt;
-        if (span > 8) span -= samples.shift();
-        if (span >= 3 && level > 0 && mean(2) > 0.022) change(level - 1);
-        else if (span >= 6 && level < levels - 1 && mean(6) < 0.014) change(level + 1);
+        sum += dt; n++;
+        if (n >= 90) {
+          if (level > 0 && sum / n > 0.024) level -= 1;
+          sum = 0; n = 0;
+        }
         return level;
       }
     };
@@ -156,38 +153,54 @@
   const byQuality = (a, b) =>
     (TIER_RANK[a.tier] ?? 2) - (TIER_RANK[b.tier] ?? 2) || (b.at || 0) - (a.at || 0);
 
-  function bestFive(cityId, cities, wishes, pretend) {
-    const home = cities.find(c => c.id === cityId);
-    const where = new Map(cities.map(c => [c.id, c]));
+  /* The five wishes stamped "Approved" in a city: the visitor's own wish first (when Santa flew there for it),
+   * then the human-written wishes from that city (best tier, newest first), then the Wish Globe's handwritten
+   * letters for that city. Never repeats, never more than five. */
+  function deliveryFive(cityId, human, letters, firstId) {
     const out = [];
     const seen = new Set();
     const add = list => {
       for (const w of list) {
         if (out.length >= 5) return;
-        if (seen.has(w.id)) continue;
+        if (!w || seen.has(w.id)) continue;
         seen.add(w.id);
         out.push(w);
       }
     };
-    add(wishes.filter(w => w.city === cityId).sort(byQuality));
-    if (out.length < 5 && home) {
-      const others = wishes.filter(w => w.city !== cityId).map(w => {
-        const c = where.get(w.city) || (Number.isFinite(w.lat) ? w : null);
-        return { w, d: c ? distanceKm(home, c) : Infinity };
-      });
-      others.sort((a, b) => a.d - b.d || byQuality(a.w, b.w));
-      add(others.map(o => o.w));
+    if (firstId) add(human.filter(w => w.id === firstId));
+    add(human.filter(w => w.city === cityId).sort(byQuality));
+    add(letters);
+    return out;
+  }
+
+  /* n different letter numbers out of total (the Wish Globe's 150 handwritten letters), picked by a seeded
+   * hash so a city always gets the same letters. hash(i) returns a non-negative integer for slot i. */
+  function pickLetters(n, total, hash) {
+    const out = [];
+    if (!(total > 0)) return out;
+    const used = new Set();
+    for (let i = 0; i < Math.min(n, total); i++) {
+      let k = Math.abs(Math.floor(hash(i))) % total;
+      while (used.has(k)) k = (k + 1) % total;
+      used.add(k);
+      out.push(k);
     }
-    add(pretend.filter(w => w.city === cityId));
-    if (out.length < 5) {
-      const away = c => (home && where.get(c) ? distanceKm(home, where.get(c)) : Infinity);
-      add(pretend.map((w, i) => ({ w, d: away(w.city), i })).sort((a, b) => a.d - b.d || a.i - b.i).map(o => o.w));
+    return out;
+  }
+
+  /* 1234567 -> "1,234,567" without Intl (it runs every frame while the counter climbs). */
+  function formatCount(value) {
+    const s = String(Math.max(0, Math.round(value)));
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      if (i && (s.length - i) % 3 === 0) out += ',';
+      out += s[i];
     }
     return out;
   }
 
   root.santaTrackerLogic = {
-    createOpenTally, bestFive,
+    createOpenTally, deliveryFive, pickLetters, formatCount,
     NORTH_POLE, TIMINGS, countdown, distanceKm, flightSecondsFor,
     createDirector, boostMultiplier, createGovernor
   };

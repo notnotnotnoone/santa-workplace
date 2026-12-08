@@ -20,7 +20,8 @@
  * definition of its own ({ parts, best, frame, settle, tap }). A tap on the held thing (a press and release on it,
  * quick and without dragging) calls def.tap, if it has one: the globe shakes.
  * An Object or piece whose def has `still: true` (the snow globe, the boombox) is never turned by a drag: it stays held
- * at its best angle, and its playable parts and tap still work.
+ * at its best angle, and its playable parts and tap still work. Such a def may take the drag itself instead:
+ * def.drag(dx, dy, dt, inst) on every move (the globe is shaken by it) and def.release(inst) when it is let go.
  */
 (function () {
   'use strict';
@@ -268,7 +269,7 @@
       down.x = e.clientX; down.y = e.clientY; down.t = e.timeStamp; down.on = hits.length > 0;
       speed.x = speed.y = 0;
       a.spin.x = a.spin.y = 0; // grabbing it stops it
-      canvas.style.cursor = a.drag === 'turn' && a.inst.def.still ? '' : 'grabbing';
+      canvas.style.cursor = a.drag === 'turn' && a.inst.def.still && !a.inst.def.drag ? '' : 'grabbing';
       if (a.dragPart && a.dragPart.spec.onPress) a.dragPart.spec.onPress(partEvent(a, 0, 0));
     });
 
@@ -283,7 +284,10 @@
         if (a.dragPart.spec.onDrag) a.dragPart.spec.onDrag(partEvent(a, dx, dy));
         return;
       }
-      if (a.inst.def.still) return; // held still: a drag doesn't turn it
+      if (a.inst.def.still) { // held still: a drag doesn't turn it, but the def may take it (the globe shakes)
+        if (a.inst.def.drag) a.inst.def.drag(dx, dy, dt, a.inst);
+        return;
+      }
       turnBy(a, dx * INSPECT.turnRate, dy * INSPECT.turnRate);
       speed.x += (dx / dt - speed.x) * 0.4;
       speed.y += (dy / dt - speed.y) * 0.4;
@@ -300,6 +304,7 @@
         a.dragPart = null;
         return;
       }
+      if (a.inst.def.release) a.inst.def.release(a.inst);
       var tap = a.inst.def.tap && down.on && e && e.type === 'pointerup' && e.timeStamp - down.t <= INSPECT.tap.ms &&
         Math.hypot(e.clientX - down.x, e.clientY - down.y) <= INSPECT.tap.px;
       if (tap) { // a tap, not a turn: no flick

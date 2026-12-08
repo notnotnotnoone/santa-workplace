@@ -162,26 +162,30 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
     points.frustumCulled = false;
     scene.add(points);
     const vel = Array.from({ length: SPARKLES }, () => v3());
-    let next = 0;
+    let next = 0, awake = 0; // awake: seconds until every sparkle has faded (nothing to update or upload)
     return {
       emit(at, spread, strength) {
         const i = next; next = (next + 1) % SPARKLES;
+        awake = 1.4;
         pos[i * 3] = at.x + (Math.random() - 0.5) * spread;
         pos[i * 3 + 1] = at.y + (Math.random() - 0.5) * spread;
         pos[i * 3 + 2] = at.z + (Math.random() - 0.5) * spread;
         vel[i].set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(spread * 0.5);
         life[i] = 1;
         size[i] = (4 + Math.random() * 8) * strength;
+        geometry.attributes.size.needsUpdate = true;
       },
       update(dt) {
+        if (awake <= 0) return;
+        awake -= dt;
         for (let i = 0; i < SPARKLES; i++) {
           if (life[i] <= 0) continue;
           life[i] -= dt / 1.3;
           pos[i * 3] += vel[i].x * dt; pos[i * 3 + 1] += vel[i].y * dt; pos[i * 3 + 2] += vel[i].z * dt;
         }
-        geometry.attributes.position.needsUpdate = geometry.attributes.life.needsUpdate = geometry.attributes.size.needsUpdate = true;
+        geometry.attributes.position.needsUpdate = geometry.attributes.life.needsUpdate = true;
       },
-      clear() { life.fill(0); geometry.attributes.life.needsUpdate = true; }
+      clear() { life.fill(0); awake = 0; geometry.attributes.life.needsUpdate = true; }
     };
   })();
 
@@ -190,7 +194,7 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
   const presentColors = [ink.crimson, ink.gold, ink.snow, ink['aurora-high'], ink.aurora, ink.pine].map(color);
   const box = own(new THREE.BoxGeometry(1, 1, 1));
   const FALLING = 40;
-  const falling = new THREE.InstancedMesh(box, own(new THREE.MeshStandardMaterial({ roughness: 0.55 })), FALLING);
+  const falling = new THREE.InstancedMesh(box, own(new THREE.MeshLambertMaterial()), FALLING);
   falling.frustumCulled = false;
   scene.add(falling);
   const fallState = Array.from({ length: FALLING }, (_, i) => {
@@ -256,7 +260,8 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
   drop.visible = false;
   fxScene.add(drop);
   const nightTint = c => color(c).lerp(color(ink.night), 0.2);
-  const matte = (c, extra = {}) => own(new THREE.MeshStandardMaterial({ color: nightTint(c), roughness: 0.8, ...extra }));
+  // Lambert everywhere: matte toy light with a small, quick-to-compile shader (Chromebook GPUs)
+  const matte = (c, extra = {}) => own(new THREE.MeshLambertMaterial({ color: nightTint(c), ...extra }));
 
   // The bundle: a big wrapped present under a striped parachute (local metres, z up).
   const bundle = new THREE.Group();
@@ -264,7 +269,7 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
   const sack = new THREE.Mesh(box, matte(ink.crimson));
   sack.scale.set(BUNDLE, BUNDLE, BUNDLE * 0.9);
   sack.position.z = -BUNDLE * 0.45;
-  const ribbonA = new THREE.Mesh(box, matte(ink.gold, { metalness: 0.35, roughness: 0.45 }));
+  const ribbonA = new THREE.Mesh(box, matte(ink.gold));
   ribbonA.scale.set(BUNDLE * 1.04, BUNDLE * 0.2, BUNDLE * 0.92);
   ribbonA.position.z = sack.position.z;
   const ribbonB = ribbonA.clone();
@@ -296,8 +301,8 @@ function createSantaTrackerOverlay({ scene, geo, ink, reducedMotion }) {
   })));
   drop.add(flash);
   const RAIN_MAX = 900;
-  const rain = new THREE.InstancedMesh(box, own(new THREE.MeshStandardMaterial({ roughness: 0.5, emissive: color(ink.gold), emissiveIntensity: 0.18 })), RAIN_MAX);
-  const rainRibbon = new THREE.InstancedMesh(box, matte(ink.gold, { metalness: 0.4, roughness: 0.4 }), RAIN_MAX);
+  const rain = new THREE.InstancedMesh(box, own(new THREE.MeshLambertMaterial({ emissive: color(ink.gold), emissiveIntensity: 0.18 })), RAIN_MAX);
+  const rainRibbon = new THREE.InstancedMesh(box, matte(ink.gold), RAIN_MAX);
   rain.frustumCulled = rainRibbon.frustumCulled = false;
   drop.add(rain, rainRibbon);
   let rainCount = RAIN_MAX;

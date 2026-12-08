@@ -727,8 +727,8 @@
             S.threads[idx].push({ from: 'me', text: mtxt, when: 'Just now' });
             renderDock();
             var c = C.conversations[idx];
-            if (c && c.reply && !c._replied) {
-              c._replied = true;
+            if (c && c.reply && !(S.replied || (S.replied = {}))[idx]) {
+              S.replied[idx] = true;
               ctx.timeout(function () {
                 S.threads[idx].push({ from: 'them', text: c.reply, when: 'Just now' });
                 renderDock();

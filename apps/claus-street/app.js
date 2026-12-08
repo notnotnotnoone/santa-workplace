@@ -483,7 +483,8 @@
       let wrong = false;
       tip.moves.forEach(m => {
         open.forEach(o => { if (o.ticker === m.t) { if ((o.dir === 'call') === (m.dir > 0)) right = true; else wrong = true; } });
-        if (me && me.holdings[m.t]) { if (m.dir > 0) right = true; else wrong = true; }
+        const h = me && me.holdings[m.t];
+        if (h) { if ((m.dir > 0) === (h.side !== 'short')) right = true; else wrong = true; }
       });
       return right ? 'right' : wrong ? 'wrong' : 'out';
     }
@@ -967,6 +968,7 @@
       if (!wolf.pending) return;
       const p = wolf.pending;
       wolf.pending = null;
+      p.worth = Math.min(1e7, p.worth); // core/foyer.js refuses anything above $10M
       wolf.status = { posting: true, worth: p.worth };
       ctx.events.emit('foyer:score', p);
     }
