@@ -91,7 +91,8 @@
       NOEL.desk3d.enableKeyboard(scene, objects);
       NOEL.desk3d.feel.enable(scene, objects);
       NOEL.desk3d.feel.inkAlways(NOEL.desk3d.phone.is()); // no hover on phones: every label inked
-      NOEL.desk3d.arm.enable(); // Santa's arm (arm.js): pickup.js and inspect.js use it once it has loaded
+      // Santa's arm (arm.js) is switched off for now (Jeremy: it doesn't look right yet). To bring it back, call
+      // NOEL.desk3d.arm.enable() here: pickup.js and inspect.js use it once it has loaded, and move as before without it.
       NOEL.desk3d.enablePickup(scene, objects);
       NOEL.desk3d.sound.objectsReady(objects); // the boombox's place (the music's pan) and its cones
       NOEL.desk3d.opening.objectsReady(objects); // the roll call can follow the lamp
