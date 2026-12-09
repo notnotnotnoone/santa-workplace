@@ -34,6 +34,7 @@
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t) { var k = 1.4; return 1 + (k + 1) * Math.pow(t - 1, 3) + k * Math.pow(t - 1, 2); }
   function alpha(c) {
     if (!c || c === 'transparent') return 0;
     var m = c.match(/rgba?\(([^)]+)\)/);
@@ -64,7 +65,7 @@
 
     var colors = [];
     for (var ci = 1; ci <= 8; ci++) colors.push(ctx.token('--st-sw-' + ci));
-    var crewSize = clamp(Math.round(scroller.clientWidth / 120), 8, 13);
+    var crewSize = clamp(Math.round(scroller.clientWidth / 170), 6, 10);
 
     var active = o.start !== false && !ctx.env.reducedMotion && !ctx.env.phone;
     var groups = Array.prototype.filter.call(page.children, function (el) { return el !== overlay && !el.hasAttribute('data-sw-skip'); }).map(function (el) {
@@ -76,7 +77,6 @@
     var view = { top: 0, bottom: 0, left: 0, width: 0 };
     var pr = null;      // the page's client rect this frame
     var measureAt = 0;
-    var idleFor = 0;
     var t = 0;
 
     /* ---------- Layers: which pieces of a block get drawn, parents before children ---------- */
@@ -171,7 +171,7 @@
       el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"></svg><span class="st-sw-name"></span>';
       el.lastChild.textContent = name;
       overlay.appendChild(el);
-      var c = { el: el, svg: el.firstChild, color: color, x: 0, y: 0, shape: '', state: 'off', task: null, mv: null, rest: 0, keys: 0 };
+      var c = { el: el, svg: el.firstChild, color: color, x: 0, y: 0, px: 0, py: 0, vx: 0, lean: 0, press: 0, shape: '', state: 'off', task: null, mv: null, rest: 0, keys: 0, fresh: false };
       setShape(c, 'arrow');
       return c;
     }
@@ -185,8 +185,18 @@
       var bend = clamp(d * 0.18, 0, 70) * (Math.random() < 0.5 ? -1 : 1);
       var nx = -(y - c.y) / (d || 1), ny = (x - c.x) / (d || 1);
       c.mv = { x0: c.x, y0: c.y, x1: x, y1: y, cx: (c.x + x) / 2 + nx * bend, cy: (c.y + y) / 2 + ny * bend,
-        t: 0, dur: clamp(0.2 + d / 1500, 0.24, 0.75) / speed, then: then };
+        t: 0, dur: clamp(0.2 + d / 1500, 0.24, 0.75) / speed, then: then, back: c.fresh };
+      c.fresh = false;
       c.state = 'move';
+    }
+    /* the little ring a click leaves behind */
+    function ping(c, x, y) {
+      var r = document.createElement('div');
+      r.className = 'st-sw-ping';
+      r.style.setProperty('--c', c.color);
+      r.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+      overlay.appendChild(r);
+      fades.push({ el: r, at: t + 0.6 });
     }
     function sound(pitch, gap) {
       if (!o.sound() || t - lastTick < (gap || 0.045)) return;
@@ -224,13 +234,21 @@
       }
       setShape(c, l.kind === 'text' ? 'ibeam' : 'cross');
       moveTo(c, sx, sy, speed, function () {
+        c.press = 1;
+        ping(c, c.x, c.y);
         if (l.kind === 'box') {
           var sel = document.createElement('div');
           sel.className = 'st-sw-sel';
           sel.style.setProperty('--c', c.color);
-          sel.innerHTML = '<span class="st-sw-dim"></span>';
+          sel.innerHTML = '<span class="st-sw-dim"></span><i class="st-sw-h st-sw-h--tl"></i><i class="st-sw-h st-sw-h--tr"></i><i class="st-sw-h st-sw-h--bl"></i><i class="st-sw-h st-sw-h--br"></i>';
           overlay.appendChild(sel);
           c.task.sel = sel;
+        } else {
+          var caret = document.createElement('div');
+          caret.className = 'st-sw-caret';
+          caret.style.setProperty('--c', c.color);
+          overlay.appendChild(caret);
+          c.task.caret = caret;
         }
         c.task.dur = l.kind === 'text'
           ? clamp(c.task.chars / 55, 0.3, 1.6) / speed
@@ -243,7 +261,8 @@
       var task = c.task;
       if (!task) return;
       show(task.l);
-      if (task.sel) { task.sel.classList.add('is-done'); fades.push({ el: task.sel, at: t + 0.7 }); }
+      if (task.sel) { task.sel.classList.add('is-done'); fades.push({ el: task.sel, at: t + 0.8 }); }
+      if (task.caret) { task.caret.classList.add('is-done'); fades.push({ el: task.caret, at: t + 0.7 }); }
       c.task = null;
       c.state = 'idle';
       c.rest = 0.05 + Math.random() * 0.12;
@@ -276,6 +295,11 @@
         var poly = 'polygon(0px 0px,' + W + 'px 0px,' + W + 'px ' + q.top + 'px,' + cx + 'px ' + q.top + 'px,' + cx + 'px ' + q.bottom + 'px,0px ' + q.bottom + 'px)';
         l.el.style.setProperty('clip-path', poly, 'important');
         c.x = x + cx; c.y = y + (q.top + q.bottom) / 2;
+        if (task.caret) {
+          var cs2 = task.caret.style;
+          cs2.transform = 'translate(' + (x + cx).toFixed(1) + 'px,' + (y + q.top).toFixed(1) + 'px)';
+          cs2.height = (q.bottom - q.top).toFixed(1) + 'px';
+        }
         var typed = Math.floor(task.p * task.chars);
         if (typed - c.keys >= 3) { c.keys = typed; sound(1500 + Math.random() * 500); }
       }
@@ -301,7 +325,9 @@
       var leftSide = Math.random() < 0.5;
       c.x = leftSide ? view.left - 40 : view.left + view.width + 40;
       c.y = view.top + 60 + Math.random() * Math.max(0, view.bottom - view.top - 120);
+      c.px = c.x; c.py = c.y; c.vx = 0; c.lean = 0;
       c.state = 'idle';
+      c.fresh = true;
       c.el.classList.add('is-on');
     }
 
@@ -345,7 +371,7 @@
         } else if (c.state === 'move') {
           var m = c.mv;
           m.t = Math.min(1, m.t + dt / m.dur);
-          var e = easeInOut(m.t), u = 1 - e;
+          var e = m.back ? easeOutBack(m.t) : easeInOut(m.t), u = 1 - e;
           c.x = u * u * m.x0 + 2 * u * e * m.cx + e * e * m.x1;
           c.y = u * u * m.y0 + 2 * u * e * m.cy + e * e * m.y1;
           if (m.t >= 1) { c.mv = null; c.state = 'idle'; if (m.then) m.then(); }
@@ -356,9 +382,15 @@
             var next = available(c);
             if (next) {
               if (c.state === 'off') enter(c);
+              c.idle = 0;
               begin(c, next, speed);
               busyNow = true;
             }
+          }
+          /* nothing for this cursor to draw: it fades away where it is instead of loitering */
+          if (c.state === 'idle' && !c.task) {
+            c.idle = (c.idle || 0) + dt;
+            if (c.idle > 0.18) { c.idle = 0; c.state = 'off'; c.el.classList.remove('is-on'); }
           }
         } else if (c.state === 'leave' && !c.mv) {
           c.state = 'off';
@@ -367,19 +399,18 @@
         if (c.state !== 'off') {
           var hot = SHAPES[c.shape].hot;
           c.el.style.transform = 'translate(' + (c.x - hot[0]).toFixed(1) + 'px,' + (c.y - hot[1]).toFixed(1) + 'px)';
+          /* lean into the motion like a real hand on a mouse, and dip on each click */
+          if (dt > 0) c.vx += ((c.x - c.px) / dt - c.vx) * Math.min(1, dt * 10);
+          c.px = c.x; c.py = c.y;
+          var lean = c.shape === 'arrow' ? clamp(c.vx * 0.012, -16, 16) : 0;
+          c.lean += (lean - c.lean) * Math.min(1, dt * 12);
+          c.press = Math.max(0, c.press - dt * 6);
+          var sc = 1 - 0.16 * Math.sin(Math.PI * Math.min(1, 1 - c.press));
+          c.svg.style.transformOrigin = hot[0] + 'px ' + hot[1] + 'px';
+          c.svg.style.transform = 'rotate(' + c.lean.toFixed(2) + 'deg) scale(' + (c.press > 0 ? sc : 1).toFixed(3) + ')';
         }
       });
 
-      /* nothing left on screen to draw: the crew drifts off the side */
-      idleFor = busyNow || waiting ? 0 : idleFor + dt;
-      if (idleFor > 0.9) {
-        crew.forEach(function (c) {
-          if (c.state !== 'idle') return;
-          var out = c.x < view.left + view.width / 2 ? view.left - 60 : view.left + view.width + 60;
-          moveTo(c, out, c.y + (Math.random() - 0.5) * 120, 1, function () { c.state = 'leave'; c.mv = null; });
-          c.state = 'move';
-        });
-      }
       crew.forEach(function (c) { if (c.state === 'leave') { c.state = 'off'; c.el.classList.remove('is-on'); } });
     });
 
@@ -390,7 +421,7 @@
       pending = [];
       groups.forEach(function (g) { if (g.state !== 'idle') g.state = 'done'; g.layers.forEach(show); });
       crew.forEach(function (c) {
-        if (c.task) { if (c.task.sel) c.task.sel.remove(); c.task = null; }
+        if (c.task) { if (c.task.sel) c.task.sel.remove(); if (c.task.caret) c.task.caret.remove(); c.task = null; }
         c.mv = null; c.state = 'off'; c.el.classList.remove('is-on');
       });
     }
