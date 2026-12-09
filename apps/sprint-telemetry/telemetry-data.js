@@ -2,10 +2,10 @@
 window.SANTA_TELEMETRY = {
   "meta": {
     "schemaVersion": "1.1.0",
-    "generatedAt": "2026-12-09T06:08:29.563Z",
+    "generatedAt": "2026-12-09T15:35:22.026Z",
     "sprintStart": "2026-12-04T20:15:17.449Z",
-    "sprintEnd": "2026-12-09T06:08:02.484Z",
-    "calendarHours": 105.8791763888889,
+    "sprintEnd": "2026-12-09T15:34:53.874Z",
+    "calendarHours": 115.32678472222223,
     "contributorCount": 4,
     "exportCount": 4,
     "sourcesIncluded": [
@@ -31,7 +31,7 @@ window.SANTA_TELEMETRY = {
         "name": "Jeremy",
         "hasStats": true,
         "statsFile": "apps/sprint-telemetry/data/jeremy/stats.json",
-        "exportedAt": "2026-12-08T16:05:56.088Z",
+        "exportedAt": "2026-12-09T15:34:59.537Z",
         "needsRerun": false,
         "rerunReasons": []
       },
@@ -57,9 +57,9 @@ window.SANTA_TELEMETRY = {
     "history": {
       "fetched": true,
       "mainOnly": false,
-      "refsWalked": 233,
-      "commitsSeen": 480,
-      "commitsCounted": 459,
+      "refsWalked": 254,
+      "commitsSeen": 495,
+      "commitsCounted": 474,
       "squashCopiesDropped": 21,
       "mainRef": "refs/telemetry/branches/main"
     }
@@ -74,22 +74,22 @@ window.SANTA_TELEMETRY = {
       "textbookThicknessCm": 5
     },
     "harryPotter": {
-      "seriesRead": 2171.276479861111,
-      "seriesWritten": 12.28270486111111,
+      "seriesRead": 2281.587720138889,
+      "seriesWritten": 12.987443055555556,
       "basis": "All tokens the AI processed ÷ 1,440,000 tokens (all 7 Harry Potter books). \"Written\" uses only AI output + thinking tokens."
     },
     "readingYears": {
-      "value": 17.846108053652966,
+      "value": 18.752775781963468,
       "basis": "Tokens × 0.75 words per token, read nonstop 24/7 at 250 words per minute."
     },
     "textbookStack": {
-      "pages": 4854.44,
-      "textbooks": 4.854439999999999,
-      "heightCm": 24.272199999999998,
+      "pages": 5042.54,
+      "textbooks": 5.04254,
+      "heightCm": 25.212699999999998,
       "basis": "Gross lines written ÷ 50 lines per printed page; 1000 pages and 5 cm per AP-size textbook."
     },
     "equivalentApiValueUSD": {
-      "value": 1227.69602359,
+      "value": 1295.0717155900004,
       "basis": "What the same usage would cost at public API list prices. Claude Code costs are the tool's own logged figures; others are priced from official rate cards (estimates are labelled per model)."
     },
     "longestAutonomousRun": {
@@ -103,8 +103,8 @@ window.SANTA_TELEMETRY = {
       "basis": "One human prompt → the agent kept working with no human input. Minutes count active work only (pauses over 10 minutes are not counted); tool calls include its helper agents."
     },
     "peak60MinBurn": {
-      "tokens": 220314751,
-      "costUSD": 86.46981662220092,
+      "tokens": 220331728,
+      "costUSD": 86.47499662362092,
       "start": "2026-12-06T21:10:00.000Z",
       "basis": "Most tokens processed in any 60-minute window across the whole team, from 5-minute buckets."
     },
@@ -114,27 +114,27 @@ window.SANTA_TELEMETRY = {
       "basis": "Most agent working turns overlapping at one instant (main agents + helper agents, all teammates)."
     },
     "humanToAiLeverage": {
-      "value": 1.1192921392719137,
-      "agentHours": 99.730173888889,
-      "humanHours": 89.10111166666665,
+      "value": 1.096738445674271,
+      "agentHours": 103.26454500000008,
+      "humanHours": 94.15603638888888,
       "basis": "Active AI working hours ÷ active human hours (prompts, commits and GitHub activity merged into bursts). Sleep counts for neither."
     },
     "directorLeverage": {
-      "humanWordsTyped": 101628,
-      "aiTokensWrittenPerHumanWord": 174.03761758570474,
-      "linesPerHumanWord": 2.3883378596449796,
+      "humanWordsTyped": 103056,
+      "aiTokensWrittenPerHumanWord": 181.47335429281168,
+      "linesPerHumanWord": 2.446504812917249,
       "basis": "Words people actually typed into the agents (no pasted text, no AI-to-AI instructions) vs. AI output tokens and gross lines written."
     },
     "cacheHitRate": {
-      "value": 0.9709853149967718,
+      "value": 0.9715215172974138,
       "basis": "Share of all input tokens served from the prompt cache instead of being reprocessed."
     },
     "linesForged": {
-      "gross": 242722,
-      "deleted": 112747,
-      "surviving": 84663,
-      "rewriteRatio": 2.8669194335187744,
-      "commits": 459,
+      "gross": 252127,
+      "deleted": 116921,
+      "surviving": 89894,
+      "rewriteRatio": 2.804714441453267,
+      "commits": 474,
       "basis": "Every line added across all unique commits (pull-request commits recovered from GitHub, squash copies dropped) vs. lines in main today. Generated data, vendored libraries and the tracker itself are left out."
     },
     "mostBattleTestedFile": {
@@ -148,27 +148,27 @@ window.SANTA_TELEMETRY = {
       "mvp": {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
-        "tokens": 2305175238,
-        "costUSD": 965.5926764000005,
-        "computeHours": 64.05979720462915,
-        "fileEdits": 874
+        "tokens": 2439038563,
+        "costUSD": 1026.9448874000004,
+        "computeHours": 67.21297915422993,
+        "fileEdits": 882
       },
       "roster": [
         {
           "model": "claude-opus-5-5",
           "provider": "anthropic",
-          "tokens": 2305175238,
-          "costUSD": 965.5926764000005,
-          "computeHours": 64.05979720462915,
-          "fileEdits": 874
+          "tokens": 2439038563,
+          "costUSD": 1026.9448874000004,
+          "computeHours": 67.21297915422993,
+          "fileEdits": 882
         },
         {
           "model": "claude-sonnet-5-5",
           "provider": "anthropic",
-          "tokens": 219851883,
-          "costUSD": 52.709910300000026,
-          "computeHours": 11.163736948151245,
-          "fileEdits": 241
+          "tokens": 244836744,
+          "costUSD": 58.73339130000003,
+          "computeHours": 11.544926109661603,
+          "fileEdits": 245
         },
         {
           "model": "gemini-4-hydrogen-medium",
@@ -287,21 +287,21 @@ window.SANTA_TELEMETRY = {
     }
   },
   "scale": {
-    "totalTokens": 3126638131,
+    "totalTokens": 3285486317,
     "tokenBreakdown": {
-      "input": 42883321,
-      "cacheWrite": 23451516,
-      "cacheWrite1h": 23870398,
-      "cacheRead": 3018745801,
-      "output": 11821369,
-      "thinking": 5865726
+      "input": 42954762,
+      "cacheWrite": 23529934,
+      "cacheWrite1h": 26548367,
+      "cacheRead": 3173751336,
+      "output": 12297903,
+      "thinking": 6404015
     },
-    "equivalentCostUSD": 1227.69602359,
-    "totalAgentComputeHours": 99.730173888889,
-    "totalLinesAdded": 242722,
-    "totalLinesDeleted": 112747,
-    "netSurvivingLines": 129975,
-    "survivingLines": 84663,
+    "equivalentCostUSD": 1295.0717155900004,
+    "totalAgentComputeHours": 103.26454500000008,
+    "totalLinesAdded": 252127,
+    "totalLinesDeleted": 116921,
+    "netSurvivingLines": 135206,
+    "survivingLines": 89894,
     "peakSimultaneousAgents": 429,
     "peakSimultaneousAt": "2026-12-08T03:36:30.490Z",
     "cadenceHourly": [
@@ -539,48 +539,48 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-06T21:00:00.000Z",
-        "tokens": 198184078,
-        "costUSD": 81.0788433176494,
+        "tokens": 198185890,
+        "costUSD": 81.07951962658444,
         "actions": 1449,
         "activeAgents": 32,
         "commits": 13
       },
       {
         "hour": "2026-12-06T22:00:00.000Z",
-        "tokens": 107713385,
-        "costUSD": 40.69206973831327,
+        "tokens": 107755596,
+        "costUSD": 40.70317113319328,
         "actions": 573,
         "activeAgents": 25,
         "commits": 17
       },
       {
         "hour": "2026-12-06T23:00:00.000Z",
-        "tokens": 89496016,
-        "costUSD": 39.86491143851744,
+        "tokens": 89528749,
+        "costUSD": 39.87102021028103,
         "actions": 647,
         "activeAgents": 27,
         "commits": 6
       },
       {
         "hour": "2026-12-07T00:00:00.000Z",
-        "tokens": 206678426,
-        "costUSD": 96.4209851297528,
+        "tokens": 206787082,
+        "costUSD": 96.44621396363084,
         "actions": 1299,
         "activeAgents": 35,
         "commits": 43
       },
       {
         "hour": "2026-12-07T01:00:00.000Z",
-        "tokens": 85776300,
-        "costUSD": 34.98777713857903,
+        "tokens": 85814985,
+        "costUSD": 34.99686432528274,
         "actions": 432,
         "activeAgents": 18,
         "commits": 24
       },
       {
         "hour": "2026-12-07T02:00:00.000Z",
-        "tokens": 77053020,
-        "costUSD": 30.353049374752015,
+        "tokens": 77080436,
+        "costUSD": 30.357170596813763,
         "actions": 365,
         "activeAgents": 10,
         "commits": 12
@@ -667,8 +667,8 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T18:00:00.000Z",
-        "tokens": 35988821,
-        "costUSD": 19.992656922361075,
+        "tokens": 36032980,
+        "costUSD": 20.004216290143958,
         "actions": 210,
         "activeAgents": 9,
         "commits": 6
@@ -683,8 +683,8 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T20:00:00.000Z",
-        "tokens": 25638844,
-        "costUSD": 15.516872961640845,
+        "tokens": 25652950,
+        "costUSD": 15.52109635515305,
         "actions": 114,
         "activeAgents": 7,
         "commits": 11
@@ -707,24 +707,24 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-07T23:00:00.000Z",
-        "tokens": 45583385,
-        "costUSD": 14.396185332374563,
+        "tokens": 45643216,
+        "costUSD": 14.406088724587685,
         "actions": 247,
         "activeAgents": 23,
         "commits": 15
       },
       {
         "hour": "2026-12-08T00:00:00.000Z",
-        "tokens": 21751392,
-        "costUSD": 7.155356486438338,
+        "tokens": 21778484,
+        "costUSD": 7.160065433756927,
         "actions": 137,
         "activeAgents": 6,
         "commits": 7
       },
       {
         "hour": "2026-12-08T01:00:00.000Z",
-        "tokens": 56374149,
-        "costUSD": 22.334179795547552,
+        "tokens": 56381125,
+        "costUSD": 22.335196027709674,
         "actions": 320,
         "activeAgents": 7,
         "commits": 3
@@ -739,24 +739,24 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-08T03:00:00.000Z",
-        "tokens": 11786864,
-        "costUSD": 6.9470511742798156,
+        "tokens": 11840791,
+        "costUSD": 6.928684799505746,
         "actions": 74,
         "activeAgents": 38,
         "commits": 5
       },
       {
         "hour": "2026-12-08T04:00:00.000Z",
-        "tokens": 48064822,
-        "costUSD": 20.35122161151561,
+        "tokens": 48291668,
+        "costUSD": 20.291204859171064,
         "actions": 431,
         "activeAgents": 24,
         "commits": 18
       },
       {
         "hour": "2026-12-08T05:00:00.000Z",
-        "tokens": 29749279,
-        "costUSD": 10.342559679710632,
+        "tokens": 30300962,
+        "costUSD": 10.182469755618234,
         "actions": 262,
         "activeAgents": 19,
         "commits": 6
@@ -771,90 +771,114 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-08T15:00:00.000Z",
-        "tokens": 16772082,
-        "costUSD": 9.8768714,
+        "tokens": 18021893,
+        "costUSD": 10.247485689194757,
         "actions": 135,
         "activeAgents": 6,
         "commits": 0
       },
       {
         "hour": "2026-12-08T16:00:00.000Z",
-        "tokens": 26793522,
-        "costUSD": 12.874388,
-        "actions": 126,
+        "tokens": 41948681,
+        "costUSD": 17.39474797273815,
+        "actions": 162,
         "activeAgents": 6,
         "commits": 4
       },
       {
+        "hour": "2026-12-08T17:00:00.000Z",
+        "tokens": 5825858,
+        "costUSD": 4.591853738067103,
+        "actions": 13,
+        "activeAgents": 2,
+        "commits": 0
+      },
+      {
         "hour": "2026-12-08T18:00:00.000Z",
-        "tokens": 242713,
-        "costUSD": 0.141262625,
-        "actions": 6,
-        "activeAgents": 1,
+        "tokens": 2292148,
+        "costUSD": 1.0425359250000001,
+        "actions": 16,
+        "activeAgents": 3,
         "commits": 2
       },
       {
         "hour": "2026-12-08T19:00:00.000Z",
-        "tokens": 1661298,
-        "costUSD": 0.5273868749999999,
-        "actions": 37,
-        "activeAgents": 1,
+        "tokens": 39256312,
+        "costUSD": 11.873322091303335,
+        "actions": 254,
+        "activeAgents": 4,
         "commits": 9
       },
       {
         "hour": "2026-12-08T20:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 23825877,
+        "costUSD": 7.5813549379468,
+        "actions": 114,
+        "activeAgents": 2,
         "commits": 2
       },
       {
         "hour": "2026-12-08T22:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 7144378,
+        "costUSD": 3.3560395457498644,
+        "actions": 52,
+        "activeAgents": 2,
         "commits": 4
       },
       {
         "hour": "2026-12-08T23:00:00.000Z",
-        "tokens": 0,
-        "costUSD": 0,
-        "actions": 0,
-        "activeAgents": 0,
+        "tokens": 16335617,
+        "costUSD": 8.837131405442513,
+        "actions": 112,
+        "activeAgents": 3,
         "commits": 7
       },
       {
         "hour": "2026-12-09T00:00:00.000Z",
-        "tokens": 3391976,
-        "costUSD": 0.12813319657333858,
-        "actions": 27,
-        "activeAgents": 1,
+        "tokens": 10346423,
+        "costUSD": 7.94829265101936,
+        "actions": 59,
+        "activeAgents": 2,
         "commits": 0
       },
       {
         "hour": "2026-12-09T01:00:00.000Z",
-        "tokens": 9816119,
-        "costUSD": 3.411862556199157,
-        "actions": 120,
-        "activeAgents": 3,
+        "tokens": 22103066,
+        "costUSD": 8.320500496310622,
+        "actions": 162,
+        "activeAgents": 5,
         "commits": 1
       },
       {
         "hour": "2026-12-09T02:00:00.000Z",
-        "tokens": 5928011,
-        "costUSD": 1.6640414701774744,
-        "actions": 54,
-        "activeAgents": 5,
+        "tokens": 6651541,
+        "costUSD": 2.4705820638357556,
+        "actions": 62,
+        "activeAgents": 6,
         "commits": 2
       },
       {
-        "hour": "2026-12-09T05:00:00.000Z",
-        "tokens": 5085242,
-        "costUSD": 2.3544072,
-        "actions": 51,
+        "hour": "2026-12-09T03:00:00.000Z",
+        "tokens": 15291880,
+        "costUSD": 9.022959082281995,
+        "actions": 50,
         "activeAgents": 1,
+        "commits": 0
+      },
+      {
+        "hour": "2026-12-09T04:00:00.000Z",
+        "tokens": 9568210,
+        "costUSD": 2.0045862734515185,
+        "actions": 15,
+        "activeAgents": 1,
+        "commits": 0
+      },
+      {
+        "hour": "2026-12-09T05:00:00.000Z",
+        "tokens": 8332791,
+        "costUSD": 3.3834710506082044,
+        "actions": 62,
+        "activeAgents": 2,
         "commits": 0
       },
       {
@@ -863,48 +887,56 @@ window.SANTA_TELEMETRY = {
         "costUSD": 1.067569697050029,
         "actions": 38,
         "activeAgents": 4,
-        "commits": 3
+        "commits": 14
+      },
+      {
+        "hour": "2026-12-09T15:00:00.000Z",
+        "tokens": 358342,
+        "costUSD": 0.4299204,
+        "actions": 5,
+        "activeAgents": 1,
+        "commits": 4
       }
     ]
   },
   "swarm": {
-    "computeVsCalendarRatio": 0.9419243451855451,
+    "computeVsCalendarRatio": 0.8954081677445926,
     "modelRoster": [
       {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 2305175238,
+        "totalTokens": 2439038563,
         "tokenBreakdown": {
-          "input": 728716,
-          "cacheWrite": 20864817,
-          "cacheWrite1h": 19941490,
-          "cacheRead": 2251211237,
-          "output": 6992480,
-          "thinking": 5436498
+          "input": 792759,
+          "cacheWrite": 20943235,
+          "cacheWrite1h": 22133876,
+          "cacheRead": 2381888242,
+          "output": 7380653,
+          "thinking": 5899798
         },
-        "sharePct": 73.72695980211597,
-        "costUSD": 965.5926764000005,
-        "sessionCount": 117,
-        "computeHours": 64.05979720462915
+        "sharePct": 74.23675911781312,
+        "costUSD": 1026.9448874000004,
+        "sessionCount": 127,
+        "computeHours": 67.21297915422993
       },
       {
         "model": "claude-sonnet-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 219851883,
+        "totalTokens": 244836744,
         "tokenBreakdown": {
-          "input": 662400,
+          "input": 669798,
           "cacheWrite": 2245130,
-          "cacheWrite1h": 3329657,
-          "cacheRead": 212494273,
-          "output": 803865,
-          "thinking": 316558
+          "cacheWrite1h": 3815240,
+          "cacheRead": 236822803,
+          "output": 892226,
+          "thinking": 391547
         },
-        "sharePct": 7.031574291255901,
-        "costUSD": 52.709910300000026,
-        "sessionCount": 52,
-        "computeHours": 11.163736948151245
+        "sharePct": 7.452070116169654,
+        "costUSD": 58.73339130000003,
+        "sessionCount": 56,
+        "computeHours": 11.544926109661603
       },
       {
         "model": "gemini-4-neon-high",
@@ -919,7 +951,7 @@ window.SANTA_TELEMETRY = {
           "output": 1215745,
           "thinking": 0
         },
-        "sharePct": 6.016369023806292,
+        "sharePct": 5.725486879268595,
         "costUSD": 73.113854,
         "sessionCount": 16,
         "computeHours": 6.619831305925049
@@ -937,7 +969,7 @@ window.SANTA_TELEMETRY = {
           "output": 133421,
           "thinking": 86352
         },
-        "sharePct": 3.615075370549813,
+        "sharePct": 3.4402920631612544,
         "costUSD": 39.7426254,
         "sessionCount": 2,
         "computeHours": 1.1537913888888889
@@ -955,7 +987,7 @@ window.SANTA_TELEMETRY = {
           "output": 888975,
           "thinking": 0
         },
-        "sharePct": 2.86576588801923,
+        "sharePct": 2.7272105361198498,
         "costUSD": 32.023292749999996,
         "sessionCount": 23,
         "computeHours": 4.594626930044054
@@ -973,7 +1005,7 @@ window.SANTA_TELEMETRY = {
           "output": 854208,
           "thinking": 0
         },
-        "sharePct": 2.7335696815244908,
+        "sharePct": 2.601405811911649,
         "costUSD": 23.742856000000003,
         "sessionCount": 13,
         "computeHours": 2.396666666666667
@@ -991,7 +1023,7 @@ window.SANTA_TELEMETRY = {
           "output": 399255,
           "thinking": 0
         },
-        "sharePct": 1.4902093573936523,
+        "sharePct": 1.4181600379497183,
         "costUSD": 15.975249875,
         "sessionCount": 11,
         "computeHours": 2.1600532956225376
@@ -1009,7 +1041,7 @@ window.SANTA_TELEMETRY = {
           "output": 138621,
           "thinking": 0
         },
-        "sharePct": 0.8435366644608993,
+        "sharePct": 0.8027529703451204,
         "costUSD": 6.525721625,
         "sessionCount": 2,
         "computeHours": 0.41380166674998764
@@ -1027,7 +1059,7 @@ window.SANTA_TELEMETRY = {
           "output": 10312,
           "thinking": 4489
         },
-        "sharePct": 0.42393466863274815,
+        "sharePct": 0.4034380825576879,
         "costUSD": 3.1336049999999998,
         "sessionCount": 8,
         "computeHours": 2.6587716666666665
@@ -1045,7 +1077,7 @@ window.SANTA_TELEMETRY = {
           "output": 44315,
           "thinking": 21515
         },
-        "sharePct": 0.3326362234530044,
+        "sharePct": 0.3165537761087562,
         "costUSD": 0.998155165,
         "sessionCount": 13,
         "computeHours": 0.4913906558525324
@@ -1063,7 +1095,7 @@ window.SANTA_TELEMETRY = {
           "output": 43252,
           "thinking": 0
         },
-        "sharePct": 0.2888776257939138,
+        "sharePct": 0.2749108390214611,
         "costUSD": 2.267554,
         "sessionCount": 1,
         "computeHours": 0.27305555555555555
@@ -1081,7 +1113,7 @@ window.SANTA_TELEMETRY = {
           "output": 262501,
           "thinking": 0
         },
-        "sharePct": 0.2642023366278712,
+        "sharePct": 0.2514285619531314,
         "costUSD": 5.651806,
         "sessionCount": 84,
         "computeHours": 1.5044444444444447
@@ -1099,7 +1131,7 @@ window.SANTA_TELEMETRY = {
           "output": 3964,
           "thinking": 0
         },
-        "sharePct": 0.17033445435198652,
+        "sharePct": 0.16209904672082068,
         "costUSD": 1.9161148749999999,
         "sessionCount": 3,
         "computeHours": 0.22686374274334434
@@ -1117,7 +1149,7 @@ window.SANTA_TELEMETRY = {
           "output": 30045,
           "thinking": 0
         },
-        "sharePct": 0.1443988658372823,
+        "sharePct": 0.13741740382965656,
         "costUSD": 1.7497835,
         "sessionCount": 1,
         "computeHours": 0.12434213501136747
@@ -1135,7 +1167,7 @@ window.SANTA_TELEMETRY = {
           "output": 0,
           "thinking": 0
         },
-        "sharePct": 0.04990964526812393,
+        "sharePct": 0.04749659105032882,
         "costUSD": 1.9506175000000001,
         "sessionCount": 36,
         "computeHours": 1.8875
@@ -1153,7 +1185,7 @@ window.SANTA_TELEMETRY = {
           "output": 410,
           "thinking": 314
         },
-        "sharePct": 0.002646100908823081,
+        "sharePct": 0.0025181660191951425,
         "costUSD": 0.6022012,
         "sessionCount": 1,
         "computeHours": 0.0015002819373929343
@@ -9309,8 +9341,8 @@ window.SANTA_TELEMETRY = {
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 190089747,
-        "costUSD": 78.76874539999994,
+        "totalTokens": 190512615,
+        "costUSD": 78.86157819999995,
         "toolCount": 441,
         "workingTurns": [
           [
@@ -17293,8 +17325,8 @@ window.SANTA_TELEMETRY = {
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 29667242,
-        "costUSD": 11.250511799999991,
+        "totalTokens": 30480503,
+        "costUSD": 11.006940999999996,
         "toolCount": 125,
         "workingTurns": [
           [
@@ -18467,15 +18499,15 @@ window.SANTA_TELEMETRY = {
         "parentSessionId": null,
         "includedInParent": false,
         "start": "2026-12-08T15:53:16.121Z",
-        "end": "2026-12-08T16:05:51.603Z",
-        "computeHours": 0.20971694444444444,
+        "end": "2026-12-08T17:49:47.385Z",
+        "computeHours": 0.3810866666666667,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 16603261,
-        "costUSD": 6.777266,
-        "toolCount": 86,
+        "totalTokens": 65708981,
+        "costUSD": 31.971558600000005,
+        "toolCount": 124,
         "workingTurns": [
           [
             "2026-12-08T15:53:16.121Z",
@@ -18483,7 +18515,95 @@ window.SANTA_TELEMETRY = {
           ],
           [
             "2026-12-08T16:04:39.921Z",
-            "2026-12-08T16:05:51.603Z"
+            "2026-12-08T16:08:10.179Z"
+          ],
+          [
+            "2026-12-08T16:22:06.973Z",
+            "2026-12-08T16:22:21.973Z"
+          ],
+          [
+            "2026-12-08T16:22:11.929Z",
+            "2026-12-08T16:24:06.089Z"
+          ],
+          [
+            "2026-12-08T16:30:57.433Z",
+            "2026-12-08T16:31:12.433Z"
+          ],
+          [
+            "2026-12-08T17:38:07.378Z",
+            "2026-12-08T17:38:22.378Z"
+          ],
+          [
+            "2026-12-08T17:38:10.904Z",
+            "2026-12-08T17:38:25.904Z"
+          ],
+          [
+            "2026-12-08T17:38:13.072Z",
+            "2026-12-08T17:38:28.072Z"
+          ],
+          [
+            "2026-12-08T17:38:24.304Z",
+            "2026-12-08T17:38:39.304Z"
+          ],
+          [
+            "2026-12-08T17:39:01.996Z",
+            "2026-12-08T17:39:16.996Z"
+          ],
+          [
+            "2026-12-08T17:39:28.192Z",
+            "2026-12-08T17:39:43.192Z"
+          ],
+          [
+            "2026-12-08T17:39:54.887Z",
+            "2026-12-08T17:40:47.836Z"
+          ],
+          [
+            "2026-12-08T17:42:14.394Z",
+            "2026-12-08T17:42:29.394Z"
+          ],
+          [
+            "2026-12-08T17:42:38.491Z",
+            "2026-12-08T17:42:53.491Z"
+          ],
+          [
+            "2026-12-08T17:43:53.230Z",
+            "2026-12-08T17:44:08.230Z"
+          ],
+          [
+            "2026-12-08T17:44:56.882Z",
+            "2026-12-08T17:45:23.128Z"
+          ],
+          [
+            "2026-12-08T17:45:50.194Z",
+            "2026-12-08T17:46:05.194Z"
+          ],
+          [
+            "2026-12-08T17:46:15.193Z",
+            "2026-12-08T17:46:30.193Z"
+          ],
+          [
+            "2026-12-08T17:46:44.915Z",
+            "2026-12-08T17:46:59.915Z"
+          ],
+          [
+            "2026-12-08T17:47:00.783Z",
+            "2026-12-08T17:47:15.783Z"
+          ],
+          [
+            "2026-12-08T17:48:10.745Z",
+            "2026-12-08T17:48:25.745Z"
+          ],
+          [
+            "2026-12-08T17:48:34.671Z",
+            "2026-12-08T17:48:49.671Z"
+          ],
+          [
+            "2026-12-08T17:49:14.954Z",
+            "2026-12-08T17:49:29.954Z"
+          ],
+          [
+            "2026-12-08T17:49:45.000Z",
+            "2026-12-08T17:50:00.000Z"
           ]
         ]
       },
@@ -18497,21 +18617,21 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-08T15:55:39.757Z",
-        "end": "2026-12-08T16:05:55.391Z",
-        "computeHours": 0.17100944444444444,
+        "end": "2026-12-08T16:07:09.616Z",
+        "computeHours": 0.1916275,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 9404177,
-        "costUSD": 4.5587268,
-        "toolCount": 48,
+        "totalTokens": 10308435,
+        "costUSD": 5.032013,
+        "toolCount": 51,
         "workingTurns": [
           [
             "2026-12-08T15:55:39.757Z",
-            "2026-12-08T16:05:55.391Z"
+            "2026-12-08T16:07:09.616Z"
           ]
         ]
       },
@@ -18525,21 +18645,21 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-08T15:55:39.786Z",
-        "end": "2026-12-08T16:05:44.137Z",
-        "computeHours": 0.16787527777777778,
+        "end": "2026-12-08T16:06:30.349Z",
+        "computeHours": 0.18071194444444444,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 2497197,
-        "costUSD": 3.048404,
-        "toolCount": 20,
+        "totalTokens": 4005827,
+        "costUSD": 3.5174302,
+        "toolCount": 27,
         "workingTurns": [
           [
             "2026-12-08T15:55:39.786Z",
-            "2026-12-08T16:05:44.137Z"
+            "2026-12-08T16:06:30.349Z"
           ]
         ]
       },
@@ -18553,21 +18673,21 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-08T15:55:39.801Z",
-        "end": "2026-12-08T16:05:52.078Z",
-        "computeHours": 0.17007694444444443,
+        "end": "2026-12-08T16:06:12.845Z",
+        "computeHours": 0.17584555555555556,
         "primaryModel": "claude-opus-5-5",
         "modelsUsed": [
           "claude-opus-5-5"
         ],
-        "totalTokens": 4285077,
-        "costUSD": 2.8054416,
-        "toolCount": 29,
+        "totalTokens": 4494719,
+        "costUSD": 2.9482934,
+        "toolCount": 30,
         "workingTurns": [
           [
             "2026-12-08T15:55:39.801Z",
-            "2026-12-08T16:05:52.078Z"
+            "2026-12-08T16:06:12.845Z"
           ]
         ]
       },
@@ -18581,7 +18701,7 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-08T15:55:39.817Z",
         "end": "2026-12-08T16:02:11.317Z",
         "computeHours": 0.10875,
@@ -18609,7 +18729,7 @@ window.SANTA_TELEMETRY = {
         "subagentType": "general-purpose",
         "isSubagent": true,
         "parentSessionId": "dd6f1b81-f4b3-4ac0-b2fb-0a0b3a3c625c",
-        "includedInParent": false,
+        "includedInParent": true,
         "start": "2026-12-08T15:58:18.546Z",
         "end": "2026-12-08T16:04:59.467Z",
         "computeHours": 0.11136694444444445,
@@ -18624,6 +18744,74 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-08T15:58:18.546Z",
             "2026-12-08T16:04:59.467Z"
+          ]
+        ]
+      },
+      {
+        "id": "1a905f1a-9cfd-45b3-8efd-e033fc448dba",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "GitHub issue: usage overages",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T17:52:32.449Z",
+        "end": "2026-12-08T17:52:42.940Z",
+        "computeHours": 0.004166666666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 87451,
+        "costUSD": 0.2625288,
+        "toolCount": 0,
+        "workingTurns": [
+          [
+            "2026-12-08T17:52:32.449Z",
+            "2026-12-08T17:52:47.449Z"
+          ]
+        ]
+      },
+      {
+        "id": "07f803aa-d668-462e-80f2-df1e442b949d",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Stop running chats",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T18:11:57.381Z",
+        "end": "2026-12-08T18:14:23.452Z",
+        "computeHours": 0.016666666666666666,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 1156385,
+        "costUSD": 0.6175898,
+        "toolCount": 4,
+        "workingTurns": [
+          [
+            "2026-12-08T18:11:57.381Z",
+            "2026-12-08T18:12:12.381Z"
+          ],
+          [
+            "2026-12-08T18:12:48.118Z",
+            "2026-12-08T18:13:03.118Z"
+          ],
+          [
+            "2026-12-08T18:13:39.692Z",
+            "2026-12-08T18:13:54.692Z"
+          ],
+          [
+            "2026-12-08T18:14:19.982Z",
+            "2026-12-08T18:14:34.982Z"
           ]
         ]
       },
@@ -18664,6 +18852,483 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-08T19:22:29.000Z",
             "2026-12-08T19:23:26.000Z"
+          ]
+        ]
+      },
+      {
+        "id": "d48e1135-98f2-41e7-8ec9-73c3216d3f43",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Workshop telemetry .claude removal",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T18:48:11.504Z",
+        "end": "2026-12-08T18:49:22.078Z",
+        "computeHours": 0.0124575,
+        "primaryModel": "claude-sonnet-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5"
+        ],
+        "totalTokens": 893050,
+        "costUSD": 0.2836835,
+        "toolCount": 6,
+        "workingTurns": [
+          [
+            "2026-12-08T18:48:11.504Z",
+            "2026-12-08T18:48:41.351Z"
+          ],
+          [
+            "2026-12-08T18:49:10.116Z",
+            "2026-12-08T18:49:25.116Z"
+          ]
+        ]
+      },
+      {
+        "id": "9ab0224d-94e0-4b65-b244-7b96ec8686e7",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "3D desk phase 7 features",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T19:17:36.423Z",
+        "end": "2026-12-08T19:54:25.367Z",
+        "computeHours": 0.24534277777777777,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 17016557,
+        "costUSD": 6.677251599999999,
+        "toolCount": 100,
+        "workingTurns": [
+          [
+            "2026-12-08T19:17:36.423Z",
+            "2026-12-08T19:25:03.147Z"
+          ],
+          [
+            "2026-12-08T19:26:29.668Z",
+            "2026-12-08T19:28:05.851Z"
+          ],
+          [
+            "2026-12-08T19:30:12.105Z",
+            "2026-12-08T19:31:50.563Z"
+          ],
+          [
+            "2026-12-08T19:33:23.563Z",
+            "2026-12-08T19:34:27.442Z"
+          ],
+          [
+            "2026-12-08T19:36:59.490Z",
+            "2026-12-08T19:37:46.996Z"
+          ],
+          [
+            "2026-12-08T19:38:59.276Z",
+            "2026-12-08T19:40:54.760Z"
+          ],
+          [
+            "2026-12-08T19:54:13.779Z",
+            "2026-12-08T19:54:28.779Z"
+          ]
+        ]
+      },
+      {
+        "id": "7c89f083-c262-4c9e-a20d-564c8fea0ed2",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "iseeu 110",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T19:26:52.782Z",
+        "end": "2026-12-08T19:50:47.280Z",
+        "computeHours": 0.18039972222222223,
+        "primaryModel": "claude-sonnet-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5"
+        ],
+        "totalTokens": 9326846,
+        "costUSD": 2.5839994,
+        "toolCount": 47,
+        "workingTurns": [
+          [
+            "2026-12-08T19:26:52.782Z",
+            "2026-12-08T19:36:39.610Z"
+          ],
+          [
+            "2026-12-08T19:49:52.548Z",
+            "2026-12-08T19:50:07.548Z"
+          ],
+          [
+            "2026-12-08T19:49:59.669Z",
+            "2026-12-08T19:50:47.280Z"
+          ]
+        ]
+      },
+      {
+        "id": "ce2ad95f-8eaa-49bb-ab6a-c22c0aa5d147",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Merge Claus Street and Claus Book computers",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T19:31:35.544Z",
+        "end": "2026-12-08T20:02:54.524Z",
+        "computeHours": 0.150545,
+        "primaryModel": "claude-sonnet-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5"
+        ],
+        "totalTokens": 11925143,
+        "costUSD": 2.1677786999999995,
+        "toolCount": 72,
+        "workingTurns": [
+          [
+            "2026-12-08T19:31:35.544Z",
+            "2026-12-08T19:33:47.593Z"
+          ],
+          [
+            "2026-12-08T19:33:59.747Z",
+            "2026-12-08T19:35:41.752Z"
+          ],
+          [
+            "2026-12-08T19:36:22.133Z",
+            "2026-12-08T19:37:06.969Z"
+          ],
+          [
+            "2026-12-08T19:40:20.447Z",
+            "2026-12-08T19:41:23.339Z"
+          ],
+          [
+            "2026-12-08T19:43:12.524Z",
+            "2026-12-08T19:43:27.524Z"
+          ],
+          [
+            "2026-12-08T19:43:32.583Z",
+            "2026-12-08T19:43:56.938Z"
+          ],
+          [
+            "2026-12-08T19:45:39.089Z",
+            "2026-12-08T19:47:02.389Z"
+          ],
+          [
+            "2026-12-08T19:49:45.766Z",
+            "2026-12-08T19:50:04.258Z"
+          ],
+          [
+            "2026-12-08T19:55:06.352Z",
+            "2026-12-08T19:55:33.320Z"
+          ],
+          [
+            "2026-12-08T20:02:22.459Z",
+            "2026-12-08T20:02:54.524Z"
+          ]
+        ]
+      },
+      {
+        "id": "75d6480c-2a98-4273-9b7a-2ab4789a8229",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Book model replacement and layout adjustments",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T20:06:12.196Z",
+        "end": "2026-12-08T22:14:00.820Z",
+        "computeHours": 0.3138711111111111,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-sonnet-5-5",
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 23588523,
+        "costUSD": 7.9115318000000014,
+        "toolCount": 116,
+        "workingTurns": [
+          [
+            "2026-12-08T20:06:12.196Z",
+            "2026-12-08T20:12:08.412Z"
+          ],
+          [
+            "2026-12-08T20:12:43.496Z",
+            "2026-12-08T20:13:31.020Z"
+          ],
+          [
+            "2026-12-08T20:13:45.489Z",
+            "2026-12-08T20:15:03.618Z"
+          ],
+          [
+            "2026-12-08T20:15:23.386Z",
+            "2026-12-08T20:16:09.935Z"
+          ],
+          [
+            "2026-12-08T20:17:59.208Z",
+            "2026-12-08T20:20:25.769Z"
+          ],
+          [
+            "2026-12-08T20:21:22.347Z",
+            "2026-12-08T20:22:14.773Z"
+          ],
+          [
+            "2026-12-08T20:23:18.291Z",
+            "2026-12-08T20:23:57.078Z"
+          ],
+          [
+            "2026-12-08T20:25:21.075Z",
+            "2026-12-08T20:25:49.826Z"
+          ],
+          [
+            "2026-12-08T20:27:33.996Z",
+            "2026-12-08T20:28:43.071Z"
+          ],
+          [
+            "2026-12-08T20:29:28.191Z",
+            "2026-12-08T20:29:43.191Z"
+          ],
+          [
+            "2026-12-08T20:30:18.672Z",
+            "2026-12-08T20:31:07.451Z"
+          ],
+          [
+            "2026-12-08T20:31:33.433Z",
+            "2026-12-08T20:32:20.645Z"
+          ],
+          [
+            "2026-12-08T20:32:51.344Z",
+            "2026-12-08T20:33:30.637Z"
+          ],
+          [
+            "2026-12-08T20:34:10.881Z",
+            "2026-12-08T20:34:58.211Z"
+          ],
+          [
+            "2026-12-08T20:35:32.298Z",
+            "2026-12-08T20:36:23.390Z"
+          ],
+          [
+            "2026-12-08T22:13:43.608Z",
+            "2026-12-08T22:14:00.820Z"
+          ]
+        ]
+      },
+      {
+        "id": "6ad1445a-4fa3-4e4a-a5a0-d18a69a8dbfe",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Zoom animation for 3D desk objects",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T22:40:15.351Z",
+        "end": "2026-12-08T22:55:05.721Z",
+        "computeHours": 0.09401027777777778,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 6708200,
+        "costUSD": 2.9427682,
+        "toolCount": 48,
+        "workingTurns": [
+          [
+            "2026-12-08T22:40:15.351Z",
+            "2026-12-08T22:41:10.618Z"
+          ],
+          [
+            "2026-12-08T22:48:08.967Z",
+            "2026-12-08T22:49:00.252Z"
+          ],
+          [
+            "2026-12-08T22:49:15.657Z",
+            "2026-12-08T22:49:57.655Z"
+          ],
+          [
+            "2026-12-08T22:50:44.796Z",
+            "2026-12-08T22:53:28.700Z"
+          ],
+          [
+            "2026-12-08T22:54:39.738Z",
+            "2026-12-08T22:55:05.721Z"
+          ]
+        ]
+      },
+      {
+        "id": "44d4ab6f-4b88-4869-95d2-a8afc83cbde9",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Phase 7 desk towel pickup",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T23:10:54.445Z",
+        "end": "2026-12-09T01:21:44.055Z",
+        "computeHours": 0.04673638888888889,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 2571935,
+        "costUSD": 1.6875000000000002,
+        "toolCount": 21,
+        "workingTurns": [
+          [
+            "2026-12-08T23:10:54.445Z",
+            "2026-12-08T23:12:47.561Z"
+          ],
+          [
+            "2026-12-08T23:14:13.757Z",
+            "2026-12-08T23:14:28.757Z"
+          ],
+          [
+            "2026-12-08T23:14:17.235Z",
+            "2026-12-08T23:14:38.291Z"
+          ],
+          [
+            "2026-12-09T01:21:24.976Z",
+            "2026-12-09T01:21:44.055Z"
+          ]
+        ]
+      },
+      {
+        "id": "46bb21cf-1382-4ba4-b7eb-1b5d63c98827",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Christmas tree and telescope patch",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T23:11:45.383Z",
+        "end": "2026-12-08T23:34:58.541Z",
+        "computeHours": 0.1063475,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 9028436,
+        "costUSD": 3.2701037999999993,
+        "toolCount": 53,
+        "workingTurns": [
+          [
+            "2026-12-08T23:11:45.383Z",
+            "2026-12-08T23:12:31.234Z"
+          ],
+          [
+            "2026-12-08T23:15:31.674Z",
+            "2026-12-08T23:17:50.982Z"
+          ],
+          [
+            "2026-12-08T23:19:15.996Z",
+            "2026-12-08T23:19:30.996Z"
+          ],
+          [
+            "2026-12-08T23:20:37.876Z",
+            "2026-12-08T23:21:18.335Z"
+          ],
+          [
+            "2026-12-08T23:24:05.665Z",
+            "2026-12-08T23:24:53.471Z"
+          ],
+          [
+            "2026-12-08T23:26:17.943Z",
+            "2026-12-08T23:26:32.943Z"
+          ],
+          [
+            "2026-12-08T23:32:24.052Z",
+            "2026-12-08T23:33:00.162Z"
+          ],
+          [
+            "2026-12-08T23:33:21.200Z",
+            "2026-12-08T23:33:49.517Z"
+          ],
+          [
+            "2026-12-08T23:34:52.860Z",
+            "2026-12-08T23:35:07.860Z"
+          ]
+        ]
+      },
+      {
+        "id": "c5bc8110-3016-4ac0-b472-370b9c7fe73b",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "Phone 3 Years \"What If\" project",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-08T23:36:51.770Z",
+        "end": "2026-12-09T01:55:32.514Z",
+        "computeHours": 1.2634952777777777,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 23976643,
+        "costUSD": 16.608325,
+        "toolCount": 112,
+        "workingTurns": [
+          [
+            "2026-12-08T23:36:51.770Z",
+            "2026-12-08T23:44:26.969Z"
+          ],
+          [
+            "2026-12-08T23:48:09.070Z",
+            "2026-12-08T23:59:30.685Z"
+          ],
+          [
+            "2026-12-08T23:59:56.690Z",
+            "2026-12-09T00:09:55.631Z"
+          ],
+          [
+            "2026-12-09T00:20:40.274Z",
+            "2026-12-09T00:20:55.274Z"
+          ],
+          [
+            "2026-12-09T00:39:42.915Z",
+            "2026-12-09T01:05:09.834Z"
+          ],
+          [
+            "2026-12-09T01:14:12.849Z",
+            "2026-12-09T01:26:28.530Z"
+          ],
+          [
+            "2026-12-09T01:27:15.964Z",
+            "2026-12-09T01:27:30.964Z"
+          ],
+          [
+            "2026-12-09T01:36:24.615Z",
+            "2026-12-09T01:36:39.615Z"
+          ],
+          [
+            "2026-12-09T01:47:07.286Z",
+            "2026-12-09T01:55:32.514Z"
           ]
         ]
       },
@@ -19006,6 +19671,86 @@ window.SANTA_TELEMETRY = {
         ]
       },
       {
+        "id": "17ffcb6a-6d21-468c-a325-ac6180678867",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "5.95s phone 3D toon render",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-09T02:57:35.986Z",
+        "end": "2026-12-09T05:19:08.109Z",
+        "computeHours": 0.88001,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 28831169,
+        "costUSD": 12.863149799999999,
+        "toolCount": 84,
+        "workingTurns": [
+          [
+            "2026-12-09T02:57:35.986Z",
+            "2026-12-09T03:12:40.464Z"
+          ],
+          [
+            "2026-12-09T03:20:08.545Z",
+            "2026-12-09T03:37:38.345Z"
+          ],
+          [
+            "2026-12-09T03:41:51.240Z",
+            "2026-12-09T03:44:01.176Z"
+          ],
+          [
+            "2026-12-09T03:44:46.732Z",
+            "2026-12-09T03:45:01.732Z"
+          ],
+          [
+            "2026-12-09T03:49:44.524Z",
+            "2026-12-09T03:49:59.524Z"
+          ],
+          [
+            "2026-12-09T04:13:39.869Z",
+            "2026-12-09T04:13:54.869Z"
+          ],
+          [
+            "2026-12-09T04:13:53.248Z",
+            "2026-12-09T04:15:32.626Z"
+          ],
+          [
+            "2026-12-09T04:25:34.077Z",
+            "2026-12-09T04:25:49.077Z"
+          ],
+          [
+            "2026-12-09T04:26:10.822Z",
+            "2026-12-09T04:26:25.822Z"
+          ],
+          [
+            "2026-12-09T04:26:46.773Z",
+            "2026-12-09T04:31:09.238Z"
+          ],
+          [
+            "2026-12-09T04:40:04.038Z",
+            "2026-12-09T04:40:19.038Z"
+          ],
+          [
+            "2026-12-09T04:46:08.961Z",
+            "2026-12-09T04:46:23.961Z"
+          ],
+          [
+            "2026-12-09T05:04:07.341Z",
+            "2026-12-09T05:14:09.320Z"
+          ],
+          [
+            "2026-12-09T05:19:02.250Z",
+            "2026-12-09T05:19:17.250Z"
+          ]
+        ]
+      },
+      {
         "id": "c22eff3e-286f-4afa-9b2c-57119a964900",
         "source": "claude",
         "contributorId": "daniel",
@@ -19066,6 +19811,34 @@ window.SANTA_TELEMETRY = {
           [
             "2026-12-09T06:07:08.535Z",
             "2026-12-09T06:08:00.590Z"
+          ]
+        ]
+      },
+      {
+        "id": "a57423e3-8689-4b71-9d04-7a6fc87ad260",
+        "source": "claude",
+        "contributorId": "jeremy",
+        "workspaceLabel": "santa-workplace",
+        "title": "run the telembery now asap",
+        "subagentName": null,
+        "subagentType": null,
+        "isSubagent": false,
+        "parentSessionId": null,
+        "includedInParent": false,
+        "start": "2026-12-09T15:34:13.415Z",
+        "end": "2026-12-09T15:34:53.874Z",
+        "computeHours": 0.009729166666666667,
+        "primaryModel": "claude-opus-5-5",
+        "modelsUsed": [
+          "claude-opus-5-5"
+        ],
+        "totalTokens": 358342,
+        "costUSD": 0.42992040000000004,
+        "toolCount": 5,
+        "workingTurns": [
+          [
+            "2026-12-09T15:34:18.849Z",
+            "2026-12-09T15:34:53.874Z"
           ]
         ]
       }
@@ -24490,23 +25263,243 @@ window.SANTA_TELEMETRY = {
         "additions": 42,
         "deletions": 33,
         "filesChanged": 7
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:06:07.000Z",
+        "contributorId": "daniel",
+        "label": "c434f5a",
+        "hash": "c434f5af9c844061728a0c5d43b95edb961ccd3d",
+        "additions": 3883,
+        "deletions": 2,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:09:03.000Z",
+        "contributorId": "daniel",
+        "label": "562ae09",
+        "hash": "562ae096930f133755a060503c5f3bcb58ce9a3c",
+        "additions": 5,
+        "deletions": 2,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:19:14.000Z",
+        "contributorId": "daniel",
+        "label": "2d93a27",
+        "hash": "2d93a27b665194e4803272e1bd30bd4ecfdb16f2",
+        "additions": 67,
+        "deletions": 8,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:25:37.000Z",
+        "contributorId": "daniel",
+        "label": "cff8ffd",
+        "hash": "cff8ffd1fd70a35856261011d265bdd825b01ccd",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-09T06:25:38.000Z",
+        "contributorId": "daniel",
+        "label": "PR #124",
+        "prNumber": 124,
+        "additions": 42983,
+        "deletions": 18249,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:25:42.000Z",
+        "contributorId": "daniel",
+        "label": "d51f8cb",
+        "hash": "d51f8cb293a203f4d5401dc191136249f7579f09",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-09T06:25:42.000Z",
+        "contributorId": "daniel",
+        "label": "PR #123",
+        "prNumber": 123,
+        "additions": 3888,
+        "deletions": 4,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:27:01.000Z",
+        "contributorId": "daniel",
+        "label": "3db8f88",
+        "hash": "3db8f88dd2690734e381ce1d66cc01acb795d36a",
+        "additions": 5,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:34:33.000Z",
+        "contributorId": "daniel",
+        "label": "223bb3e",
+        "hash": "223bb3e8fabccccdf63ad5c5305091e009f91709",
+        "additions": 479,
+        "deletions": 3822,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:35:14.000Z",
+        "contributorId": "daniel",
+        "label": "751b2f6",
+        "hash": "751b2f69cc69493f549dee922f62059466511c3f",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-09T06:35:14.000Z",
+        "contributorId": "daniel",
+        "label": "PR #125",
+        "prNumber": 125,
+        "additions": 479,
+        "deletions": 3822,
+        "filesChanged": 3
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:36:44.000Z",
+        "contributorId": "daniel",
+        "label": "8db95f4",
+        "hash": "8db95f49f1505bf5bc7f4b6b0de47d3def3aba39",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-09T06:36:44.000Z",
+        "contributorId": "daniel",
+        "label": "PR #126",
+        "prNumber": 126,
+        "additions": 5,
+        "deletions": 1,
+        "filesChanged": 1
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:47:59.000Z",
+        "contributorId": "daniel",
+        "label": "bdb775b",
+        "hash": "bdb775b8cf1a7287372ad4791ac992db8d4edd50",
+        "additions": 72,
+        "deletions": 20,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T06:48:24.000Z",
+        "contributorId": "daniel",
+        "label": "d426c58",
+        "hash": "d426c58edf1141c4100714f1aa61f01c2068556e",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-09T06:48:25.000Z",
+        "contributorId": "daniel",
+        "label": "PR #127",
+        "prNumber": 127,
+        "additions": 72,
+        "deletions": 20,
+        "filesChanged": 2
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T15:16:43.000Z",
+        "contributorId": "daniel",
+        "label": "522a4be",
+        "hash": "522a4be2eed96de4def694ef665fd4b7b33e381e",
+        "additions": 4847,
+        "deletions": 178,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T15:17:27.000Z",
+        "contributorId": "daniel",
+        "label": "bfde4b6",
+        "hash": "bfde4b6d3bb87e668bd9f0933c49153bcc60200f",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-09T15:17:27.000Z",
+        "contributorId": "daniel",
+        "label": "PR #128",
+        "prNumber": 128,
+        "additions": 4847,
+        "deletions": 178,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T15:19:08.000Z",
+        "contributorId": "daniel",
+        "label": "61abe46",
+        "hash": "61abe468209612bfae97f91a3d387f0ad80ab1fd",
+        "additions": 47,
+        "deletions": 141,
+        "filesChanged": 4
+      },
+      {
+        "type": "commit",
+        "timestamp": "2026-12-09T15:19:22.000Z",
+        "contributorId": "daniel",
+        "label": "800d64f",
+        "hash": "800d64fa7dc718a8e59f0e7339d45d6e8d3437a2",
+        "additions": 0,
+        "deletions": 0,
+        "filesChanged": 0
+      },
+      {
+        "type": "pr_merged",
+        "timestamp": "2026-12-09T15:19:23.000Z",
+        "contributorId": "daniel",
+        "label": "PR #129",
+        "prNumber": 129,
+        "additions": 47,
+        "deletions": 141,
+        "filesChanged": 4
       }
     ]
   },
   "engine": {
-    "totalActions": 17060,
+    "totalActions": 17777,
     "categoryTotals": {
-      "reading": 3090,
-      "editing": 2018,
-      "terminal": 6813,
-      "browser": 452,
-      "git": 1447,
+      "reading": 3127,
+      "editing": 2052,
+      "terminal": 7169,
+      "browser": 517,
+      "git": 1531,
       "subagent": 396,
-      "other": 2844
+      "other": 2985
     },
-    "filesRead": 3090,
-    "filesEdited": 2018,
-    "commandsRun": 8260,
+    "filesRead": 3127,
+    "filesEdited": 2052,
+    "commandsRun": 8700,
     "subagentsSpawned": 210,
     "actionsTimeline": [
       {
@@ -25149,80 +26142,146 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hour": "2026-12-08T16:00:00.000Z",
-        "total": 126,
+        "total": 162,
         "reading": 6,
         "editing": 4,
-        "terminal": 107,
+        "terminal": 129,
         "browser": 0,
-        "git": 3,
+        "git": 11,
         "subagent": 0,
-        "other": 6
+        "other": 12
+      },
+      {
+        "hour": "2026-12-08T17:00:00.000Z",
+        "total": 13,
+        "reading": 0,
+        "editing": 1,
+        "terminal": 7,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 5
       },
       {
         "hour": "2026-12-08T18:00:00.000Z",
-        "total": 6,
+        "total": 16,
         "reading": 4,
         "editing": 0,
-        "terminal": 2,
+        "terminal": 5,
         "browser": 0,
-        "git": 0,
+        "git": 2,
         "subagent": 0,
-        "other": 0
+        "other": 5
       },
       {
         "hour": "2026-12-08T19:00:00.000Z",
-        "total": 37,
-        "reading": 25,
-        "editing": 2,
-        "terminal": 4,
-        "browser": 0,
-        "git": 0,
+        "total": 254,
+        "reading": 27,
+        "editing": 10,
+        "terminal": 111,
+        "browser": 25,
+        "git": 33,
         "subagent": 0,
-        "other": 6
+        "other": 48
+      },
+      {
+        "hour": "2026-12-08T20:00:00.000Z",
+        "total": 114,
+        "reading": 0,
+        "editing": 2,
+        "terminal": 52,
+        "browser": 31,
+        "git": 13,
+        "subagent": 0,
+        "other": 16
+      },
+      {
+        "hour": "2026-12-08T22:00:00.000Z",
+        "total": 52,
+        "reading": 1,
+        "editing": 1,
+        "terminal": 20,
+        "browser": 8,
+        "git": 6,
+        "subagent": 0,
+        "other": 16
+      },
+      {
+        "hour": "2026-12-08T23:00:00.000Z",
+        "total": 112,
+        "reading": 6,
+        "editing": 10,
+        "terminal": 53,
+        "browser": 1,
+        "git": 19,
+        "subagent": 0,
+        "other": 23
       },
       {
         "hour": "2026-12-09T00:00:00.000Z",
-        "total": 27,
-        "reading": 0,
-        "editing": 0,
-        "terminal": 23,
+        "total": 59,
+        "reading": 7,
+        "editing": 5,
+        "terminal": 36,
         "browser": 0,
         "git": 0,
         "subagent": 0,
-        "other": 4
+        "other": 11
       },
       {
         "hour": "2026-12-09T01:00:00.000Z",
-        "total": 120,
-        "reading": 20,
-        "editing": 2,
-        "terminal": 44,
+        "total": 162,
+        "reading": 27,
+        "editing": 5,
+        "terminal": 68,
         "browser": 0,
-        "git": 18,
+        "git": 19,
         "subagent": 0,
-        "other": 36
+        "other": 43
       },
       {
         "hour": "2026-12-09T02:00:00.000Z",
-        "total": 54,
-        "reading": 7,
+        "total": 62,
+        "reading": 8,
         "editing": 2,
-        "terminal": 22,
+        "terminal": 28,
         "browser": 0,
         "git": 2,
         "subagent": 0,
-        "other": 21
+        "other": 22
+      },
+      {
+        "hour": "2026-12-09T03:00:00.000Z",
+        "total": 50,
+        "reading": 11,
+        "editing": 4,
+        "terminal": 27,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 8
+      },
+      {
+        "hour": "2026-12-09T04:00:00.000Z",
+        "total": 15,
+        "reading": 1,
+        "editing": 0,
+        "terminal": 14,
+        "browser": 0,
+        "git": 0,
+        "subagent": 0,
+        "other": 0
       },
       {
         "hour": "2026-12-09T05:00:00.000Z",
-        "total": 51,
-        "reading": 5,
+        "total": 62,
+        "reading": 6,
         "editing": 7,
-        "terminal": 37,
+        "terminal": 43,
         "browser": 0,
         "git": 2,
         "subagent": 0,
-        "other": 0
+        "other": 4
       },
       {
         "hour": "2026-12-09T06:00:00.000Z",
@@ -25234,59 +26293,70 @@ window.SANTA_TELEMETRY = {
         "git": 15,
         "subagent": 0,
         "other": 6
+      },
+      {
+        "hour": "2026-12-09T15:00:00.000Z",
+        "total": 5,
+        "reading": 0,
+        "editing": 0,
+        "terminal": 2,
+        "browser": 0,
+        "git": 2,
+        "subagent": 0,
+        "other": 1
       }
     ],
     "hourlyDistribution24h": [
       {
         "hourUtc": 0,
-        "total": 2158,
-        "reading": 304,
-        "editing": 247,
-        "terminal": 887,
+        "total": 2190,
+        "reading": 311,
+        "editing": 252,
+        "terminal": 900,
         "browser": 3,
         "git": 184,
         "subagent": 38,
-        "other": 495
+        "other": 502
       },
       {
         "hourUtc": 1,
-        "total": 1333,
-        "reading": 146,
-        "editing": 128,
-        "terminal": 526,
+        "total": 1375,
+        "reading": 153,
+        "editing": 131,
+        "terminal": 550,
         "browser": 74,
-        "git": 165,
+        "git": 166,
         "subagent": 8,
-        "other": 286
+        "other": 293
       },
       {
         "hourUtc": 2,
-        "total": 808,
-        "reading": 84,
+        "total": 816,
+        "reading": 85,
         "editing": 72,
-        "terminal": 375,
+        "terminal": 381,
         "browser": 33,
         "git": 101,
         "subagent": 2,
-        "other": 141
+        "other": 142
       },
       {
         "hourUtc": 3,
-        "total": 925,
-        "reading": 75,
-        "editing": 46,
-        "terminal": 486,
+        "total": 975,
+        "reading": 86,
+        "editing": 50,
+        "terminal": 513,
         "browser": 76,
         "git": 112,
         "subagent": 6,
-        "other": 124
+        "other": 132
       },
       {
         "hourUtc": 4,
-        "total": 1192,
-        "reading": 188,
+        "total": 1207,
+        "reading": 189,
         "editing": 140,
-        "terminal": 372,
+        "terminal": 386,
         "browser": 75,
         "git": 56,
         "subagent": 73,
@@ -25294,14 +26364,14 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 5,
-        "total": 574,
-        "reading": 103,
+        "total": 585,
+        "reading": 104,
         "editing": 41,
-        "terminal": 169,
+        "terminal": 175,
         "browser": 11,
         "git": 50,
         "subagent": 53,
-        "other": 147
+        "other": 151
       },
       {
         "hourUtc": 6,
@@ -25404,69 +26474,69 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 15,
-        "total": 351,
+        "total": 356,
         "reading": 62,
         "editing": 27,
-        "terminal": 199,
+        "terminal": 201,
         "browser": 13,
-        "git": 26,
+        "git": 28,
         "subagent": 5,
-        "other": 19
+        "other": 20
       },
       {
         "hourUtc": 16,
-        "total": 599,
+        "total": 635,
         "reading": 86,
         "editing": 52,
-        "terminal": 285,
+        "terminal": 307,
         "browser": 5,
-        "git": 85,
+        "git": 93,
         "subagent": 0,
-        "other": 86
+        "other": 92
       },
       {
         "hourUtc": 17,
-        "total": 785,
+        "total": 798,
         "reading": 122,
-        "editing": 139,
-        "terminal": 324,
+        "editing": 140,
+        "terminal": 331,
         "browser": 18,
         "git": 78,
         "subagent": 8,
-        "other": 96
+        "other": 101
       },
       {
         "hourUtc": 18,
-        "total": 1230,
+        "total": 1240,
         "reading": 247,
         "editing": 208,
-        "terminal": 468,
+        "terminal": 471,
         "browser": 30,
-        "git": 76,
+        "git": 78,
         "subagent": 11,
-        "other": 190
+        "other": 195
       },
       {
         "hourUtc": 19,
-        "total": 934,
-        "reading": 186,
-        "editing": 134,
-        "terminal": 364,
-        "browser": 10,
-        "git": 71,
+        "total": 1151,
+        "reading": 188,
+        "editing": 142,
+        "terminal": 471,
+        "browser": 35,
+        "git": 104,
         "subagent": 4,
-        "other": 165
+        "other": 207
       },
       {
         "hourUtc": 20,
-        "total": 1174,
+        "total": 1288,
         "reading": 278,
-        "editing": 186,
-        "terminal": 428,
-        "browser": 17,
-        "git": 77,
+        "editing": 188,
+        "terminal": 480,
+        "browser": 48,
+        "git": 90,
         "subagent": 19,
-        "other": 169
+        "other": 185
       },
       {
         "hourUtc": 21,
@@ -25481,25 +26551,25 @@ window.SANTA_TELEMETRY = {
       },
       {
         "hourUtc": 22,
-        "total": 788,
-        "reading": 162,
-        "editing": 61,
-        "terminal": 299,
-        "browser": 13,
-        "git": 68,
+        "total": 840,
+        "reading": 163,
+        "editing": 62,
+        "terminal": 319,
+        "browser": 21,
+        "git": 74,
         "subagent": 20,
-        "other": 165
+        "other": 181
       },
       {
         "hourUtc": 23,
-        "total": 1386,
-        "reading": 368,
-        "editing": 134,
-        "terminal": 408,
-        "browser": 15,
-        "git": 112,
+        "total": 1498,
+        "reading": 374,
+        "editing": 144,
+        "terminal": 461,
+        "browser": 16,
+        "git": 131,
         "subagent": 97,
-        "other": 252
+        "other": 275
       }
     ]
   },
@@ -30094,6 +31164,156 @@ window.SANTA_TELEMETRY = {
         "cumAdded": 242722,
         "cumDeleted": 112747,
         "netLines": 129975
+      },
+      {
+        "timestamp": "2026-12-09T06:06:07.000Z",
+        "shortHash": "c434f5a",
+        "contributorId": "daniel",
+        "added": 3883,
+        "deleted": 2,
+        "cumAdded": 246605,
+        "cumDeleted": 112749,
+        "netLines": 133856
+      },
+      {
+        "timestamp": "2026-12-09T06:09:03.000Z",
+        "shortHash": "562ae09",
+        "contributorId": "daniel",
+        "added": 5,
+        "deleted": 2,
+        "cumAdded": 246610,
+        "cumDeleted": 112751,
+        "netLines": 133859
+      },
+      {
+        "timestamp": "2026-12-09T06:19:14.000Z",
+        "shortHash": "2d93a27",
+        "contributorId": "daniel",
+        "added": 67,
+        "deleted": 8,
+        "cumAdded": 246677,
+        "cumDeleted": 112759,
+        "netLines": 133918
+      },
+      {
+        "timestamp": "2026-12-09T06:25:37.000Z",
+        "shortHash": "cff8ffd",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 246677,
+        "cumDeleted": 112759,
+        "netLines": 133918
+      },
+      {
+        "timestamp": "2026-12-09T06:25:42.000Z",
+        "shortHash": "d51f8cb",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 246677,
+        "cumDeleted": 112759,
+        "netLines": 133918
+      },
+      {
+        "timestamp": "2026-12-09T06:27:01.000Z",
+        "shortHash": "3db8f88",
+        "contributorId": "daniel",
+        "added": 5,
+        "deleted": 1,
+        "cumAdded": 246682,
+        "cumDeleted": 112760,
+        "netLines": 133922
+      },
+      {
+        "timestamp": "2026-12-09T06:34:33.000Z",
+        "shortHash": "223bb3e",
+        "contributorId": "daniel",
+        "added": 479,
+        "deleted": 3822,
+        "cumAdded": 247161,
+        "cumDeleted": 116582,
+        "netLines": 130579
+      },
+      {
+        "timestamp": "2026-12-09T06:35:14.000Z",
+        "shortHash": "751b2f6",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 247161,
+        "cumDeleted": 116582,
+        "netLines": 130579
+      },
+      {
+        "timestamp": "2026-12-09T06:36:44.000Z",
+        "shortHash": "8db95f4",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 247161,
+        "cumDeleted": 116582,
+        "netLines": 130579
+      },
+      {
+        "timestamp": "2026-12-09T06:47:59.000Z",
+        "shortHash": "bdb775b",
+        "contributorId": "daniel",
+        "added": 72,
+        "deleted": 20,
+        "cumAdded": 247233,
+        "cumDeleted": 116602,
+        "netLines": 130631
+      },
+      {
+        "timestamp": "2026-12-09T06:48:24.000Z",
+        "shortHash": "d426c58",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 247233,
+        "cumDeleted": 116602,
+        "netLines": 130631
+      },
+      {
+        "timestamp": "2026-12-09T15:16:43.000Z",
+        "shortHash": "522a4be",
+        "contributorId": "daniel",
+        "added": 4847,
+        "deleted": 178,
+        "cumAdded": 252080,
+        "cumDeleted": 116780,
+        "netLines": 135300
+      },
+      {
+        "timestamp": "2026-12-09T15:17:27.000Z",
+        "shortHash": "bfde4b6",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 252080,
+        "cumDeleted": 116780,
+        "netLines": 135300
+      },
+      {
+        "timestamp": "2026-12-09T15:19:08.000Z",
+        "shortHash": "61abe46",
+        "contributorId": "daniel",
+        "added": 47,
+        "deleted": 141,
+        "cumAdded": 252127,
+        "cumDeleted": 116921,
+        "netLines": 135206
+      },
+      {
+        "timestamp": "2026-12-09T15:19:22.000Z",
+        "shortHash": "800d64f",
+        "contributorId": "daniel",
+        "added": 0,
+        "deleted": 0,
+        "cumAdded": 252127,
+        "cumDeleted": 116921,
+        "netLines": 135206
       }
     ],
     "files": [
@@ -31177,12 +32397,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/clausbook/sites/elfdeed/copy.js",
         "dir": "apps/clausbook/sites/elfdeed",
-        "survivingLines": 698,
-        "totalAdded": 241,
-        "totalDeleted": 40,
-        "editCount": 2,
-        "churn": 281,
-        "lastModified": "2026-12-08T06:40:04.000Z",
+        "survivingLines": 830,
+        "totalAdded": 374,
+        "totalDeleted": 41,
+        "editCount": 3,
+        "churn": 415,
+        "lastModified": "2026-12-09T15:16:43.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -31214,23 +32434,23 @@ window.SANTA_TELEMETRY = {
         "path": "apps/clausbook/sites/elfipedia/app.js",
         "dir": "apps/clausbook/sites/elfipedia",
         "survivingLines": 794,
-        "totalAdded": 794,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 794,
-        "lastModified": "2026-12-07T19:46:14.000Z",
+        "totalAdded": 795,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 796,
+        "lastModified": "2026-12-09T15:16:43.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
       {
         "path": "apps/clausbook/sites/elfipedia/copy.js",
         "dir": "apps/clausbook/sites/elfipedia",
-        "survivingLines": 256,
-        "totalAdded": 256,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 256,
-        "lastModified": "2026-12-07T19:46:14.000Z",
+        "survivingLines": 1058,
+        "totalAdded": 1094,
+        "totalDeleted": 36,
+        "editCount": 2,
+        "churn": 1130,
+        "lastModified": "2026-12-09T15:16:43.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -31287,12 +32507,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/clausbook/sites/sleddit/copy.js",
         "dir": "apps/clausbook/sites/sleddit",
-        "survivingLines": 876,
-        "totalAdded": 922,
-        "totalDeleted": 46,
-        "editCount": 2,
-        "churn": 968,
-        "lastModified": "2026-12-08T05:33:55.000Z",
+        "survivingLines": 4611,
+        "totalAdded": 4797,
+        "totalDeleted": 186,
+        "editCount": 3,
+        "churn": 4983,
+        "lastModified": "2026-12-09T15:16:43.000Z",
         "dominantModel": "unattributed",
         "modelEdits": {}
       },
@@ -31561,12 +32781,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/app.css",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 1057,
-        "totalAdded": 3869,
-        "totalDeleted": 4042,
-        "editCount": 26,
-        "churn": 7911,
-        "lastModified": "2026-12-09T02:18:30.000Z",
+        "survivingLines": 1136,
+        "totalAdded": 3984,
+        "totalDeleted": 4078,
+        "editCount": 32,
+        "churn": 8062,
+        "lastModified": "2026-12-09T15:19:08.000Z",
         "dominantModel": "gemini-4-hydrogen-medium",
         "modelEdits": {
           "gemini-4-hydrogen-medium": 18,
@@ -31579,12 +32799,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/app.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 320,
-        "totalAdded": 2176,
-        "totalDeleted": 2427,
-        "editCount": 23,
-        "churn": 4603,
-        "lastModified": "2026-12-09T02:18:30.000Z",
+        "survivingLines": 383,
+        "totalAdded": 2259,
+        "totalDeleted": 2447,
+        "editCount": 26,
+        "churn": 4706,
+        "lastModified": "2026-12-09T06:34:33.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "gemini-4-hydrogen-medium": 9,
@@ -31693,12 +32913,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/ex5-lineup.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 495,
-        "totalAdded": 578,
-        "totalDeleted": 83,
-        "editCount": 10,
-        "churn": 661,
-        "lastModified": "2026-12-07T23:16:46.000Z",
+        "survivingLines": 408,
+        "totalAdded": 599,
+        "totalDeleted": 191,
+        "editCount": 11,
+        "churn": 790,
+        "lastModified": "2026-12-09T15:19:08.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 26
@@ -31707,12 +32927,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "apps/sprint-telemetry/ex6-shipped.js",
         "dir": "apps/sprint-telemetry",
-        "survivingLines": 91,
-        "totalAdded": 91,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 91,
-        "lastModified": "2026-12-08T16:07:39.000Z",
+        "survivingLines": 149,
+        "totalAdded": 156,
+        "totalDeleted": 7,
+        "editCount": 2,
+        "churn": 163,
+        "lastModified": "2026-12-09T06:19:14.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1
@@ -31722,11 +32942,11 @@ window.SANTA_TELEMETRY = {
         "path": "apps/sprint-telemetry/ledger.js",
         "dir": "apps/sprint-telemetry",
         "survivingLines": 170,
-        "totalAdded": 292,
-        "totalDeleted": 122,
-        "editCount": 10,
-        "churn": 414,
-        "lastModified": "2026-12-07T22:22:16.000Z",
+        "totalAdded": 293,
+        "totalDeleted": 123,
+        "editCount": 11,
+        "churn": 416,
+        "lastModified": "2026-12-09T15:19:08.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 14
@@ -31764,13 +32984,15 @@ window.SANTA_TELEMETRY = {
         "path": "apps/sprint-telemetry/plaques.js",
         "dir": "apps/sprint-telemetry",
         "survivingLines": 145,
-        "totalAdded": 145,
-        "totalDeleted": 0,
-        "editCount": 1,
-        "churn": 145,
-        "lastModified": "2026-12-08T19:50:23.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "totalAdded": 146,
+        "totalDeleted": 1,
+        "editCount": 2,
+        "churn": 147,
+        "lastModified": "2026-12-09T15:19:08.000Z",
+        "dominantModel": "claude-sonnet-5-5",
+        "modelEdits": {
+          "claude-sonnet-5-5": 1
+        }
       },
       {
         "path": "apps/sprint-telemetry/stage/act0.css",
@@ -32085,6 +33307,18 @@ window.SANTA_TELEMETRY = {
         "modelEdits": {}
       },
       {
+        "path": "apps/sprint-telemetry/swarm.js",
+        "dir": "apps/sprint-telemetry",
+        "survivingLines": 444,
+        "totalAdded": 4265,
+        "totalDeleted": 3821,
+        "editCount": 3,
+        "churn": 8086,
+        "lastModified": "2026-12-09T06:47:59.000Z",
+        "dominantModel": "unattributed",
+        "modelEdits": {}
+      },
+      {
         "path": "apps/wishlist-globe/app.css",
         "dir": "apps/wishlist-globe",
         "survivingLines": 1297,
@@ -32325,7 +33559,8 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-08T23:21:11.000Z",
         "dominantModel": "claude-sonnet-5-5",
         "modelEdits": {
-          "claude-sonnet-5-5": 4
+          "claude-sonnet-5-5": 4,
+          "claude-opus-5-5": 1
         }
       },
       {
@@ -32381,8 +33616,10 @@ window.SANTA_TELEMETRY = {
         "editCount": 2,
         "churn": 419,
         "lastModified": "2026-12-08T23:14:23.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "dominantModel": "claude-opus-5-5",
+        "modelEdits": {
+          "claude-opus-5-5": 3
+        }
       },
       {
         "path": "core/desk3d/globe.js",
@@ -33182,8 +34419,10 @@ window.SANTA_TELEMETRY = {
         "editCount": 2,
         "churn": 92,
         "lastModified": "2026-12-08T22:54:45.000Z",
-        "dominantModel": "unattributed",
-        "modelEdits": {}
+        "dominantModel": "claude-sonnet-5-5",
+        "modelEdits": {
+          "claude-sonnet-5-5": 2
+        }
       },
       {
         "path": "core/guide.js",
@@ -33196,7 +34435,8 @@ window.SANTA_TELEMETRY = {
         "lastModified": "2026-12-08T19:50:23.000Z",
         "dominantModel": "gemini-4-neon-medium",
         "modelEdits": {
-          "gemini-4-neon-medium": 1
+          "gemini-4-neon-medium": 1,
+          "claude-sonnet-5-5": 1
         }
       },
       {
@@ -33220,12 +34460,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "core/noel.js",
         "dir": "core",
-        "survivingLines": 417,
-        "totalAdded": 432,
-        "totalDeleted": 15,
-        "editCount": 11,
-        "churn": 447,
-        "lastModified": "2026-12-08T00:35:20.000Z",
+        "survivingLines": 418,
+        "totalAdded": 434,
+        "totalDeleted": 16,
+        "editCount": 12,
+        "churn": 450,
+        "lastModified": "2026-12-09T06:06:07.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 7,
@@ -34377,12 +35617,12 @@ window.SANTA_TELEMETRY = {
       {
         "path": "tools/pack.mjs",
         "dir": "tools",
-        "survivingLines": 59,
-        "totalAdded": 61,
-        "totalDeleted": 2,
-        "editCount": 4,
-        "churn": 63,
-        "lastModified": "2026-12-09T02:18:30.000Z",
+        "survivingLines": 63,
+        "totalAdded": 66,
+        "totalDeleted": 3,
+        "editCount": 5,
+        "churn": 69,
+        "lastModified": "2026-12-09T06:27:01.000Z",
         "dominantModel": "claude-opus-5-5",
         "modelEdits": {
           "claude-opus-5-5": 1,
@@ -34455,22 +35695,16 @@ window.SANTA_TELEMETRY = {
       }
     ],
     "mostRewrittenFile": {
-      "path": "apps/sprint-telemetry/app.css",
+      "path": "apps/sprint-telemetry/swarm.js",
       "dir": "apps/sprint-telemetry",
-      "survivingLines": 1057,
-      "totalAdded": 3869,
-      "totalDeleted": 4042,
-      "editCount": 26,
-      "churn": 7911,
-      "lastModified": "2026-12-09T02:18:30.000Z",
-      "dominantModel": "gemini-4-hydrogen-medium",
-      "modelEdits": {
-        "gemini-4-hydrogen-medium": 18,
-        "gemini-4-neon-high": 15,
-        "claude-sonnet-5-5": 6,
-        "gemini-4-neon-medium": 1,
-        "claude-opus-5-5": 16
-      }
+      "survivingLines": 444,
+      "totalAdded": 4265,
+      "totalDeleted": 3821,
+      "editCount": 3,
+      "churn": 8086,
+      "lastModified": "2026-12-09T06:47:59.000Z",
+      "dominantModel": "unattributed",
+      "modelEdits": {}
     }
   },
   "credits": {
@@ -34482,44 +35716,44 @@ window.SANTA_TELEMETRY = {
         "prsMerged": 39,
         "linesAdded": 141078,
         "linesDeleted": 96925,
-        "humanWordsTyped": 7274,
-        "promptWords": 7274,
-        "pastedWords": 6905,
+        "humanWordsTyped": 8702,
+        "promptWords": 8702,
+        "pastedWords": 11970,
         "githubWords": 19878,
-        "humanActiveHours": 30.736706388888887,
-        "tokens": 1820016858,
-        "costUSD": 761.0302967500003,
-        "agentComputeHours": 46.09729916666669,
-        "sessions": 134,
+        "humanActiveHours": 34.97650194444444,
+        "tokens": 1978865044,
+        "costUSD": 828.4059887500002,
+        "agentComputeHours": 49.6316702777778,
+        "sessions": 147,
         "subagents": 110,
-        "actions": 8001,
+        "actions": 8718,
         "topModels": [
           {
             "model": "claude-opus-5-5",
-            "tokens": 1753782877
+            "tokens": 1887646202
           },
           {
             "model": "gemini-4-neon-high",
             "tokens": 65459909
           },
           {
-            "model": "gemini-4-hydrogen-tiered-high",
-            "tokens": 691338
+            "model": "claude-sonnet-5-5",
+            "tokens": 24984861
           }
         ]
       },
       {
         "id": "daniel",
         "name": "Daniel",
-        "commits": 211,
-        "prsMerged": 37,
-        "linesAdded": 93622,
-        "linesDeleted": 14650,
+        "commits": 226,
+        "prsMerged": 44,
+        "linesAdded": 103027,
+        "linesDeleted": 18824,
         "humanWordsTyped": 89547,
         "promptWords": 89547,
         "pastedWords": 301,
-        "githubWords": 42604,
-        "humanActiveHours": 47.23337222222222,
+        "githubWords": 43518,
+        "humanActiveHours": 48.04850138888889,
         "tokens": 1136910001,
         "costUSD": 409.91379343999967,
         "agentComputeHours": 46.282811666666674,
@@ -34609,26 +35843,26 @@ window.SANTA_TELEMETRY = {
         "model": "claude-opus-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 2305175238,
-        "sharePct": 73.72695980211597,
-        "costUSD": 965.5926764000005,
-        "computeHours": 64.05979720462915
+        "totalTokens": 2439038563,
+        "sharePct": 74.23675911781312,
+        "costUSD": 1026.9448874000004,
+        "computeHours": 67.21297915422993
       },
       {
         "model": "claude-sonnet-5-5",
         "provider": "anthropic",
         "pricingBasis": "mixed",
-        "totalTokens": 219851883,
-        "sharePct": 7.031574291255901,
-        "costUSD": 52.709910300000026,
-        "computeHours": 11.163736948151245
+        "totalTokens": 244836744,
+        "sharePct": 7.452070116169654,
+        "costUSD": 58.73339130000003,
+        "computeHours": 11.544926109661603
       },
       {
         "model": "gemini-4-neon-high",
         "provider": "google",
         "pricingBasis": "exact",
         "totalTokens": 188110088,
-        "sharePct": 6.016369023806292,
+        "sharePct": 5.725486879268595,
         "costUSD": 73.113854,
         "computeHours": 6.619831305925049
       },
@@ -34637,7 +35871,7 @@ window.SANTA_TELEMETRY = {
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 113030325,
-        "sharePct": 3.615075370549813,
+        "sharePct": 3.4402920631612544,
         "costUSD": 39.7426254,
         "computeHours": 1.1537913888888889
       },
@@ -34646,7 +35880,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "exact",
         "totalTokens": 89602129,
-        "sharePct": 2.86576588801923,
+        "sharePct": 2.7272105361198498,
         "costUSD": 32.023292749999996,
         "computeHours": 4.594626930044054
       },
@@ -34655,7 +35889,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 85468832,
-        "sharePct": 2.7335696815244908,
+        "sharePct": 2.601405811911649,
         "costUSD": 23.742856000000003,
         "computeHours": 2.396666666666667
       },
@@ -34664,7 +35898,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 46593454,
-        "sharePct": 1.4902093573936523,
+        "sharePct": 1.4181600379497183,
         "costUSD": 15.975249875,
         "computeHours": 2.1600532956225376
       },
@@ -34673,7 +35907,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 26374339,
-        "sharePct": 0.8435366644608993,
+        "sharePct": 0.8027529703451204,
         "costUSD": 6.525721625,
         "computeHours": 0.41380166674998764
       },
@@ -34682,7 +35916,7 @@ window.SANTA_TELEMETRY = {
         "provider": "openai",
         "pricingBasis": "family-tier",
         "totalTokens": 13254903,
-        "sharePct": 0.42393466863274815,
+        "sharePct": 0.4034380825576879,
         "costUSD": 3.1336049999999998,
         "computeHours": 2.6587716666666665
       },
@@ -34691,7 +35925,7 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "logged",
         "totalTokens": 10400331,
-        "sharePct": 0.3326362234530044,
+        "sharePct": 0.3165537761087562,
         "costUSD": 0.998155165,
         "computeHours": 0.4913906558525324
       },
@@ -34700,7 +35934,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 9032158,
-        "sharePct": 0.2888776257939138,
+        "sharePct": 0.2749108390214611,
         "costUSD": 2.267554,
         "computeHours": 0.27305555555555555
       },
@@ -34709,7 +35943,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 8260651,
-        "sharePct": 0.2642023366278712,
+        "sharePct": 0.2514285619531314,
         "costUSD": 5.651806,
         "computeHours": 1.5044444444444447
       },
@@ -34718,7 +35952,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 5325742,
-        "sharePct": 0.17033445435198652,
+        "sharePct": 0.16209904672082068,
         "costUSD": 1.9161148749999999,
         "computeHours": 0.22686374274334434
       },
@@ -34727,7 +35961,7 @@ window.SANTA_TELEMETRY = {
         "provider": "google",
         "pricingBasis": "family-tier",
         "totalTokens": 4514830,
-        "sharePct": 0.1443988658372823,
+        "sharePct": 0.13741740382965656,
         "costUSD": 1.7497835,
         "computeHours": 0.12434213501136747
       },
@@ -34736,7 +35970,7 @@ window.SANTA_TELEMETRY = {
         "provider": "openai",
         "pricingBasis": "total-only-estimate",
         "totalTokens": 1560494,
-        "sharePct": 0.04990964526812393,
+        "sharePct": 0.04749659105032882,
         "costUSD": 1.9506175000000001,
         "computeHours": 1.8875
       },
@@ -34745,24 +35979,24 @@ window.SANTA_TELEMETRY = {
         "provider": "anthropic",
         "pricingBasis": "logged",
         "totalTokens": 82734,
-        "sharePct": 0.002646100908823081,
+        "sharePct": 0.0025181660191951425,
         "costUSD": 0.6022012,
         "computeHours": 0.0015002819373929343
       }
     ],
     "githubSummary": {
-      "prsTotal": 92,
-      "prsMerged": 83,
+      "prsTotal": 99,
+      "prsMerged": 90,
       "issuesTotal": 27,
-      "commentsTotal": 139,
+      "commentsTotal": 146,
       "checkRunsTotal": 200,
-      "checkRunsPassed": 113,
-      "checkRunsFailed": 47
+      "checkRunsPassed": 110,
+      "checkRunsFailed": 48
     },
     "sprintTimeframe": {
       "start": "2026-12-04T20:15:17.449Z",
-      "end": "2026-12-09T06:08:02.484Z",
-      "calendarHours": 105.8791763888889
+      "end": "2026-12-09T15:34:53.874Z",
+      "calendarHours": 115.32678472222223
     }
   }
 };
