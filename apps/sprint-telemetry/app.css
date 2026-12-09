@@ -175,7 +175,7 @@
 .app-sprint-telemetry .st-mark-dates {
   font-family: var(--st-mono); font-size: clamp(11px, 0.8cqw, 13px); color: var(--st-ink-3); letter-spacing: 0.04em;
 }
-.app-sprint-telemetry .st-bar-tools { display: flex; gap: 8px; pointer-events: auto; }
+.app-sprint-telemetry .st-bar-tools { display: flex; flex-shrink: 0; gap: 8px; pointer-events: auto; }
 .app-sprint-telemetry .st-tool {
   display: inline-flex; align-items: center; gap: 8px;
   height: 34px; padding: 0 12px;
@@ -1004,6 +1004,9 @@
   font-family: var(--st-mono); font-size: var(--st-t11); letter-spacing: 0.06em; color: var(--st-ink-3); white-space: nowrap;
   pointer-events: none; transition: opacity var(--dur-slow) var(--st-ease), transform var(--dur-slow) var(--st-ease);
 }
+/* Clauses that don't fit wrap onto a hidden second line, so a narrow screen shows the first one or two whole. */
+.app-sprint-telemetry .st-navcue { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; align-content: flex-start; column-gap: 14px; height: 20px; line-height: 20px; overflow: hidden; }
+.app-sprint-telemetry .st-navcue span { display: flex; align-items: center; gap: 14px; }
 .app-sprint-telemetry .st-navcue i { width: 4px; height: 4px; border-radius: 50%; background: var(--st-aurora); opacity: 0.6; }
 .app-sprint-telemetry.is-scrolled .st-navcue { opacity: 0; transform: translateY(-6px); }
 .app-sprint-telemetry.is-presenting .st-navcue { opacity: 0; }

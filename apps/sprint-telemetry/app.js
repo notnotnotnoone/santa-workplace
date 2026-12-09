@@ -57,7 +57,7 @@
         '<div class="st-vignette" aria-hidden="true"></div>' +
         '<header class="st-bar">' +
           '<div class="st-mark"><span class="st-mark-word">Workshop Telemetry</span><span class="st-mark-dates"></span></div>' +
-          '<p class="st-navcue" aria-hidden="true">Scroll to explore<i></i>Jump with the chapters on the right<i></i>Or press Presenter, then Space</p>' +
+          '<p class="st-navcue" aria-hidden="true"><span>Scroll to explore</span><span><i></i>Jump with the chapters on the right</span><span><i></i>Or press Presenter, then Space</span></p>' +
           '<div class="st-bar-tools">' +
             (ctx.env.phone ? '' : '<button type="button" class="st-tool st-tool-swarm" title="Wipe the screen and watch a swarm of cursors rebuild it. Escape to stop.">' + ICON_SWARM + '<span>Watch it build</span></button>') +
             '<button type="button" class="st-tool st-tool-present" aria-pressed="false" title="Presenter mode: Space and arrow keys glide between exhibits">' + ICON_PRESENT + '<span>Presenter</span></button>' +
