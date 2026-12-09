@@ -77,11 +77,6 @@ everything; Daniel focuses heavily on brainstorming, direction, taste, and final
 for rate limits to reset, and never waste 20 minutes screaming at a weaker model with bad taste that refuses to
 actually redesign something.** Pull the ripcord and hand it off!
 
-> **Division of labor (official leadership policy):** **Neon** owns creative direction — product naming, copy,
-> comedy, and creative brainstorming (plus backend plumbing). **Claude / Opus** owns frontend execution, visual
-> fidelity, layout polish, and heavy implementation craft — follow Neon's approved naming/copy direction rather
-> than improvising puns or renaming products on your own.
-
 Humans trigger a **Compute Handoff** whenever:
 - **Brainstorm → Execution:** Daniel (or anyone) nailed the idea, vibe, and 5-second wow and wants frontier
   compute to turn that abstract into a finished, jaw-dropping build.

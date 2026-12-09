@@ -118,7 +118,7 @@
 
 .app-santa-tracker .flight-banner {
   position: absolute;
-  top: calc(var(--u) * 3);
+  top: max(68px, calc(var(--u) * 3)); /* clear of core's Put down, "?" and Rate */
   left: calc(var(--u) * 3.5);
 }
 

@@ -735,10 +735,15 @@ html, body { height: 100%; height: 100dvh; overscroll-behavior: none; }
   overflow: auto;
 }
 
+/* Where the top-left controls (Put down, "?" and Rate) sit. Apps that draw a full-width top bar of their own
+ * (ClausBook's menu bar) get them tucked just below it instead of half over it. */
+.stage { --chrome-top: max(var(--space-4), env(safe-area-inset-top)); }
+.stage[data-app="clausbook"] { --chrome-top: calc(max(var(--space-4), env(safe-area-inset-top)) + 20px); }
+
 /* Core's Put down control: the full label first, then just the arrow, faint until the pointer comes near. */
 .putdown {
   position: absolute;
-  top: max(var(--space-4), env(safe-area-inset-top));
+  top: var(--chrome-top, max(var(--space-4), env(safe-area-inset-top)));
   left: max(var(--space-4), env(safe-area-inset-left));
   z-index: 1;
   display: flex;
@@ -1438,7 +1443,7 @@ kbd.guide-kbd, .guide-whisper kbd, .guide-card kbd, .guide-keys kbd {
 /* Inside an App: "?" and Rate, tucked beside Core's Put down control ------------------------------------ */
 .guide-pills {
   position: absolute;
-  top: max(var(--space-4), env(safe-area-inset-top));
+  top: var(--chrome-top, max(var(--space-4), env(safe-area-inset-top)));
   left: calc(max(var(--space-4), env(safe-area-inset-left)) + 160px); /* clear of the full "Put down  Esc" label */
   z-index: 2; display: flex; align-items: flex-start; gap: var(--space-2);
   transition: left var(--dur-slow) var(--ease-out);
