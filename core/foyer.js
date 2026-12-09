@@ -10,10 +10,11 @@
  *  - Online only when a foyer server address is given: ?foyer=wss://host/ws (remembered on this laptop; ?foyer=off
  *    forgets it). Never on file:// by default, and offline it makes zero network calls.
  *  - Signing in is the desk's front door: until someone is signed in, a sign-in card sits over the desk. It lists every
- *    name this laptop has seen (tap yours to come back) and greets each visitor by name. Automated browsers (the
- *    check) skip the door.
+ *    name this laptop has seen (tap yours to come back) and greets each visitor by name. "Just look around" waves it
+ *    away until a reload or the next visitor. Automated browsers (the check) skip the door.
  *  - Kiosk mode (?kiosk=1, remembered; ?kiosk=0 turns it off): after 60 s with no input AND nothing the visitor is
- *    watching moving on screen (finite animations, desk:activity from Apps; endless ambient motion doesn't count), a
+ *    watching moving on screen (finite animations, desk:activity from Apps; endless ambient motion and ticks under
+ *    1.5 s don't count), a
  *    "Still here?" card counts down 30 s. Any mouse movement, key or touch dismisses it at once. If nobody answers, the
  *    visitor is signed out, any open App is put down and the door opens for the next person. Wishes and scores stay.
  *
@@ -26,6 +27,7 @@
   var IDLE_ASK_MS = 60000;     // no input and nothing moving for this long: "Still here?"
   var IDLE_GIVE_MS = 30000;    // then this long to answer before the next visitor gets the desk (90 s in all)
   var ACTIVITY_HOLD_MS = 2500; // a desk:activity counts as movement for this long
+  var SHORT_ANIM_MS = 1500;    // finite animations shorter than this (a flip clock's tick) don't count as movement
   var MOVE_SLOP = 6;           // px of pointer travel that counts as a real move (not sensor jitter)
   var GATE_DELAY_MS = 1600;    // the desk's opening plays before the sign-in card slides in
   var MIN_HOLD_MS = 1500;      // the "checking your message" moment always lasts at least this long
@@ -593,7 +595,8 @@
   var ICON_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="10.5" width="12" height="9" rx="2"/><path d="M9 10.5V8a3 3 0 0 1 6 0v2.5"/></svg>';
 
   var sheet = null;       // the open card's element
-  var sheetGate = false;  // true when it is the front door (nobody signed in: it can't be dismissed)
+  var sheetGate = false;  // true when it is the front door (nobody signed in)
+  var skipped = false;    // the visitor chose "Just look around": no door until a reload or the next visitor
   var sheetReturn = null;
   var gateTimer = 0;
 
@@ -605,7 +608,8 @@
   }
 
   /*
-   * Opens the sign-in card. With nobody signed in it is the front door: no "Not now", no Escape, no click-away.
+   * Opens the sign-in card. With nobody signed in it is the front door: "Just look around" waves it away for the rest
+   * of this visit (Apps that need a name still ask); no Escape, no click-away.
    * With someone signed in (an App asked to switch names), it is a sheet they can cancel.
    */
   function openSheet(reason) {
@@ -641,12 +645,13 @@
         '<p class="visitor-sheet__hint">New here? Pick any name. Add a 4-digit PIN to keep it yours on other laptops or at home. Not a password, just four numbers.</p>' +
         '<p class="visitor-sheet__status" role="status" aria-live="polite"></p>' +
         '<div class="visitor-sheet__actions">' +
-          (gate ? '' : '<button type="button" class="visitor-sheet__ghost" data-cancel>Cancel</button>') +
+          (gate ? '<button type="button" class="visitor-sheet__ghost" data-skip>' + (skipped ? 'Not now' : 'Just look around') + '</button>'
+                : '<button type="button" class="visitor-sheet__ghost" data-cancel>Cancel</button>') +
           '<button type="submit" class="visitor-sheet__go">' + (gate ? 'Start' : 'Sign in') + '</button>' +
         '</div>' +
       '</form>';
     sheet.querySelector('.visitor-sheet__lede').textContent = reason ||
-      (gate ? 'Sign in to use the desk. Your name goes on your wish and on today\'s Claus Street board.'
+      (gate ? 'Sign in and your name goes on your wish and on today\'s Claus Street board.'
             : 'Your name goes on your wish and on today\'s Claus Street board.');
     document.body.appendChild(sheet);
 
@@ -706,7 +711,13 @@
         form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
       }
     });
-    if (!gate) {
+    if (gate) {
+      sheet.querySelector('[data-skip]').addEventListener('click', function () {
+        if (busy) return;
+        skipped = true;
+        closeSheet();
+      });
+    } else {
       sheet.querySelector('[data-cancel]').addEventListener('click', function () { if (!busy) closeSheet(); });
       sheet.querySelector('.visitor-sheet__scrim').addEventListener('click', function () { if (!busy) closeSheet(); });
     }
@@ -771,7 +782,7 @@
 
   /* The front door opens whenever nobody is signed in (after the desk's opening on first load). */
   function openGate(delay) {
-    if (!gateOn || session || sheet) return;
+    if (!gateOn || session || sheet || skipped) return;
     clearTimeout(gateTimer);
     gateTimer = setTimeout(function () { if (!session && !sheet) openSheet(); }, delay || 0);
   }
@@ -840,6 +851,7 @@
 
   /* Sign out, put any App down, and open the door for the next person. */
   function nextVisitor() {
+    skipped = false; // the next person gets the front door again
     closeIdle();
     closeSheet();
     signOut();
@@ -878,6 +890,7 @@
           if (a.playState !== 'running') continue;
           var t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
           if (!t || !isFinite(t.endTime) || t.iterations === Infinity) continue; // ambient: loops forever
+          if (t.endTime < SHORT_ANIM_MS) continue; // a ticking clock or a hover, not something being watched
           var target = a.effect.target;
           if (target && target.closest && target.closest('.visitor-idle, .visitor-chip, .visitor-welcome')) continue;
           return true;
@@ -906,7 +919,7 @@
     if (t - lastCheck > 5000) lastTouch = t;
     lastCheck = t;
     if (idleCard || document.hidden) return;
-    if (!session) {
+    if (!session && !skipped) {
       // Nobody to sign out. A half-typed name left on the door is cleared for the next person.
       if (t - lastTouch >= IDLE_ASK_MS && sheet && sheetGate) {
         var inputs = sheet.querySelectorAll('input');
@@ -967,7 +980,8 @@
     lastTouch = now();
   }
 
-  function startKiosk() {
+  /* Input always counts (cheap), so a "Still here?" opened by hand can be answered; only kiosk mode runs the timer. */
+  function listenForInput() {
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (type) {
       window.addEventListener(type, touched, { capture: true, passive: true });
     });
@@ -980,6 +994,9 @@
     }, { capture: true, passive: true });
     document.addEventListener('visibilitychange', function () { if (!document.hidden) lastTouch = now(); });
     NOEL.events.on('desk:activity', function () { lastActivity = now(); });
+  }
+
+  function startKiosk() {
     setInterval(idleCheck, 1000);
   }
 
@@ -994,6 +1011,7 @@
     publishBoard(localBoard());
     publishWishes();
     mountChip();
+    listenForInput();
     if (kiosk) startKiosk();
     connect();
     // The front door: after the desk's opening has played, unless someone is already signed in.
