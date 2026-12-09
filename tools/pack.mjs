@@ -17,7 +17,11 @@ if (process.argv.includes('--submit')) {
   const manifest = fs.readFileSync(path.join(ROOT, 'core', 'manifest.js'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:'"\\])\/\/.*$/gm, '$1');
-  const slotIds = [...manifest.matchAll(/\bid\s*:\s*['"`]([a-z0-9-]+)['"`]/g)].map((m) => m[1]);
+  // Gadgets and toys (like the Boombox) are built into core, so only App slots need an apps/<id>/app.js.
+  const slotIds = manifest.split('\n')
+    .filter((line) => !/\bkind\s*:\s*['"`](?:gadget|toy)['"`]/.test(line))
+    .map((line) => line.match(/\bid\s*:\s*['"`]([a-z0-9-]+)['"`]/)?.[1])
+    .filter(Boolean);
   const unbuilt = slotIds.filter((id) => !fs.existsSync(path.join(ROOT, 'apps', id, 'app.js')));
   if (unbuilt.length) {
     console.log(`Not ready to submit. Unbuilt Objects: ${unbuilt.join(', ')}`);
