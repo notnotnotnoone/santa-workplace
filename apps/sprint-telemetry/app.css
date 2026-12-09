@@ -59,6 +59,18 @@
   --st-gold-glow: rgba(235, 192, 114, 0.35);
   --st-ember: #e38e6e;
 
+  /* The swarm's cursors (swarm.js): bright multiplayer colours on white outlines */
+  --st-sw-1: #f24e1e;
+  --st-sw-2: #1abcfe;
+  --st-sw-3: #0acf83;
+  --st-sw-4: #ffc700;
+  --st-sw-5: #ff7262;
+  --st-sw-6: #0d99ff;
+  --st-sw-7: #e8467c;
+  --st-sw-8: #14ae5c;
+  --st-sw-ink: #ffffff;
+  --st-sw-shadow: rgba(0, 0, 0, 0.35);
+
   /* AI models: Anthropic emeralds, OpenAI ambers, Google polar blues */
   --st-m-a1: #6edcab;
   --st-m-a2: #a9e8cb;
@@ -189,7 +201,6 @@
 .app-sprint-telemetry .st-tool:hover { color: var(--st-ink); border-color: var(--st-line-3); }
 .app-sprint-telemetry .st-tool:active { transform: scale(0.97); }
 .app-sprint-telemetry .st-tool[aria-pressed="true"] { color: var(--st-ink-dark); background: var(--st-aurora); border-color: var(--st-aurora); }
-.app-sprint-telemetry .st-tool-swarm { white-space: nowrap; }
 .app-sprint-telemetry .st-tool-sound { width: 34px; padding: 0; justify-content: center; }
 
 /* ---------- Chapter rail ---------- */
@@ -1060,3 +1071,52 @@
 @media (prefers-reduced-motion: reduce) {
   .app-sprint-telemetry .st-term::after, .app-sprint-telemetry .st-chip { transform: none; transition: none; }
 }
+
+/* ---------- The swarm (swarm.js): cursors drawing the real page ---------- */
+.app-sprint-telemetry .st-sw { position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; contain: layout paint; }
+.app-sprint-telemetry .st-sw-cur { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; transition: opacity 0.25s ease; }
+.app-sprint-telemetry .st-sw-cur.is-on { opacity: 1; }
+.app-sprint-telemetry .st-sw-cur svg { display: block; width: 24px; height: 24px; overflow: visible; filter: drop-shadow(0 1px 2px var(--st-sw-shadow)); }
+.app-sprint-telemetry .st-sw-fill { fill: var(--c); stroke: var(--st-sw-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.app-sprint-telemetry .st-sw-line { fill: none; stroke: var(--st-sw-ink); stroke-width: 4; stroke-linecap: round; }
+.app-sprint-telemetry .st-sw-ink { fill: none; stroke: var(--c); stroke-width: 1.8; stroke-linecap: round; }
+.app-sprint-telemetry .st-sw-name {
+  position: absolute; left: 17px; top: 19px; padding: 2px 7px; border-radius: 3px 9px 9px 9px;
+  background: var(--c); color: var(--st-sw-ink); font: 600 11px/16px var(--st-sans); white-space: nowrap;
+  box-shadow: 0 2px 6px var(--st-sw-shadow);
+}
+.app-sprint-telemetry .st-sw-sel {
+  position: absolute; left: 0; top: 0; border: 1px solid var(--c);
+  background: color-mix(in srgb, var(--c) 7%, transparent); transition: opacity 0.45s ease 0.1s;
+}
+.app-sprint-telemetry .st-sw-sel.is-done { opacity: 0; }
+.app-sprint-telemetry .st-sw-dim {
+  position: absolute; left: 50%; top: 100%; transform: translate(-50%, 6px); padding: 1px 5px; border-radius: 3px;
+  background: var(--c); color: var(--st-sw-ink); font: 600 10px/14px var(--st-mono); white-space: nowrap;
+}
+
+/* The build switch, in the hero's bottom line opposite the scroll cue */
+.app-sprint-telemetry .st-swtoggle {
+  position: absolute; right: 0; bottom: calc(-1 * clamp(28px, 5cqh, 70px)); transform: translateY(30%);
+  display: flex; align-items: center; gap: 16px; max-width: min(540px, 52%);
+}
+.app-sprint-telemetry .st-swtoggle-switch {
+  all: unset; flex: none; position: relative; width: 58px; height: 32px; border-radius: 16px; cursor: pointer;
+  background: var(--st-line); box-shadow: inset 0 0 0 1px var(--st-line-3); transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+.app-sprint-telemetry .st-swtoggle-switch i {
+  position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--st-ink-3);
+  transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.25s ease;
+}
+.app-sprint-telemetry .st-swtoggle-switch:hover { box-shadow: inset 0 0 0 1px var(--st-aurora); }
+.app-sprint-telemetry .st-swtoggle-switch[aria-checked="true"] { background: var(--st-aurora); box-shadow: 0 0 24px var(--st-aurora-glow); }
+.app-sprint-telemetry .st-swtoggle-switch[aria-checked="true"] i { transform: translateX(26px); background: var(--st-ink-dark); }
+.app-sprint-telemetry .st-swtoggle-switch:focus-visible { outline: 2px solid var(--st-gold); outline-offset: 3px; }
+.app-sprint-telemetry .st-swtoggle-label {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px;
+  font-family: var(--st-mono); font-size: clamp(11px, 0.85cqw, 14px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--st-aurora);
+}
+.app-sprint-telemetry .st-swtoggle-label b { font-weight: 400; color: var(--st-ink-3); }
+.app-sprint-telemetry .st-swtoggle-label b::before { content: "· Off"; }
+.app-sprint-telemetry .st-swtoggle-switch[aria-checked="true"] + div .st-swtoggle-label b::before { content: "· On"; color: var(--st-ink-2); }
+.app-sprint-telemetry .st-swtoggle-note { margin: 0; font-size: var(--st-t12); line-height: 1.4; color: var(--st-ink-3); }

@@ -11,7 +11,7 @@
   'use strict';
 
   var BASE = 'apps/sprint-telemetry/';
-  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'credits.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js', 'ex6-shipped.js', 'plaques.js'];
+  var SCRIPTS = ['telemetry-data.js', 'lib.js', 'model.js', 'ledger.js', 'credits.js', 'baseline-site.js', 'atmos.js', 'ex1-scale.js', 'ex2-sessions.js', 'ex3-actions.js', 'ex4-codebase.js', 'ex5-lineup.js', 'ex6-shipped.js', 'plaques.js', 'swarm.js'];
 
   var loaded = {};
   function loadScript(src) {
@@ -37,7 +37,6 @@
 
   var ICON_SOUND_OFF = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" fill="currentColor"/><path d="M13.5 8l4 4m0-4l-4 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
   var ICON_SOUND_ON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" fill="currentColor"/><path d="M13 7.2a4 4 0 010 5.6M15.4 5a7 7 0 010 10" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
-  var ICON_SWARM = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2.5l10 4.2-4.3 1.4-1.5 4.4z" fill="currentColor"/><path d="M11 11l6.5 2.7-2.8.9-1 2.9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   var ICON_PRESENT = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M10 13.5v3M6.5 16.5h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 
   NOEL.registerApp({
@@ -59,7 +58,6 @@
           '<div class="st-mark"><span class="st-mark-word">Workshop Telemetry</span><span class="st-mark-dates"></span></div>' +
           '<p class="st-navcue" aria-hidden="true"><span>Scroll to explore</span><span><i></i>Jump with the chapters on the right</span><span><i></i>Or press Presenter, then Space</span></p>' +
           '<div class="st-bar-tools">' +
-            (ctx.env.phone ? '' : '<button type="button" class="st-tool st-tool-swarm" title="Wipe the screen and watch a swarm of cursors rebuild it. Escape to stop.">' + ICON_SWARM + '<span>Watch it build</span></button>') +
             '<button type="button" class="st-tool st-tool-present" aria-pressed="false" title="Presenter mode: Space and arrow keys glide between exhibits">' + ICON_PRESENT + '<span>Presenter</span></button>' +
             '<button type="button" class="st-tool st-tool-sound" aria-pressed="false" title="Sound">' + ICON_SOUND_OFF + '</button>' +
           '</div>' +
@@ -103,6 +101,7 @@
         if (Math.abs(dist) < 2) return;
         var dur = Math.min(1.1, 0.55 + Math.abs(dist) / 4000);
         if (glide) glide();
+        stopSmooth();
         var t = 0;
         glide = ctx.frame(function (dt) {
           t += Math.min(dt, 0.05);
@@ -216,25 +215,41 @@
       Array.prototype.forEach.call(root.querySelectorAll('.st-open-stage'), function (b) {
         ctx.on(b, 'click', function () { b.blur(); openStage(); });
       });
-      /* ---------- Watch it build: a swarm of cursors redraws the screen (swarm.js) ---------- */
-      var swarmBtn = root.querySelector('.st-tool-swarm');
-      if (swarmBtn) {
-        ctx.on(swarmBtn, 'click', function () {
-          swarmBtn.blur();
-          if (preview) return;
-          loadScript(BASE + 'swarm.js').then(function () {
-            var swarm = window.__ST_SWARM;
-            if (!alive || !swarm || swarm.isRunning()) return;
-            cancelGlide();
-            swarm.start({ audio: ctx.audio, title: 'Workshop Telemetry', onExit: function () { scroller.focus({ preventScroll: true }); } });
-          });
-        });
-        ctx.cleanup(function () { if (window.__ST_SWARM) window.__ST_SWARM.stop(false); });
+      /* ---------- Smooth wheel scrolling: the page eases toward where the wheel points ---------- */
+      var smooth = null; // { pos, target, stop }
+      function stopSmooth() { if (smooth) { smooth.stop(); smooth = null; } }
+      function innerScrolls(node, dy) {
+        for (; node && node !== scroller; node = node.parentElement) {
+          if (node.scrollHeight <= node.clientHeight + 1) continue;
+          var oy = getComputedStyle(node).overflowY;
+          if (!/(auto|scroll)/.test(oy)) continue;
+          if (dy < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight - 1) return true;
+        }
+        return false;
       }
+      ctx.on(scroller, 'wheel', function (e) {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || ctx.env.reducedMotion) return;
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || innerScrolls(e.target, e.deltaY)) return;
+        e.preventDefault();
+        var d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1);
+        var max = scroller.scrollHeight - scroller.clientHeight;
+        if (!smooth) {
+          smooth = { pos: scroller.scrollTop, target: scroller.scrollTop, set: scroller.scrollTop };
+          smooth.stop = ctx.frame(function (dt) {
+            if (Math.abs(scroller.scrollTop - smooth.set) > 2) { stopSmooth(); return; } /* dragged the scrollbar */
+            var diff = smooth.target - smooth.pos;
+            if (Math.abs(diff) < 0.5) { scroller.scrollTop = smooth.pos = smooth.target; stopSmooth(); return; }
+            smooth.pos += diff * (1 - Math.exp(-Math.max(0, dt) * 11));
+            scroller.scrollTop = smooth.pos;
+            smooth.set = scroller.scrollTop;
+          });
+        }
+        smooth.target = Math.max(0, Math.min(max, smooth.target + d));
+      }, { passive: false });
 
       /* Presenter mode keys. Escape is never touched: on the 3D desk it always puts the App down. */
       ctx.on(window, 'keydown', function (e) {
-        if (preview || !presenting || e.defaultPrevented || (window.__ST_SWARM && window.__ST_SWARM.isRunning()) || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (preview || !presenting || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
         var tag = (e.target && e.target.tagName) || '';
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
         var k = e.key;
@@ -295,6 +310,36 @@
         });
         /* Museum plaques, "Why this matters" (plaques.js): the exhibits explain themselves to a judge who is on their own. */
         if (ST.plaques) ST.plaques(sections, M, ctx, app);
+
+        /* The swarm (swarm.js): cursors draw each exhibit as it scrolls in. On by default; the big switch on the first screen turns it off. */
+        var swarmOn = ctx.store.get('swarm', true);
+        var swarmCard = null, swarm = null;
+        if (ST.swarm && !ctx.env.phone && !ctx.env.reducedMotion) {
+          /* lives in the hero's bottom line, opposite the scroll cue, in the page's own label style */
+          swarmCard = document.createElement('div');
+          swarmCard.className = 'st-swtoggle';
+          swarmCard.setAttribute('data-sw-skip', '');
+          swarmCard.innerHTML =
+            '<button type="button" class="st-swtoggle-switch" role="switch" aria-checked="' + swarmOn + '" aria-labelledby="st-swtoggle-label" aria-describedby="st-swtoggle-note"><i></i></button>' +
+            '<div><p class="st-swtoggle-label" id="st-swtoggle-label">Build the page live<b></b></p>' +
+            '<p class="st-swtoggle-note" id="st-swtoggle-note">Cursors draw every exhibit as you scroll. Fun to watch, but slower and it can be distracting.</p></div>';
+          (sections[0].querySelector('.st-hero') || sections[0]).appendChild(swarmCard);
+          swarm = ST.swarm({ ctx: ctx, scroller: scroller, page: scroller.querySelector('.st-page'), sound: function () { return soundOn; }, start: swarmOn });
+          var swSwitch = swarmCard.querySelector('.st-swtoggle-switch');
+          ctx.on(swSwitch, 'click', function () {
+            swarmOn = !swarmOn;
+            ctx.store.set('swarm', swarmOn);
+            swSwitch.setAttribute('aria-checked', String(swarmOn));
+            if (swarmOn) swarm.replay(); else swarm.skip();
+            lib.tick(ctx, soundOn, swarmOn ? 880 : 520);
+          });
+          /* Escape skips the build without putting the App down */
+          ctx.on(window, 'keydown', function (e) {
+            if (e.key !== 'Escape' || e.defaultPrevented || preview || !swarm.busy()) return;
+            e.preventDefault();
+            swarm.skip();
+          });
+        }
         root.querySelector('.st-loading').classList.add('is-done');
 
         /* Which exhibits are on screen: only those animate. */
