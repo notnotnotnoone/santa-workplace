@@ -25,7 +25,7 @@
     // (modelRotY) so its tube points out through the window's open frame, its tip just at the wall. It is placed so no
     // part (tube, tripod) goes into the wall, sill or frame. fit: the box its model may fill [w, h, d], and modelScale
     // the size it is made (its name stands upright on the desk's back right corner, label.x).
-    app5: { x: 1.65, z: -0.63, y: 0, rotY: -0.10, size: 'app', footprint: [0.46, 0.46], fit: [9, 9, 9], modelScale: 4.2, modelRotY: 1.5,
+    app5: { x: 1.65, z: -0.38, y: 0, rotY: -0.10, size: 'app', footprint: [0.46, 0.46], fit: [9, 9, 9], modelScale: 4.2, modelRotY: 1.5,
       label: { x: 1.02, y: 0.785, z: -0.56, width: 0.32, height: 0.05 } },
     app6: { x: 0.00, z: 0.23, rotY: -0.06, size: 'app', footprint: [0.21, 0.12] },
     app7: { x: -1.04, z: -0.37, rotY: 0.25, size: 'app', footprint: [0.20, 0.20] },
