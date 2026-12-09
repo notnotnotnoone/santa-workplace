@@ -189,6 +189,7 @@
 .app-sprint-telemetry .st-tool:hover { color: var(--st-ink); border-color: var(--st-line-3); }
 .app-sprint-telemetry .st-tool:active { transform: scale(0.97); }
 .app-sprint-telemetry .st-tool[aria-pressed="true"] { color: var(--st-ink-dark); background: var(--st-aurora); border-color: var(--st-aurora); }
+.app-sprint-telemetry .st-tool-swarm { white-space: nowrap; }
 .app-sprint-telemetry .st-tool-sound { width: 34px; padding: 0; justify-content: center; }
 
 /* ---------- Chapter rail ---------- */

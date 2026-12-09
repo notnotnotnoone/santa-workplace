@@ -257,7 +257,8 @@
         return track(function () { ro.disconnect(); });
       },
 
-      cleanup: function (fn) { track(guard('cleanup', fn)); },
+      /* Not guard()ed: guard() skips once alive is false, and dispose() flips alive before it runs these. */
+      cleanup: function (fn) { track(fn); },
 
       window: {
         setTitle: function (title) { if (alive) win.setTitle(title); },

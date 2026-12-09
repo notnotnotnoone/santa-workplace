@@ -37,6 +37,7 @@
 
   var ICON_SOUND_OFF = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" fill="currentColor"/><path d="M13.5 8l4 4m0-4l-4 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
   var ICON_SOUND_ON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3z" fill="currentColor"/><path d="M13 7.2a4 4 0 010 5.6M15.4 5a7 7 0 010 10" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>';
+  var ICON_SWARM = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2.5l10 4.2-4.3 1.4-1.5 4.4z" fill="currentColor"/><path d="M11 11l6.5 2.7-2.8.9-1 2.9z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   var ICON_PRESENT = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M10 13.5v3M6.5 16.5h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 
   NOEL.registerApp({
@@ -58,6 +59,7 @@
           '<div class="st-mark"><span class="st-mark-word">Workshop Telemetry</span><span class="st-mark-dates"></span></div>' +
           '<p class="st-navcue" aria-hidden="true">Scroll to explore<i></i>Jump with the chapters on the right<i></i>Or press Presenter, then Space</p>' +
           '<div class="st-bar-tools">' +
+            (ctx.env.phone ? '' : '<button type="button" class="st-tool st-tool-swarm" title="Wipe the screen and watch a swarm of cursors rebuild it. Escape to stop.">' + ICON_SWARM + '<span>Watch it build</span></button>') +
             '<button type="button" class="st-tool st-tool-present" aria-pressed="false" title="Presenter mode: Space and arrow keys glide between exhibits">' + ICON_PRESENT + '<span>Presenter</span></button>' +
             '<button type="button" class="st-tool st-tool-sound" aria-pressed="false" title="Sound">' + ICON_SOUND_OFF + '</button>' +
           '</div>' +
@@ -214,9 +216,25 @@
       Array.prototype.forEach.call(root.querySelectorAll('.st-open-stage'), function (b) {
         ctx.on(b, 'click', function () { b.blur(); openStage(); });
       });
+      /* ---------- Watch it build: a swarm of cursors redraws the screen (swarm.js) ---------- */
+      var swarmBtn = root.querySelector('.st-tool-swarm');
+      if (swarmBtn) {
+        ctx.on(swarmBtn, 'click', function () {
+          swarmBtn.blur();
+          if (preview) return;
+          loadScript(BASE + 'swarm.js').then(function () {
+            var swarm = window.__ST_SWARM;
+            if (!alive || !swarm || swarm.isRunning()) return;
+            cancelGlide();
+            swarm.start({ audio: ctx.audio, title: 'Workshop Telemetry', onExit: function () { scroller.focus({ preventScroll: true }); } });
+          });
+        });
+        ctx.cleanup(function () { if (window.__ST_SWARM) window.__ST_SWARM.stop(false); });
+      }
+
       /* Presenter mode keys. Escape is never touched: on the 3D desk it always puts the App down. */
       ctx.on(window, 'keydown', function (e) {
-        if (preview || !presenting || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (preview || !presenting || e.defaultPrevented || (window.__ST_SWARM && window.__ST_SWARM.isRunning()) || e.metaKey || e.ctrlKey || e.altKey) return;
         var tag = (e.target && e.target.tagName) || '';
         if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (e.target && e.target.isContentEditable)) return;
         var k = e.key;
