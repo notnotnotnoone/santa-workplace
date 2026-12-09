@@ -300,117 +300,33 @@
         '<ol class="st-wall-grid">' + wallTiles + '</ol>' +
       '</div>';
 
-    /* ---------- Steering vs Compute: human words against AI tokens, both axes linear ---------- */
-    var steerPts = steer.filter(function (s) { return s.tokens > 0; });
-    var teamM = CR.teamPerM(steerPts);
-    var steerList = steer.map(function (s) {
-      return '<li style="--c: var(--st-p-' + s.id + ')">' +
-        '<span class="st-steer-who"><i class="st-dot"></i>' + name(s.id) + '</span>' +
-        '<span class="st-steer-big">' + perMText(s.perM) + '</span>' +
-        '<span class="st-steer-unit">words per 1M tokens</span>' +
-        '<small>' + L.int(s.words) + ' words · ' + L.compact(s.tokens, 1) + ' tokens</small>' +
+    /* ---------- Words vs Compute: total words each person wrote, beside how much AI compute they ran ---------- */
+    var steerRows = steer.slice().sort(function (a, b) { return b.words - a.words; });
+    var teamWords = steer.reduce(function (s, r) { return s + r.words; }, 0) || 1;
+    var teamTokens = steer.reduce(function (s, r) { return s + r.tokens; }, 0) || 1;
+    var maxShare = Math.max.apply(null, steer.map(function (r) { return Math.max(r.words / teamWords, r.tokens / teamTokens); }).concat([0.01]));
+    function pctText(x) { var p = x * 100; return (p > 0 && p < 1 ? '<1' : L.int(p)) + '%'; }
+    var steerList = steerRows.map(function (s, k) {
+      var wShare = s.words / teamWords, tShare = s.tokens / teamTokens;
+      var verdict = wShare > tShare * 1.15 ? 'Wrote more than they computed' : tShare > wShare * 1.15 ? 'Computed more than they wrote' : 'Wrote and computed evenly';
+      return '<li class="st-steer-row" style="--c: var(--st-p-' + s.id + ');--k:' + k + '">' +
+        '<div class="st-steer-who"><i class="st-dot"></i><b>' + name(s.id) + '</b></div>' +
+        '<div class="st-steer-hero"><span class="st-steer-big">' + L.int(s.words) + '</span><span class="st-steer-unit">words written</span></div>' +
+        '<div class="st-steer-bars">' +
+          '<div class="st-steer-bar st-steer-bar--words"><span class="st-steer-k">Words</span><span class="st-steer-track"><i style="--w:' + (wShare / maxShare * 100).toFixed(1) + '%"></i></span><span class="st-steer-v">' + pctText(wShare) + '</span></div>' +
+          '<div class="st-steer-bar st-steer-bar--compute"><span class="st-steer-k">Compute</span><span class="st-steer-track"><i style="--w:' + (tShare / maxShare * 100).toFixed(1) + '%"></i></span><span class="st-steer-v">' + pctText(tShare) + '</span></div>' +
+        '</div>' +
+        '<p class="st-steer-verdict">' + verdict + '<small>' + L.compact(s.tokens, 1) + ' tokens of AI compute</small></p>' +
       '</li>';
     }).join('');
+    var topW = steerRows[0];
     var steerBlock =
       '<div class="st-block st-steer" data-stop>' +
-        '<div class="st-block-head"><div><h3 class="st-sub">Steering vs Compute</h3><p class="st-lede">Every word a teammate wrote to direct the work (prompts to agents, specs and docs, GitHub reviews and handoffs) against the AI compute it took to build. Above the team line is high-signal steering; below it, heavy-compute execution. The studio ran on both.</p></div></div>' +
-        '<div class="st-steer-plot"></div>' +
+        '<div class="st-block-head"><div><h3 class="st-sub">Words vs Compute</h3><p class="st-lede">Every word a teammate wrote to direct the work (prompts to agents, specs and docs, GitHub reviews and handoffs), next to how much of the team\'s AI compute they ran. ' +
+          '<b>' + name(topW.id) + '</b> wrote ' + pctText(topW.words / teamWords) + ' of the team\'s ' + L.int(teamWords) + ' words using ' + pctText(topW.tokens / teamTokens) + ' of the compute.</p></div></div>' +
         '<ol class="st-steer-list">' + steerList + '</ol>' +
-        '<p class="st-note st-steer-note">Words per 1M tokens = (words typed to agents + GitHub words + docs words) ÷ tokens × 1,000,000. Higher means more deliberate steering for each unit of compute. Team average: ' + L.int(Math.round(teamM)) + '. Both axes are linear. ' + L.esc(LG.steerNote || '') + '</p>' +
+        '<p class="st-note st-steer-note">Words = words typed to agents + GitHub words + docs words. Both bars show each person\'s share of the team total, so they are directly comparable. ' + L.esc(LG.steerNote || '') + '</p>' +
       '</div>';
-
-    function tick(v) {
-      var u = v >= 1e9 ? [1e9, 'B'] : v >= 1e6 ? [1e6, 'M'] : v >= 1e3 ? [1e3, 'K'] : [1, ''];
-      return (Math.round(v / u[0] * 10) / 10) + u[1];
-    }
-    function niceStep(max, n) {
-      var raw = max / n, p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), k = raw / p;
-      return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 2.5 ? 2.5 : k <= 5 ? 5 : 10) * p;
-    }
-    function drawSteer() {
-      var host = section.querySelector('.st-steer-plot');
-      if (!host) return;
-      var W = Math.max(320, Math.round(host.clientWidth || 960));
-      var H = Math.round(Math.min(560, Math.max(300, W * 0.46)));
-      var m = { l: W < 600 ? 54 : 74, r: 20, t: 16, b: 50 };
-      var pw = W - m.l - m.r, ph = H - m.t - m.b;
-      var xMax = Math.max.apply(null, steerPts.map(function (p) { return p.tokens; }).concat([1])) * 1.08;
-      var yMax = Math.max.apply(null, steerPts.map(function (p) { return p.words; }).concat([1])) * 1.12;
-      function X(v) { return m.l + v / xMax * pw; }
-      function Y(v) { return m.t + ph - v / yMax * ph; }
-      var out = [];
-      /* the high-signal zone: everything above the team-average line */
-      if (teamM > 0) {
-        var ex = xMax, ey = teamM * xMax / 1e6;
-        if (ey > yMax) { ey = yMax; ex = yMax * 1e6 / teamM; }
-        var zone = [[0, 0], [ex, ey]].concat(ex >= xMax ? [[xMax, yMax]] : []).concat([[0, yMax]]);
-        out.push('<polygon class="st-steer-zone" points="' + zone.map(function (q) { return X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1); }).join(' ') + '"/>');
-      }
-      var xs = niceStep(xMax, W < 600 ? 3 : 5), ys = niceStep(yMax, 4), v;
-      for (v = xs; v <= xMax; v += xs) out.push('<line class="st-steer-grid" x1="' + X(v).toFixed(1) + '" y1="' + m.t + '" x2="' + X(v).toFixed(1) + '" y2="' + (m.t + ph) + '"/>');
-      for (v = ys; v <= yMax; v += ys) out.push('<line class="st-steer-grid" x1="' + m.l + '" y1="' + Y(v).toFixed(1) + '" x2="' + (m.l + pw) + '" y2="' + Y(v).toFixed(1) + '"/>');
-      for (v = 0; v <= xMax; v += xs) out.push('<text class="st-steer-tick" x="' + X(v).toFixed(1) + '" y="' + (m.t + ph + 20) + '" text-anchor="middle">' + tick(v) + '</text>');
-      for (v = 0; v <= yMax; v += ys) out.push('<text class="st-steer-tick" x="' + (m.l - 10) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + tick(v) + '</text>');
-      out.push('<path class="st-steer-axis" d="M' + m.l + ' ' + m.t + 'V' + (m.t + ph) + 'H' + (m.l + pw) + '"/>');
-      out.push('<text class="st-steer-title" x="' + (m.l + pw) + '" y="' + (H - 6) + '" text-anchor="end">AI compute burned, tokens →</text>');
-      out.push('<text class="st-steer-title" transform="rotate(-90)" x="' + (-(m.t + ph / 2)).toFixed(1) + '" y="14" text-anchor="middle">Human words directing →</text>');
-      if (teamM > 0) {
-        out.push('<line class="st-steer-avg" x1="' + X(0) + '" y1="' + Y(0) + '" x2="' + X(ex).toFixed(1) + '" y2="' + Y(ey).toFixed(1) + '"/>');
-      }
-      /* labels sit beside their dots; any two that would touch are pushed apart, then kept inside the plot */
-      var labs = steerPts.map(function (p, k) {
-        var sub = perMText(p.perM) + ' words per 1M tokens';
-        var w = Math.max(M.person(p.id).name.length * 9, sub.length * 6.9) + 6;
-        var x = X(p.tokens), y = Y(p.words);
-        var side = x + 14 + w > m.l + pw ? 'left' : 'right';
-        return { p: p, k: k, x: x, y: y, ly: y, w: w, sub: sub, side: side, x0: side === 'right' ? x + 14 : x - 14 - w };
-      });
-      var lo = m.t + 20, hi = m.t + ph - 22, gap = 40;
-      for (var it = 0; it < 60; it++) {
-        var moved = false;
-        for (var i = 0; i < labs.length; i++) {
-          for (var j = i + 1; j < labs.length; j++) {
-            var a = labs[i], b = labs[j];
-            if (a.x0 + a.w < b.x0 || b.x0 + b.w < a.x0) continue;
-            var dy = b.ly - a.ly;
-            if (Math.abs(dy) >= gap) continue;
-            var dir = dy > 0 || (dy === 0 && a.y <= b.y) ? 1 : -1, push = (gap - Math.abs(dy)) / 2 + 0.5;
-            a.ly -= push * dir; b.ly += push * dir; moved = true;
-          }
-        }
-        labs.forEach(function (l) { l.ly = Math.min(hi, Math.max(lo, l.ly)); });
-        if (!moved) break;
-      }
-      /* zone names and the line's label are drawn only where they touch no teammate's name or dot */
-      function clear(x0, y0, x1, y1) {
-        return labs.every(function (l) {
-          var hitLab = !(x1 < l.x0 || l.x0 + l.w < x0 || y1 < l.ly - 18 || l.ly + 18 < y0);
-          var hitDot = l.x + 16 > x0 && l.x - 16 < x1 && l.y + 16 > y0 && l.y - 16 < y1;
-          return !hitLab && !hitDot;
-        });
-      }
-      if (teamM > 0) {
-        var zx = m.l + Math.min(pw * 0.46, (X(ex) - m.l) * 0.45);
-        if (clear(zx, m.t + 4, zx + 175, m.t + 24)) out.push('<text class="st-steer-zlabel" x="' + zx.toFixed(1) + '" y="' + (m.t + 18) + '">High-signal steering</text>');
-        if (clear(m.l + pw - 215, m.t + ph - 30, m.l + pw - 12, m.t + ph - 8)) out.push('<text class="st-steer-zlabel st-steer-zlabel--low" x="' + (m.l + pw - 12) + '" y="' + (m.t + ph - 14) + '" text-anchor="end">Heavy-compute execution</text>');
-        /* the line's own label rides along it, just above, so it never crosses the dashes */
-        var ax = X(0) + (X(ex) - X(0)) * 0.7, ay = Y(0) + (Y(ey) - Y(0)) * 0.7, ang = Math.atan2(Y(ey) - Y(0), X(ex) - X(0));
-        var hw = 120 * Math.cos(ang), hh = 120 * Math.abs(Math.sin(ang)) + 16;
-        if (clear(ax - hw, ay - 8 - hh, ax + hw, ay - 8 + hh)) out.push('<text class="st-steer-avglabel" x="' + ax.toFixed(1) + '" y="' + (ay - 8).toFixed(1) + '" text-anchor="middle" transform="rotate(' + (ang * 180 / Math.PI).toFixed(2) + ' ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ')">Team average, ' + L.int(Math.round(teamM)) + ' words per 1M tokens</text>');
-      }
-      labs.forEach(function (l) {
-        var tx = l.side === 'right' ? l.x0 : l.x0 + l.w, anchor = l.side === 'right' ? 'start' : 'end';
-        var lead = Math.abs(l.ly - l.y) > 8 ? '<line class="st-steer-lead" x1="' + l.x.toFixed(1) + '" y1="' + l.y.toFixed(1) + '" x2="' + (l.side === 'right' ? l.x0 - 3 : l.x0 + l.w + 3).toFixed(1) + '" y2="' + l.ly.toFixed(1) + '"/>' : '';
-        out.push('<g class="st-steer-pt" style="--c: var(--st-p-' + l.p.id + ');--k:' + l.k + '">' + lead +
-          '<circle class="st-steer-halo" cx="' + l.x.toFixed(1) + '" cy="' + l.y.toFixed(1) + '" r="15"/>' +
-          '<circle class="st-steer-dot" cx="' + l.x.toFixed(1) + '" cy="' + l.y.toFixed(1) + '" r="7"/>' +
-          '<text class="st-steer-name" x="' + tx.toFixed(1) + '" y="' + (l.ly - 3).toFixed(1) + '" text-anchor="' + anchor + '">' + name(l.p.id) + '</text>' +
-          '<text class="st-steer-sub" x="' + tx.toFixed(1) + '" y="' + (l.ly + 14).toFixed(1) + '" text-anchor="' + anchor + '">' + l.sub + '</text>' +
-        '</g>');
-      });
-      var label = 'Steering vs Compute map. ' + steer.map(function (s) { return M.person(s.id).name + ': ' + perMText(s.perM) + ' words per 1M tokens'; }).join('; ') + '.';
-      host.innerHTML = '<svg class="st-steer-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + L.esc(label) + '">' + out.join('') + '</svg>';
-    }
 
     section.innerHTML =
       '<header class="st-ex-head">' +
@@ -459,7 +375,6 @@
       en.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-in'); });
     }, { root: app.scroller, threshold: 0.25 });
     section.querySelectorAll('.st-roster, .st-humans, .st-steer, .st-apps').forEach(function (n) { io.observe(n); });
-    drawSteer();
     /* the wall is tall, so it wakes as soon as its first row shows */
     var ioWall = new IntersectionObserver(function (en) {
       en.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('is-in'); });
@@ -489,7 +404,5 @@
         setWho(btn.dataset.who === activeWho ? 'all' : btn.dataset.who);
       });
     }
-    /* the app calls this on every window resize, so the map redraws to the new width */
-    return { resize: drawSteer };
   };
 })();
