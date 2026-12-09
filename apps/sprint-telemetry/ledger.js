@@ -129,7 +129,7 @@ window.__ST_LEDGER = {
     { id: 'kherion', issues: 1, handoffs: 0, handoffNote: '', docs: '0', docsWords: 0, reviews: '0 PRs', lineBase: 218, tokPerLineNote: '' }
   ],
   /* The steering map's one caveat, shown under it. */
-  steerNote: 'Daniel\'s stats file predates his latest local re-run (557.9M tokens), so his dot will move right once he pushes it.',
+  steerNote: 'Daniel\'s stats file predates his latest local re-run (557.9M tokens), so his compute bar will grow once he pushes it.',
   /* Features outlined vs executed (issue #77): every app, core system, major upgrade and polish pass.
      outlined = who wrote the idea, brief, spec or handoff; executed = who built, rescued or polished it.
      handoff = a documented baton pass (handoff issue, plan or WIP PR) to someone else. kind: core, app, upgrade, polish. */

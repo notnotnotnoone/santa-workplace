@@ -75,7 +75,7 @@
           'That pairing is how a class of high school students shipped a whole operating system in one weekend.',
         tries: [
           { label: 'Who outlined, who shipped', sel: '.st-humans', hint: 'the four humans', press: false },
-          { label: 'Steering vs compute', sel: '.st-steer', hint: 'who guided and who executed', press: false }
+          { label: 'Words vs compute', sel: '.st-steer', hint: 'who wrote and who computed', press: false }
         ]
       }
     };
