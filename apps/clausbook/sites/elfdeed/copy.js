@@ -232,6 +232,43 @@ window.JOB_BOARD_COPY = {
         comments: [
           { author: 'Donner', headline: 'VP of Left Turns', text: 'My heart grew three sizes reading this. Then I saw the hourly rate.' }
         ]
+      },
+      {
+        id: 'p17', author: 'Blitzen', headline: 'Senior Right Turn Specialist | 140 Winters Flight Time', when: '4d', likes: 342,
+        body: 'Everyone talks about left turns. Nobody thanks the reindeer who has to bank right, into the wind, over Newark, at 600 mph, while Santa reads a cookie label.\n\nTag a right-turn hero. We see each other.',
+        comments: [
+          { author: 'Donner', headline: 'VP of Left Turns', text: 'Respectfully, left turns built this company.' },
+          { author: 'Dasher', headline: 'Lead Antler Velocity', text: 'I turn whichever way the glow sticks say. No politics.' }
+        ]
+      },
+      {
+        id: 'p18', author: 'Gretchen Frost', headline: 'Claims Partner, Polar Mutual Insurance', when: '5d', likes: 188,
+        body: 'Claim of the week: homeowner heard "nine reindeer" and filed it as "one very heavy squirrel."\n\nWe paid the shingle claim in 6 hours, left a cocoa packet, and nobody woke up. That is the whole job. Quiet work, warm roofs. #ClaimsLife',
+        comments: [
+          { author: 'Kris Kringle', headline: 'Chief Delivery Officer, Santa Logistics', text: 'This is why we insure with you. Zero drama, patched by sunrise.' }
+        ]
+      },
+      {
+        id: 'p19', author: 'Comet', headline: 'Head of Carrot Quality (Self-Appointed)', when: '5d', likes: 275,
+        body: 'Unpopular opinion: the breakroom carrots are decorative. I ran a blind taste test in Stall 4 and the runway carrots won 9 to 1.\n\nFlight Ops refuses to publish the results. Ask yourself why.',
+        comments: [
+          { author: 'Kevin Hoof', headline: 'Backup Sleigh Puller', text: 'Stall 10 carrots taste like patience. Reporting for duty.' },
+          { author: 'Mrs. Claus', headline: 'VP of Culinary Operations & HR', text: 'Sending a fresh crate to Stall 4 and Stall 10. Blind test round two Friday.' }
+        ]
+      },
+      {
+        id: 'p20', author: 'Eleanor Holly', headline: 'VP of Moral Compliance, Global Ethics Board', when: '6d', likes: 231,
+        body: 'Nice List audit update: 312 appeals reviewed, 288 approved, 24 sent back for "further cookie evidence."\n\nTo the elf who sorted the sheet for fun: I saw the hidden column. It was funny. Do not do it again.',
+        comments: [
+          { author: 'Barnaby Jingle', headline: 'Senior Glitter Removal Specialist', text: 'It was not me this time. I have grown. Mostly.' }
+        ]
+      },
+      {
+        id: 'p21', author: 'Tinsel McBang', headline: 'Staff QA Engineer, Loud Gifts Division', when: '6d', likes: 154,
+        body: 'Day 3 of kazoo batch testing. 1,200 kazoos. My dreams now have a buzz track.\n\nReminder to parents: the "off" switch on a kazoo is called "a drawer." Use it with love.',
+        comments: [
+          { author: 'Pippin Twinkle', headline: 'Director of Tangled Assets', text: 'Trading you earplugs for fairy lights. You will still hear the buzzing though.' }
+        ]
       }
     ]
   },
@@ -283,7 +320,10 @@ window.JOB_BOARD_COPY = {
     { name: 'Jack Frost', line: 'Love your profile! Quick 15-min chat about an exciting Cold Outreach role?', when: 'Nov 21', reply: 'Awesome, sending a frosty calendar invite for 4:30 AM.' },
     { name: 'Bowsley Crisp', line: 'Do you have the long scissors? The long ones. Not the green ones.', when: 'Nov 19', reply: 'The green scissors are RIGHT THERE.' },
     { name: 'Eleanor Holly (HR)', line: 'Reminder: the Naughty List is not a spreadsheet you may "sort for fun."', when: 'Nov 18', reply: 'Understood. Expanding my selection as we speak.' },
-    { name: 'Pippin Twinkle', line: 'The lights blinked twice when I said your name. Filing your application now.', when: 'Nov 15', reply: 'Please do not let the bin decide my career.' }
+    { name: 'Pippin Twinkle', line: 'The lights blinked twice when I said your name. Filing your application now.', when: 'Nov 15', reply: 'Please do not let the bin decide my career.' },
+    { name: 'Comet', line: 'Blind carrot taste test Friday, Stall 4. You in? Bring your own napkin.', when: 'Nov 12', reply: 'In. I will bring the runway palate and zero bias.' },
+    { name: 'Gretchen Frost', line: 'Quick one: did the sleigh buzz your roof too, or just the Hendersons?', when: 'Nov 9', reply: 'Filing my claim now. One hoofprint, zero drama.' },
+    { name: 'Blitzen', line: 'Right-turn appreciation post goes live Thursday. Back me up in the comments?', when: 'Nov 7', reply: 'Already liked it from the future. Bank right, king.' }
   ],
 
   /* Fallback description */
@@ -692,6 +732,98 @@ window.JOB_BOARD_COPY = {
           ] }
         ],
         outro: 'Part-time, steady hours, and you will be the most popular elf on Floor 1.'
+      }
+    },
+    {
+      id: 'j19', title: 'Rooftop Cookie Plate Auditor (Night Shift)', company: 'Mrs. Claus Culinary Group',
+      location: 'Global Rooftops', zip: '00000', salary: '$28 - $34 an hour', type: 'Seasonal', rating: 4.7, reviews: 89, easy: true, isNew: true, urgent: true,
+      tags: ['Seasonal', 'Night Shift', 'Taste Tests', 'Soot Bonus'],
+      benefits: ['Unlimited Baked Goods', 'Warm Mittens', 'Dry Cleaning Stipend'],
+      facets: { pay: 58000, type: 'Seasonal', level: 'Entry level', encouraged: 'No chimney record', days: 1 },
+      hiring: { name: 'Mrs. Claus', title: 'VP of Culinary Operations' }, followers: '1,347',
+      description: {
+        intro: 'Ride along on the December 24 route and grade every cookie plate left out for Santa. Somebody has to log the snickerdoodles, flag the raisins, and keep Santa from eating the decorative pinecones.',
+        sections: [
+          { title: 'Responsibilities:', items: [
+            'Score cookies on crunch, dunk integrity, and midnight morale value.',
+            'Flag raisin impostors and store-bought plates with polite documentation.',
+            'Keep the thermos full and the route log crumb-free.'
+          ] },
+          { title: 'Requirements:', items: [
+            'Strong palate and stronger discretion around Santa snack breaks.',
+            'Comfortable on rooftops at 2:00 AM in December wind.'
+          ] }
+        ],
+        outro: 'Best seat on the sleigh that is not a reindeer harness.'
+      }
+    },
+    {
+      id: 'j20', title: 'Reindeer Runway Lighting Technician', company: 'Sleigh Flight Operations',
+      location: 'North Pole Runway', zip: '00002', salary: '$63,000 - $77,000 a year', type: 'Full-time', rating: 4.0, reviews: 52, easy: true, isNew: true, urgent: false,
+      tags: ['Full-time', 'Night Shift', 'Outdoor', '401(k)'],
+      benefits: ['401(k)', 'Night Differential', 'Heated Vest', 'Carrot Pro Stipend'],
+      facets: { pay: 63000, type: 'Full-time', level: 'Mid level', encouraged: 'Brings own mittens', days: 2 },
+      hiring: { name: 'Dasher', title: 'Lead Antler Velocity' }, followers: '486',
+      description: {
+        intro: 'Keep Runway 2 lit, clear, and glare-free for nine supersonic takeoffs a night. Rudolph helps with illumination, but he is talent, not infrastructure.',
+        sections: [
+          { title: 'Responsibilities:', items: [
+            'Maintain glow-stick arrays, runway cocoa warmers, and fog lights.',
+            'Coordinate blackout drills so the neighbors see nothing but northern lights.',
+            'Politely ask Rudolph to dim it during calibration week.'
+          ] },
+          { title: 'Requirements:', items: [
+            'Comfort wiring lights in mittens during a crosswind.',
+            'Calm voice on the headset when nine reindeer are already airborne.'
+          ] }
+        ],
+        outro: 'You will never watch a takeoff the same way again.'
+      }
+    },
+    {
+      id: 'j21', title: 'Fruitcake Redistribution Coordinator', company: 'Global Ethics Board',
+      location: 'Remote', zip: '', salary: '$52,000 - $64,000 a year', type: 'Full-time', rating: 3.9, reviews: 41, easy: true, isNew: false, urgent: false,
+      tags: ['Full-time', 'Remote', 'Logistics', '401(k)'],
+      benefits: ['Remote Work', '401(k)', 'Holiday Shipping Stipend'],
+      facets: { pay: 54000, type: 'Full-time', level: 'Mid level', encouraged: 'No chimney record', days: 5 },
+      hiring: { name: 'Eleanor Holly', title: 'VP of Moral Compliance' }, followers: '1,470',
+      description: {
+        intro: 'Every December, 40,000 fruitcakes change hands and nobody eats them. Track the flow, reroute the bricks to food banks, and settle once and for all whether regifting counts as a Nice List credit.',
+        sections: [
+          { title: 'Responsibilities:', items: [
+            'Audit fruitcake circulation across 39 time zones without tasting them.',
+            'Negotiate regifting treaties between rival extended families.',
+            'Publish the annual density report (average brick: 4.2 lbs).'
+          ] },
+          { title: 'Requirements:', items: [
+            'Spreadsheet stamina and zero nostalgia for candied cherries.',
+            'Able to say "it is the thought that counts" with a straight face.'
+          ] }
+        ],
+        outro: 'The only role where "heavy lifting" means actual lifting.'
+      }
+    },
+    {
+      id: 'j22', title: 'Carol Standup Hype Elf (6:00 AM)', company: 'Santa Corp',
+      location: 'North Pole, Workshop A', zip: '00001', salary: '$24 - $28 an hour', type: 'Part-time', rating: 3.4, reviews: 203, easy: true, isNew: false, urgent: true,
+      tags: ['Part-time', 'Early Mornings', 'Singing Required', 'Cocoa Provided'],
+      benefits: ['Overtime Cocoa', 'Front-Row Caroling', 'Warm Scarf'],
+      facets: { pay: 48000, type: 'Part-time', level: 'Entry level', encouraged: 'Brings own mittens', days: 3 },
+      hiring: { name: 'Jingle McSparkle', title: 'VP of Synergy & Cheer' }, followers: '2,604',
+      description: {
+        intro: 'Lead the 6:00 AM carol standup with genuine energy while the back row quietly begs for cocoa. Clap on two and four. Mean it.',
+        sections: [
+          { title: 'Responsibilities:', items: [
+            'Open every standup with a verse that rhymes "deadline" with "sleigh time."',
+            'Read the room: tired elves need harmonies, not high notes.',
+            'Keep the tambourine away from the glitter interns.'
+          ] },
+          { title: 'Requirements:', items: [
+            'Genuinely awake at 5:45 AM. Not performing awake. Actually awake.',
+            'Able to hit the high note in the safety briefing song.'
+          ] }
+        ],
+        outro: 'Perfect for morning elves. Night owls need not apply.'
       }
     }
   ]

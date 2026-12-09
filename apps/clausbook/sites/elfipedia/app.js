@@ -406,7 +406,7 @@
               '<button type="button" class="ep-sidelink" data-nav-special="disputed">' + I.flag + '<span>Disputed pages</span></button>' +
               '<button type="button" class="ep-sidelink" data-nav-special="incidents">' + I.warn + '<span>Workshop B Incident Log</span></button>' +
             '</div>' +
-            '<div class="ep-sidegroup"><div class="ep-sidelabel">All 8 articles</div>' +
+            '<div class="ep-sidegroup"><div class="ep-sidelabel">All ' + ARTICLES.length + ' articles</div>' +
               ARTICLES.map(function (ar) {
                 var on = a && a.id === ar.id ? ' ep-sidelink-on' : '';
                 return '<button type="button" class="ep-sidelink ep-sidelink-sub' + on + '" data-nav="' + ar.id + '"><span>' + esc(ar.title) + '</span></button>';
