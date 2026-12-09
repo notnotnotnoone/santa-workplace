@@ -11,6 +11,9 @@
  *   2. Blur: the mask is spread by a Gaussian blur at a quarter of the screen's size, across, then down.
  *   3. Composite: the blur is laid over the desk in the glow colour, added like light, except where the object itself
  *      is, so it shines round its edges rather than over it. Alpha goes along, so it shows over the see-through window.
+ * Anything solid standing in front of a glowing Object hides that part of it: before the mask, every opaque mesh is drawn
+ * into the mask's depth only (layer GLOW.occluder, refreshed a few times a second), so a glow never shows through a
+ * blocker, and an Object that is wholly hidden has none.
  * Nothing is drawn when no glow is lit, and the frame allocates nothing.
  * add(key, root) takes an Object by its slot id, or a piece as 'piece:<name>'; hover(key, on) and quiet(key, on) say
  * who brightens or goes dark. step() is the pure strength rule (tested on its own).
@@ -21,6 +24,8 @@
 
   var GLOW = {
     layer: 5,          // the layer the glowing meshes join (the desk camera draws layer 0)
+    occluder: 6,       // the layer every opaque mesh joins, so it can hide a glow behind it
+    refresh: 0.25,     // seconds between looks for meshes that arrived since (a model loading in)
     rest: 0.65,        // strength at rest: bright enough that anyone can tell what picks up (Jeremy)
     breathe: 0.18,     // at rest it rises and falls this much either side
     period: 2.4,       // seconds per breath
@@ -41,6 +46,16 @@
   var time = 0;
   var opened = false; // the opening is over
   var shown = 0;      // the whole glow's fade-in, 0..1
+  var sinceScan = Infinity; // seconds since the scene was last scanned for occluders
+
+  /* Puts one opaque mesh on the occluder layer (a see-through or cut-out one would hide a glow it does not cover). */
+  function markOccluder(o) {
+    if (!o.isMesh || o.isPoints || o.isLine || !o.material) return;
+    var m = o.material;
+    if (Array.isArray(m)) m = m[0];
+    if (!m || m.transparent || m.opacity < 1 || m.alphaTest > 0 || m.colorWrite === false || m.depthWrite === false) return;
+    o.layers.enable(GLOW.occluder);
+  }
 
   /* The strength an entry heads for at time t. */
   function goal(e, t, reduced) {
@@ -107,6 +122,12 @@
       return new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false });
     };
     var maskTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat });
+    var occlude = new THREE.ShaderMaterial({ // draws nothing, only its depth, a touch back so a glowing mesh clears its own
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'void main() { gl_FragColor = vec4(0.0); }',
+      colorWrite: false, side: THREE.DoubleSide,
+      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2
+    });
     var mask = new THREE.ShaderMaterial({
       uniforms: { strength: { value: 0 } },
       vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -154,7 +175,7 @@
     var quadScene = new THREE.Scene();
     quadScene.add(quad);
     return {
-      maskTarget: maskTarget, a: target(), b: target(), mask: mask, blur: blur, composite: composite,
+      maskTarget: maskTarget, a: target(), b: target(), mask: mask, occlude: occlude, blur: blur, composite: composite,
       quad: quad, quadScene: quadScene, quadCamera: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
       size: new THREE.Vector2(), width: 0, height: 0, clear: new THREE.Color()
     };
@@ -187,12 +208,17 @@
     renderer.getClearColor(pass.clear);
     var layers = camera.layers.mask;
     try {
-      // 1. The mask.
+      // 1. The mask: first what stands in the way (depth only), then the glowing meshes, hidden where it is in front.
       renderer.autoClear = true;
       renderer.setClearColor(0x000000, 0);
+      renderer.setRenderTarget(pass.maskTarget);
+      renderer.clear();
+      renderer.autoClear = false;
+      camera.layers.set(GLOW.occluder);
+      scene.overrideMaterial = pass.occlude;
+      renderer.render(scene, camera);
       camera.layers.set(GLOW.layer);
       scene.overrideMaterial = pass.mask;
-      renderer.setRenderTarget(pass.maskTarget);
       renderer.render(scene, camera);
       scene.overrideMaterial = null;
       camera.layers.mask = layers;
@@ -220,6 +246,7 @@
 
   function afterRender(dt) {
     time += dt;
+    sinceScan += dt;
     if (opened && shown < 1) shown = reduceMotion.matches ? 1 : Math.min(1, shown + dt / GLOW.fadeIn);
     var lit = false;
     for (var i = 0; i < list.length; i++) {
@@ -228,6 +255,7 @@
       if (step(e, dt, time, reduceMotion.matches) > 0.01) lit = true;
     }
     if (!lit || shown <= 0) return;
+    if (sinceScan >= GLOW.refresh) { sinceScan = 0; sceneApi.scene.traverse(markOccluder); }
     draw(sceneApi.renderer);
   }
 
