@@ -102,7 +102,7 @@
    */
   function swapInModel(holder, stand, name, spot, h, slotId) {
     NOEL.desk3d.models.load(name).then(function (model) {
-      if (spot.fit) fitModel(model, spot.fit[0], spot.fit[1], spot.fit[2], Infinity, spot.modelRotY); // a floor Spot's big model
+      if (spot.fit) fitModel(model, spot.fit[0], spot.fit[1], spot.fit[2], spot.modelScale || Infinity, spot.modelRotY); // a floor Spot's big model
       else fitModel(model, spot.footprint[0], h * (spot.modelHeight || OBJECT.modelHeight), spot.footprint[1], spot.modelGrow, spot.modelRotY); // a Spot may allow a bigger model
       model.traverse(function (o) { o.userData.slotId = slotId; }); // a click on any part picks the Object
       var glowing = stand.userData.glowKey === slotId;

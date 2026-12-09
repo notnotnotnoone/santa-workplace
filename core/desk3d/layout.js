@@ -22,9 +22,10 @@
     app3: { x: 0.81, z: 0.01, rotY: -0.20, size: 'app', footprint: [0.26, 0.16] },
     app4: { x: 0.10, z: -0.48, rotY: 0.0, size: 'app', footprint: [0.28, 0.15] }, // back centre, clear of the computer
     // The Polar Observatory's telescope: a big one standing on the floor behind the desk's right end (y: 0), turned
-    // (modelRotY) to look out of the window. fit: the box its model is scaled to fill [w, h, d]; its name stands upright
-    // on the desk's back right corner (label.x).
-    app5: { x: 1.85, z: -0.56, y: 0, rotY: -0.10, size: 'app', footprint: [0.46, 0.46], fit: [1.45, 2.5, 1.2], modelRotY: 1.0,
+    // (modelRotY) so its tube points out through the window's open frame, its tip just at the wall. It is placed so no
+    // part (tube, tripod) goes into the wall, sill or frame. fit: the box its model may fill [w, h, d], and modelScale
+    // the size it is made (its name stands upright on the desk's back right corner, label.x).
+    app5: { x: 1.65, z: -0.38, y: 0, rotY: -0.10, size: 'app', footprint: [0.46, 0.46], fit: [9, 9, 9], modelScale: 4.2, modelRotY: 1.5,
       label: { x: 1.02, y: 0.785, z: -0.56, width: 0.32, height: 0.05 } },
     app6: { x: 0.00, z: 0.23, rotY: -0.06, size: 'app', footprint: [0.21, 0.12] },
     app7: { x: -1.04, z: -0.37, rotY: 0.25, size: 'app', footprint: [0.20, 0.20] },
