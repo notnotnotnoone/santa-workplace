@@ -58,7 +58,6 @@
           '<div class="st-mark"><span class="st-mark-word">Workshop Telemetry</span><span class="st-mark-dates"></span></div>' +
           '<p class="st-navcue" aria-hidden="true">Scroll to explore<i></i>Jump with the chapters on the right<i></i>Or press Presenter, then Space</p>' +
           '<div class="st-bar-tools">' +
-            '<button type="button" class="st-tool st-open-stage">Stage show (unfinished)</button>' +
             '<button type="button" class="st-tool st-tool-present" aria-pressed="false" title="Presenter mode: Space and arrow keys glide between exhibits">' + ICON_PRESENT + '<span>Presenter</span></button>' +
             '<button type="button" class="st-tool st-tool-sound" aria-pressed="false" title="Sound">' + ICON_SOUND_OFF + '</button>' +
           '</div>' +
@@ -70,10 +69,6 @@
             EXHIBITS.map(function (e, i) {
               return '<section class="st-ex st-ex--' + e.key + '" id="st-ex-' + e.n + '" data-i="' + i + '" data-stop></section>';
             }).join('') +
-            '<aside class="st-teaser">' +
-              '<p><strong>Stage show: not finished.</strong><br>A five-act version of this story is still being built. Expect rough edges and out-of-date details.</p>' +
-              '<button type="button" class="st-tool st-open-stage">Try the unfinished stage show</button>' +
-            '</aside>' +
             '<footer class="st-colophon"></footer>' +
           '</main>' +
         '</div>' +

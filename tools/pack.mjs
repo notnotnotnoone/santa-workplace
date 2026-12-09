@@ -27,9 +27,11 @@ if (process.argv.includes('--submit')) {
 
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST);
+// Team notes (briefs, READMEs) inside apps/ and core/ stay out of the submitted folder; vendor/ keeps its licences.
+const shipped = (src) => !(src.endsWith('.md') && !src.split(path.sep).includes('vendor'));
 for (const entry of RUNTIME) {
   const from = path.join(ROOT, entry);
-  if (fs.existsSync(from)) fs.cpSync(from, path.join(DIST, entry), { recursive: true });
+  if (fs.existsSync(from)) fs.cpSync(from, path.join(DIST, entry), { recursive: true, filter: shipped });
 }
 fs.writeFileSync(path.join(DIST, '.nojekyll'), '');
 

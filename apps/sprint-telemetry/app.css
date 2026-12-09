@@ -162,12 +162,12 @@
 .app-sprint-telemetry .st-bar {
   position: absolute; top: 0; left: 0; right: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between;
-  padding: clamp(14px, 2cqh, 24px) var(--st-gutter);
+  padding: max(24px, 2cqh) var(--st-gutter); /* tall enough that core's Put down, "?" and Rate sit inside the bar */
   pointer-events: none;
   transition: background var(--dur-slow) var(--st-ease);
 }
 
-.app-sprint-telemetry .st-mark { display: flex; align-items: baseline; gap: 14px; pointer-events: auto; transition: opacity var(--dur-slow) var(--st-ease), transform var(--dur-slow) var(--st-ease); }
+.app-sprint-telemetry .st-mark { display: flex; align-items: baseline; gap: 14px; margin-left: max(0px, calc(212px - var(--st-gutter))); white-space: nowrap; pointer-events: auto; transition: opacity var(--dur-slow) var(--st-ease), transform var(--dur-slow) var(--st-ease); }
 .app-sprint-telemetry.is-scrolled .st-mark { opacity: 0; transform: translateY(-6px); pointer-events: none; }
 .app-sprint-telemetry .st-mark-word {
   font-family: var(--st-serif); font-size: clamp(15px, 1.15cqw, 19px); letter-spacing: 0.01em; color: var(--st-ink);
@@ -970,12 +970,6 @@
 .app-sprint-telemetry .st-ledger-src { margin-top: 18px; }
 
 /* ---------- The unfinished stage show ---------- */
-.app-sprint-telemetry .st-teaser {
-  display: flex; flex-direction: column; align-items: center; gap: 12px;
-  margin: 48px auto 0; padding: 28px 24px; max-width: 640px; text-align: center;
-  border: 1px dashed var(--st-line-3); border-radius: 14px; background: var(--st-glass);
-}
-.app-sprint-telemetry .st-teaser p { margin: 0; color: var(--st-ink-2); line-height: 1.5; }
 .app-sprint-telemetry .st-preview {
   position: absolute; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--st-night);
 }
