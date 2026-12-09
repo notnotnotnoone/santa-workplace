@@ -1,0 +1,44 @@
+/* The unfinished stage show's shell. Its palette sits at the top of ../app.css. */
+.app-sprint-telemetry .stx-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--stx-cream);
+  color: var(--stx-ink);
+  font-family: var(--stx-serif);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The canvas: ASCII backdrop and act visuals, full bleed under everything. */
+.app-sprint-telemetry .stx-root .stx-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The DOM layer: every word and number on stage. Clicks pass through to the canvas except on real controls. */
+.app-sprint-telemetry .stx-root .stx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* One act at a time, filling the layer. */
+.app-sprint-telemetry .stx-root .stx-act {
+  position: absolute;
+  inset: 0;
+}
+
+.app-sprint-telemetry .stx-root .stx-layer button,
+.app-sprint-telemetry .stx-root .stx-layer a,
+.app-sprint-telemetry .stx-root .stx-layer iframe {
+  pointer-events: auto;
+}
