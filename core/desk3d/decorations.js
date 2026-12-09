@@ -44,7 +44,6 @@
     { name: 'tree', at: [-1.75, 0, -0.45], rotY: -0.2, tall: 2.4, wide: 0.7 }, // a huge tree on the floor, left of the desk
     { name: 'snow-globe', at: [0.98, 0.75, -0.26], rotY: 0 }, // on the desk, back right
     { name: 'presents', spot: 'sideLeft', opts: { variant: 0 } },
-    { name: 'presents', spot: 'sideRight', opts: { variant: 1 } },
     { name: 'letter', at: [-0.37, 0.75, 0.28], rotY: 0.22 },
     // writing: Santa's list running off the front edge, the kids' letters, drafts and pencils
     { name: 'santas-list', at: [0.06, 0.75, 0.15], rotY: 0.02, opts: { edge: 0.45 } },

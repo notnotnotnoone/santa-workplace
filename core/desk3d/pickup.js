@@ -1,8 +1,8 @@
 /*
  * core/desk3d/pickup.js: Pick up and Put down, for Apps. Daniel-owned.
- * NOW (Dec 8): no float, turn or arm any more: the Object stays on its Spot while the camera zooms straight in on it
- * (PICKUP.zoom seconds, every App alike), dipping to black at the end; put down zooms back out. Notes below on the float
- * and the arm describe the old motion.
+ * Every App floats up and turns (below), except the Polar Observatory: its telescope stands on the floor, so instead the
+ * Object stays on its Spot while the camera leans straight in on it (PICKUP.zoom seconds), dipping to black at the end;
+ * put down leans back out.
  * Picking up an App (a click, Enter on the focused Object, or a search match: picking.js, keyboard.js) floats its Object
  * off its Spot, up and toward the lamp, turning it once about its own up and growing it a little, while the desk dips to
  * black over the last part of the move; then the App opens full screen over the black. The first pick-up of a visit
@@ -20,7 +20,6 @@
  * desk) leaves it alone, and it is set back exactly as it stood. Both motions are GSAP timelines moved by the scene's
  * frames, at most PICKUP.maxStep per frame, like the opening, so a slow frame stretches them rather than jumping.
  * Reduced motion: the App opens straight away and goes as it came (today's plain fades); nothing floats or dips.
- * The camera zooms in toward the Object as it floats (scene.js zoom) and back out as it lands.
  * Sound (sound.js): a soft lift as a pick-up starts, and a thump as the landing settles.
  * Santa's arm (arm.js, phase 7), once its model has loaded: before the float his mitten reaches in from the lower right
  * and grips the Object's side, then rides up with it (the Object turns in his grip); on put down it lands with the
@@ -53,6 +52,7 @@
     gap: 0.004            // metres between the Object's side and the palm
   };
   var TURN = Math.PI * 2; // one full turn about its own up
+  var ZOOM_ONLY = 'polar-observatory'; // the one App that leans in and fades instead of floating and turning
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   var sceneApi = null;
@@ -119,10 +119,15 @@
     }
   }
 
-  /* Builds the zoom's timeline (pickUp): the Object stays on its Spot while the camera zooms straight in on it. */
+  /*
+   * Builds the pick-up's timeline (pickUp) and puts the Object on the carrier. Every App floats up, turns once and opens
+   * (the arm reaching in first); the Polar Observatory alone stays on its floor Spot while the camera leans in on it
+   * (ZOOM_ONLY), dipping to black at the end.
+   */
   function float(m) {
-    arm = null; // no reach, no float, no turn: just the zoom
-    // Onto the carrier, which stands exactly where the Object stood (and stays there).
+    var zoomIn = id === ZOOM_ONLY;
+    var reach = zoomIn ? (arm = null, 0) : reachIn(m); // seconds of reach before the float (0 without the arm)
+    // Onto the carrier, which stands where the Object stood.
     carrier.position.copy(m.position);
     carrier.rotation.set(0, homeYaw, 0);
     carrier.scale.copy(m.scale);
@@ -132,13 +137,29 @@
     carrier.add(m);
     sceneApi.scene.add(carrier);
 
-    var d = PICKUP.zoom;
     dip.style.opacity = '0';
     dip.hidden = false;
-    sceneApi.zoomAt(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()));
-    tl = gsap.timeline({ paused: true }); // advance() moves it
-    tl.fromTo(sceneApi.zoom, { amount: 0 }, { amount: 1, duration: d, ease: PICKUP.zoomEase, immediateRender: false }, 0)
-      .fromTo(dip, { opacity: 0 }, { opacity: 1, duration: d * PICKUP.dip, ease: 'power1.in', immediateRender: false }, d * (1 - PICKUP.dip));
+    if (zoomIn) {
+      var z = PICKUP.zoom;
+      sceneApi.zoomAt(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3()));
+      tl = gsap.timeline({ paused: true }); // advance() moves it
+      tl.fromTo(sceneApi.zoom, { amount: 0 }, { amount: 1, duration: z, ease: PICKUP.zoomEase, immediateRender: false }, 0)
+        .fromTo(dip, { opacity: 0 }, { opacity: 1, duration: z * PICKUP.dip, ease: 'power1.in', immediateRender: false }, z * (1 - PICKUP.dip));
+      return;
+    }
+    var lamp = NOEL.desk3d.lights.lamp.position;
+    var k = PICKUP.toLamp;
+    var d = quick ? PICKUP.quick : PICKUP.full;
+    var s = PICKUP.grow;
+    tl = gsap.timeline({ paused: true, onUpdate: follow }); // advance() moves it
+    if (arm) tl.to(armClock, { t: NOEL.desk3d.arm.TIME.HELD, duration: reach, ease: 'none' }, 0);
+    tl.to(carrier.position, {
+      x: home.pos.x + (lamp.x - home.pos.x) * k, y: PICKUP.height, z: home.pos.z + (lamp.z - home.pos.z) * k,
+      duration: d, ease: 'power2.inOut'
+    }, reach)
+      .to(carrier.rotation, { y: homeYaw + TURN, duration: d, ease: 'power1.inOut' }, reach)
+      .to(carrier.scale, { x: home.scale.x * s, y: home.scale.y * s, z: home.scale.z * s, duration: d, ease: 'power2.inOut' }, reach)
+      .fromTo(dip, { opacity: 0 }, { opacity: 1, duration: d * PICKUP.dip, ease: 'power1.in', immediateRender: false }, reach + d * (1 - PICKUP.dip));
   }
 
   /*
@@ -211,8 +232,8 @@
       tl = gsap.timeline({ paused: true, onUpdate: follow });
       tl.to(carrier.position, { x: home.pos.x, y: home.pos.y, z: home.pos.z, duration: PICKUP.land, ease: PICKUP.landEase }, 0)
         .to(carrier.scale, { x: home.scale.x, y: home.scale.y, z: home.scale.z, duration: PICKUP.land, ease: PICKUP.landScaleEase }, 0)
-        .to(dip, { opacity: 0, duration: PICKUP.land, ease: 'power1.out' }, 0)
-        .to(sceneApi.zoom, { amount: 0, duration: PICKUP.zoomOut, ease: 'power2.out' }, 0);
+        .to(dip, { opacity: 0, duration: PICKUP.land, ease: 'power1.out' }, 0);
+      if (sceneApi.zoom.amount > 0) tl.to(sceneApi.zoom, { amount: 0, duration: PICKUP.zoomOut, ease: 'power2.out' }, 0); // the lean back out
       if (arm) { // it touches down (the thump), then the arm lets go and pulls back out
         armClock.t = NOEL.desk3d.arm.TIME.HELD;
         tl.call(touchDown, null, PICKUP.land)
