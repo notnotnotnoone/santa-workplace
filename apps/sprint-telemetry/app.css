@@ -986,7 +986,8 @@
 /* Exhibit 06, What Shipped: one card per pull request, newest first. */
 .app-sprint-telemetry .st-ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 28px; }
 .app-sprint-telemetry .st-ship { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid var(--st-line); border-radius: 14px; background: var(--st-glass); }
-.app-sprint-telemetry .st-ship.is-open { border-style: dashed; }
+.app-sprint-telemetry .st-ship.is-open, .app-sprint-telemetry .st-ship.is-plan { border-style: dashed; }
+.app-sprint-telemetry .st-plan-head { margin-top: 56px; }
 .app-sprint-telemetry .st-ship header { display: flex; align-items: center; gap: 8px; font-family: var(--st-mono, monospace); font-size: 11px; color: var(--st-ink-3); }
 .app-sprint-telemetry .st-ship-pr { color: var(--st-gold); font-weight: 600; }
 .app-sprint-telemetry .st-ship-kind { padding: 1px 7px; border: 1px solid var(--st-line-2); border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; }
