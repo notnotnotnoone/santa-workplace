@@ -1,50 +1,70 @@
+<div align="center">
+
 # Santa's Workplace
 
-Sit at Santa's desk under the northern lights. Every object you pick up becomes a full app.
+**Sit at Santa's 3D desk under the northern lights — every object you pick up opens a full interactive app.**
 
-**Play it:** https://notnotnotnoone.github.io/santa-workplace/. Or double-click `index.html` from the repo. No build step, plain HTML/CSS/JS, works from `file://` offline.
+[![Play Live](https://img.shields.io/badge/play_live-GitHub_Pages-c62828?style=flat&logo=githubpages&logoColor=white)](https://notnotnotnoone.github.io/santa-workplace/)
+[![Stack: Plain HTML/CSS/JS](https://img.shields.io/badge/stack-HTML_%2F_CSS_%2F_JS-1e293b)](#architecture)
+[![Zero Build](https://img.shields.io/badge/build-zero_dependencies_offline-2e7d32)](#run-locally)
 
-<p align="center">
-  <img src="./assets/readme/desk-3d-mug.gif" width="100%" alt="The 3D desk: look around Santa's desk, then click the coffee mug and drink it in three gulps">
-</p>
+[Play Online](https://notnotnotnoone.github.io/santa-workplace/) · [The Desk Apps](#the-desk-apps) · [Architecture](#architecture) · [Run Locally](#run-locally)
 
-*The 3D desk. Looking around is the mouse. The coffee is drinkable. So are the cookies, the milk, and the candy canes.*
+<br />
 
-## The apps
+<img src="./assets/readme/desk-3d-mug.gif" width="100%" alt="Santa's 3D desk: look around with the mouse, pick up the coffee mug, and drink it in three gulps" />
 
-Five objects on the desk, each one a full-screen app. One line each, from `core/manifest.js`:
+<sub>Look around with the mouse. The coffee is drinkable — and so are the cookies, milk, and candy canes.</sub>
 
-* **Polar Observatory** (telescope), the December 2026 night sky over the North Pole, 764 stars, time scrubber, star-map poster export. Works on phones.
-* **Workshop Telemetry** (ticker), the weekend this desk got built, told in live exhibits generated from our real AI logs. Works on phones.
-* **Santa Tracker** (atlas), vote where Santa flies next, watch him race there on the shared Earth.
-* **Wishlist Globe** (book), scroll from 16,000 km down to one kid's doorstep, read the letter, grant the wish.
-* **ClausBook** (computer), Santa's laptop, with a parody web inside: elfdeed, sleddit, elfipedia, claus-street.
+</div>
 
-Plus a **boombox** gadget that plays carols when you inspect it. Deep link straight into any app: `index.html#app=wishlist-globe`.
+---
 
-## Why it holds together
+## The Desk Apps
 
-Every app reads the same tokens in `core/tokens.css`, so the desk looks like one machine instead of five student pages. Raw colors anywhere else fail the automated check.
+Pick up any of the five objects on the desk to launch a full-screen app — or inspect the **boombox** gadget to play carols. Every app also supports direct deep links (e.g. `index.html#app=wishlist-globe`).
 
-It runs from a double-clicked folder with zero internet. That was the actual grading setup: Mr. E opens `index.html` on his laptop. No build, no CDN, no `fetch`. Libraries live in `vendor/`.
+| Desk Object | App | What You Can Do | Mobile |
+|---|---|---|---|
+| **Telescope** | **Polar Observatory** | Explore the December 2026 night sky over the North Pole with 764 stars, a time scrubber, and star-map poster export. | Yes |
+| **Ticker** | **Workshop Telemetry** | Interactive exhibits reconstructing the sprint that built this desk from real AI session logs. | Yes |
+| **Atlas** | **Santa Tracker** | Vote where Santa flies next and watch him race across a shared Earth. | Desktop |
+| **Book** | **Wishlist Globe** | Zoom from 16,000 km down to a single doorstep, read the letter, and grant the wish. | Desktop |
+| **Laptop** | **ClausBook** | Santa's personal computer with a full parody web inside: *Elfdeed*, *Sleddit*, *Elfipedia*, and *Claus Street*. | Desktop |
 
-It is built for one stranger walking up alone. The winning sites sit on school Chromebooks on a foyer table while crowds walk past, so each app has to hook someone with no presenter explaining anything. The 5-second rule is enforced by review: if nothing moves and invites a click, the PR does not merge.
+---
 
-## Building with it
+## Architecture
 
-```sh
-gh repo clone notnotnotnoone/santa-workplace
+- **One cohesive OS:** Every app reads shared design tokens from [`core/tokens.css`](core/tokens.css) so the entire desk feels like a single machine. Raw hardcoded colors anywhere else fail automated checks.
+- **100% offline & zero-build:** Double-click `index.html` from a local folder and everything works over `file://` — no bundler, no CDN, no `fetch`. All third-party libraries are vendored locally in `vendor/`.
+- **Built for walk-up play:** Designed for unattended kiosk/Chromebook demos where a stranger walks up with no presenter. Every app is held to a **5-second rule** — something must move and invite a click immediately.
+
+---
+
+## Run Locally
+
+**Just want to explore?** Open [`https://notnotnotnoone.github.io/santa-workplace/`](https://notnotnotnoone.github.io/santa-workplace/) or clone the repo and double-click `index.html`.
+
+**Running automated checks & packaging:**
+
+```bash
+git clone https://github.com/notnotnotnoone/santa-workplace.git
 cd santa-workplace
 npm install
 npx playwright install chromium
 ```
 
-```sh
-npm run check -- --app clausbook   # one app, screenshots land in .check/
-npm run check                      # whole OS: classic + 3D desks, laptop + projector
-npm run pack -- --submit           # refuse to package unless every slot has an app
+```bash
+npm run check -- --app clausbook   # verify one app (screenshots saved to .check/)
+npm run check                      # verify entire OS: classic + 3D desks, laptop + projector
+npm run pack -- --submit           # package release (verifies every desk slot has an app)
 ```
 
-Talk through the idea in the Meet, branch off `main`, build in `apps/<id>/`, open a PR. Every PR gets a live preview link. Issues are optional. Full loop: `CONTRIBUTING.md`. Law: `constitution.md`.
+For contribution guidelines and project rules, see [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`constitution.md`](constitution.md).
 
-130+ PRs in about a week, by Daniel (owner/core), Jeremy (3D), Gretsky (globe), Kherion (tracker). Four friends in one Meet.
+---
+
+## Credits
+
+Built in a week across **130+ pull requests** by **Daniel** (owner/core), **Jeremy** (3D desk), **Gretsky** (Wishlist Globe), and **Kherion** (Santa Tracker).
